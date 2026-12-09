@@ -171,6 +171,8 @@ mod tests {
             s.activate(ID, ability(RESUPPLY));
             assert_eq!(durability_left(s.state(), s.card(ID)), Some(0));
             s.expect_refused_with(|s| s.activate(ID, ability(AIRDROP)), "Durability");
+            run_as(&mut s, refresh_activates(), P1);
+            s.expect_refused_with(|s| s.activate(ID, ability(RESUPPLY)), "Durability");
             s.expect_in_zone(ID, "field");
         }
     }

@@ -1,6 +1,6 @@
-//! R185, R602: what `redact` keeps of the queues and the board that a hidden card touches. The
-//! opponent's hidden cards' work items and delayed effects go, and the work cursor stays on the
-//! same next item; a live face-down card's Health on the seat's units stays as shown.
+//! R185, R602: what `redact` keeps of the queues and the board that a hidden card touches. The opponent's
+//! hidden cards' work items and delayed effects go, the work cursor stays on the same next item, and a
+//! live face-down card's Health on the seat's units stays as shown.
 
 use jackioh_ai::*;
 use jackioh_engine::prelude::{AuraEntry, StatMod, aura_hook};
@@ -8,7 +8,6 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, card_by_id, dealt_game, register_cards};
 
-/// A continuation of `card`'s, as a played card's owed step or a delayed effect carries it.
 fn resume_of(card: &CardInstance) -> Value {
     json!({
         "defId": card.def_id,
@@ -34,7 +33,6 @@ fn delayed_of(id: &str, card: &CardInstance) -> DelayedEffect {
     }))
 }
 
-/// The seat's own hand cards (it reads them) and one of the opponent's (it does not).
 fn cards(state: &GameState) -> (CardInstance, CardInstance, CardInstance) {
     let own = &state.players[AI].hand;
     let hidden = state.players[HUMAN].hand[0].clone();
@@ -52,7 +50,6 @@ mod r185_the_queues_a_hidden_card_holds_an_entry_in {
     fn r185_redact_drops_a_hidden_cards_work_and_keeps_the_cursor_on_the_same_next_item() {
         let state = dealt_game("redact-work-cursor");
         let (first, second, hidden) = cards(&state);
-        // The hidden item done before the cursor, and the hidden item the cursor stands on.
         for (layout, cursor, next) in [
             (["hidden", "first", "second"], 2, "second"),
             (["first", "hidden", "second"], 1, "second"),
@@ -88,8 +85,8 @@ mod r185_the_queues_a_hidden_card_holds_an_entry_in {
     }
 }
 
-/// A token Field Trap, live face-down, whose aura gives enemy Units +2 Health: no shipped card's live
-/// face-down text changes a Health (C #88 Siphon Squad's changes Attack). A token, so no deck, pool or
+/// A token Field Trap, live face-down, whose aura gives enemy Units +2 Health (no shipped card's live
+/// face-down text changes a Health; C #88 Siphon Squad's changes Attack). A token, so no deck, pool or
 /// determinization deals it; registered on this test's thread only.
 const BOLSTER: &str = "ai-redact-bolster";
 

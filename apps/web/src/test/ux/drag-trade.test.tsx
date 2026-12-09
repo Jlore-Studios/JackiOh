@@ -3,14 +3,14 @@
 // engine's `tradeReason` and sends nothing (R3768000). jsdom's `elementsFromPoint` is stubbed, as in
 // `drag-layer.test.tsx`; presses target elements and moves/releases target `window`.
 
-import type { ActionBody, PlayerView } from "@jackioh/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Game from "../../game/Game.tsx";
 import { DRAG_THRESHOLD_PX, TRADE_DROP_TESTID } from "../../game/drag/model.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/index.ts";
-import { baseView, card, emptySide } from "../fixtures.ts";
+import { baseView, card, emptySide, withEvents } from "../fixtures.ts";
 
 const REASON = "No Trades left this turn";
 
@@ -135,5 +135,44 @@ describe("R5705000 dragging a Tradable card onto your Deck Trades it", () => {
     lift(el("hand-card-t1"));
     expect(document.documentElement).not.toHaveAttribute("data-dragging");
     expect(el(TRADE_DROP_TESTID)).not.toHaveAttribute("data-glow");
+  });
+});
+
+describe("layer states 5962: a Trade lifted while a burst holds the board", () => {
+  const OPENING: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
+  const HIT: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("G28 a press on a card whose shown view gives a tradeReason lifts it while a burst holds the board, and its drop there shows the reason", () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={withEvents(tradeView(REASON), OPENING)} legal={[PLAY_P1]} onAction={onAction} />);
+    rerender(<Game view={withEvents(tradeView(REASON), [...OPENING, HIT])} legal={[PLAY_P1]} onAction={onAction} />);
+    expect(el("animation-queue")).toBeInTheDocument();
+
+    lift(el("hand-card-t1"));
+    expect(document.documentElement).toHaveAttribute("data-dragging", "play");
+    dropOn(...deck());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(el("attack-reason")).toHaveTextContent(REASON);
+  });
+
+  it("G8b a listed Trade lifted as a burst starts keeps the Deck lit, and its drop there sends the trade", () => {
+    vi.useFakeTimers();
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={withEvents(tradeView(), OPENING)} legal={[TRADE_T1]} onAction={onAction} />);
+    lift(el("hand-card-t1"));
+    rerender(<Game view={withEvents(tradeView(), [...OPENING, HIT])} legal={[TRADE_T1]} onAction={onAction} />);
+    expect(el("animation-queue")).toBeInTheDocument();
+    expect(el(TRADE_DROP_TESTID)).toHaveAttribute("data-glow", "ready");
+
+    dropOn(...deck());
+    expect(onAction.mock.calls).toEqual([[TRADE_T1]]);
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
   });
 });

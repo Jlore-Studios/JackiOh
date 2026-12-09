@@ -1,7 +1,6 @@
-//! The ported AI tests (SURFACE §1): one module per `packages/ai/test/<x>.test.ts`. Written once by
-//! part 1; the files are part 17's. `lethal`, `match_`, `shadow_ban` and `tutorial_tier` are not
-//! named here: `ai_slow.rs` runs them, in a CI job of its own (#873). Nor is `duos_gate` (#936,
-//! B32), which `ai_slow.rs` runs too; `duos` is Duos co-op's AI seats (B26–B31).
+//! The ported AI tests (SURFACE §1): one module per `packages/ai/test/<x>.test.ts`. `lethal`, `match_`,
+//! `shadow_ban`, `tutorial_tier` and `duos_gate` (#936, B32) are not named here: `ai_slow.rs` runs them
+//! in a CI job of its own (#873). `duos` is Duos co-op's AI seats (B26–B31).
 
 pub mod activate;
 pub mod activations;

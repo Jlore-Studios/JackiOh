@@ -38,12 +38,12 @@ use crate::db::store::{
     PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome,
     PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind,
     ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, RatedGameRow, RedeemInviteCodeInput,
-    RedeemResult, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room,
-    SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow,
-    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus,
-    TicketWait, TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
-    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
-    deck_version_step, file_card_totals, rollable, thin_stats,
+    RedeemResult, ReplayCursor, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput,
+    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
+    SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow,
+    TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
+    TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
+    UsernameClaimOutcome, add_card_total, deck_version_step, file_card_totals, rollable, thin_stats,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -209,6 +209,8 @@ pub struct FakeTables {
     pub daily: DailyTables,
     /// The notification feed (R4039000); store methods in `crate::notifications::store`.
     pub notifications: crate::notifications::store::NotificationTables,
+    /// R6027000: finished runs counted per day; store methods in `crate::runs`.
+    pub runs: crate::runs::RunTables,
 }
 
 pub fn empty_tables() -> FakeTables {
@@ -1556,7 +1558,7 @@ pub fn replays_list_with_modes(
     f: &mut FakeTx<'_>,
     profile_id: &str,
     limit: i64,
-    offset: i64,
+    before: Option<ReplayCursor>,
 ) -> Result<Vec<ReplayListRow>, StoreError> {
     call(f, "replays.listWithModes")?;
     let tables: &FakeTables = f.tables();
@@ -1573,9 +1575,19 @@ pub fn replays_list_with_modes(
             .cmp(&a.row.finished_at)
             .then_with(|| b.row.id.cmp(&a.row.id))
     });
+    if let Some(cursor) = before.as_ref() {
+        // Strictly below the cursor in the sort's order, as the Postgres arm predicate reads it; a
+        // finished row always carries `finished_at`, and a null one answers no page, as SQL's null
+        // comparison selects nothing.
+        rows.retain(|replay| match replay.row.finished_at {
+            Some(finished) => {
+                finished < cursor.ended_at || (finished == cursor.ended_at && replay.row.id < cursor.id)
+            }
+            None => false,
+        });
+    }
     Ok(rows
         .into_iter()
-        .skip(usize::try_from(offset).unwrap_or(0))
         .take(usize::try_from(limit).unwrap_or(0))
         .map(|replay| {
             let mode = match_mode_in(tables, &replay.row.id);

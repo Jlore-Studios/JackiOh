@@ -1,5 +1,6 @@
 //! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 The Last Voyage, S+ #155
-//! The Far Vagabond and S+ #157 Phantom Shipyard.
+//! The Far Vagabond and S+ #157 Phantom Shipyard; and the launched copies S++ #37 Splicing Matrix summons
+//! (R6216005).
 
 use serde::{Deserialize, Serialize};
 
@@ -114,6 +115,9 @@ pub struct LaunchRandomStarshipArgs {
     pub player: Option<PlayerSpec>,
     /// The hull definitions to pick from (`hull_def_of`).
     pub hulls: Vec<String>,
+    /// R6216004: the weakest only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weakest: Option<bool>,
 }
 
 /// R3539002: launch a random Dormant Starship of `player`'s whose hull is in `hulls`, free (R1852006); a
@@ -121,12 +125,23 @@ pub struct LaunchRandomStarshipArgs {
 pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
     Effect::new("launchRandomStarship", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let ids: Vec<String> = crate::starship::dormant_starships_of(ctx.sink.state, player)
+        let state = &*ctx.sink.state;
+        let ships: Vec<&crate::state::CardInstance> = crate::starship::dormant_starships_of(state, player)
             .into_iter()
-            .filter(|card| !crate::zones::is_buried(ctx.sink.state, card))
+            .filter(|card| !crate::zones::is_buried(state, card))
             .filter(|card| {
                 args.hulls
-                    .contains(&crate::starship::hull_def_of(ctx.sink.state, &card.def_id))
+                    .contains(&crate::starship::hull_def_of(state, &card.def_id))
+            })
+            .collect();
+        let least = ships
+            .iter()
+            .map(|card| crate::starship::pieces_mana(state, card))
+            .min();
+        let ids: Vec<String> = ships
+            .into_iter()
+            .filter(|card| {
+                args.weakest != Some(true) || Some(crate::starship::pieces_mana(state, card)) == least
             })
             .map(|card| card.id.clone())
             .collect();
@@ -182,5 +197,61 @@ pub fn launch_as_starship() -> Effect {
             );
         }
         crate::slumber::awaken_card(&mut ctx.sink, &id);
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonStarshipCopiesArgs {
+    pub count: i32,
+}
+
+/// R6216005: `count` launched copies of this launched Starship, fresh pieces, as zones allow; no launch fires.
+pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
+    Effect::new("summonStarshipCopies", move |ctx| {
+        let Some(this) = ctx.live_self().cloned() else {
+            return;
+        };
+        let Some(memory) = this.starship.clone() else {
+            return;
+        };
+        if memory.launched.is_none() {
+            return;
+        }
+        let hull = crate::starship::hull_def_of(ctx.sink.state, &this.def_id);
+        let player = this.controller;
+        let radiant = this.radiant.then_some(true);
+        let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
+        for _ in 0..args.count.max(0) {
+            let Some(slot) = crate::starship::open_starship_zone(ctx.sink.state, player) else {
+                break;
+            };
+            let Some(id) = summon_hull(ctx, &hull, player, slot, radiant, source_id.clone()) else {
+                continue;
+            };
+            for piece in &memory.pieces {
+                crate::starship::fuse_fresh_piece_into(
+                    &mut ctx.sink,
+                    &id,
+                    &piece.def_id,
+                    piece.radiant == Some(true),
+                    true,
+                );
+            }
+            let turn = ctx.sink.state.turn;
+            let seq = ctx.sink.state.next_seq;
+            ctx.sink.state.next_seq += 1;
+            let Some(live) = find_instance_mut(ctx.sink.state, &id) else {
+                continue;
+            };
+            live.slumber = None;
+            live.awakened = Some(true);
+            live.summoned_turn = Some(turn);
+            let copied = live.starship.get_or_insert_with(Default::default);
+            copied.name = memory.name.clone();
+            copied.launched = Some(seq);
+            copied.price = memory.price;
+        }
     })
 }

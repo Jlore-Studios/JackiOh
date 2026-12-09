@@ -1,8 +1,7 @@
-//! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games
-//! replay clean, and a state hash doctored in the first is named by seed, step, hash and action, with
-//! exit 1; `--force` puts the cards named in both decks of every game recorded (#559); `golden check`
-//! with no file folds the hotseat fixture alone; and `golden bless`, retired with the 240 committed
-//! games, fails pointing to `golden record`.
+//! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
+//! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
+//! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
+//! folds the hotseat fixture alone; and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,10 +13,8 @@ use jackioh_engine::testkit::golden::HOTSEAT_HASH;
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-/// Two Core cards, forced into every deck.
 const FORCED: [&str; 2] = ["core-055", "core-024"];
 
-/// A directory for one test, empty, under the temporary directory.
 fn scratch(test: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("jackioh-golden-{test}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -107,7 +104,6 @@ fn record(seeds: &str, force: &str, out: &Path) {
 fn golden_record_forces_the_cards_into_both_decks_of_every_game_and_replays_clean() {
     let dir = scratch("record");
     let file = dir.join("forced.jsonl");
-    // One plain seed and two handicapped ones, whose decks differ in size.
     record("200..202", &FORCED.join(","), &file);
 
     let text = fs::read_to_string(&file).unwrap();

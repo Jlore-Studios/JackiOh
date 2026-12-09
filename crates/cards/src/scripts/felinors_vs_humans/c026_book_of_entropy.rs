@@ -84,6 +84,20 @@ mod tests {
         assert!(shipped.iter().any(|def_id| def_id != FVH_CHAOS), "{shipped:?}");
     }
 
+    #[test]
+    fn r440_the_cards_added_are_hidden_from_the_opponent_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = holding(radiant, "entropy-hidden", 1);
+            s.play(ID, json!({}));
+            let theirs = js(&s.view(P2)).to_string();
+            let mine = js(&s.view(P1)).to_string();
+            for (def_id, _) in nonempty(added(&s), "the cards added") {
+                assert!(!theirs.contains(&def_id), "radiant {radiant}: p2 sees {def_id}");
+                assert!(mine.contains(&def_id), "radiant {radiant}: p1 sees {def_id}");
+            }
+        }
+    }
+
     mod base {
         use super::*;
 

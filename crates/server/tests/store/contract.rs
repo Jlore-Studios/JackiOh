@@ -30,11 +30,11 @@ use jackioh_server::db::store::{
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
     LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayListRow,
-    ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
-    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
-    TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
-    thin_stats,
+    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayCursor,
+    ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus,
+    TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome,
+    file_card_totals, thin_stats,
 };
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
@@ -6447,7 +6447,7 @@ mod replays {
         let others = a_match(harness, (&b.id, &c.id), 1, Some(now), true).await;
         assert!(q!(harness, profiles_remove(&gone.id)));
 
-        let listed = q!(harness, replays_list_with_modes(&a.id, 10, 0));
+        let listed = q!(harness, replays_list_with_modes(&a.id, 10, None));
         let ids: Vec<&str> = listed.iter().map(|replay| replay.id.as_str()).collect();
         assert_eq!(ids, vec![newer.as_str(), deleted.as_str(), as_p2.as_str(), older.as_str()]);
         let actions: Vec<i64> = listed.iter().map(|replay| replay.actions).collect();
@@ -6463,16 +6463,17 @@ mod replays {
         assert_eq!(listed[1].players.0, a.id);
         assert_eq!(listed[1].result.players.0, a.id);
 
-        for (offset, expected) in [
-            (0, vec![newer.clone(), deleted.clone()]),
-            (2, vec![as_p2.clone(), older.clone()]),
-            (4, Vec::new()),
+        let cursor_of = |id: &str, ended_at: i64| ReplayCursor { ended_at, id: id.to_string() };
+        for (before, expected) in [
+            (None, vec![newer.clone(), deleted.clone()]),
+            (Some(cursor_of(&deleted, now - 2_000)), vec![as_p2.clone(), older.clone()]),
+            (Some(cursor_of(&older, now - 4_000)), Vec::new()),
         ] {
-            let page = q!(harness, replays_list_with_modes(&a.id, 2, offset));
+            let page = q!(harness, replays_list_with_modes(&a.id, 2, before));
             let ids: Vec<String> = page.iter().map(|replay| replay.id.clone()).collect();
-            assert_eq!(ids, expected, "offset {offset}");
+            assert_eq!(ids, expected);
         }
-        let for_c = q!(harness, replays_list_with_modes(&c.id, 10, 0));
+        let for_c = q!(harness, replays_list_with_modes(&c.id, 10, None));
         let ids: Vec<String> = for_c.iter().map(|replay| replay.id.clone()).collect();
         assert_eq!(ids, vec![others]);
 
@@ -6628,6 +6629,18 @@ mod replays {
             (0, 0),
             (3, i64::MAX),
         ] {
+            // The cursor is the edge of the row the offset starts at: none for the top, else the row
+            // before it, and the last row's once the offset runs past the end.
+            let before = if offset == 0 {
+                None
+            } else {
+                let anchor = usize::try_from(offset)
+                    .ok()
+                    .and_then(|at| whole.get(at.saturating_sub(1)))
+                    .or(whole.last())
+                    .expect("a row");
+                Some(ReplayCursor { ended_at: anchor.result.ended_at, id: anchor.id.clone() })
+            };
             let expected: Vec<ReplayListRow> = whole
                 .iter()
                 .skip(usize::try_from(offset).unwrap_or(usize::MAX))
@@ -6635,13 +6648,13 @@ mod replays {
                 .cloned()
                 .collect();
             assert_eq!(
-                q!(harness, replays_list_with_modes(&a.id, limit, offset)),
+                q!(harness, replays_list_with_modes(&a.id, limit, before)),
                 expected,
                 "limit {limit} offset {offset}",
             );
         }
 
-        let batched = q!(harness, replays_list_with_modes(&a.id, 10, 0));
+        let batched = q!(harness, replays_list_with_modes(&a.id, 10, None));
         let ids: Vec<&str> = batched.iter().map(|entry| entry.id.as_str()).collect();
         assert_eq!(ids, order);
         for missing in [&no_result, &no_log, &live, &others] {
@@ -10195,9 +10208,13 @@ mod economy {
         q!(harness, economy_idempotency_put(&theirs));
         assert_eq!(q!(harness, economy_idempotency_get(&other.id, &key)), Some(theirs.clone()));
 
+        let edge = IdempotencyRow { key: id(), ..row(&owner.id, now - 5) };
+        q!(harness, economy_idempotency_put(&edge));
+
         assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 1);
         assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &key)), None);
         assert!(q!(harness, economy_idempotency_get(&other.id, &key)).is_some());
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &edge.key)), Some(edge.clone()));
         assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 0);
 
         assert!(q!(harness, profiles_remove(&other.id)));

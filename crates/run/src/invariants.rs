@@ -1,15 +1,13 @@
-//! The run layer's invariant monitor (§15): every accepted step of a run keeps these bounds,
-//! and every refused action leaves the state untouched. The whole-run walks (`walk_tests`) check
-//! the state side on theirs; the map fuzz test (`map_fuzz_tests`) checks both on random-policy
-//! walks with illegal-action probes.
+//! The run layer's invariant monitor (§15): every accepted step keeps these bounds and every refused action
+//! leaves the state untouched. The whole-run walks (`walk_tests`) check the state side; the map fuzz test
+//! (`map_fuzz_tests`) checks both on random-policy walks with illegal-action probes.
 
 use super::*;
 use crate::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX};
 
-/// Every count a run holds in bounds (§15.2: nothing deals a card the deck holds; §15.4: no
-/// artifact twice, one copy of each relic; §15.7, §15.8; §15.10: the score terms; R2701000: the
-/// deck cap; R4067000: distinct curses). Each failure names its field, and each has a hand-built
-/// failing state below (the old clauses under `walk_*_fails`, the new ones here).
+/// Every count a run holds in bounds (§15.2: no card the deck holds is dealt; §15.4: no artifact twice;
+/// §15.7, §15.8; §15.10: the score terms; R2701000: the deck cap; R4067000: distinct curses). Each failure
+/// names its field and has a hand-built failing state below.
 pub(crate) fn check_run_invariants(state: &RunState, content: &RunContent) -> Result<(), String> {
     if matches!(state.phase, RunPhase::Dead) {
         if state.hp != 0 {
@@ -79,7 +77,6 @@ mod tests {
     use super::*;
     use crate::config::RUN_STARTER_SIZE;
 
-    /// A started placeholder run to break one field of, as `walk_tests`' `started`.
     fn started() -> (RunState, RunContent) {
         let content = run_placeholder_content();
         let setup = RunSetup {

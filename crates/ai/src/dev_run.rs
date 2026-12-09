@@ -1,15 +1,13 @@
-//! SPEC §9.11, R378: an internal AI development run: AI-against-AI games played on a build before its
-//! patch ships, each filed as a game record (R376) of its own source, "dev", which no live figure
-//! counts unless asked, so a patch's pre-release card win rates can be compared with its live games'.
+//! SPEC §9.11, R378: an internal AI development run: AI-against-AI games played on a build before its patch
+//! ships, each filed as a game record (R376) of source "dev", which no live figure counts unless asked, so
+//! a patch's pre-release card win rates can be compared with its live games'.
 //!
-//! A development game is an All Random game (R258) with two AI pilots: both decks are dealt with
-//! nothing banned from the game seed and the seat (`${seed}:p1-deck`, `${seed}:p2-deck`), exactly as
-//! the server deals a live one, on this spec's own resources, no handicap (R180), at the browser's
-//! budget. A card the shadow ban (R186) keeps out of the AI's decks is dealt here too and is one the
-//! AI plays badly, so its figures say more about the AI than the card. A run can instead force one
-//! card into one seat's deck (R1284000, `forced_dev_game_config`), for `cargo jackioh stats compare`.
-//!
-//! Pure and seeded (CLAUDE.md rule 4): `cargo jackioh stats` loops over the games and writes the file.
+//! A development game is an All Random game (R258) with two AI pilots: both decks are dealt with nothing
+//! banned from the game seed and the seat (`${seed}:p1-deck`, `${seed}:p2-deck`), as the server deals a live
+//! one, no handicap (R180), at the browser's budget. A card the shadow ban (R186) keeps out of the AI's
+//! decks is dealt here too. A run can force one card into one seat's deck (R1284000,
+//! `forced_dev_game_config`), for `cargo jackioh stats compare`. Pure and seeded (CLAUDE.md rule 4):
+//! `cargo jackioh stats` loops over the games and writes the file.
 
 use jackioh_engine::config::DECK_SIZE;
 use jackioh_engine::{
@@ -24,13 +22,11 @@ use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_ma
 use crate::swing_turns::summarize_with_swing_turns;
 use crate::types::SearchBudget;
 
-/// `AI_DEV_RUN`'s shape.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiDevRun {
-    /// Games a run plays when it is not told how many.
     pub games: i32,
-    /// The default seed series: game n's seed is `${series}:${n}`. No gate or tuning run plays it.
+    /// The default seed series: game n's seed is `${series}:${n}`.
     pub series: &'static str,
 }
 
@@ -42,28 +38,25 @@ pub const AI_DEV_RUN: AiDevRun = AiDevRun {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DevRunOptions {
-    /// The seed series; a run told another one plays other games.
     pub series: String,
-    /// R388's version the run tests: the record's patch.
+    /// R388's version the run tests (the record's patch).
     pub patch: String,
-    /// The AI's budget; the browser's (`AI_BUDGET`) unless a test asks for less.
+    /// The AI's budget; the browser's (`AI_BUDGET`) by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub budget: Option<SearchBudget>,
-    /// R1284000: a card dealt to one seat in every game (`forced_dev_game_config`); `None` deals R258's decks.
+    /// R1284000: a card dealt to one seat in every game (`forced_dev_game_config`); `None` deals R258's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub force: Option<String>,
-    /// R1367000: the git commit the running tool was built from, filed as each record's build with
-    /// this build's AI generation (`ai_generation`); `None` files no build.
+    /// R1367000: the git commit the tool was built from, filed as each record's build with this build's AI
+    /// generation (`ai_generation`); `None` files no build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
 }
 
-/// `crates/ai/generation.json`, compiled in (CLAUDE.md rule 4: data reaches a pure crate only at
-/// compile time).
+/// `crates/ai/generation.json`, compiled in (CLAUDE.md rule 4).
 const GENERATION_JSON: &str = include_str!("../generation.json");
 
-/// R1367000: the AI generation this build holds (`crates/ai/generation.json`'s `generation`), which a
-/// game record the AI played a seat of files in its build.
+/// R1367000: the AI generation this build holds, which a game record the AI played a seat of files.
 pub fn ai_generation() -> Option<i32> {
     serde_json::from_str::<serde_json::Value>(GENERATION_JSON)
         .ok()?
@@ -73,8 +66,7 @@ pub fn ai_generation() -> Option<i32> {
 }
 
 /// One seat's dealt deck of game `seed`. R258: All Random's deal, `build_ai_deck` with only `banned` banned,
-/// as `crates/server`'s engine port deals it, less the AI's soft gate (R1390): an AI pilots both seats, so
-/// neither deck holds a gated set's card.
+/// as `crates/server` deals it, less the AI's soft gate (R1390): neither deck holds a gated set's card.
 fn dev_deck(seed: &str, seat: &str, banned: &[String]) -> Vec<String> {
     build_ai_deck(
         &mut Rng::new(&format!("{seed}:{seat}-deck"), 0),
@@ -86,7 +78,6 @@ fn dev_deck(seed: &str, seat: &str, banned: &[String]) -> Vec<String> {
     )
 }
 
-/// The game `seed` with the dealt `decks`, and two AI seats at this spec's resources.
 fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<SearchBudget>) -> MatchConfig {
     let budget = budget.unwrap_or(AI_BUDGET);
     MatchConfig {
@@ -108,7 +99,6 @@ fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<Sea
     }
 }
 
-/// Game n of a series: its seed, its two dealt decks, and two AI seats at this spec's resources.
 pub fn dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>) -> MatchConfig {
     let seed = format!("{series}:{n}");
     let decks = (dev_deck(&seed, "p1", &[]), dev_deck(&seed, "p2", &[]));
@@ -116,9 +106,8 @@ pub fn dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>) -> Ma
 }
 
 /// Game n of a series with `card` in one seat's deck (R1284000). Both decks are R258's deal with `card`
-/// banned, so the other seat never holds it and no deal depends on the card's own numbers; the
-/// holder's card at the slot `${seed}:force` picks is replaced by `card`, which must be a deckable
-/// card: the caller resolves it (`cargo jackioh stats --force`).
+/// banned, so the other seat never holds it; the holder's card at the slot `${seed}:force` picks is
+/// replaced by `card`, which the caller resolves to a deckable card (`cargo jackioh stats --force`).
 pub fn forced_dev_game_config(n: i32, series: &str, budget: Option<SearchBudget>, card: &str) -> MatchConfig {
     let seed = format!("{series}:{n}");
     let banned = [card.to_string()];
@@ -141,14 +130,13 @@ pub fn dev_run_config(n: i32, options: &DevRunOptions) -> MatchConfig {
     }
 }
 
-/// R378: a development record's id, `dev:<patch>:<seed>`. The patch is part of it, so the same seeds
-/// played again for another patch are other records, which `stats:import` adds rather than skipping.
+/// R378: a development record's id, `dev:<patch>:<seed>`: the same seeds played for another patch are
+/// other records, which `stats:import` adds rather than skipping.
 pub fn dev_record_id(patch: &str, seed: &str) -> String {
     format!("{DEV_RECORD_ID_PREFIX}{patch}:{seed}")
 }
 
-/// R376, R378: plays game n and files it. `None` when the game did not finish (the match's action
-/// limit, or an AI panicked), since only a finished game is a record.
+/// R376, R378: plays game n and files it; `None` when the game did not finish.
 pub fn dev_game_record(n: i32, options: &DevRunOptions) -> Option<GameRecord> {
     let config = dev_run_config(n, options);
     let played = play_match(&config, &mut MatchHooks::default());

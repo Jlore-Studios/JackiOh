@@ -115,5 +115,11 @@ mod tests {
         fn beside_another_friendly_unit_it_gains_nothing() {
             assert!(played_beside(true, json!([FRIEND])).is_empty());
         }
+
+        #[test]
+        fn r1839000_a_dormant_friendly_unit_does_not_count() {
+            let dormant = json!([{ "def": FRIEND, "slumber": { "turns": 2 } }]);
+            assert_eq!(played_beside(true, dormant), GRANTED.to_vec());
+        }
     }
 }

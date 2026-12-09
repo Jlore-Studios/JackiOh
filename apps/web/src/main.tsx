@@ -16,7 +16,7 @@
 // The gate's answer is handed to `/invite`, `/decks` and `/play`, which read the account no second time (R3207003).
 //
 // ONE SOCKET PER SESSION (R194): the match screen is keyed by the token's provider session, so the
-// gate's renewal keeps its socket (the new token waits for the next reconnect).
+// gate's renewal keeps its socket (the new token waits for the next reconnect; `sessionKeyOf`).
 //
 // Before the route switch runs, an emailed link is scrubbed from the address bar, on `/login` too, and
 // one that landed anywhere else (Supabase's Site URL fallback) is handed to `/login` (R193); a room link
@@ -32,8 +32,9 @@
 // its module, the largest file the site serves (the build prints its `.br`'s size), so EngineGate
 // holds only the other screens. The boot starts its download on every route at a low Fetch Priority
 // (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` asks for it and
-// the screen's code as its gate mounts (R2630001), sharing that download; intent toward a control
-// starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
+// the screen's code as its gate mounts (R2630001), sharing that download; EngineGate asks for the
+// screen's code as it mounts too (R6058000), so a screen open to anyone never waits behind the module
+// for it; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits
 // on a screen's gate nor restarts with it. Ctrl+K opens the command menu (R2118000) on every menu
@@ -58,7 +59,7 @@ import { createRoot } from "react-dom/client";
 
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 import { AccountError } from "./auth/AccountError.tsx";
-import { adoptAuthRedirect, sessionIdFromToken } from "./auth/redirect.ts";
+import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import ConsentPrompt from "./auth/ConsentPrompt.tsx";
 import { shellTestid } from "./auth/testids.ts";
@@ -91,7 +92,6 @@ import {
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, noteReloadedEntry, readDeployedEntry, reloadPage, runningEntry } from "./net/update.ts";
 import type { MeResponse } from "./net/api.ts";
-import { GlitchPath, NotFoundPlay } from "./notfound/NotFoundPlay.tsx";
 import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
@@ -104,6 +104,7 @@ import { signOut, signOutLabel, useSigningOut } from "./auth/signOut.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
@@ -216,6 +217,12 @@ function SignOutButton(): ReactElement {
     </button>
   );
 }
+
+// #6061: the 404 screen's game rides its own chunk, so a first visit to a real route never fetches it.
+// Both share one `import()`; the route's `Suspense` holds the panel while it arrives.
+const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
+const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.GlitchPath }))).Screen;
+const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
 
 /**
  * A path the client serves nothing at. Said in a player's words; the path is shown, never followed.
@@ -405,6 +412,11 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
   useEffect(() => {
     if (load !== "loading") return;
     let live = true;
+    // R6058000: the screen's own code is asked for beside the module, not once the module is in. A
+    // screen open to anyone (`/practice`, the Almanac) has no account gate to start it (R2630001), and
+    // drawn only once this gate is ready, its chunk waited behind the largest file the site serves.
+    // The import is the one the screen makes anyway (`routeChunk`), so nothing is fetched twice.
+    startScreen(currentPath(), false);
     void Promise.all([loadWasm(), loadSceneData()]).then(
       () => {
         if (live) setLoad("ready");
@@ -645,14 +657,6 @@ function useDocumentHead(path: string): void {
 }
 
 // The route table
-
-/**
- * The provider session a token belongs to (its `session_id` claim), else the token itself (the
- * end-to-end fixtures name none, and never renew). See ONE SOCKET PER SESSION above.
- */
-function sessionKeyOf(token: string): string {
-  return sessionIdFromToken(token) ?? token;
-}
 
 export function App(): ReactElement {
   // The whole tree redraws in the new language when the reader switches (#711): the screens' `t()`

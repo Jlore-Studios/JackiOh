@@ -43,22 +43,24 @@ export default function TokenPicker({
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     getTokens(token).then(
       (barsAnswer) => {
         if (!canceled) {
           setBars(barsAnswer);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptBars = cachedRead<TokenBarsResponse>(token, keptPaths.tokens);
           if (keptBars === undefined) {
@@ -73,12 +75,18 @@ export default function TokenPicker({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  useEffect(() => {
-    if (opening === undefined || opening === null) return;
-    setBars((before) => (before === null ? before : withOpeningBars(before, opening)));
-  }, [opening]);
+  // R3211000: an opening's bars hold the points and sizes they left; the panel shows them with no
+  // read. Folded in during render, once per answer (the first render's included). When the marker
+  // lands before the first read does, the answer folds into nothing, so the read's answer stands.
+  const [foldedOpening, setFoldedOpening] = useState(opening);
+  if (opening !== foldedOpening) {
+    setFoldedOpening(opening);
+    if (opening !== undefined && opening !== null) {
+      setBars((before) => (before === null ? before : withOpeningBars(before, opening)));
+    }
+  }
 
   return (
     <div className="shop-section token-panel" data-testid={shopTestid.tokenPanel}>

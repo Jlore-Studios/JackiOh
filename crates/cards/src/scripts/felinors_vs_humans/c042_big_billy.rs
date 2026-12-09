@@ -186,5 +186,14 @@ mod tests {
             s.expect_in_zone(&own, "graveyard");
             s.expect_stats(billy.as_str(), json!({ "attack": 12, "health": 12 }));
         }
+
+        #[test]
+        fn r1748000_the_shrink_reads_through_param() {
+            let mut s = board(true, json!([]), json!([]));
+            let shrink = crate::upgrade_number(&mut s, ID, "shrink");
+            assert_eq!(shrink, 2, "a smaller shrink is the better one");
+            let billy = played(&mut s, P2, 2);
+            s.expect_stats(billy.as_str(), json!({ "attack": shrink, "health": shrink }));
+        }
     }
 }

@@ -2,6 +2,7 @@
 // launches (R2801000) and an Anomaly's rift (R3337003) from redacted events and PlayerView.
 // R97, R202, R242, and R440 forbid hidden-card inference; `HIDDEN_PILE_OF` uses only public card text.
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
 import { isAnomalyCode, type AnomalyCode } from "../cards/anomalies.ts";
@@ -212,10 +213,6 @@ function shown(view: PlayerView, instanceId: string): boolean {
   return false;
 }
 
-function otherOf(player: PlayerId): PlayerId {
-  return player === "p1" ? "p2" : "p1";
-}
-
 /** `inferred` piles count whole only on an exact run, because the view did not show the card's origin. */
 export function pileOf(
   event: GameEvent,
@@ -252,7 +249,7 @@ export function pileOf(
   if (id !== HIDDEN) return publicPileOf(view, id);
   if (play === undefined || play.defId === HIDDEN) return null;
   if (!Object.prototype.hasOwnProperty.call(HIDDEN_PILE_OF, play.defId)) return null;
-  const owner = HIDDEN_PILE_OF[play.defId] === "enemy" ? otherOf(play.player) : play.player;
+  const owner = HIDDEN_PILE_OF[play.defId] === "enemy" ? opponentOf(play.player) : play.player;
   return { side: sideOf(view, owner), pile: "library" };
 }
 

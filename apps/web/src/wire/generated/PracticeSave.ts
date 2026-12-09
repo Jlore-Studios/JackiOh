@@ -7,6 +7,6 @@ import type { PracticeConfig } from "./PracticeConfig";
  */
 export type PracticeSave = { catalog: string, 
 /**
- * R1371000: the scheme `catalog` is named by; a save kept before the version retcon has none.
+ * R1371000: the scheme `catalog` is named by; absent before the version retcon.
  */
 versions?: number, config: PracticeConfig, log: Array<Action>, aiCursor: number, hash: string, };

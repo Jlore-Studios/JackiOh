@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, fillParams, type KeywordKind } from "@jackioh/shared";
@@ -157,6 +157,7 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Summon into a backrow zone",
     "Summon Starships",
     "Launch a random Starship",
+    "Summon copies of a Starship",
     "Exile a whole board",
     // R5700060: the FvH Call to Chaos edition's lasting GIGA, printed in plain words.
     "Units and Field Spells are GIGA",
@@ -687,6 +688,14 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
 
   it("B11 KEYWORD_MARK keeps the two-letter marks Card.tsx used, for exactly the 18 kinds", () => {
     expect(KEYWORD_MARK).toEqual(MARKS);
+  });
+
+  it("B11 KEYWORD_MARK as a page load builds it keeps every kind's mark", async () => {
+    // The table is built as its module loads, so it is loaded afresh inside the test (`vi.resetModules()`):
+    // Stryker runs a mutant of a value built at load only against the tests that load its module (#3518).
+    vi.resetModules();
+    const fresh = await import("./keywordMarks.ts");
+    expect(fresh.KEYWORD_MARK).toEqual(MARKS);
   });
 
   it("B11 KEYWORD_MARK has a distinct two-letter mark for every keyword kind, patch v0.2.0's included", () => {

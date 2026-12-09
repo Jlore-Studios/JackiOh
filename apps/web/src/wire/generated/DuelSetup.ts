@@ -5,8 +5,8 @@ import type { MatchClocks } from "./MatchClocks";
 import type { PerPlayer } from "./PerPlayer";
 
 /**
- * What a host makes a [`DuelHost`] from: the game as the host holds it (the opening a registry began, or
- * the fold a rebuild ran) and what the match row and its log say.
+ * What a host makes a [`DuelHost`] from: the game as held (the opening or a rebuild's fold) and what the
+ * match row and its log say.
  */
 export type DuelSetup = { matchId: string, 
 /**
@@ -24,21 +24,13 @@ ranked: boolean,
 /**
  * R641000: the match is a game of a Conquest series, which offers no rematch (R672).
  */
-seriesGame: boolean, 
-/**
- * Whether the store already holds the result (a rebuilt host on a finished match).
- */
-finished: boolean, 
-/**
- * The log's next seq.
- */
-nextSeq: number, 
+seriesGame: boolean, finished: boolean, nextSeq: number, 
 /**
  * The nonce, seat and seq of every row already in the log, in log order (§9.3, R4013000).
  */
 acked: Array<[string, string, number]>, 
 /**
- * The clocks as the store holds them: only the grace deadlines are read back (R744).
+ * The clocks as stored: only the grace deadlines are read back (R744).
  */
 clocks: MatchClocks, 
 /**

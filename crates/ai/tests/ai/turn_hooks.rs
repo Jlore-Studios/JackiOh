@@ -1,26 +1,12 @@
 //! A backrow card's turn hooks in the AI's evaluation (R2477000): the decision's root fires each
-//! start-of-turn and end-of-turn hook of the seat's backrow and hand Field Spells once
-//! (`turn_hook_prices`), and `material` adds `AI_EVAL.turn_hook` of the price. A hook that prompts is not
-//! priced, the frozen baseline reads no price, and a call not passed a decision's prices reads none.
-//! R2565000 prices the same hooks for a Unit on either field and for a Field Spell the seat can read in
-//! the enemy's backrow too; a face-down card of the enemy's is never probed (R185).
-//! R2689000 counts the start-of-turn and end-of-turn part of a price once for each time its controller's
-//! turn runs it, and prices the start of the opponent's turn too.
-//!
-//! The cards: Mana Well (Radiant 2), Rush Token Farm, Masochism Mask (a prompt),
-//! Ace in the Hole (a Trap), Gatling Pea, Gravedigger, Meltdown Layer (a token that harms its holder),
-//! three Field Spells with no turn hook and a textless (2) stand-in, and Mr. Vanilla. For R2689000: Joint
-//! Filing (meditative-009), a (2) Field Spell, "Aura: Your Start of turn and End of turn effects trigger an
-//! extra time" (Radiant two);
-//! Living Bomb (classic-062), a (2) Field Spell, Radiant "At the start of your opponent's turn: Destroy
-//! every permanent they control with a Plague Token on it"; and Fed Fauci (core-091), a (2) 1/6 Rush,
-//! "Start of turn: +1 mana per Plague Counter".
-//! R4024000: a turn-hook price is kept per controller, so each side's copy is probed on its own board:
-//! Jlockeed Shredder-10 (core-013), a (3) 4/6, "End of turn: deal 2 damage to each enemy unit and the
-//! enemy hero", is worth more facing more units.
-//! R5436000: an End of turn another card granted a unit (FvH #79 Post Human Aesthetist's Steal, R5237006)
-//! is priced as the holder's own turn hook, on either side, and a granted copy's price is kept apart from a
-//! bare copy's of the same card.
+//! start-of-turn and end-of-turn hook of the seat's backrow and hand Field Spells once (`turn_hook_prices`),
+//! and `material` adds `AI_EVAL.turn_hook` of the price. A hook that prompts is not priced, the frozen
+//! baseline reads no price, and a call not passed a decision's prices reads none. R2565000 prices the same
+//! hooks for a Unit on either field and a Field Spell readable in the enemy's backrow; a face-down enemy card
+//! is never probed (R185). R2689000 counts the start-of-turn and end-of-turn part of a price once for each
+//! time its controller's turn runs it, and prices the opponent's turn start. R4024000: a price is kept per
+//! controller. R5436000: an End of turn another card granted a unit (FvH #79 Post Human Aesthetist's Steal,
+//! R5237006) is priced as the holder's own.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -29,13 +15,11 @@ use super::support::{AI, HUMAN, close, register_cards, unit};
 
 const MANA_WELL: &str = "core-006";
 const RUSH_TOKEN_FARM: &str = "core-058";
-/// An Activate since issue #3139, so a Field Spell with no turn hook: the budget boards hold it as a crowd card.
 const UNBIASED_IMMIGRATION: &str = "core-059";
 const MASOCHISM_MASK: &str = "core-065";
 const ACE_IN_THE_HOLE: &str = "classic-065";
 const POWER_TO_THRIVE: &str = "classic-081";
 const LEVEL_UP: &str = "traininggrounds-031";
-/// A textless Field Spell of Mana Well's (2) (since issue #3996), so one with no turn hook of its cost.
 const HOOKLESS_2: &str = "stand-in (2) Field Spell";
 const MUTATE_SPELL: &str = "classic-078";
 const VANILLA: &str = "core-008";
@@ -50,8 +34,6 @@ const LIVING_BOMB: &str = "classic-062";
 const SHREDDER_10: &str = "core-013";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// The AI's turn with `hand` and `backrow`, the human's `enemy` backrow and a Mr. Vanilla in the
-/// human's hand.
 fn board(seed: &str, hand: Value, backrow: Value, enemy: Value) -> GameState {
     register_cards();
     scenario(json!({
@@ -63,14 +45,12 @@ fn board(seed: &str, hand: Value, backrow: Value, enemy: Value) -> GameState {
     .clone()
 }
 
-/// The AI's turn-hook prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<TurnHookPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = turn_hook_prices(state, AI, &counter);
     (prices, counter.used())
 }
 
-/// The price of `def_id`'s face `radiant`, which must be priced.
 fn price_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> f64 {
     prices
         .iter()
@@ -79,7 +59,6 @@ fn price_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> f64 {
         .unwrap_or_else(|| panic!("{def_id}'s turn hooks are priced: {prices:?}"))
 }
 
-/// R4024000: the price of `controller`'s copy of `def_id`'s base face, which must be priced.
 fn price_for(prices: &[TurnHookPrice], def_id: &str, controller: PlayerId) -> f64 {
     prices
         .iter()
@@ -88,7 +67,6 @@ fn price_for(prices: &[TurnHookPrice], def_id: &str, controller: PlayerId) -> f6
         .unwrap_or_else(|| panic!("{controller:?}'s {def_id} is priced: {prices:?}"))
 }
 
-/// R4024000: each entry's card and controller, in the order the probes priced them.
 fn priced_order(prices: &[TurnHookPrice]) -> Vec<(&str, PlayerId)> {
     prices
         .iter()
@@ -96,7 +74,6 @@ fn priced_order(prices: &[TurnHookPrice]) -> Vec<(&str, PlayerId)> {
         .collect()
 }
 
-/// The start-of-the-opponent's-turn price of `def_id`'s face `radiant`, which must be priced (R2689000).
 fn opponent_turn_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> f64 {
     prices
         .iter()
@@ -105,7 +82,6 @@ fn opponent_turn_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> f6
         .unwrap_or_else(|| panic!("{def_id}'s turn hooks are priced: {prices:?}"))
 }
 
-/// `turn_hooks` as a decision's prices, with no other price.
 fn prices_of(turn_hooks: Vec<TurnHookPrice>) -> Prices {
     Prices {
         turn_hooks,
@@ -113,7 +89,6 @@ fn prices_of(turn_hooks: Vec<TurnHookPrice>) -> Prices {
     }
 }
 
-/// The AI's evaluation of `state` passed `prices`, as a decision passes them.
 fn eval_with(state: &GameState, prices: Vec<TurnHookPrice>) -> f64 {
     let prices = Prices {
         turn_hooks: prices,
@@ -122,13 +97,10 @@ fn eval_with(state: &GameState, prices: Vec<TurnHookPrice>) -> f64 {
     evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, &prices)
 }
 
-/// The AI's evaluation of `state` with the prices its own root would pass.
 fn held_eval(state: &GameState) -> f64 {
     eval_with(state, priced(state).0)
 }
 
-/// The AI's turn 5 with a Mana Well and the three crystals to play it, nothing else in hand or on
-/// either board; the AI at `tier`.
 fn mana_well_on_curve(tier: Handicap) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -140,6 +112,9 @@ fn mana_well_on_curve(tier: Handicap) -> GameState {
     .state()
     .clone();
     state.players[AI].handicap = Some(tier);
+    // Mana Well is Tradable since #6216, and a Trade for a (1) to play beats it here: none is left this turn,
+    // so the choice is the play or holding the well.
+    state.players[AI].trades_per_turn = Some(0);
     state
 }
 
@@ -310,7 +285,6 @@ fn r2477000_the_frozen_baseline_and_a_finished_decision_read_no_price() {
     );
 }
 
-/// The AI's turn with `p1` and `p2` as their sides' setups, a stocked library under each.
 fn sides(seed: &str, p1: Value, p2: Value) -> GameState {
     register_cards();
     let side = |setup: Value| {
@@ -572,7 +546,6 @@ fn r2565000_the_probes_of_two_crowded_boards_stay_within_their_cap_and_the_decis
     assert!(decision.stats.nodes <= AI_BUDGET.nodes, "{:?}", decision.stats);
 }
 
-/// The id of the card `action` plays, and the instance it targets.
 fn played_target(action: &ActionBody) -> Option<&str> {
     match action {
         ActionBody::Play {
@@ -588,8 +561,7 @@ fn played_target(action: &ActionBody) -> Option<&str> {
 
 #[test]
 fn r2565000_decide_removes_a_gatling_pea_before_a_vanilla_unit_of_better_stats() {
-    // A 3/7 body is worth a little more than the Pea's 2/6 and Armor 2 (10.6 against 10) before its
-    // turn hook, which the price lifts over it.
+    // A 3/7 body is worth a little more than the Pea's 2/6 and Armor 2 (10.6 against 10) before the price.
     let state = sides(
         "ai-hook-removal",
         json!({ "hand": [HIT_JOB], "mana": 3 }),
@@ -614,9 +586,8 @@ fn r2565000_decide_removes_a_gatling_pea_before_a_vanilla_unit_of_better_stats()
 
 #[test]
 fn r2565000_decide_trades_a_vanilla_unit_before_its_own_gravedigger() {
-    // A 4/5 Mr. Vanilla and a Gravedigger are the same body; the enemy's Taunt 5/4 must be attacked
-    // and kills what attacks it, so one of them trades. The Gravedigger, with cards in the graveyard to
-    // return, is the one the AI keeps, wherever it stands in the row.
+    // A 4/5 Mr. Vanilla and a Gravedigger are the same body; the enemy's Taunt 5/4 kills what attacks it, so
+    // one trades. The AI keeps the Gravedigger, wherever it stands in the row.
     let vanilla = json!({ "def": VANILLA, "statsOverride": { "attack": 4, "health": 5 } });
     let taunt = json!({ "def": HARMONY_SPIRIT, "statsOverride": { "attack": 5, "health": 4 } });
     for field in [json!([GRAVEDIGGER, vanilla]), json!([vanilla, GRAVEDIGGER])] {
@@ -723,9 +694,7 @@ fn r2689000_a_radiant_living_bomb_in_hand_is_priced_by_setting_it_first() {
 
 /// R5436000: Post Human Aesthetist (FvH #79), whose Cry gives a Human of either side its End of turn.
 const AESTHETIST: &str = "felinorsvshumans-079";
-/// The End of turn ability FvH #79 grants, as a unit holds it (`Grant.grant`).
 const AESTHETIST_GRANT: &str = "felinorsvshumans-079#endOfTurn";
-/// The Death ability Meditative #58 Permanent Underclassman grants, as a unit holds it.
 const BOOK_DEATH: &str = "meditative-058#bookDeath";
 
 /// R5436000: FvH #79's Radiant grant, "End of turn: Steal a random enemy Unit" (R5237006).
@@ -738,7 +707,6 @@ fn steal_grant() -> Grant {
     }
 }
 
-/// Gives `grant` to the unit in `player`'s `lane` (1-based), and returns its id.
 fn grant_to(state: &mut GameState, player: PlayerId, lane: usize, grant: Grant) -> String {
     let id = active_units_of(state, player)[lane - 1].id.clone();
     find_instance_mut(state, &id)
@@ -749,13 +717,10 @@ fn grant_to(state: &mut GameState, player: PlayerId, lane: usize, grant: Grant) 
     id
 }
 
-/// What `prices` add to `card`'s worth, over its worth with no price.
 fn price_lift(state: &GameState, card: &CardInstance, prices: &Prices) -> f64 {
     unit_worth(state, card, &AI_EVAL, prices) - unit_worth(state, card, &AI_EVAL, Prices::NONE)
 }
 
-/// A Mr. Vanilla on each side, and the same board with `holder`'s holding the Radiant Steal grant: the
-/// granted board first.
 fn granted_board(seed: &str, holder: PlayerId) -> (GameState, GameState) {
     let bare = sides(seed, json!({ "field": [VANILLA] }), json!({ "field": [VANILLA] }));
     let mut granted = bare.clone();
@@ -763,8 +728,7 @@ fn granted_board(seed: &str, holder: PlayerId) -> (GameState, GameState) {
     (granted, bare)
 }
 
-/// Two plagued Fed Faucis (each "Start of turn: +1 mana per Plague Counter") on the AI's field, and a
-/// Mr. Vanilla on the human's.
+/// Two plagued Fed Faucis on the AI's field, a Mr. Vanilla on the human's.
 fn two_faucis(seed: &str) -> GameState {
     let fauci = json!({ "def": FED_FAUCI, "counters": { "plague": 1 } });
     sides(
@@ -890,8 +854,8 @@ fn r5436000_a_granted_death_does_not_split_a_copy_s_turn_hook_price() {
 
 #[test]
 fn r5436000_decide_removes_a_human_holding_a_granted_steal_before_a_human_of_far_better_stats() {
-    // The AI's look at the enemy's turn already sees one Steal, so without the price the AI aims at the
-    // other Human once it is 14/14 or more; with it, only from 20/20. 16/16 sits between the two.
+    // The AI's look at the enemy's turn already sees one Steal, so without the price it aims at the other
+    // Human from 14/14; with it, from 20/20. 16/16 sits between.
     let weak = json!({ "def": VANILLA, "statsOverride": { "attack": 2, "health": 2 } });
     let strong = json!({ "def": VANILLA, "statsOverride": { "attack": 16, "health": 16 } });
     for granted_lane in [1usize, 2] {

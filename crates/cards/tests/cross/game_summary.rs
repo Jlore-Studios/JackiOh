@@ -12,6 +12,8 @@ const GAMES: i32 = 100;
 const GAMES_MAX: i32 = 300;
 const MAX_ACTIONS: usize = 3000;
 const MY_PAWN: &str = "core-096";
+/// C #23 Devil's Pact, the one card whose Activate installs a `replacePlays` (R449).
+const REPLACER: &str = "classic-023";
 
 /// Every catalog id a deck may hold (no Token, a set that ships, R1420), sorted.
 fn pool() -> Vec<String> {
@@ -168,7 +170,13 @@ mod summarize_game_over_real_cards_s9_11 {
             games = n;
             let seed = format!("summary-cards-{n}");
             let shuffled = create_rng(&format!("summary-cards-decks-{n}"), 0).shuffle(&pool);
-            let decks: (Vec<String>, Vec<String>) = deal(&shuffled, size);
+            let mut decks: (Vec<String>, Vec<String>) = deal(&shuffled, size);
+            // A replaced play needs a Devil's Pact dealt, played and Activated, rare in a random deal: past
+            // `GAMES` with none seen, each deck holds one, so where the pool's rolls land moves no assertion (R380).
+            if n > GAMES && replaced_plays == 0 {
+                decks.0[0] = REPLACER.to_string();
+                decks.1[0] = REPLACER.to_string();
+            }
             let mut policy = create_rng(&format!("summary-cards-policy-{n}"), 0);
 
             let mut state = begin_game(&create_game(&CreateGameOptions {

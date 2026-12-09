@@ -1,37 +1,33 @@
-//! A unit's Death in the AI's evaluation (R2424000): at a decision's root the AI prices each Death it
-//! can read, on either field and among its own hand's Units (placed first), as its controller's
-//! evaluation after the sandbox's destroy less after its remove (R923003); `unit_worth` adds
-//! `AI_EVAL.death` of the price and `kill_worth` takes the whole of it off a kill. The frozen baseline
-//! reads no price, and a call not passed a decision's prices reads none.
+//! A unit's Death in the AI's evaluation (R2424000): at a decision's root the AI prices each Death it can
+//! read, on either field and among its own hand's Units (placed first), as its controller's evaluation
+//! after the sandbox's destroy less after its remove (R923003); `unit_worth` adds `AI_EVAL.death` of the
+//! price and `kill_worth` takes all of it off a kill. The frozen baseline and a call not passed a decision's
+//! prices read none.
 //!
-//! The cards: Trigor, whose Death summons a Trigor with this one's base stats +3/+3; Floodgates, whose
-//! Death destroys all your Units; Training Dummy, whose Death adds a random Radiant Training Grounds
-//! card to your hand; and Mr. Vanilla, a (1) 4/4 with no text.
+//! The cards: Trigor (Death summons a Trigor with this one's base stats +3/+3); Floodgates (Death destroys
+//! all your Units); Training Dummy (Death adds a random Radiant Training Grounds card to your hand); Mr.
+//! Vanilla, a (1) 4/4 with no text.
 //!
-//! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning
-//! one first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so
-//! a piece with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8
-//! Starship Piece whose one hook is a "When launched" only a Starship fires; S++ #27 Padding, a textless
-//! (0) 2/2 piece; and Hit Job, "Destroy a Unit".
+//! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning one
+//! first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so a piece
+//! with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8 Starship
+//! Piece whose one hook is a "When launched" only a Starship fires; S++ #27 Padding, a textless (0) 2/2
+//! piece; Hit Job, "Destroy a Unit".
 //!
-//! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI
-//! can read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand
-//! (set first), within the same budget; `material` adds `AI_EVAL.death` of the price outside the
-//! Brittle share, a crumble being a destroy. The cards: Bauble Bubble, a (1) Field Spell, "Brittle 1.
-//! Death: Add 2 Stockpiles to your hand. Each costs (0)"; Comet Crash, a (2) Field Spell, "Crater,
-//! Brittle 1. Death: Gain 3 random Stinkyscape Resources"; Job Application, a (1) Field Spell, a Quest
-//! whose Death resummons it at Stage 1; The Narcor Project, a (3) Field Spell whose Death pays only on a
-//! Brittle destroy (R1861001); and Sheepish and My Pawn, two (1) Traps.
+//! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI can
+//! read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand (set
+//! first), within the same budget; `material` adds `AI_EVAL.death` of the price outside the Brittle share,
+//! a crumble being a destroy. The cards: Bauble Bubble, Comet Crash and Job Application (Field Spells, the
+//! last a Quest whose Death resummons it at Stage 1); The Narcor Project, a Field Spell whose Death pays only
+//! on a Brittle destroy (R1861001); Sheepish and My Pawn, two Traps.
 //!
-//! R4024000: a Death price is kept per controller, so each side's copy is probed and read on its own
-//! board: a Floodgates beside the AI's units costs the AI, the enemy's alone on its board costs the enemy
-//! nothing.
+//! R4024000: a Death price is kept per controller, so each side's copy is probed and read on its own board:
+//! a Floodgates beside the AI's units costs the AI, the enemy's alone on its board costs the enemy nothing.
 //!
 //! R5460000: a castable Spell in the AI's hand that would make its own cards Starship Pieces gets them
-//! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own, so a
-//! line that plays it counts what the pieces are worth. The cards: Kethspiracy, a (1) Spell, "Give every
-//! simple Human and Felinor card on your field, in your hand and in your deck Starship Piece" (Mr.
-//! Vanilla is a simple Human); and Stockpile, a (1) Spell that grants nothing.
+//! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own. The cards:
+//! Kethspiracy, which gives every simple Human and Felinor card on your field, hand and deck Starship Piece
+//! (Mr. Vanilla is a simple Human); Stockpile, a (1) Spell that grants nothing.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -68,7 +64,6 @@ fn board(seed: &str, hand: Value, field: Value, enemy: Value) -> GameState {
     .clone()
 }
 
-/// The AI's Death prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<DeathPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = death_prices(state, AI, &counter);
@@ -90,7 +85,6 @@ fn price_of(prices: &[DeathPrice], def_id: &str) -> f64 {
         .unwrap_or_else(|| panic!("{def_id}'s Death is priced: {prices:?}"))
 }
 
-/// R4024000: the price of `controller`'s copy of `def_id`, which must be priced.
 fn price_for(prices: &[DeathPrice], def_id: &str, controller: PlayerId) -> f64 {
     prices
         .iter()
@@ -99,7 +93,6 @@ fn price_for(prices: &[DeathPrice], def_id: &str, controller: PlayerId) -> f64 {
         .unwrap_or_else(|| panic!("{controller:?}'s {def_id} is priced: {prices:?}"))
 }
 
-/// R4024000: each entry's card and controller, in the order the probes priced them.
 fn priced_order(prices: &[DeathPrice]) -> Vec<(&str, PlayerId)> {
     prices
         .iter()
@@ -107,7 +100,6 @@ fn priced_order(prices: &[DeathPrice]) -> Vec<(&str, PlayerId)> {
         .collect()
 }
 
-/// A 3/3 with no text in Attack Position, as `unit_worth` counts it.
 fn vanilla_three_three() -> f64 {
     3.0 * AI_EVAL.attack + 3.0 * AI_EVAL.health
 }
@@ -247,7 +239,7 @@ fn r2424000_the_frozen_baseline_and_a_finished_decision_read_no_price() {
     );
 }
 
-/// A Mr. Vanilla at After Burner's 4/8, by a stat override (§10.4 layer 1).
+/// A stat override (§10.4 layer 1) makes the 4/8.
 fn vanilla_four_eight() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 4, "health": 8 } })
 }
@@ -262,8 +254,8 @@ fn r2566000_a_starship_piece_with_no_death_is_priced_by_the_copy_it_fuses() {
     assert!(death_hook_of(&state, piece).is_none(), "Padding has no Death");
     assert!(is_starship_piece(&state, piece));
     let body = unit_worth(&state, piece, &AI_EVAL, Prices::NONE);
-    // R3038000: the Starship its copy fuses into has the Starship tag's Flying and Ranged besides the
-    // copy's 2/2, so it wakes as the piece with those two.
+    // R3038000: the Starship its copy fuses into has the Starship tag's Flying and Ranged besides the copy's
+    // 2/2, so it wakes as the piece with those two.
     let mut flier = state.clone();
     find_instance_mut(&mut flier, &piece.id)
         .expect("the piece")
@@ -380,8 +372,6 @@ fn r2566000_every_death_is_probed_before_a_starship_piece() {
     );
 }
 
-/// The AI's turn with `p1` and `p2` as their sides' setups (hand, field, backrow, mana), a stocked
-/// library under each.
 fn sides(seed: &str, p1: Value, p2: Value) -> GameState {
     register_cards();
     let side = |setup: Value| {
@@ -395,7 +385,6 @@ fn sides(seed: &str, p1: Value, p2: Value) -> GameState {
         .clone()
 }
 
-/// `player`'s backrow card of `def_id`.
 fn backrow_card<'a>(state: &'a GameState, player: PlayerId, def_id: &str) -> &'a CardInstance {
     state.players[player]
         .backrow
@@ -405,7 +394,7 @@ fn backrow_card<'a>(state: &'a GameState, player: PlayerId, def_id: &str) -> &'a
         .expect("the card is in the backrow")
 }
 
-/// `state` with `player`'s backrow card of `def_id` made Vanilla (§6.3): the same card with no Death.
+/// The card made Vanilla (§6.3).
 fn vanilla_copy(state: &GameState, player: PlayerId, def_id: &str) -> GameState {
     let mut copy = state.clone();
     let card = copy.players[player]
@@ -418,7 +407,6 @@ fn vanilla_copy(state: &GameState, player: PlayerId, def_id: &str) -> GameState 
     copy
 }
 
-/// `state` with every backrow card of `player`'s granted Permanent Underclassman's Book Death.
 fn grant_book_death(state: &mut GameState, player: PlayerId) {
     for card in state.players[player].backrow.iter_mut().flatten() {
         card.grants = Some(vec![Grant {
@@ -430,7 +418,6 @@ fn grant_book_death(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// The AI's evaluation of `state` passed `deaths`.
 fn eval_with(state: &GameState, deaths: Vec<DeathPrice>) -> f64 {
     evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, &prices_of(deaths))
 }
@@ -748,8 +735,8 @@ fn r2687000_decide_plays_comet_crash_and_bauble_bubble_when_nothing_else_is_wort
 }
 
 /// R3038003: the root of the removal test holds a Starship Piece, and the hand eval, which scores every
-/// finalist (R4159000), keeps the vanilla kill above the piece kill in every determinization by the margin
-/// R2566000's price gives it.
+/// finalist (R4159000), keeps the vanilla kill above the piece kill in every determinization by R2566000's
+/// margin.
 #[test]
 fn r3038003_given_one_removal_every_determinization_scores_the_vanilla_kill_above_the_piece_kill() {
     register_cards();
@@ -829,7 +816,6 @@ fn vanilla_is_simple() {
     );
 }
 
-/// `state` with `player`'s field Mr. Vanilla granted Starship Piece, as Kethspiracy's cast leaves it.
 fn landed(state: &GameState, player: PlayerId) -> GameState {
     let id = unit(state, player, VANILLA).id.clone();
     let mut landed = state.clone();

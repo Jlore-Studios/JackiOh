@@ -1,29 +1,25 @@
-//! R4447000 (issue #4447): a finalist's line replayed on another determinization meets a step that world
-//! does not offer when the line's own earlier step drew a card that is another card there (each world
-//! shuffles the seat's own library) or rolled otherwise (each world has a seed of its own). `replay_line`
-//! reports that cut, `decide` counts it in `SearchStats.replaysCut`, and with `AI_SEARCH.replay_fill_steps`
-//! above 0 the replay plays that world's turn on greedily (`ReplayFill`) instead of ending it at the cut.
+//! R4447000 (#4447): a finalist's line replayed on another determinization meets a step that world does
+//! not offer when its own earlier step drew a card that is another card there (each world shuffles the
+//! seat's library) or rolled otherwise (each has its own seed). `replay_line` reports that cut, `decide`
+//! counts it in `SearchStats.replaysCut`, and with `AI_SEARCH.replay_fill_steps` above 0 the replay plays
+//! that world's turn on greedily (`ReplayFill`) instead of ending it at the cut.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, act, ai_options, det, ids, js};
 
-/// Stockpile (#5): (1) Draw 2, heal 2.
 const STOCKPILE: &str = "core-005";
-/// Mr. Vanilla (#8): (1) 4/4.
 const VANILLA: &str = "core-008";
-/// Zephrys (#97): (1), a Play of which `simulate` surcharges `AI_SEARCH.expensive_def_nodes`.
 const ZEPHRYS: &str = "core-097";
 
-/// The fill the tests replay with: `AI_SEARCH.replay_fill_steps` at 3, the value it ships at (R4697000).
+/// The fill the tests replay with: `AI_SEARCH.replay_fill_steps` at its shipped 3 (R4697000).
 const FILL: ReplayFill = ReplayFill {
     steps: 3,
     width: AI_BUDGET.branching,
 };
 
-/// The AI's turn 5 at 3 crystals, Stockpile and `extra` in hand over a library of 1-drops and a few
-/// dearer cards, against one 4/4.
+/// The AI's turn 5 at 3 crystals, Stockpile and `extra` in hand, an enemy 4/4.
 fn draw_turn(extra: &[&str]) -> GameState {
     jackioh_cards::register_all();
     let mut hand = vec![STOCKPILE];
@@ -43,7 +39,6 @@ fn draw_turn(extra: &[&str]) -> GameState {
     .clone()
 }
 
-/// The candidate that plays the AI's card `id`.
 fn play_instance(state: &GameState, id: &str) -> ActionBody {
     candidate_actions(state, AI, Prices::NONE)
         .into_iter()
@@ -51,9 +46,8 @@ fn play_instance(state: &GameState, id: &str) -> ActionBody {
         .unwrap_or_else(|| panic!("{id} is not a candidate"))
 }
 
-/// `draw_turn(extra)` determinized twice for the AI, worlds A and B, each with its own order of the
-/// AI's library, and the line [Stockpile, the first card Stockpile drew on A that B did not draw] found
-/// on A, which B does not offer.
+/// `draw_turn(extra)` determinized twice (worlds A and B, each its own library order), and the line
+/// [Stockpile, the first card it drew on A that B did not draw] found on A.
 fn cut_scene(extra: &[&str]) -> (Vec<ActionBody>, GameState, GameState) {
     let public = redact(&draw_turn(extra), AI);
     let mut rng = create_rng("replay-fill-worlds-3", 0);
@@ -84,8 +78,6 @@ fn cut_scene(extra: &[&str]) -> (Vec<ActionBody>, GameState, GameState) {
     (vec![stockpile, play_drawn], a, b)
 }
 
-/// `line` replayed on `world` with `fill` on a fresh counter of `AI_BUDGET.nodes`, scored statically,
-/// and the nodes it spent.
 fn replayed(world: &GameState, line: &[ActionBody], fill: ReplayFill) -> (LineReplay, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let replay = replay_line(world, AI, line, &counter, None, Prices::NONE, fill)
@@ -93,12 +85,9 @@ fn replayed(world: &GameState, line: &[ActionBody], fill: ReplayFill) -> (LineRe
     (replay, counter.used())
 }
 
-/// R4447000, R4697000: the decision on `draw_turn(&[VANILLA])` as shipped, the fill at 3: its action, its
-/// line and its nodes.
+/// R4447000, R4697000: the shipped decision on `draw_turn(&[VANILLA])`: its action, line and nodes.
 #[test]
 fn r4447000_a_pinned_decision_keeps_its_action_line_and_nodes() {
-    // A recorded decision, so it reads the pools as they are, not as the pool probe (#3117) rotates them:
-    // each determinization samples the hidden cards from them, and a rotation deals another search.
     let decision = with_pool_shift(0, || {
         decide(
             &draw_turn(&[VANILLA]),
@@ -112,14 +101,9 @@ fn r4447000_a_pinned_decision_keeps_its_action_line_and_nodes() {
         decision.line.iter().map(action_key).collect::<Vec<_>>(),
         decision.stats.nodes,
     );
-    // Recorded with the fill at 3 (R4697000): Stockpile first, then the 1-drop it drew on
-    // determinization 0, then the 4/4. At 0 (3af8296300) it was the 4/4, then Stockpile, then a drawn
-    // card, in 137 nodes: the other worlds' cut replays of the Stockpile line ended their turn with
-    // its crystals unspent. Its nodes are 178 since R4806000 (171 before): the lethal solver walks a
-    // play's two lanes as two positions. They are 183 since R4797000 (178 before): a reply whose
-    // opponent's turn ended by itself after its last move now plays that End turn, one node. They are
-    // 184 since R5460000 (183 before): the root plays the castable Stockpile once on the sandbox to find
-    // whether it makes the hand's Mr. Vanilla a Starship Piece, one node.
+    // Fill at 3 (R4697000): Stockpile, the 1-drop it drew on determinization 0, then the 4/4. Nodes: 178
+    // since R4806000, 183 since R4797000, 184 since R5460000 (the root plays the castable Stockpile once
+    // on the sandbox to see whether it makes the hand's Vanilla a Starship Piece).
     let stockpile = r#"{"instanceId":"c1","type":"play"}"#;
     let line = [
         stockpile,
@@ -138,8 +122,8 @@ fn r4447000_a_pinned_decision_keeps_its_action_line_and_nodes() {
     );
 }
 
-/// R4447000: the same decision counts the finalist replays its other worlds cut: a finalist that plays a
-/// card Stockpile drew on determinization 0 meets a step a world that drew other cards does not offer.
+/// R4447000: the decision counts the finalist replays its other worlds cut: a finalist playing a card
+/// Stockpile drew on determinization 0 meets a step other worlds do not offer.
 #[test]
 fn r4447000_a_decision_counts_the_finalist_replays_its_worlds_cut() {
     let decision = decide(
@@ -159,8 +143,8 @@ fn r4447000_a_decision_counts_the_finalist_replays_its_worlds_cut() {
     assert_eq!(js(stats)["replaysCut"], json!(stats.replays_cut));
 }
 
-/// R4447000: a line that plays a card it drew is cut on a world that drew other cards, the fill on or
-/// off, and not on the world it was found on.
+/// R4447000: a line that plays a card it drew is cut on a world that drew other cards, fill on or off,
+/// not on the world it was found on.
 #[test]
 fn r4447000_a_line_that_plays_a_card_it_drew_is_cut_on_a_world_that_drew_another() {
     let (line, a, b) = cut_scene(&[VANILLA]);
@@ -172,8 +156,8 @@ fn r4447000_a_line_that_plays_a_card_it_drew_is_cut_on_a_world_that_drew_another
     assert!(!replayed(&a, &line, FILL).0.cut);
 }
 
-/// R4447000: off, the cut replay ends its turn after the draw with two crystals unspent; on, it plays
-/// on and spends one, so it is scored by what the turn really gives.
+/// R4447000: off, the cut replay ends its turn after the draw with two crystals unspent; on, it plays on
+/// and spends one, so it is scored by what the turn gives.
 #[test]
 fn r4447000_with_the_fill_on_a_cut_replay_plays_a_card_after_the_draw() {
     let (line, _, b) = cut_scene(&[VANILLA]);
@@ -189,8 +173,8 @@ fn r4447000_with_the_fill_on_a_cut_replay_plays_a_card_after_the_draw() {
     assert_ne!(on.score, off.score);
 }
 
-/// R4447000: the fill spends at most its ceiling of nodes past the cut replay's, even with a card in
-/// hand whose Play costs more than the whole slice: that step is refused like any the slice cannot pay.
+/// R4447000: the fill spends at most its ceiling of nodes past the cut replay's, even with a card in hand
+/// whose Play costs more than the slice: that step is refused like any unaffordable one.
 #[test]
 fn r4447000_a_fill_never_spends_more_than_its_ceiling_of_nodes() {
     assert_eq!(FILL.ceiling(), 21);
@@ -224,8 +208,7 @@ fn r4447000_a_fill_never_spends_more_than_its_ceiling_of_nodes() {
     );
 }
 
-/// R4447000: a counter that runs out mid-fill ends the replay as a counter that runs out anywhere in a
-/// replay does: with no score.
+/// R4447000: a counter that runs out mid-fill ends the replay with no score, as anywhere in a replay.
 #[test]
 fn r4447000_a_counter_that_runs_out_mid_fill_ends_the_replay_as_before() {
     let (line, _, b) = cut_scene(&[VANILLA]);
@@ -235,7 +218,6 @@ fn r4447000_a_counter_that_runs_out_mid_fill_ends_the_replay_as_before() {
         replay_line(&b, AI, &line, &short, None, Prices::NONE, ReplayFill::OFF),
         None
     );
-    // The fill takes the node the closing endTurn took, then runs out.
     let exact = create_node_counter(n, None);
     assert_eq!(replay_line(&b, AI, &line, &exact, None, Prices::NONE, FILL), None);
     assert!(replayed(&b, &line, FILL).1 > n);

@@ -1,11 +1,9 @@
 //! C+ #62 KY's Papaya's curve as an equation (SPEC §8.7 row 62, R831003): the log names the curve a
-//! `curveDrawn` draws. Presentation only (CLAUDE.md rule 7): it reads the event's public cells and decides
-//! nothing.
+//! `curveDrawn` draws. Presentation only (CLAUDE.md rule 7): it reads the event's public cells.
 //!
 //! The grid is the engine's (`subsystems/papaya.rs`, R422), from the caster's seat, x the lane less one. The
-//! event names every cell the curve meets, so the lowest-degree polynomial through the named cells is the
-//! curve itself, worked out by Lagrange interpolation in exact fractions, never floating point. It prints
-//! with the minus sign (U+2212) for a negative.
+//! event names every cell the curve meets, so the lowest-degree polynomial through them is the curve itself
+//! (Lagrange, exact fractions, never floating point). A negative prints with U+2212.
 
 use jackioh_engine::config::UNIT_ZONES;
 use jackioh_engine::subsystems::papaya::{PapayaPoint, point_of_zone};
@@ -16,7 +14,6 @@ const SUBSCRIPT_DIGITS: [char; 10] = ['₀', '₁', '₂', '₃', '₄', '₅', 
 const MINUS: char = '−';
 const FRACTION_SLASH: char = '⁄';
 
-/// A reduced fraction: an integer over a positive integer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Fraction {
     num: i64,
@@ -42,11 +39,9 @@ fn sum(a: Fraction, b: Fraction) -> Fraction {
     fraction(a.num * b.den + b.num * a.den, a.den * b.den)
 }
 
-/// The polynomial through the points (Lagrange), its coefficients by power, the constant first.
 fn coefficients(points: &[PapayaPoint]) -> Vec<Fraction> {
     let mut out = vec![fraction(0, 1); points.len()];
     for (i, pi) in points.iter().enumerate() {
-        // The basis polynomial's numerator, the product of (x − xj), and its denominator, of (xi − xj).
         let mut basis: Vec<i64> = vec![1];
         let mut den: i64 = 1;
         for (j, pj) in points.iter().enumerate() {
@@ -88,7 +83,6 @@ fn magnitude(f: Fraction) -> String {
     }
 }
 
-/// One term without its sign.
 fn term(f: Fraction, power: usize) -> String {
     if power == 0 {
         return magnitude(f);
@@ -115,8 +109,8 @@ fn signed(f: Fraction, first: bool) -> String {
     }
 }
 
-/// The equation of the curve a `curveDrawn` names (R831003), read from `caster`'s seat; None when the cells
-/// make no curve (none, too many, a lane off the board, or two in one lane).
+/// The equation of the curve a `curveDrawn` names (R831003), from `caster`'s seat; None when the cells make
+/// no curve.
 pub fn curve_equation(cells: &[ZoneRef], caster: PlayerId) -> Option<String> {
     if cells.is_empty() || cells.len() > UNIT_ZONES as usize {
         return None;
@@ -250,12 +244,10 @@ mod tests {
         for lane in [0, 6, 999, -1] {
             assert_eq!(curve_equation(&[cell(P1, Row::Units, lane)], P1), None);
         }
-        // Two cells in one lane.
         assert_eq!(
             curve_equation(&[cell(P1, Row::Units, 2), cell(P2, Row::Units, 2)], P1),
             None
         );
-        // Too many cells for the lanes there are.
         let crowded: Vec<ZoneRef> = (0..120).map(|_| cell(P1, Row::Units, 1)).collect();
         assert_eq!(curve_equation(&crowded, P1), None);
     }

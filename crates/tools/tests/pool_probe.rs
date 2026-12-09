@@ -1,15 +1,14 @@
-//! The pool probe (#3117, R380) over the suites that draw from real cards: every random pool
-//! rotated one place, as one more card in it would move every roll, so a test that pins where a roll
-//! lands fails here before the pull request that next adds a card to its pool fails it. super.yml's
-//! daily tests job runs them (#4181); `sh scripts/pool-probe.sh` runs the same suites that way by hand.
+//! The pool probe (#3117, R380) over the suites that draw from real cards: every random pool rotated one
+//! place, as one more card would move every roll, so a test pinning where a roll lands fails here before
+//! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
+//! `sh scripts/pool-probe.sh` runs the same suites by hand.
 
 use std::io::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-/// The probe's shared flags: every test run whatever fails, offline (the outer run fetched every
-/// crate), uncoloured for `failed` to read. Every probe at `cards lib`'s opt-levels passes the same
-/// flags, so all three share one fingerprint and one `target/pool-probe` build.
+/// The probe's shared flags: every test run whatever fails, offline, uncoloured. Every probe at
+/// `cards lib`'s opt-levels passes the same flags, so those three share one `target/pool-probe` build.
 const PROBE_FLAGS: &[&str] = &[
     "--features",
     "jackioh-engine/pool-probe",
@@ -26,13 +25,10 @@ const CARDS_LIB_OPT_LEVELS: &[&str] = &[
     "profile.test.package.jackioh-cards.opt-level=0",
 ];
 /// The packages whose probe builds at Cargo.toml's test profile instead: the tools' suite plays whole
-/// games and sims, which ran about 20 times slower at `cards lib`'s opt-levels and took the leg past
-/// its 90 minutes (issue #5984). Each leg has its own runner (super.yml, #4984), so the build it does
-/// not share costs no other leg.
+/// games and sims, which ran about 20 times slower at `cards lib`'s opt-levels and took the leg past its
+/// 90 minutes (#5984). Each leg has its own runner (super.yml, #4984), so the build costs no other leg.
 const TEST_PROFILE_PACKAGES: &[&str] = &["jackioh-tools"];
-/// Its own target directory, so it never waits on the outer run's build lock (git ignores `target/`).
 const TARGET_DIR: &str = "target/pool-probe";
-/// How much of a failed build's stderr the report keeps: its end, where cargo names the error.
 const STDERR_TAIL_LINES: usize = 80;
 
 /// What `cargo test -p {package}` is given under the probe: `PROBE_FLAGS`, and `CARDS_LIB_OPT_LEVELS`
@@ -45,7 +41,6 @@ fn probe_args(package: &str) -> Vec<&'static str> {
     args
 }
 
-/// The tests a `cargo test` stdout reports failed, one per `test <name> ... FAILED` line.
 fn failed(stdout: &str) -> Vec<&str> {
     stdout
         .lines()
@@ -53,7 +48,6 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
-/// What a failed probe says: each test it failed and the two fixes, or, if none failed, the build's end.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
@@ -76,8 +70,6 @@ fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     )
 }
 
-/// Runs the probe over `-p {package}`'s tests and fails with `report` naming each test it failed.
-/// `suite` is the possessive the report names (`"AI's"`), `package` the `-p` flag and the rerun hint.
 fn run_probe(package: &str, suite: &str) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let output = Command::new(env!("CARGO"))
@@ -92,8 +84,7 @@ fn run_probe(package: &str, suite: &str) {
         .expect("cargo runs");
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    // libtest captures `print!` and `eprint!` alone, so each binary's summary and failures (every failed
-    // test's panic among them) reach the daily log this way, as tests/perf.rs writes its table.
+    // libtest captures `print!` and `eprint!` alone, so the summaries reach the daily log this way.
     {
         let mut log = std::io::stderr().lock();
         let mut in_failures = false;

@@ -175,6 +175,17 @@ mod tests {
             assert!(crate::card_def(RECYCLER).params.is_none());
         }
 
+        #[test]
+        fn r767000_the_script_kept_for_v0_3_7b_discards_at_the_end_of_turn_and_answers_a_discard_on_both_faces() {
+            let scripts = super::super::script_v0_3_7b();
+            for face in [&scripts.base, &scripts.radiant] {
+                assert!(face.end_of_turn.is_some());
+                let answers: Vec<&str> = face.triggers.iter().map(|trigger| trigger.id.as_str()).collect();
+                assert_eq!(answers, vec!["recycle"]);
+                assert!(face.activations.is_empty());
+            }
+        }
+
         mod base {
             use super::*;
 

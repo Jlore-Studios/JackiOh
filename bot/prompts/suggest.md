@@ -1,4 +1,4 @@
-<!-- version: 10 -->
+<!-- version: 11 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -31,12 +31,16 @@ $area
   unbuilt, or turned out to be work the bot could not do, and they are never offered again.
 - **Not accessibility**: see the rejections below (#4384).
 
-The maintainers approve most suggestions, but they reject the ones below, whatever the class. Don't
-offer one unless it has the evidence that clears it.
+You run on compute nothing else would use, and a judge reads each suggestion after you, approving it
+unless it is wrong, already in flight, or not the bot's call (#5846). So offer every sound improvement
+you find, small ones included, and don't hold one back because it is modest. Check the file and line
+your case rests on before you offer it.
 
 $rubric
 
-The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more.
+The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more; the
+judges before #5846 rejected far more than the maintainers want, so weigh a person's reason over a
+judge's.
 
 ## How to survey
 
@@ -51,9 +55,10 @@ you read stays in your context and is read again on each turn after. So:
   and line numbers. Never one a file, and never one that reads what you have already read.
 - Run no workspace-wide test suite or build. A measurement a suggestion needs comes from one
   targeted command, or from a file or an issue that already holds it.
-- Stop as soon as you have your best few ideas. Fewer, better suggestions beat $count weak ones;
-  zero is a fine answer. A judge on your model argues against each one next, reading its claims
-  against the code, so a claim you could not point at only gets it left to a person.
+- Stop as soon as you have your best few ideas. Fewer, better suggestions beat $count weak ones,
+  but a sound small one is not weak; zero is a fine answer when you found none. A judge on your
+  model reads each one's claims against the code next, so a claim you could not point at gets it
+  rejected.
 
 ## Issues that already exist
 

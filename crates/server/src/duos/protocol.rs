@@ -15,7 +15,7 @@ use jackioh_engine::{CombatForecast, PlayerId, is_player_id};
 
 pub use crate::actor::protocol::encode;
 use crate::actor::protocol::{
-    ClientMessage, MAX_FRAME_BYTES, MalformedMessage, SocketErrorCode, client_nonce, is_int,
+    ClientMessage, MAX_FRAME_BYTES, MalformedMessage, SocketErrorCode, client_nonce, is_int, malformed,
     parse_client_message,
 };
 use crate::economy::rewards::GameEconomy;
@@ -93,12 +93,6 @@ pub enum DuosClientMessage {
     Action { nonce: String, body: DuosActionBody },
     /// S6, B39: a ping for the teammate.
     Ping { ping: PingKind, target: PingTarget },
-}
-
-fn malformed(reason: impl Into<String>) -> MalformedMessage {
-    MalformedMessage {
-        reason: reason.into(),
-    }
 }
 
 fn index_under(value: Option<&Value>, below: usize) -> Option<usize> {

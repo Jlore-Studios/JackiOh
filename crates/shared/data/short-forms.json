@@ -169,14 +169,6 @@
         "en": "Tradable\nChoose an empty lane. Lock the rest until your next turn. This turn, cast Book of Buff on each card put there."
       }
     },
-    "meditativeplus-001": {
-      "base": {
-        "en": "Add a random Wincon card to your hand, and a card that helps it win: its plan."
-      },
-      "radiant": {
-        "en": "Add a random Radiant Wincon card to your hand, and its Radiant plan: a card that helps it win."
-      }
-    },
     "meditativeplus-004": {
       "base": {
         "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+2): Bigger, later."
@@ -280,10 +272,10 @@
     },
     "stinkyscape-077": {
       "base": {
-        "en": "Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       },
       "radiant": {
-        "en": "Lucky 1, Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       }
     },
     "stinkyscape-087": {
@@ -472,10 +464,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-087": {
@@ -652,7 +644,6 @@
     "meditative-049-1 radiant",
     "meditative-095 base",
     "meditative-095 radiant",
-    "meditativeplus-001 radiant",
     "core-093 base",
     "core-093 radiant",
     "core-095 base",

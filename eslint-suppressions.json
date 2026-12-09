@@ -8,26 +8,5 @@
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
-  },
-  "apps/web/src/shop/CosmeticPacks.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    },
-    "react-hooks/use-memo": {
-      "count": 1
-    }
-  },
-  "apps/web/src/shop/Shop.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "apps/web/src/shop/TokenPicker.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
   }
 }

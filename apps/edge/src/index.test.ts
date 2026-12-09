@@ -25,6 +25,7 @@ import {
   DAILY_SWEEP_PATH,
   REFUSED_TALLY_WINDOW_MS,
   SERVER_PORT,
+  STATS_LOAD_STEPS,
   WAKES_KEPT,
   settingsFingerprint,
   wakesOf,
@@ -718,7 +719,7 @@ describe("the Worker's routes", () => {
   function routedEnv(fetch: (request: Request) => Promise<Response>): Env {
     return {
       ASSETS: { fetch: vi.fn() },
-      SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn((_id: string) => ({ fetch })) },
+      SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn((_id: string) => ({ fetch, fetchIfAwake: fetch })) },
     } as unknown as Env;
   }
 
@@ -927,6 +928,144 @@ describe("the Worker's routes", () => {
       expect(library.fetch).toHaveBeenCalledOnce();
       expect(await read()).toBe("second");
       expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("R6165000 answers a sleeping server's loading check itself, so a /stats visit the edge's copies answer starts no container", async () => {
+    const held = new Map<string, Response>();
+    const cache = {
+      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      put: vi.fn((request: Request, answer: Response) => {
+        held.set(request.url, answer);
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    try {
+      const container = { running: false };
+      const sleeping = serverWithCtx({ container, waitUntil: vi.fn() }, SETTINGS);
+      const env = {
+        ...SETTINGS,
+        ASSETS: { fetch: vi.fn() },
+        SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn(() => sleeping) },
+      } as unknown as Env;
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+      const running = { loading: true, step: 2, steps: 3, elapsedMs: 4_000, expectedMs: 9_000, loadedAgoMs: null };
+      library.fetch.mockImplementation((request: Request) =>
+        Promise.resolve(
+          new URL(request.url).pathname === "/api/stats/loading"
+            ? Response.json(running, { headers: { "Cache-Control": "no-store" } })
+            : new Response("figures", { headers: { "Cache-Control": "public, max-age=300" } }),
+        ),
+      );
+      const visit = async (): Promise<unknown> => {
+        await worker.fetch(new Request("https://jackioh.com/api/stats/cards?mode=all"), env, ctx);
+        const answer = await worker.fetch(new Request("https://jackioh.com/api/stats/loading"), env, ctx);
+        await Promise.all(pending);
+        expect(answer.headers.get("Cache-Control")).toBe("no-store");
+        return answer.json();
+      };
+
+      // Wakes the server, kept at the edge; then it sleeps.
+      await worker.fetch(new Request("https://jackioh.com/api/stats/cards?mode=all"), env, ctx);
+      await Promise.all(pending);
+      container.running = false;
+      library.startAndWaitForPorts.mockClear();
+      library.fetch.mockClear();
+
+      // The whole visit answered at the edge.
+      expect(await visit()).toEqual({
+        loading: false,
+        step: 0,
+        steps: STATS_LOAD_STEPS,
+        elapsedMs: 0,
+        expectedMs: null,
+        loadedAgoMs: null,
+      });
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+
+      // An awake server answers, so its load shows.
+      container.running = true;
+      expect(await visit()).toEqual(running);
+      expect(library.fetch).toHaveBeenCalledOnce();
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("R6190000 amends R6128000: a players read a minute after the cached one reaches the server, one inside the minute does not", async () => {
+    // Holds each answer for its Cache-Control max-age, as the data centre's cache does.
+    const held = new Map<string, { answer: Response; until: number }>();
+    const cache = {
+      match: vi.fn((request: Request) => {
+        const kept = held.get(request.url);
+        return Promise.resolve(kept !== undefined && Date.now() < kept.until ? kept.answer.clone() : undefined);
+      }),
+      put: vi.fn((request: Request, answer: Response) => {
+        const maxAge = Number(/max-age=(\d+)/u.exec(answer.headers.get("Cache-Control") ?? "")?.[1] ?? 0);
+        held.set(request.url, { answer, until: Date.now() + maxAge * 1000 });
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.UTC(2026, 11, 8, 12);
+      vi.setSystemTime(start);
+      const container = { running: false };
+      const sleeping = serverWithCtx({ container, waitUntil: vi.fn() }, SETTINGS);
+      const env = {
+        ...SETTINGS,
+        ASSETS: { fetch: vi.fn() },
+        SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn(() => sleeping) },
+      } as unknown as Env;
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+      let players = "first";
+      library.fetch.mockImplementation(() =>
+        Promise.resolve(new Response(players, { headers: { "Cache-Control": "public, max-age=60" } })),
+      );
+      const read = async (): Promise<string> => {
+        const answer = await worker.fetch(new Request("https://jackioh.com/api/stats/players?search=ann&page=2"), env, ctx);
+        await Promise.all(pending);
+        return answer.text();
+      };
+
+      // The first read wakes the sleeping server, which then goes back to sleep.
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+      container.running = false;
+      library.startAndWaitForPorts.mockClear();
+      library.fetch.mockClear();
+
+      // Thirty seconds on, the copy is still alive: nothing reaches the server.
+      vi.setSystemTime(start + 30_000);
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+
+      // A minute and a second on, the copy has expired: the server is reached and woken.
+      vi.setSystemTime(start + 61_000);
+      players = "second";
+      expect(await read()).toBe("second");
+      expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+      expect(library.fetch).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();

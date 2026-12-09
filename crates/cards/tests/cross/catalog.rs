@@ -693,6 +693,7 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
     row("1.3", "Garage Sale", c(1), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.4", "Leg Day", c(3), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.5", "Star Chart", c(0), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
+    row("1.6", "Stasis Field", c(2), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("2", "NA Tech", c(0), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("3", "Wondrous Wand", emb(1, 3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("4", "Jlockeed's Supply Drop", emb(2, 4), T::Spell, &[G::Jlockeed], R::Epic, NO_STATS, NO_STATS),
@@ -902,7 +903,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("74", "Paragon-X", c(4), T::Unit, &[], R::Mythic, st(10, 1), st(20, 2)),
     row("75", "Badger", c(1), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
     row("76", "Honey Badger", c(2), T::Unit, &[], R::Rare, st(2, 5), st(4, 10)),
-    row("77", "Yuma", c(1), T::Unit, &[], R::Epic, st(1, 3), st(2, 6)),
+    row("77", "Yuma", c(1), T::Unit, &[], R::Epic, st(2, 3), st(4, 6)),
     row("78", "Ozark", c(3), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
     row("79", "Orca", emb(4, 6), T::Unit, &[], R::Epic, st(3, 1), st(6, 2)),
     row("80", "Galaxy", c(4), T::Unit, &[], R::Legendary, st(2, 2), st(4, 4)),
@@ -1822,6 +1823,106 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row(
         "T-terminus-starship-vacuum-psalm",
         "Vacuum Psalm",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-last-light",
+        "Last Light",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-ashen-skiff",
+        "Ashen Skiff",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-final-ferry",
+        "Final Ferry",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-dusk-tender",
+        "Dusk Tender",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-cinder-barge",
+        "Cinder Barge",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-grave-horizon",
+        "Grave Horizon",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-long-goodbye",
+        "Long Goodbye",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-cold-sun",
+        "Cold Sun",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-final-harvest",
+        "Final Harvest",
+        c(3),
+        T::Unit,
+        &[G::Starship, G::Token],
+        R::Token,
+        st(0, 0),
+        st(0, 0),
+    ),
+    row(
+        "T-terminus-starship-starless-hymn",
+        "Starless Hymn",
         c(3),
         T::Unit,
         &[G::Starship, G::Token],
@@ -2940,7 +3041,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         st(5, 6),
         st(10, 12),
     ),
-    row("156", "Plagiarized: Prompt Engineer", c(2), T::Unit, &[G::Plagiarized], R::Rare, st(2, 4), st(4, 8)),
+    row("156", "Plagiarized: Prompt Engineer", c(1), T::Unit, &[G::Plagiarized], R::Rare, st(2, 4), st(4, 8)),
     row(
         "157",
         "Plagiarized: Prompt Injection",
@@ -3042,12 +3143,12 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "174",
         "Plagiarized: Mirror Firewall",
-        c(3),
+        c(2),
         T::Unit,
         &[G::Plagiarized],
         R::Rare,
-        st(2, 8),
-        st(4, 16),
+        st(2, 6),
+        st(4, 12),
     ),
     row(
         "175",
@@ -3062,7 +3163,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "176",
         "Plagiarized: Privilege Escalation",
-        c(3),
+        c(2),
         T::Spell,
         &[G::Plagiarized],
         R::Rare,
@@ -3810,10 +3911,11 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
     }
 
     #[test]
-    fn r1178000_the_set_s_census_is_26_cards_and_7_tokens_5_9_9_1_2() {
+    fn r1178000_the_set_s_census_is_26_cards_and_8_tokens_5_9_9_1_2() {
         let tokens: Vec<&str> =
             MEDITATIVE_PLUS.iter().filter(|row| row.rarity == Rarity::Token).map(|row| row.index).collect();
-        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (R1563003), Alteran Reach's #1.5 Star Chart (R2521008).
+        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (R1563003), Alteran Reach's #1.5 Star Chart (R2521008),
+        // Singularity's #1.6 Stasis Field (R5720000).
         assert_eq!(tokens, census_tokens(census_of("Meditative+")));
         let mut rarities: BTreeMap<&str, usize> = BTreeMap::new();
         for row in MEDITATIVE_PLUS.iter().filter(|row| row.rarity != Rarity::Token) {
@@ -4260,6 +4362,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             ("1.3", None),
             ("1.4", None),
             ("1.5", None),
+            ("1.6", None),
             ("16.1", Some("Epic")),
             ("20.1", Some("Rare")),
         ];

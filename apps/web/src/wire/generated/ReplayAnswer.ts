@@ -3,7 +3,6 @@ import type { ReplayOpen } from "./ReplayOpen";
 import type { ReplayPageResult } from "./ReplayPageResult";
 
 /**
- * What a replay request is answered with: the open (for the host to keep for the next page) and the
- * page, or why there is none.
+ * What a replay request is answered with: the open (for the host to keep) and the page, or why none.
  */
 export type ReplayAnswer = { open: ReplayOpen, page: ReplayPageResult, };

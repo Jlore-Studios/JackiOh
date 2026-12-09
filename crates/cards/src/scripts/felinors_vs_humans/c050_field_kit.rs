@@ -111,6 +111,23 @@ mod tests {
         instance_id.clone()
     }
 
+    #[test]
+    fn r384_r81_its_activate_serves_once_a_turn_and_only_at_an_enemy() {
+        for (radiant, dealt) in [(false, DAMAGE), (true, RADIANT_DAMAGE)] {
+            let mut s = kit("fvh-050-once", radiant, 0);
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P1) })));
+            s.activate(ID, json!({ "targets": pick::hero(P2) }));
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P2) })));
+            s.expect_health(P2, HERO - dealt);
+            s.expect_health(P1, HERO);
+            assert_eq!(
+                durability_left(s.state(), s.card(ID)),
+                Some(DURABILITY - 1),
+                "radiant {radiant}"
+            );
+        }
+    }
+
     mod base {
         use super::*;
 

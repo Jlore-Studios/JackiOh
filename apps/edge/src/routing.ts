@@ -123,8 +123,9 @@ export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
  * extending R4691002's catalog rule: `GET /api/stats/cards`, one card's drill-down
  * (`/api/stats/cards/:id`), `games`, `versions`, `play-rates` and `hall-of-fame`, with any query
  * string, since every one of them carries one (`?mode=`, `?face=`, `?patch=`). The cache keys a `GET`
- * on the full URL, so the query string is the key. #6128, R6128000: also `players`, the public players
- * list, the same for every reader and marked `public` by the server. Never `loading`, `player` or `ci`.
+ * on the full URL, so the query string is the key. The players list still matches this pattern but
+ * is handled on the catalog branch instead (R6190000 amends R6128000: see `PLAYERS_PATH`). Never
+ * `loading`, `player` or `ci`.
  */
 export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$/u;
 
@@ -136,6 +137,33 @@ export function isEdgeCachedRead(request: Request): boolean {
   const url = new URL(request.url);
   if (STATS_CACHED_READ.test(url.pathname)) return true;
   return url.search === "" && EDGE_CACHED_READ.test(url.pathname);
+}
+
+/** R6165000: `/stats`' loading check. */
+export const STATS_LOADING_PATH = "/api/stats/loading";
+
+/** The server's `LOAD_STEPS` (config.test.ts). */
+export const STATS_LOAD_STEPS = 3;
+
+export function isLoadingCheck(request: Request): boolean {
+  return request.method === "GET" && new URL(request.url).pathname === STATS_LOADING_PATH;
+}
+
+/** #6165, R6165000: an awake server's answer, else what one just started would say; wakes nothing. */
+export async function loadingCheck(loadIfAwake: () => Promise<Response | undefined>): Promise<Response> {
+  const awake = await loadIfAwake();
+  if (awake !== undefined) return awake;
+  const answer = Response.json({
+    loading: false,
+    step: 0,
+    steps: STATS_LOAD_STEPS,
+    elapsedMs: 0,
+    expectedMs: null,
+    loadedAgoMs: null,
+  });
+  answer.headers.set("Cache-Control", "no-store");
+  withSecurityHeaders(answer.headers);
+  return answer;
 }
 
 /** The slice of the Workers Cache API (the data centre's default cache) `edgeCachedRead` uses. */
@@ -152,6 +180,9 @@ export const PLAY_RATES_EDGE_FRESH_SECONDS = 3_600;
 
 /** The one public statistics read the server keeps `PLAY_RATES_EDGE_FRESH_SECONDS`. */
 const PLAY_RATES_PATH = "/api/stats/play-rates";
+
+/** R6190000: the one public statistics read the server keeps a minute (`PLAYER_STATS_CACHE_TTL_SECONDS`). */
+const PLAYERS_PATH = "/api/stats/players";
 
 /** #6005: how long the cache holds a copy, stale or not; a deploy starts fresh (`statsKey`). */
 export const STATS_EDGE_KEEP_SECONDS = 31_536_000;
@@ -239,7 +270,9 @@ async function matchIn(cache: EdgeCache, key: Request): Promise<Response | undef
  * cache that fails is passed by: the server answers as it would with no cache.
  *
  * #6005: a statistics copy is fresh as long as the server keeps it; a stale one answers and is refreshed
- * only from an awake server (`loadIfAwake`).
+ * only from an awake server (`loadIfAwake`). R6190000 (amends R6128000): `GET /api/stats/players`
+ * takes the catalog path above instead: looked up and kept under its own full URL with the server's
+ * own `Cache-Control`, which the data centre expires by itself.
  */
 export async function edgeCachedRead(
   request: Request,
@@ -251,6 +284,17 @@ export async function edgeCachedRead(
   // #5365, R5365000: fail closed — an authed request bypasses the cache both ways (above).
   if (request.headers.has("Authorization")) return load();
   const url = new URL(request.url);
+  // R6190000 (amends R6128000): the players list rides the catalog branch, not the
+  // statistics one: looked up and kept under its own full URL with the server's own
+  // Cache-Control, which the data centre expires by itself. No kept-at stamp, no
+  // year-long copy, no stale answer while the server sleeps.
+  if (url.pathname === PLAYERS_PATH) {
+    const kept = await matchIn(cache, request);
+    if (kept !== undefined) return kept;
+    const answer = await load();
+    if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));
+    return answer;
+  }
   if (!STATS_CACHED_READ.test(url.pathname)) {
     const kept = await matchIn(cache, request);
     if (kept !== undefined) return kept;

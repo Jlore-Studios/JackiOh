@@ -13,8 +13,7 @@ import { animTestid } from "../../../game/animations.ts";
 import { sideOf } from "../../../game/contract.ts";
 import { ringCue, tid, tunedBurst } from "../../build.ts";
 import { figureCue, figureTint } from "../../figures.ts";
-import { motifShot, otherSide } from "../../motifs/build.ts";
-import type { FxCue } from "../../types.ts";
+import { motifShot, otherSide, type CueSpec } from "../../motifs/build.ts";
 import { FOOT, type CardRecipe, type Entrance } from "../recipe.ts";
 import { cardAt, cardBack, entranceFigure, handOf, lookOf, replace, replaceMoment, slamAt, slamShake, summonZone } from "./signatureKit.ts";
 
@@ -25,20 +24,26 @@ const CASH = "Hustle/cash";
 const ROPE_FROM = { x: 0.5, y: -1.5 } as const;
 
 /** Every particle count the Heist throws, at intensity "normal" (rule 9). */
-const TUNING = {
+export const TUNING = {
   crash: { count: 22, power: 1.1 },
   dust: { count: 12, power: 0.8 },
 } as const;
 
 /** As shares of the entry: when a reward's ring flashes, and how long the mana's stream flies. */
-const TIMING = { streamFlight: 0.5 } as const;
+export const TIMING = { streamFlight: 0.5 } as const;
+
+/** Its rope and its stolen mana's stream: a bolt in its cash green at `scale`. */
+function cashShot(scale: number): CueSpec {
+  // Stryker disable next-line StringLiteral: motifShot, this spec's one reader (motifs/build.ts:86), never reads its row
+  return { look: lookOf(CASH), scale, row: "replace" };
+}
 
 export const heistDrop: Entrance = (plan) => {
   const look = lookOf(CASH);
   const at = tid(plan.tgt);
   const slam = slamAt(plan);
   const i = plan.intensity;
-  const rope = motifShot({ look, scale: i, row: "replace" }, "bolt", tid(plan.tgt, ROPE_FROM), at, 0, slam);
+  const rope = motifShot(cashShot(i), "bolt", tid(plan.tgt, ROPE_FROM), at, 0, slam);
   return [
     rope,
     entranceFigure("lockRings", CASH, plan),
@@ -74,7 +79,7 @@ export const heistLocks: CardRecipe = (event, p, play) => {
     const side = sideOf(p.view, event.player);
     if (side === caster) return replace([ringCue(p.D, "gold", tid(animTestid.mana(caster)), 0)]);
     const from = tid(animTestid.mana(otherSide(caster)));
-    const stream: FxCue = { ...motifShot({ look, scale: p.env.intensity, row: "replace" }, "bolt", from, tid(animTestid.mana(caster)), 0, Math.round(TIMING.streamFlight * p.D)) };
+    const stream = motifShot(cashShot(p.env.intensity), "bolt", from, tid(animTestid.mana(caster)), 0, Math.round(TIMING.streamFlight * p.D));
     return replace([stream]);
   }
   return null;

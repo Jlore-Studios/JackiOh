@@ -1,8 +1,8 @@
-//! The collection economy's pure math (SPEC §14, #1298): the set-track level curve (§14.7) and
-//! pity (§14.4), which sits on top of a card pack's tiered roll (R1339001). No store, no clock, no
-//! I/O: the pack roll calls [`apply_pity`] with the slots it rolled from its own seeded, logged
-//! draws, and the tracks call the level curve with the account's total XP. The numbers live in
-//! [`crate::config`]; this module only computes with them (CLAUDE.md rule 9).
+//! The collection economy's pure math (SPEC §14, #1298): the set-track level curve (§14.7) and pity (§14.4),
+//! which sits on top of a card pack's tiered roll (R1339001). No store, no clock, no I/O: the pack roll calls
+//! [`apply_pity`] with the slots it rolled from its own seeded, logged draws, and the tracks call the level
+//! curve with the account's total XP. The numbers live in [`crate::config`]; this module only computes with
+//! them (CLAUDE.md rule 9).
 
 use jackioh_engine::wire::PrintedRarity;
 use serde::{Deserialize, Serialize};
@@ -12,20 +12,16 @@ use crate::config::{
     SET_TRACK_XP_PER_LEVEL,
 };
 
-// SPEC §14.4: each rarity's threshold is a longer wait than the commoner one's, and Mythic's the
-// longest of all.
+// SPEC §14.4: each rarity's threshold is a longer wait than the commoner one's.
 const _: () = assert!(PITY_EPIC_PACKS < PITY_LEGENDARY_PACKS && PITY_LEGENDARY_PACKS < PITY_MYTHIC_PACKS);
 
-/// The rarities a pity counter tracks (R1298000): Epic, Legendary and Mythic.
 const TRACKED_RARITIES: usize = 3;
 
-// A pack that forces all three tracked rarities has a slot for each, and every force finds one
-// (`forced_slot`).
+// A pack that forces all three tracked rarities has a slot for each (`forced_slot`).
 const _: () = assert!(PACK_SLOTS >= TRACKED_RARITIES);
 
-/// One pity counter set per account (R1298000, SPEC §14.4): each counter is the card packs
-/// since a pack held its rarity, whatever that slot then granted. All three count every card
-/// pack the account opens, global and per-set alike.
+/// One pity counter set per account (R1298000, SPEC §14.4): each counter is the card packs since a pack held
+/// its rarity, whatever that slot then granted. All three count every card pack the account opens.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -70,9 +66,9 @@ pub fn apply_pity(
 
 /// The slot a force of `rarity` takes (R1339001), in slot order from the floored slot (`PACK_FLOORED_SLOT`)
 /// on, never one an earlier force took: the first below `rarity` whose loss takes no tracked rarity from the
-/// pack (a Common or a Rare, or a rarity another slot also holds), so the force raises it; else the first
-/// whose rarity another slot also holds. Either way the pack keeps every tracked rarity it rolled, and
-/// `PACK_SLOTS >= TRACKED_RARITIES` means one of the two always exists.
+/// pack (a Common or a Rare, or a rarity another slot also holds), else the first whose rarity another slot
+/// also holds. Either way the pack keeps every tracked rarity it rolled, and `PACK_SLOTS >= TRACKED_RARITIES`
+/// means one of the two always exists.
 fn forced_slot(slots: &[PrintedRarity], forced: &[bool], rarity: PrintedRarity) -> Option<usize> {
     let order: Vec<usize> = std::iter::once(PACK_FLOORED_SLOT)
         .chain((0..slots.len()).filter(|at| *at != PACK_FLOORED_SLOT))
@@ -87,24 +83,24 @@ fn forced_slot(slots: &[PrintedRarity], forced: &[bool], rarity: PrintedRarity) 
         .or_else(|| order.iter().copied().find(|at| shared(*at)))
 }
 
-/// The level curve's exact total in `i128`: `total_xp_for_level` below saturates to `i64::MAX` past
-/// level 429,496,730, and the correction loops in `level_for_xp` compare against this, never the
-/// saturated total, so they cannot walk that plateau one level at a time.
+/// The level curve's exact total in `i128`: `total_xp_for_level` saturates to `i64::MAX` past level
+/// 429,496,730, and `level_for_xp`'s correction loops compare against this, so they cannot walk that plateau
+/// one level at a time.
 fn exact_total_xp_for_level(level: u32) -> i128 {
     let step = i128::from(SET_TRACK_XP_PER_LEVEL);
     step * i128::from(level.saturating_sub(1)) * i128::from(level) / 2
 }
 
 /// The total XP a set track holds at `level` (SPEC §14.7): going from level n to the next costs
-/// `SET_TRACK_XP_PER_LEVEL` × n, so level 1 is 0 XP and the totals are the triangular numbers.
-/// `i64` throughout so the uncapped curve cannot overflow on any level a track reaches.
+/// `SET_TRACK_XP_PER_LEVEL` × n, so level 1 is 0 XP and the totals are the triangular numbers. `i64`
+/// throughout so the uncapped curve cannot overflow.
 pub fn total_xp_for_level(level: u32) -> i64 {
     i64::try_from(exact_total_xp_for_level(level)).unwrap_or(i64::MAX)
 }
 
-/// The level a set track with `total_xp` XP stands on (SPEC §14.7): the highest level whose
-/// total is at most the XP. `xp <= 0` is level 1. The closed form is corrected by at most a few
-/// `while` steps each way, never a bare cast, so boundaries land exactly and huge XP ends.
+/// The level a set track with `total_xp` XP stands on (SPEC §14.7): the highest level whose total is at most
+/// the XP. `xp <= 0` is level 1. The closed form is corrected by a few `while` steps each way, never a bare
+/// cast, so boundaries land exactly and huge XP ends.
 pub fn level_for_xp(total_xp: i64) -> u32 {
     if total_xp <= 0 {
         return 1;
@@ -127,8 +123,7 @@ pub fn xp_to_next_level(total_xp: i64) -> i64 {
     total_xp_for_level(level_for_xp(total_xp).saturating_add(1)) - total_xp
 }
 
-/// The XP the level `total_xp` stands on spans, from its start to the next level (SPEC §14.7):
-/// `SET_TRACK_XP_PER_LEVEL` × that level, so a track's XP bar is this long.
+/// The XP the level `total_xp` stands on spans (SPEC §14.7): `SET_TRACK_XP_PER_LEVEL` × that level.
 pub fn level_span_xp(total_xp: i64) -> i64 {
     let level = level_for_xp(total_xp);
     total_xp_for_level(level.saturating_add(1)) - total_xp_for_level(level)
@@ -180,14 +175,12 @@ mod tests {
         assert_eq!(level_for_xp(9_223_372_032_559_808_499), 429_496_729);
     }
 
-    /// The tracked rarities with their thresholds, rarest last.
     const TRACKED: [(PrintedRarity, usize); TRACKED_RARITIES] = [
         (Epic, PITY_EPIC_PACKS),
         (Legendary, PITY_LEGENDARY_PACKS),
         (Mythic, PITY_MYTHIC_PACKS),
     ];
 
-    /// Counters with `rarity`'s at `count` and the others at zero.
     fn counting(rarity: PrintedRarity, count: usize) -> PityCounters {
         let mut counters = PityCounters::default();
         *counter_mut(&mut counters, rarity) = count;
@@ -206,7 +199,6 @@ mod tests {
         *counter_mut(&mut counters, rarity)
     }
 
-    /// Every counter one pack short of its threshold, so this pack forces all three.
     fn all_due() -> PityCounters {
         PityCounters {
             epic: PITY_EPIC_PACKS - 1,
@@ -215,14 +207,12 @@ mod tests {
         }
     }
 
-    /// The slots in the order a force reads them: the floored one, then the rest in order.
     fn force_order() -> Vec<usize> {
         std::iter::once(PACK_FLOORED_SLOT)
             .chain((0..PACK_SLOTS).filter(|at| *at != PACK_FLOORED_SLOT))
             .collect()
     }
 
-    /// A pack of Commons with `rarity` at each of `at`.
     fn pack_with(rarity: PrintedRarity, at: &[usize]) -> Vec<PrintedRarity> {
         let mut slots = vec![Common; PACK_SLOTS];
         for at in at {
@@ -243,7 +233,6 @@ mod tests {
             );
             assert_eq!(slots[PACK_FLOORED_SLOT], rarity, "{rarity}: {slots:?}");
             assert_eq!(counter_of(next, rarity), 0, "{rarity}");
-            // A pack before, nothing is forced and the counter runs on.
             let (slots, next) = apply_pity(counting(rarity, threshold - 2), rares.clone());
             assert_eq!(slots, rares, "{rarity}");
             assert_eq!(counter_of(next, rarity), threshold - 1, "{rarity}");
@@ -262,10 +251,8 @@ mod tests {
             legendary: 8,
             mythic: 0,
         };
-        // A Mythic rolled: nothing is forced.
         let rolled = pack_with(Mythic, &[force_order()[1]]);
         assert_eq!(apply_pity(counters, rolled.clone()), (rolled, after));
-        // A Mythic forced resets its own counter alone too.
         let (slots, next) = apply_pity(counters, vec![Rare; PACK_SLOTS]);
         assert_eq!(slots[PACK_FLOORED_SLOT], Mythic);
         assert_eq!(next, after);
@@ -289,7 +276,6 @@ mod tests {
     fn r1339001_a_force_only_raises_and_keeps_what_the_pack_rolled() {
         let order = force_order();
         let floored = PACK_FLOORED_SLOT;
-        // A floored Legendary is not below an Epic: the Epic raises the next slot.
         let (slots, next) = apply_pity(
             counting(Epic, PITY_EPIC_PACKS - 1),
             pack_with(Legendary, &[floored]),
@@ -298,8 +284,7 @@ mod tests {
         expected[order[1]] = Epic;
         assert_eq!(slots, expected);
         assert_eq!(next.epic, 0);
-        // A Mythic forced over the pack's only Legendary would lose it: the next slot takes it, and
-        // the Legendary resets its counter.
+        // A Mythic forced over the pack's only Legendary would lose it: the next slot takes it.
         let (slots, next) = apply_pity(
             PityCounters {
                 legendary: 4,
@@ -311,7 +296,6 @@ mod tests {
         expected[order[1]] = Mythic;
         assert_eq!(slots, expected);
         assert_eq!((next.legendary, next.mythic), (0, 0));
-        // Two Epics: the floored one may go, since the other keeps the pack's Epic.
         let (slots, next) = apply_pity(
             PityCounters {
                 epic: 3,
@@ -323,7 +307,6 @@ mod tests {
         expected[floored] = Mythic;
         assert_eq!(slots, expected);
         assert_eq!((next.epic, next.mythic), (0, 0));
-        // Nothing below a Legendary: it takes the floored slot, whose Mythic another slot keeps.
         let (slots, next) = apply_pity(
             counting(Legendary, PITY_LEGENDARY_PACKS - 1),
             vec![Mythic; PACK_SLOTS],
@@ -332,7 +315,6 @@ mod tests {
         expected[floored] = Legendary;
         assert_eq!(slots, expected);
         assert_eq!((next.legendary, next.mythic), (0, 0));
-        // A pack that already holds its rarity is left alone.
         let rolled = pack_with(Epic, &[order[PACK_SLOTS - 1]]);
         let (slots, next) = apply_pity(counting(Epic, PITY_EPIC_PACKS - 1), rolled.clone());
         assert_eq!(slots, rolled);
@@ -340,9 +322,8 @@ mod tests {
     }
 
     /// The seeded simulation (SPEC §14.4, R1339001) reports each tracked rarity's share of packs holding it
-    /// with pity and before it, `1 − (1 − w/TIER_WEIGHT_TOTAL)^PACK_SLOTS`, and tunes nothing to them: the
-    /// rate with pity is at least the rate before it, within `RATE_TOLERANCE`, and no counter ever reaches
-    /// its threshold (pity fires on the threshold pack).
+    /// with pity and before it, `1 − (1 − w/TIER_WEIGHT_TOTAL)^PACK_SLOTS`: the rate with pity is at least
+    /// the rate before it, within `RATE_TOLERANCE`, and no counter ever reaches its threshold.
     #[test]
     fn r1339001_the_simulation_reports_pity_on_top_and_caps_every_counter() {
         const PACKS: usize = 200_000;
@@ -376,11 +357,10 @@ mod tests {
         }
     }
 
-    /// The bar sizes as §14.5 states them (R1953000, R1999000): on any collection, every slot adds its points
-    /// whatever it grants, and before pity (which only lifts a slot's rarity) a pack's mean points are its
-    /// slots' rarity odds (`card_odds`, the fallback included) weighted by each rarity's points. Each bar
-    /// then fills once every its target packs on average: its size over that mean, rounded, the cosmetic
-    /// bar's at each step of its cycle (R2728000).
+    /// The bar sizes as §14.5 states them (R1953000, R1999000): every slot adds its points whatever it
+    /// grants, and before pity a pack's mean points are its slots' rarity odds (`card_odds`, the fallback
+    /// included) weighted by each rarity's points. Each bar fills once every its target packs on average: its
+    /// size over that mean, rounded, the cosmetic bar's at each step of its cycle (R2728000).
     #[test]
     fn r1953000_r2728000_the_bars_fill_at_their_target_packs_on_average() {
         let mean = |odds: TierOdds| {
@@ -418,24 +398,20 @@ mod tests {
     }
 
     /// R1339001: a force takes, from the floored slot on, the first slot below its rarity whose loss takes no
-    /// tracked rarity from the pack (a Common or a Rare, or a rarity another slot also holds), never one an
-    /// earlier force took. A lone Epic is no such slot, nor is one at the forced rarity, and an empty pack
-    /// has none.
+    /// tracked rarity from the pack, never one an earlier force took. A lone Epic is no such slot, nor is one
+    /// at the forced rarity, and an empty pack has none.
     #[test]
     fn r1339001_a_force_takes_the_first_spare_slot_below_its_rarity_no_force_took() {
         let none = [false; PACK_SLOTS];
         const { assert!(PACK_FLOORED_SLOT == 0 && PACK_SLOTS == 5) };
-        // A lone Epic first: a Legendary's force passes over it to the Common.
         assert_eq!(
             forced_slot(&[Epic, Common, Rare, Rare, Rare], &none, Legendary),
             Some(1)
         );
-        // A shared Epic first: an Epic's force passes over it, as it is no lower.
         assert_eq!(
             forced_slot(&[Epic, Epic, Common, Rare, Rare], &none, Epic),
             Some(2)
         );
-        // The floored slot an earlier force took is passed over.
         assert_eq!(
             forced_slot(
                 &[Common, Common, Rare, Rare, Rare],
@@ -448,7 +424,7 @@ mod tests {
     }
 
     /// SPEC §14.7: at a level's first XP the track stands on that level, even where the closed form's float
-    /// guess lands one short (levels near 10^8, whose totals pass f64's 53 bits): the correction walks it up.
+    /// guess lands one short (levels near 10^8): the correction walks it up.
     #[test]
     fn level_for_xp_walks_a_guess_one_short_up_to_the_level() {
         let step = f64::from(SET_TRACK_XP_PER_LEVEL);

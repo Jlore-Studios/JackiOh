@@ -12,13 +12,12 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { CardFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import { SCENE_PASS, SCENE_PASS_DEEP_RARITIES, SCENE_PASS_DEEP_SIZE, SCENE_PASS_SIZE } from "../../../apps/web/src/test/scenePass.ts";
 
-/** Every Meditative+ and Training Grounds entry, in id order. */
-const ENTRIES: readonly CardDef[] = Object.values(CATALOG)
-  .filter((card) => card.set === "Meditative+" || card.set === "Training Grounds")
-  .sort((a, b) => (a.id < b.id ? -1 : 1));
+/** Every Meditative+ and Training Grounds entry, in id order: the pass setScenes.test.ts holds to the catalog (#6208). */
+const ENTRIES: readonly CardDef[] = SCENE_PASS;
 /** The Epic, Legendary and Mythic entries, each shown at hand size. */
-const DEEP: readonly string[] = ENTRIES.filter((card) => ["Epic", "Legendary", "Mythic"].includes(card.rarity)).map((card) => card.id);
+const DEEP: readonly string[] = ENTRIES.filter((card) => SCENE_PASS_DEEP_RARITIES.includes(card.rarity)).map((card) => card.id);
 /** Every other entry, shown on the contact sheet. */
 const REST: readonly string[] = ENTRIES.filter((card) => !DEEP.includes(card.id)).map((card) => card.id);
 
@@ -154,10 +153,10 @@ describe("R3393000 every Meditative+ and Training Grounds entry drawn as a scene
     writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
   });
 
-  it("R3393000 R3393001 the two sets hold their 94 entries, 27 of them Epic or rarer", () => {
-    expect(ENTRIES).to.have.length(94);
-    expect(DEEP).to.have.length(27);
-    expect(REST).to.have.length(67);
+  it("R3393000 R3393001 the two sets hold the pass's SCENE_PASS_SIZE entries, SCENE_PASS_DEEP_SIZE of them Epic or rarer", () => {
+    expect(ENTRIES).to.have.length(SCENE_PASS_SIZE);
+    expect(DEEP).to.have.length(SCENE_PASS_DEEP_SIZE);
+    expect(REST).to.have.length(SCENE_PASS_SIZE - SCENE_PASS_DEEP_SIZE);
   });
 
   for (const screen of [DESKTOP, PHONE]) {

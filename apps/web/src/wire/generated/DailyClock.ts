@@ -2,8 +2,8 @@
 import type { DailyHold } from "./DailyHold";
 
 /**
- * A daily game's clock, stored beside its match: the time per move and who holds the move now, in
- * seat order. No hold once the game is over.
+ * A daily game's clock, stored beside its match: the time per move and who holds the move, in seat
+ * order; no hold once the game is over.
  */
 export type DailyClock = { 
 /**

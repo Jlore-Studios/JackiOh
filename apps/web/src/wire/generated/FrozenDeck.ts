@@ -2,9 +2,7 @@
 import type { DeckSlots } from "./DeckSlots";
 
 /**
- * One deck as a match or a series freezes it: the cards and the name the player gave them. `portrait`
- * freezes the deck's hero portrait with them (R642), and R1834002's `slots` its playmat, backdrop and card
- * back; each is absent on rows frozen before it existed or on a deck that carried none, and absence stays
- * absent (a missing `portrait` reads as `vanilla` downstream).
+ * One deck as a match or a series freezes it. `portrait` (R642) and `slots` (R1834002) are absent on rows
+ * frozen before they existed or on a deck with none, and stay absent (`portrait` reads as `vanilla`).
  */
 export type FrozenDeck = { name: string, cards: Array<string>, portrait?: string | null, slots?: DeckSlots, };

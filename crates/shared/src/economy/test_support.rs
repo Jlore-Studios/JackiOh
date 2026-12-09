@@ -1,11 +1,11 @@
-//! The fixtures the economy's unit tests share (#2160): a printed rarity's place in the tier
-//! order, and the foils the cosmetic rolls draw from (`roll`, `cosmetic_packs`).
+//! The fixtures the economy's unit tests share (#2160): a printed rarity's place in the tier order and the
+//! foils the cosmetic rolls draw from (`roll`, `cosmetic_packs`).
 
 use jackioh_engine::wire::PrintedRarity;
 
 use crate::cosmetics::{Cosmetic, CosmeticKind, CosmeticRarity, LevelAdds, OfferClause, VariantLevel};
 
-/// A printed rarity's place in `PrintedRarity::ALL`, commonest first.
+/// A printed rarity's place in `PrintedRarity::ALL`.
 pub(crate) fn card_place(rarity: PrintedRarity) -> usize {
     PrintedRarity::ALL
         .iter()
@@ -32,7 +32,7 @@ pub(crate) fn foil(id: &str, rarity: CosmeticRarity) -> Cosmetic {
     }
 }
 
-/// R3015000: a level of `variant` at `rank`, adding `adds`, offered on every non-token card, as a version is.
+/// R3015000: a level of `variant` at `rank` adding `adds`, offered on every non-token card, as a version is.
 pub(crate) fn level(id: &str, variant: &str, rank: u8, adds: LevelAdds, rarity: CosmeticRarity) -> Cosmetic {
     Cosmetic {
         kind: CosmeticKind::Version,
@@ -47,7 +47,7 @@ pub(crate) fn level(id: &str, variant: &str, rank: u8, adds: LevelAdds, rarity: 
     }
 }
 
-/// One droppable foil of each cosmetic rarity the registry has.
+/// One droppable foil per cosmetic rarity.
 pub(crate) fn four_foils() -> Vec<Cosmetic> {
     vec![
         foil("foil-common", CosmeticRarity::Common),

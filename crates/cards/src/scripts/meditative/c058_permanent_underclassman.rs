@@ -125,6 +125,24 @@ mod tests {
         (s, unit)
     }
 
+    /// Whether `unit` prints no line of its own that could keep it from dying or its Book from landing
+    /// (Death, Dormant, Immune, Immutable), so a change to the (1) pool moves no assertion (R380).
+    fn plain(unit: &CardInstance) -> bool {
+        let text = &crate::card_def(&unit.def_id).base.text;
+        !["Death", "Dormant", "Immune", "Immutable"]
+            .iter()
+            .any(|word| text.contains(word))
+    }
+
+    /// The first seed of `prefix`'s whose played Underclassman (Radiant or not) summons a `plain` Unit.
+    fn plain_seed(prefix: &str, radiant: bool) -> String {
+        seed_where(prefix, |seed| {
+            let mut s = casting(seed, radiant);
+            s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
+            s.unit("p1", 2).is_some_and(|unit| plain(&unit))
+        })
+    }
+
     fn granted_lines(s: &Scenario, lane: usize) -> Vec<String> {
         let view: Value = js(&view_for(s.state(), PlayerId::P1));
         view["you"]["units"][lane - 1]["grants"]
@@ -171,7 +189,7 @@ mod tests {
         #[test]
         fn summons_a_1_cost_unit_and_grants_the_death_shown_on_the_unit() {
             crate::register_all();
-            let mut s = casting("underclassman", false);
+            let mut s = casting(&plain_seed("underclassman", false), false);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             // The Underclassman stands in lane 1, so the summon takes the leftmost open zone (R64).
             assert_eq!(
@@ -195,7 +213,7 @@ mod tests {
         #[test]
         fn the_radiant_face_summons_radiant_and_grants_radiant_books() {
             crate::register_all();
-            let mut s = casting("underclassman-radiant", true);
+            let mut s = casting(&plain_seed("underclassman-radiant", true), true);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
             assert_eq!(crate::card_def(&summoned.def_id).cost, CardCost::Fixed(1));
@@ -229,39 +247,36 @@ mod tests {
             assert_eq!(summons, 2, "the summoned Unit's Cry summoned nothing more");
         }
 
-        /// Underclassman cast (not played) onto p1's empty board: the scenario and the (1) Unit its Cry
-        /// summoned, at lane 2.
-        fn cast(seed: &str) -> (Scenario, CardInstance) {
-            let mut s = scenario(json!({
-                "seed": seed,
-                "p1": { "hand": [FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            run_as(
-                &mut s,
-                &[cast_new(CastNewArgs {
-                    def: UNDERCLASSMAN.into(),
-                    radiant: None,
-                    how: CastHow::default(),
-                })],
-                PlayerId::P1,
-            );
-            let unit = s.unit("p1", 2).expect("the cast Cry summoned a Unit");
-            (s, unit)
-        }
-
         #[test]
         fn a_cast_underclassman_runs_its_cry_too() {
-            // An Immutable summon refuses the grant (R5653000), so the seed's summon is a mutable one.
-            let seed = seed_where("underclassman-cast", |seed| {
-                let (s, unit) = cast(seed);
-                !is_immutable(s.state(), &unit)
-            });
-            let (mut s, unit) = cast(&seed);
+            // The first seed whose summoned (1) is `plain`.
+            let cast = |n: usize| {
+                let mut s = scenario(json!({
+                    "seed": format!("underclassman-cast:{n}"),
+                    "p1": { "hand": [FILLER], "library": filler(4) },
+                    "p2": { "hand": [FILLER], "library": filler(4) },
+                }));
+                run_as(
+                    &mut s,
+                    &[cast_new(CastNewArgs {
+                        def: UNDERCLASSMAN.into(),
+                        radiant: None,
+                        how: CastHow::default(),
+                    })],
+                    PlayerId::P1,
+                );
+                s
+            };
+            const SEEDS: usize = 64;
+            let mut s = (0..SEEDS)
+                .map(cast)
+                .find(|s| s.unit("p1", 2).is_some_and(|unit| plain(&unit)))
+                .expect("a seed whose summoned (1) is plain");
             assert_eq!(
                 s.unit("p1", 1).map(|unit| unit.def_id),
                 Some(UNDERCLASSMAN.to_string())
             );
+            let unit = s.unit("p1", 2).expect("the cast Cry summoned a Unit");
             assert_eq!(crate::card_def(&unit.def_id).cost, CardCost::Fixed(1));
             assert_eq!(granted_lines(&s, 2).len(), 1);
             kill(&mut s, &unit);

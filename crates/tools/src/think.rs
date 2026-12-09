@@ -1,14 +1,14 @@
 //! `cargo jackioh think [--file F] [--at K] [--seat p1|p2] [--budget gate|full] [--json]` (#834): one
 //! saved game position through the AI's eyes. It reads a `ReplayInput` (what e2e spec 13's
 //! `PracticeDebug` dumps) from `--file` or stdin, folds `log[..K]` (default the whole log, rejects
-//! included), and prints what `seat` (default `seat_to_act`) sees: the board and its own hand as
-//! `redact` leaves them, the legal-action count, the `evaluate` score and `decide`'s answer. Nothing the
-//! seat cannot see is printed, the match seed included (R185), so the output can go into an issue.
+//! included), and prints what `seat` (default `seat_to_act`) sees: the board and its own hand as `redact`
+//! leaves them, the legal-action count, the `evaluate` score and `decide`'s answer. Nothing the seat
+//! cannot see is printed, the match seed included (R185), so the output can go into an issue.
 //!
 //! The decision is the AI's at the gates' budget, from the stream a gate match starts the seat's AI on
-//! (`{seed}:ctl:{seat}` at cursor 0), so a position gives the same answer on every run, though one
-//! inside a game may differ in its determinizations. There is no `--tier`: a tier is the handicaps the
-//! input carries (R180), and the AI's budget is the same at every tier (§9.9).
+//! (`{seed}:ctl:{seat}` at cursor 0), so a position gives the same answer on every run (one inside a
+//! game may differ in its determinizations). There is no `--tier`: a tier is the handicaps the input
+//! carries (R180), and the budget is the same at every tier (§9.9).
 
 use std::io::Read as _;
 use std::path::PathBuf;
@@ -49,27 +49,23 @@ pub struct Args {
     pub json: bool,
 }
 
-/// One position and the AI's answer to it, everything from `seat`'s view. `reason`, `action`, `line`
-/// and `stats` are `Decision`'s; they are absent when the seat owes no action.
+/// One position and the AI's answer, from `seat`'s view; `reason`, `action`, `line` and `stats` are
+/// `Decision`'s, absent when the seat owes no action.
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct Inspection {
-    /// The log entries folded, and how many the log holds.
     at: usize,
     log_len: usize,
     turn: i32,
     active: PlayerId,
-    /// `hash_state` of the folded state, the number `replay` prints for the same log.
     hash: String,
     result: Option<GameResult>,
     seat: PlayerId,
     seat_to_act: Option<PlayerId>,
     legal_count: usize,
-    /// `evaluate` of the seat's redacted state, for the seat, with the opponent to swing next.
+    /// `evaluate` of the seat's redacted state, the opponent to swing next.
     eval: f64,
-    /// Each side of the board, p1's then p2's.
     board: [String; 2],
-    /// The seat's own hand, by name.
     hand: Vec<String>,
     reason: Option<DecisionReason>,
     action: Option<ActionBody>,
@@ -77,23 +73,19 @@ struct Inspection {
     line: Vec<ActionBody>,
     line_described: Vec<String>,
     stats: Option<SearchStats>,
-    /// R3498000: `Decision::fell_short`, a search that left its finalists unscored on a sampled world.
+    /// R3498000: `Decision::fell_short`: finalists left unscored on a sampled world.
     fell_short: bool,
-    /// The nonces of the folded entries the reducer refused (their messages are not shown).
     fold_errors: Vec<String>,
 }
 
-/// An action in words, without the trailing space `describe` leaves a play that has no targets.
 fn in_words(state: &GameState, seat: PlayerId, action: &ActionBody) -> String {
     describe(state, seat, action).trim_end().to_string()
 }
 
-/// The stream a gate match starts `seat`'s AI on (`play_match`).
 fn decision_rng(seed: &str, seat: PlayerId) -> Rng {
     Rng::new(&format!("{seed}:ctl:{seat}"), 0)
 }
 
-/// The position after `at` log entries: `fold`'s answer for the log cut short.
 fn fold_at(input: &ReplayInput, at: usize) -> Result<(GameState, Vec<String>)> {
     if at > input.log.len() {
         bail!(
@@ -108,8 +100,6 @@ fn fold_at(input: &ReplayInput, at: usize) -> Result<(GameState, Vec<String>)> {
     Ok((folded.state, nonces))
 }
 
-/// The position `input` reaches after `at` entries (all of them when `None`), and the AI's answer to
-/// it for `seat` (default `seat_to_act`) at `budget`.
 fn inspect(
     input: &ReplayInput,
     at: Option<usize>,
@@ -165,8 +155,7 @@ fn inspect(
     })
 }
 
-/// R767000: `inspect` of a game's JSON under the catalog its `catalogVersion` names, as `replay`
-/// folds it; a version this build neither is nor carries is refused before anything is folded.
+/// R767000: `inspect` of a game's JSON under its `catalogVersion`'s catalog; an uncarried one is refused.
 fn inspect_game(
     game: Value,
     at: Option<usize>,
@@ -179,7 +168,6 @@ fn inspect_game(
     with_shipped(shipped, || inspect(&input, at, seat, full_budget))
 }
 
-/// The inspection as text, one block.
 fn render(found: &Inspection) -> String {
     let mut out = format!(
         "at {}/{} turn {} active {} seat {} hash {}\n",
@@ -237,7 +225,6 @@ fn render(found: &Inspection) -> String {
     out
 }
 
-/// A reason as the JSON spells it.
 fn reason_text(reason: DecisionReason) -> String {
     serde_json::to_value(reason)
         .ok()
@@ -245,7 +232,6 @@ fn reason_text(reason: DecisionReason) -> String {
         .unwrap_or_default()
 }
 
-/// `cargo jackioh think`.
 pub fn run(args: Args) -> Result<()> {
     jackioh_cards::register_all();
     let text = match &args.file {
@@ -283,12 +269,12 @@ mod tests {
     use jackioh_engine::zones::active_units_of;
     use serde_json::{Value, json};
 
-    /// The hotseat game e2e spec 01 recorded (SURFACE §13): 36 log entries.
+    /// The hotseat game e2e spec 01 recorded (SURFACE §13).
     const HOTSEAT: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../engine/tests/golden/01-hotseat-full-game.json"
     );
-    /// A mid-game position in it: turn 4, p2 to act.
+    /// Turn 4, p2 to act.
     const MID_GAME: usize = 11;
 
     fn hotseat() -> ReplayInput {
@@ -296,7 +282,6 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(HOTSEAT).unwrap()).unwrap()
     }
 
-    /// Whether `text` holds `word` on its own, not inside a longer name.
     fn mentions(text: &str, word: &str) -> bool {
         text.match_indices(word).any(|(start, _)| {
             let before = text[..start].chars().next_back();
@@ -335,8 +320,6 @@ mod tests {
     #[test]
     fn think_hides_what_the_seat_cannot_see() {
         let input = hotseat();
-        // (def id, name) of the cards of `p` that are in its hand or backrow or on its field, and of its
-        // library too when asked: the think never prints a library.
         let names = |state: &GameState, p: PlayerId, library: bool| -> Vec<(String, String)> {
             let side = &state.players[p];
             let library = if library { side.library.as_slice() } else { &[] };
@@ -357,7 +340,6 @@ mod tests {
         ] {
             let (state, _) = fold_at(&input, at).unwrap();
             let view = redact(&state, seat);
-            // What the seat may read: every card the redacted state still names, on either side.
             let known: Vec<String> = PLAYER_IDS
                 .iter()
                 .flat_map(|p| names(&view, *p, false))
@@ -383,7 +365,6 @@ mod tests {
                         "{def_id} shown to {seat} at {at}:\n{output}"
                     );
                 }
-                // Not vacuous: the seat's own hand is named.
                 assert!(
                     found.hand.iter().all(|name| mentions(output, name)),
                     "{:?} missing from:\n{output}",
@@ -435,10 +416,9 @@ mod tests {
             assert!(text.contains(needle), "{needle:?} missing from:\n{text}");
         }
         assert!(!text.contains("foldErrors"));
-        // R3498000: with no clock the search scores its finalists on every world.
         assert!(!found.fell_short);
         assert!(!text.contains("fell short"));
-        // R185: the match seed rebuilds both libraries' order, so it is never printed.
+        // R185: the match seed rebuilds the libraries' order, so it is never printed.
         let seed = hotseat().seed;
         assert!(!text.contains(&seed));
         assert!(!serde_json::to_string(&found).unwrap().contains(&seed));
@@ -472,8 +452,8 @@ mod tests {
         assert!(run(args(Some("p3"))).is_err());
     }
 
-    /// R767000: a game that names its `catalogVersion` is inspected under that catalog, from the file
-    /// `run` reads as from a value; one this build neither is nor carries is refused as `earlier_patch`.
+    /// R767000: a game naming its `catalogVersion` is inspected under that catalog; an uncarried one is
+    /// refused as `earlier_patch`.
     #[test]
     fn r767000_think_folds_a_game_under_the_catalog_it_names() {
         let _preview = preview_every_set();

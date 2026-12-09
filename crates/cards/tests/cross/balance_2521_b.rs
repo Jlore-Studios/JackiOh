@@ -879,9 +879,13 @@ fn b30_preemptive_strike_never_launches_the_opponents_dormant_starship() {
     );
 }
 
-fn bobs_plan(seed: &str, radiant: bool) -> Scenario {
+/// Bob's Plan cast, its Discover answered with `wincon` when it is offered (R5720000).
+fn bobs_plan(seed: &str, radiant: bool, wincon: &str) -> Scenario {
     let mut s = board(seed, json!({ "hand": [on(BOBS_PLAN, radiant), VANILLA] }), json!({}));
     s.play(BOBS_PLAN, json!({}));
+    if s.prompt_modes().iter().any(|offered| offered == wincon) {
+        s.answer(pick::mode(wincon));
+    }
     s
 }
 
@@ -889,9 +893,9 @@ fn bobs_plan(seed: &str, radiant: bool) -> Scenario {
 fn b31_bobs_plan_adds_a_star_chart_with_alteran_reach() {
     for radiant in [false, true] {
         let seed = seed_where(&format!("b31-alteran-{radiant}"), |seed| {
-            !hand_of(&bobs_plan(seed, radiant), ALTERAN_REACH).is_empty()
+            !hand_of(&bobs_plan(seed, radiant, ALTERAN_REACH), ALTERAN_REACH).is_empty()
         });
-        let s = bobs_plan(&seed, radiant);
+        let s = bobs_plan(&seed, radiant, ALTERAN_REACH);
         let charts = hand_of(&s, STAR_CHART);
         assert_eq!(charts.len(), 1, "radiant {radiant}: one Star Chart");
         assert_eq!(charts[0].radiant, radiant, "a Radiant Star Chart from the Radiant Bob's Plan");
@@ -901,23 +905,22 @@ fn b31_bobs_plan_adds_a_star_chart_with_alteran_reach() {
 
 #[test]
 fn b31_reach_the_summit_keeps_its_base_camp_and_gets_no_star_chart() {
-    let seed =
-        seed_where("b31-summit", |seed| !hand_of(&bobs_plan(seed, false), REACH_THE_SUMMIT).is_empty());
-    let s = bobs_plan(&seed, false);
+    let seed = seed_where("b31-summit", |seed| {
+        !hand_of(&bobs_plan(seed, false, REACH_THE_SUMMIT), REACH_THE_SUMMIT).is_empty()
+    });
+    let s = bobs_plan(&seed, false, REACH_THE_SUMMIT);
     assert_eq!(hand_of(&s, BASE_CAMP).len(), 1);
     assert!(hand_of(&s, STAR_CHART).is_empty());
 }
 
 #[test]
 fn b31_aestheticize_the_game_keeps_its_discover_and_gets_no_star_chart() {
-    // The one plan that asks: neither of the other two Wincons came, and a Discover is open.
-    let discovering = |s: &Scenario| {
-        hand_of(s, ALTERAN_REACH).is_empty()
-            && hand_of(s, REACH_THE_SUMMIT).is_empty()
-            && s.state().pending.is_some()
-    };
-    let seed = seed_where("b31-aestheticize", |seed| discovering(&bobs_plan(seed, false)));
-    let mut s = bobs_plan(&seed, false);
+    // Aestheticize the Game chosen, its helpers' Discover open (R1563003).
+    let discovering =
+        |s: &Scenario| !hand_of(s, AESTHETICIZE_THE_GAME).is_empty() && s.state().pending.is_some();
+    let seed =
+        seed_where("b31-aestheticize", |seed| discovering(&bobs_plan(seed, false, AESTHETICIZE_THE_GAME)));
+    let mut s = bobs_plan(&seed, false, AESTHETICIZE_THE_GAME);
     answer_first(&mut s, P1);
     assert_eq!(hand_of(&s, AESTHETICIZE_THE_GAME).len(), 1);
     assert!(hand_of(&s, STAR_CHART).is_empty());
