@@ -39447,6 +39447,7 @@
         "number": 6237,
         "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
         "salvage": "Effect-only sounds for Felinors vs Humans in card-audio.json5: a hurt effect per Unit and effects on its turn-hook, Whenever and Activate cards (NGMI Joe at :5315 has none). An effect renders nothing (ADDING_CARDS.md \u00a77) and about 7,900 bytes remain under the gzip cap.",
+        "salvaged_by": 6252,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
         "why": "rejected by the judge"
       },
