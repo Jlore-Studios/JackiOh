@@ -37850,15 +37850,6 @@
         "run_id": "48302212745",
         "taken_asks": []
       },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-09T12:30:38Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48302339037",
-        "taken_asks": []
-      },
       "4": {
         "area": "client",
         "count": 4,
