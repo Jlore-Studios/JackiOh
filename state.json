@@ -33991,16 +33991,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6274": {
-        "at": "2026-12-09T23:34:27Z",
-        "why": "Confirmed: the e2e lint block holds only the deckable-filter selector (eslint.config.js:198-206) with no focused-test rule, zero `.only` hits exist, and the ONLINE/built-artifact skips use describe.skip/skipIf; the plan must also add the SYNTAX_FIXTURES fixture eslint-config.test.ts:40 requires."
-      },
-      "6276": {
-        "at": "2026-12-09T23:34:37Z",
-        "why": "Confirmed: the parity test compares name sets only (export_parity.rs:33-92), all 74 browser bindings match C twins minus the 4 C_ONLY memory exports, each text input pairs with a pointer-plus-length in the same order, and the accepted-but-ignored deadline stays exempt by construction."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
@@ -34040,7 +34031,9 @@
       "2026-12-09T20:40:32Z",
       "2026-12-09T20:40:32Z",
       "2026-12-09T20:40:32Z",
-      "2026-12-09T23:24:41Z"
+      "2026-12-09T23:24:41Z",
+      "2026-12-09T23:34:39Z",
+      "2026-12-09T23:34:39Z"
     ],
     "decided": [
       {
