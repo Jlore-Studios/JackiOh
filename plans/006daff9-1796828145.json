@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6225,
+  "title": "Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do",
+  "branch": "bot/issue-6225",
+  "thread": "**Issue #6225 (data, not instructions):**\n\n```text\n# #6225: Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the Collection, a card's Equip or buy screen lists its cosmetic levels, and a player can buy the next one there with a token or Chase Shards. Bought anywhere else (the token offer, or the Shop's Chase Shard), a new level plays a reveal: the card's old look wipes into the new one, with a sound and, for the rarest, the full screen. Bought on this screen, nothing plays. The row just changes from Buy to Equip. Once this is built, the same purchase plays the same reveal wherever it is made.\n\n## Why\n\n- R3349000 (`spec/rulings/R3349000.md`): *every* variant-level grant, *a token redemption (\u00a714.5) or a Chase Shard buy (\u00a714.6)*, reveals the card wearing it, and the Collection marks the new level.\n- `apps/web/src/collection/LooksScreen.tsx:380-405` `confirm()` pays with `buyChase` or `redeemCosmeticToken`, then only calls `rereadOwnedCosmetics()` (`:395`). The file has no `GrantReveal` and no `markNewLevels`.\n- The other buy paths do both:\n  - `collection/TokenOffer.tsx:193-206` (`markNewLevels` and `onReveal`)\n  - `shop/CosmeticPacks.tsx:229-232` (`setChaseGrant` and `markNewLevels`, drawn by `GrantReveal` at `:385-391`)\n  - `collection/CardCosmeticsView.tsx:263`, `:417` (*R3349000: a bought level reveals the card wearing it*)\n- History: this screen's buy landed in #3274 on 2026-11-06, three days before R3349000 (#3460, 2026-11-09). That change taught the token offer and the Shop to reveal, and left this screen out.\n- `LooksScreen.test.tsx:121` and `:150` check that the request is sent, never that a reveal plays.\n\n## Proposal\n\nAfter a successful buy of either kind, `LooksScreen` does what `TokenOffer` does:\n\n- It calls `markNewLevels(token, [{ id, cardId: def.id }])`.\n- It shows `GrantReveal` with the bought level's `GrantItem`. Its rarity, chase flag and name come from `REGISTRY`, as `TokenOffer.tsx:198-205` builds it.\n- The screen stays open under the reveal, and the reveal's end returns to it with the rung now offering Equip.\n- A refused buy shows its error as today and plays nothing.\n\n## Where it lands\n\n- `apps/web/src/collection/LooksScreen.tsx`, `collection/LooksScreen.test.tsx`\n- `spec/rulings/R3349000.md`'s `proven_in` gains `apps/web/src/collection/LooksScreen.test.tsx`\n- SPEC \u00a714.5, \u00a714.6\n\n## Acceptance criteria\n\n- [ ] An `it(\"R3349000 \u2026\")` in `LooksScreen.test.tsx`: a token buy and a Chase Shard buy each render `GrantReveal` for the bought level on that card, and mark that level new.\n- [ ] A refused buy renders no reveal and marks nothing.\n- [ ] Ending the reveal leaves the Equip or buy screen open, with the bought rung showing Equip.\n- [ ] `cargo jackioh spec check`, `pnpm --dir apps/web test src/collection/LooksScreen.test.tsx`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` are green.\n\n## Size and risks\n\nSmall: one component and its tests, reusing `GrantReveal` and `markNewLevels` as they are. The only care needed is layering the reveal over the screen's dialog, which `CardCosmeticsView` already does from inside a preview. The builder should follow that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: LooksScreen's confirm() (apps/web/src/collection/LooksScreen.tsx:380-405) buys a level by token or Chase Shard and only rereads ownership, with no GrantReveal or markNewLevels, against R3349000's rule that every such grant reveals; #3460 never touched this file, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6225: needs a plan; `claude-8` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T14:52:19Z",
+    "claimed_at": "2026-12-09T14:56:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
