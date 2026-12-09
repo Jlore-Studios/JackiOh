@@ -8,15 +8,24 @@ package events
 //  1. `MainJobs` reads `main`'s newest finished CI run and the merge queue's newest finished build,
 //     and takes each job's verdict from the newer of the two that ran it. When every job that failed
 //     on the pull request's run failed there too, at the same step, the pull request is held
-//     (`holdForMain`): `bot:waiting`, its record's `main_red`, one comment naming the red run on
-//     `main`, no CI fix queued, no strike and no model run.
-//  2. The sweep lifts the hold (`LiftMainHolds`) once those jobs are no longer red on `main`: it
-//     re-runs the pull request's failed jobs once (`rerun-failed-jobs`, `main_red_rerun`) before a
-//     fix is considered; red again, that run's CI event queues the fix as any. A hold on a merge
-//     queue build, which cannot be run again, queues its fix at once (`queueFix`).
+//     (`holdForMain`): `bot:main-red` (a label of its own: `bot:waiting` is an item held for a
+//     subscription), its record's `main_red`, one comment naming the red run on `main`, no CI fix
+//     queued, no strike and no model run.
+//  2. The sweep lifts the hold (`LiftMainHolds`) once those jobs are no longer red on `main`, and
+//     runs the pull request again with no commit before any fix is considered, once a head
+//     (`main_red_rerun`): a hold on its own head's CI runs that run's failed jobs again
+//     (`rerun-failed-jobs`); a hold on a merge queue build, which cannot be run again, puts the
+//     pull request back in the merge queue (`requeueHeld`), which builds it on `main` as it is now.
+//     Red again, that run's CI event queues the fix as any.
 //  3. The status issue lists the held pull requests under "`main` is red: N pull requests wait".
 //  4. While `main` is red the one item that still gets its CI fix is the fix for `main` itself
 //     (`IsMainFix`): a pull request that closes a workflow's red-run alert (`CI: …`, `titles.LEFT_ALONE`).
+//
+// This run with no commit is not one of `ci_reruns` (#2948), and the two do not share a count.
+// `ci_reruns` (1 a head) is the re-run a CI fix's model run asks for when the failing check passed
+// locally; this one (1 a head, the record's `main_red_rerun`) the harness decides with no model,
+// because `main` changed under the pull request. A head held for `main` and then fixed may so run
+// again with no commit twice, once for each reason, and never more.
 
 import (
 	"fmt"
@@ -150,6 +159,9 @@ func holdForMain(ctx *hctx.Context, number int, pull *pyjson.Object, names map[s
 	if rerun := rerunOf(record, sha); rerun != nil && pyjson.Equal(rerun.Get("run"), run.Get("id")) &&
 		attemptOf(run) <= py.MustInt(py.Or(rerun.Get("attempt"), 1)) {
 		// The attempt the lift already ran again (`LiftMainHolds`), read before the new one started.
+		if rerun.Truthy("requeued") {
+			return fmt.Sprintf("#%d: back in the merge queue now that `%s` is green", number, ctx.Cfg.DefaultBranch)
+		}
 		return fmt.Sprintf("#%d: its failed jobs run again now that `%s` is green", number, ctx.Cfg.DefaultBranch)
 	}
 	var jobs []*pyjson.Object
@@ -187,17 +199,20 @@ func holdForMain(ctx *hctx.Context, number int, pull *pyjson.Object, names map[s
 		state.Item(s, number).Set(queue.MainRedKey, entry)
 		return nil
 	}, fmt.Sprintf("hold #%d: main is red", number))
-	queue.SetWaiting(ctx, number, names, true)
+	queue.SetMainRed(ctx, number, names, true)
 	ticked := make([]string, len(red))
 	for i, name := range red {
 		ticked[i] = fmt.Sprintf("`%s` (at `%s`)", name, steps[i])
 	}
+	again := "I run this pull request's failed jobs again once, and only if they are still red do I queue a fix"
+	if !onHead {
+		again = "I put this pull request back in the merge queue once, and only if its build there is red again do I queue a fix"
+	}
 	ctx.GH.CreateComment(number, fmt.Sprintf("⏸️ **Held: `%s` is red too.** %s ([run](%s)) on %s, and the same "+
 		"job%s failed at the same step on `%s` (%s), so no change here can turn %s green. I queue no CI fix "+
-		"and start no model run for it (`%s`). Once %s green on `%s`, I run this pull request's failed jobs "+
-		"again once, and only if they are still red do I queue a fix.", ctx.Cfg.DefaultBranch, failed,
+		"and start no model run for it (`%s`). Once %s green on `%s`, %s.", ctx.Cfg.DefaultBranch, failed,
 		py.Str(run.Get("html_url")), strings.Join(ticked, ", "), plural(len(red)), ctx.Cfg.DefaultBranch,
-		runLink(mainRun), them(len(red)), config.LabelWaiting, goes(len(red)), ctx.Cfg.DefaultBranch))
+		runLink(mainRun), them(len(red)), config.LabelMainRed, goes(len(red)), ctx.Cfg.DefaultBranch, again))
 	return fmt.Sprintf("#%d: held, not fixed: `%s` is red on %s too", number, ctx.Cfg.DefaultBranch, strings.Join(red, ", "))
 }
 
@@ -224,9 +239,10 @@ func goes(n int) string {
 
 // LiftMainHolds lifts each hold for a red `main` (#6048) that no longer stands: the pull request
 // closed or moved to a new head (that head's CI speaks for itself), or every held job is no longer
-// red on `main` at its step. A lifted hold on the pull request's own head runs its failed jobs
-// again, once a head (`main_red_rerun`), before any fix; one on a merge queue build queues its fix
-// (`queueFix`). Runs in the sweep. Returns what it did.
+// red on `main` at its step. A lifted hold runs the pull request again with no commit before any
+// fix, once a head (`main_red_rerun`): one on the pull request's own head runs its failed jobs
+// again, and one on a merge queue build goes back in the merge queue (`requeueHeld`). Runs in the
+// sweep. Returns what it did.
 func LiftMainHolds(ctx *hctx.Context) []string {
 	numbers := queue.MainRedHolds(ctx.Store.Load())
 	if len(numbers) == 0 {
@@ -270,6 +286,11 @@ func liftMainHold(ctx *hctx.Context, number int, main map[string]MainJob) string
 		}
 	}
 	if !held.Truthy("on_head") {
+		if rerunOf(record, sha) == nil && requeueHeld(ctx, number, pull, names, record, held) {
+			return fmt.Sprintf("#%d: `%s` is green again, so it went back in the merge queue", number, ctx.Cfg.DefaultBranch)
+		}
+		// Back in the queue once already, or held some other way: its fix goes ahead, as a build the
+		// queue took out gets (`queueFix`, which leaves a held one alone).
 		dropMainHold(ctx, number, names, nil)
 		return queueFix(ctx, number, ctx.GH.GetPull(number), ctx.GH.GetRun(held.Get("pr_run")), py.OrStr(held.Get("failed"), "CI failed"), held.Truthy("early"))
 	}
@@ -289,8 +310,39 @@ func liftMainHold(ctx *hctx.Context, number int, main map[string]MainJob) string
 	return fmt.Sprintf("#%d: `%s` is green again, so it re-ran its failed jobs", number, ctx.Cfg.DefaultBranch)
 }
 
-// rerunOf is the record's note of the failed jobs the lift ran again on head `sha`: the head, the run
-// and the attempt that was red (`main_red_rerun`), or nil.
+// requeueHeld puts pull request `number`, held on a merge queue build that failed while `main` was
+// red, back in `main`'s merge queue now that `main` is green (#6048): a queue build cannot be run
+// again, and the queue builds the pull request on `main` as it is now, with no commit and no model.
+// Only a head the reviews cleared, that merges cleanly and that nothing else holds (as `queueFix`
+// and `queue.RequeueCleared` ask); false when it did not, and the caller queues the fix. A new
+// build that is red too comes back through `OnQueueCI`.
+func requeueHeld(ctx *hctx.Context, number int, pull *pyjson.Object, names map[string]bool,
+	record *pyjson.Object, held *pyjson.Object) bool {
+	sha, node := held.Str("sha"), py.OrStr(pull.Get("node_id"), "")
+	if node == "" || pull.Get("mergeable_state") == "dirty" || !pyjson.Equal(queue.Cleared(record).Get("sha"), sha) ||
+		intersects(names, config.LabelBlocked, config.LabelRevise, config.LabelReady, config.LabelPersonMerges) ||
+		config.IsLive(names) || queue.IsHuman(names) || record.Truthy("stop_requested") ||
+		queue.ArchivedOf(record) != nil {
+		return false
+	}
+	if _, refused := herr.Catch[*herr.GitHubError](func() {
+		ctx.GH.EnableAutoMerge(node, ctx.Cfg.MergeMethod, sha, queue.MergeTitle(pull, ctx.Cfg.MergeMethod))
+	}); refused {
+		return false
+	}
+	queue.Merging(ctx, number, names)
+	dropMainHold(ctx, number, names, pyjson.New("sha", sha, "run", held.Get("pr_run"), "attempt", held.Get("pr_attempt"),
+		"requeued", true))
+	jobs := pyjson.Strings(held.Get("jobs"))
+	ctx.GH.CreateComment(number, fmt.Sprintf("▶️ **No longer held**: %s %s no longer red on `%s`, so I put this "+
+		"pull request back in the merge queue, which builds it on `%s` as it is now, with no commit. If that "+
+		"build is red, I queue a CI fix then.", strings.Join(tickedNames(jobs), ", "), isAre(len(jobs)),
+		ctx.Cfg.DefaultBranch, ctx.Cfg.DefaultBranch))
+	return true
+}
+
+// rerunOf is the record's note of what the lift ran again on head `sha` with no commit: the head, the
+// run and the attempt that was red, and `requeued` for a merge queue build (`main_red_rerun`), or nil.
 func rerunOf(record *pyjson.Object, sha string) *pyjson.Object {
 	rerun, ok := record.Get(queue.MainRedRerunKey).(*pyjson.Object)
 	if !ok || rerun == nil || rerun.Str("sha") != sha {
@@ -299,8 +351,8 @@ func rerunOf(record *pyjson.Object, sha string) *pyjson.Object {
 	return rerun
 }
 
-// dropMainHold clears the record's hold and takes `bot:waiting` off; `rerun`, when given, is the note
-// of the failed jobs the lift ran again (`rerunOf`).
+// dropMainHold clears the record's hold and takes `bot:main-red` off; `rerun`, when given, is the
+// note of what the lift ran again (`rerunOf`).
 func dropMainHold(ctx *hctx.Context, number int, names map[string]bool, rerun *pyjson.Object) {
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		record := state.Item(s, number)
@@ -310,7 +362,7 @@ func dropMainHold(ctx *hctx.Context, number int, names map[string]bool, rerun *p
 		}
 		return nil
 	}, fmt.Sprintf("hold #%d lifted: main is green", number))
-	queue.SetWaiting(ctx, number, names, false)
+	queue.SetMainRed(ctx, number, names, false)
 }
 
 func tickedNames(names []string) []string {

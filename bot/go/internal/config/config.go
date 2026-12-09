@@ -136,6 +136,7 @@ var own = []labelDef{
 	{"merging", "0e8a16", "Approved, with auto-merge on: the night bot's pull request is in CI or the merge queue"},
 	{"waiting", "c5def5", "The night bot holds it for the subscription that owns it until that can start again: see its comment"},
 	{"waiting-turn", "c2e0c6", "Approved: the night bot's draft waits for an overlapping pull request ahead of it to merge first"},
+	{"main-red", "f9d0c4", "Red only where main is red too: the night bot holds its CI fix until main is green"},
 }
 
 // modeLabelDefs are the labels of the modes (`identity.MODES`), and of a parent whose sub-issues
@@ -355,6 +356,12 @@ var LabelWaiting = LabelPrefix + "waiting"
 // merges, or the wait runs out (`hold_minutes`), it is taken up again as a conflict revision on
 // the same subscription and model (`plan.TakeTurn`).
 var LabelWaitingTurn = LabelPrefix + "waiting-turn"
+
+// LabelMainRed is a bot pull request held because every job it is red on is red on `main` too, at the
+// same step (#6048): no CI fix is queued and no model run starts until those jobs go green there
+// (`events.LiftMainHolds`). Its own label, beside the others: `LabelWaiting` says an item waits for a
+// subscription, and this one waits for `main`.
+var LabelMainRed = LabelPrefix + "main-red"
 
 // LabelTracking is the type label of a tracker, the production countdown and the status issues
 // (#2748): the bot never queues, plans, builds, splits or adopts it (`queue.IsHuman`).

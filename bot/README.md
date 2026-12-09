@@ -835,11 +835,17 @@ harness does not wait for it (#2948; [`go/internal/events/early.go`](go/internal
 - **No fix for what `main` has too** (#6048). Before a CI fix is queued (`events.fixCI`), the
   harness takes each job's verdict from the newer of `main`'s newest finished CI run and the merge
   queue's newest finished build (`events.MainJobs`). When every job that failed on the pull
-  request failed there too, at the same step, it gets `bot:waiting`, its record's `main_red` and one
-  comment naming the red run, and no CI fix, strike or model run (`events.holdForMain`). The sweep
-  (`events.LiftMainHolds`) lifts the hold once those jobs are no longer red on `main`, re-running
-  the pull request's failed jobs once (`main_red_rerun`); only a red re-run queues the fix (a held
-  merge queue build, which cannot run again, queues it then). A new head or a close drops the hold.
+  request failed there too, at the same step, it gets `bot:main-red` (a label of its own:
+  `bot:waiting` is an item held for a subscription), its record's `main_red` and one comment naming
+  the red run, and no CI fix, strike or model run (`events.holdForMain`). The sweep
+  (`events.LiftMainHolds`) lifts the hold once those jobs are no longer red on `main`, and runs the
+  pull request again with no commit before any fix, once a head (`main_red_rerun`): the failed jobs
+  of its own head's CI, or, for a merge queue build, which cannot run again, its place in the merge
+  queue, which builds it on `main` as it is now. Only a red run after that queues the fix. This run
+  is not one of `ci_reruns` and the two share no count: `ci_reruns` is the re-run a CI fix's model
+  run asks for when its failing check passes locally, and this one the harness decides with no
+  model, so a head may run again with no commit once for each reason. A new head or a close drops
+  the hold.
   The status issue lists the held pull requests under "`main` is red: N pull requests wait". The fix
   for `main` itself, a pull request that closes a workflow's red-run alert (`CI: …`), still gets its
   CI fix (`events.IsMainFix`).
