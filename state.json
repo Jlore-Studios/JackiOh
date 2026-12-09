@@ -13049,16 +13049,15 @@
     "what": "review #6249 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T18:16:05Z",
+    "at": "2026-12-09T18:26:45Z",
     "notes": [
-      "delivered revise #6161 on claude-1 (run 48370550747): interrupted",
-      "delivered suggest on muse-4 (run 48368121478): suggested",
-      "delivered build #6236 on claude-7 (run 48360355634): built",
-      "started review #6245 on claude-7 (run 48372425985)",
-      "started plan #6244 on muse-4 (run 48372560081)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-09T20:10:00Z; it takes reviews only; it can start a build or a plan again in 49m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6161 held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "#6244: typed it Task",
-      "runner gate: started 2 of 2 waiting run(s) (run 48372270000 on claude/serene-brahmagupta-bbvadm, run 48372185202 on bot/issue-6236)"
+      "#6161 is held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "delivered build #6235 on muse-3 (run 48360181241): built",
+      "delivered build #6232 on muse-1 (run 48357435105): built",
+      "started review #6248 on muse-3 (run 48374470563)",
+      "started review #6249 on muse-1 (run 48374589094)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-09T20:10:00Z; it takes reviews only; it can start a build or a plan again in 39m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6161 held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13764,7 +13763,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T18:16:05Z",
+  "loop_tick": "2026-12-09T18:26:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
