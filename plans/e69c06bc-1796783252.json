@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6149,
+  "title": "Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows",
+  "branch": "bot/issue-6149",
+  "thread": "**Issue #6149 (data, not instructions):**\n\n```text\n# #6149: Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nStinkyscape++ shipped yesterday with 45 cards. Every older set has had a pass that holds each card's script, its header comment and its tests against the card's rules row, and every one of those passes found drift. Stinkyscape++ never had that pass. This patch gives it one: a reader of any card file sees the rulings its row cites, every card is tested on both faces the way its row describes, and anything the script does differently from the row gets fixed, with the old script kept for replays. Players notice only when a card was doing something its text and row did not say; mostly this keeps the next reader and the next balance change honest.\n\n## Why\n\nThe convention is that a script header cites the rulings its \u00a78 row cites: Stinkyscape #9 Ticketed's header cites R11, R4665000, R4835000, R1850003 and R1875001, exactly its row's rulings (`crates/cards/src/scripts/stinkyscape/c009_ticketed.rs:1`, `spec/08-catalog/8.10-stinkyscape.md` row 9). Four Stinkyscape++ headers break it for the set's own flagship ruling: rows 1, 2, 3 and 6 cite R5682000 (the Activate waits for a unit zone and an enemy Unit, binds to no Taunt, only its own piece attacks), R5682000 names `c001_starpiece_assembler_mk3.rs` and `c006_spacemine_launcher.rs` as its proving files, and `c001` even holds the proving test `fn r5682000_a_taunt_binds_no_pick_and_only_the_piece_attacks` (`c001:324`) \u2014 but the headers cite only (R384, R64, R53) plus one card-specific ruling each (`c001:1`, `c002:1`, `c003:1`, `c006:1`), omitting R5682000, and `c001`'s header also omits R688's Locked-zone fallback its row cites (`spec/08-catalog/8.15-stinkyscape-plus-plus.md:7`, `:12`). The set shipped in 44ae8e69e0 (#5712, 2026-12-08) and neither its scripts nor its \u00a78.15 note have been touched since, so the drift shipped with it. Each older set's pass found real drift when it ran: 26 Core comments (#5896, 2cf17b0e77), Classic and Classic+ headers and tests (#5897, f088b79fa8), Stinkyscape+ tests and headers (#5890, 04d31e0709), Meditative and Training Grounds headers (#5892, 1767435d21), Stinkyscape headers, test names and missing face tests (#5922, 82442ffbb6), and Infinite Assault rows versus scripts (#5929, 3f40e301b4). None of the open or recently closed issues covers Stinkyscape++; the closest, #5922, is Stinkyscape only.\n\n## Proposal\n\nAudit the 45 scripts in waves 1 to 3 against their \u00a78.15 rows, in the shape of #5922: (1) headers cite every ruling the row cites, (2) test names follow the audited sets' convention, (3) base and Radiant behavior are both tested per the row (CLAUDE.md rule 6), (4) behavior mismatches are fixed with the old script kept for replays (R767000, as Balance V did in 50923fc0da) and a new ruling in the issue's block wherever the spec is silent (CLAUDE.md rule 3). Read each script whole; the rows are one line each in `spec/08-catalog/8.15-stinkyscape-plus-plus.md`.\n\n## Where it lands\n\n- `crates/cards/src/scripts/stinkyscape_plus_plus/*.rs` (45 files)\n- `spec/08-catalog/8.15-stinkyscape-plus-plus.md` (only if a row is wrong; the spec wins)\n- `spec/rulings/R<nnnn>.md` + `spec/pending/<issue>.md` (only if a silent-spec decision is needed)\n- SPEC \u00a78.15, \u00a76.1, \u00a76.3, \u00a7\u00a710.3\u201310.4 as the rows cite them\n\n## Acceptance criteria\n\n- [ ] Every Stinkyscape++ header cites the rulings its \u00a78.15 row cites, including R5682000 on #1\u2013#3 and #6 and R688 where the row cites the Locked fallback\n- [ ] Every card has base-face and Radiant-face tests proving what its row says, named per the audited sets' convention\n- [ ] Every behavior fix keeps the old script for replays (R767000) and adds a ruling note plus pending paragraph where the spec was silent\n- [ ] `cargo test -p jackioh-cards`, `cargo test -p jackioh-engine --features testkit`, `cargo fmt --check`, `cargo clippy -p jackioh-cards -p jackioh-engine --all-targets -- -D warnings`, and `cargo jackioh spec check` are green\n\n## Size and risks\n\nMedium: 45 small files plus one spec note, mirroring #5922. Risk 1: waves 4+ may be in flight \u2014 scope is waves 1 to 3 only. Risk 2: the audit may find behavior bugs needing rulings, which grows the patch; that is the point, and rule 3 numbers them in the issue's block. Risk 3: almost none on replays, contained by R767000 retention. Decisions the task did not settle: full audit (headers, test names, tests, behavior) rather than headers-only, because #5922's test and behavior findings were the valuable half; no class, because the work spans comments, tests and card behavior and no single class fits.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: 8.15 rows 1-3 and 6 cite R5682000 while c001/c002/c003/c006 headers omit it (c001:1), though R5682000 names c001/c006 as proving files and c001:324 holds its proving test, repeating the drift older-set passes fixed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6149: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6149: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T02:23:02Z",
+    "claimed_at": "2026-12-09T02:28:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
