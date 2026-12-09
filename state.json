@@ -36716,13 +36716,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T17:15:43Z",
-        "number": 4938,
-        "title": "Patch: give the Jlockeed-Unit pool a named function and call it from Headquarters",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T17:16:44Z",
         "number": 4924,
         "title": "Patch: pin the perf corpus so card additions stop re-dealing it",
@@ -38166,6 +38159,14 @@
         "title": "Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T16:49:13Z",
+        "number": 6237,
+        "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39261,6 +39262,14 @@
         "salvage": "Drop the self-link action from the empty shelf (apps/web/src/packs/HeldPacksTray.tsx:110), which #5950 added and which goes nowhere (net/navigate.ts:142), as R2108000 says; change PackOpening.test.tsx:1798-1800 to check that no action shows.",
         "salvaged_by": 6236,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T16:49:13Z",
+        "number": 6237,
+        "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
+        "salvage": "Effect-only sounds for Felinors vs Humans in card-audio.json5: a hurt effect per Unit and effects on its turn-hook, Whenever and Activate cards (NGMI Joe at :5315 has none). An effect renders nothing (ADDING_CARDS.md \u00a77) and about 7,900 bytes remain under the gzip cap.",
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
         "why": "rejected by the judge"
       }
     ],
