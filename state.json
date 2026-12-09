@@ -12842,6 +12842,15 @@
       "failures": 0,
       "feedback_since": "2026-12-09T19:24:38Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-09T20:37:06Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them\"} -->\n- ## What CI reported and what I did\n- CI failed on `constants::tests::constants_hold_every_engine_config_constant` (`crates/wasm/core/src/constants.rs:215`): `BACKROW_ZONES` was `None` in the wasm `constants()` object but `Some(Number(5))` in `engineConfig.ts`. The cause is this branch's own change: the generator now exports four new c\u2026\n- I reproduced it locally first (`cargo test -p jackioh-wasm-core --lib constants_hold_every_engine_config_constant` failed with the same assertion), then added `BACKROW_ZONES`, `HAND_CAP`, `OPENING_DRAW` and `UNIT_ZONES` to the `put_engine!` list in `crates/wasm/core/src/constants.rs`, in the same a\u2026\n- ## Decisions\n- - Extended the engine list rather than touching the test. The rejected alternative \u2014 relaxing the test to tolerate missing keys \u2014 would weaken the exact check that caught this drift, against the standing rules.\n- - No spec ruling: the values are unchanged, only newly mirrored.\n- ## How it was tested\n- - `cargo test -p jackioh-wasm-core --lib constants`: 4 passed (was 3 passed / 1 failed before the fix).\n- - `cargo test -p jackioh-wasm-core` (full crate): 48 passed, 0 failed.\n- - `cargo test -p jackioh-engine --test export_config`: 2 passed (regenerated file untouched, still clean).\n- - `cargo clippy -p jackioh-wasm-core --all-targets -- -D warnings`: clean. `cargo fmt --check -p jackioh-wasm-core`: clean.\n- - `git status` shows only `M crates/wasm/core/src/constants.rs` beyond the branch's three committed files.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6249 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6249/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6232,
       "kind": "revise",
