@@ -8626,6 +8626,15 @@
       "failures": 0,
       "feedback_since": "2026-12-09T01:16:12Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-09T01:32:34Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n 1,40p .bot-notes.md 2>/dev/null | head -50; git diff --stat origin/main...HEAD | tail -8\"}\n- said: The branch only touches server files, and the failing test is a web test that timed out. I'll run that test locally.\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; cd apps/web && timeout 580 pnpm exec vitest run --project web src/routes/almanac.test.tsx 2>&1 | tail -25)\", \"timeou\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the public catalog stops broadcasting the issue-filing token's health\", \"ci_local\": \"passed\"} --> I changed nothing for this revision. The failing check passes locally on the branch as it stands, with `main` merged in. **The failure.** CI job `web (unit\u2026"
+      },
       "interruptions": 0,
       "issue": 6127,
       "kind": "revise",
