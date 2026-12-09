@@ -13083,6 +13083,13 @@
       "started_at": "2026-12-09T19:25:13Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6257": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T18:39:59Z",
+      "issue": 6244,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
