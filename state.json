@@ -10635,13 +10635,13 @@
     "what": "build #6191 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T09:14:24Z",
+    "at": "2026-12-09T09:23:12Z",
     "notes": [
-      "delivered suggest on muse-1 (run 48264146197): suggested",
-      "started plan #6192 on muse-1 (run 48269047885)",
-      "nothing more to start: nothing is queued",
-      "pruned 6 plan file(s) older than 7 days",
-      "#6192: typed it Bug"
+      "delivered plan #6191 on claude-3 (run 48267557485): planned",
+      "delivered plan #6190 on muse-3 (run 48267459285): planned",
+      "started build #6190 on muse-3 (run 48270744747)",
+      "started build #6191 on claude-3 (run 48270863211)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11347,7 +11347,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T09:14:24Z",
+  "loop_tick": "2026-12-09T09:23:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
