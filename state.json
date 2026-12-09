@@ -10514,15 +10514,8 @@
       }
     },
     "6190": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48267459285",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-09T09:25:13Z",
-        "until": "2026-12-09T09:55:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T09:25:01Z",
         "difficulty": "medium",
@@ -10541,10 +10534,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- // Cache-Control, which the data centre expires by itself. No kept-at stamp, no\n- // year-long copy, no stale answer while the server sleeps.\n- if (url.pathname === PLAYERS_PATH) {\n- const kept = await matchIn(cache, request);\n- if (kept !== undefined) return kept;\n- const answer = await load();\n- if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));\n- return answer;\n- }\n- ```\n- Leave `STATS_CACHED_READ`, `isEdgeCachedRead`, and every statistics-branch line untouched.\n- 4. In the same file, update two doc comments: on `STATS_CACHED_READ`, change the `#6128, R6128000: also players\u2026` line to say players still matches here but is handled on the catalog branch per R6190000; on `edgeCachedRead`, add one sentence that `/api/stats/players` takes the catalog path above. C\u2026\n- 5. In `apps/edge/src/routing.test.ts`, inside `describe(\"#6005 the edge's own lifetime\", \u2026)`, after the `it(\"R5365000 keeps a stats copy fresh\u2026\")` test, add `it(\"R6190000 amends R6128000: a kept players copy carries the server's Cache-Control unchanged, with no kept-at stamp and no commit key\", \u2026)`\u2026\n- 6. In `apps/edge/src/index.test.ts`, after the `it(\"R5365000 #6005 answers a stats read an hour\u2026\")` test, add `it(\"R6190000 amends R6128000: a players read a minute after the cached one reaches the server, one inside the minute does not\", \u2026)`, copying that test's structure: a `caches.default` stub \u2026\n- 7. Write `spec/rulings/R6190000.md` (or the confirmed number) with front matter `id`, `title` (\"The site Worker keeps the public players list only for the server's minute, never past it (issue #6190; amends R6128000)\"), `cards` (`\u00a79.11, R6128000, R5365000, R3911000, R654, R2000000, issue #6190`), `\u2026\n- 8. In `spec/rulings/R6128000.md`, append one bullet at the end of its **The rule** list: `- [[R6190000]] (issue #6190) moves the list off this branch onto [[R4691002]]'s catalog branch: kept under its full URL with the server's `public, max-age=60`, expired by the data centre after a minute and nev\u2026\n- 9. In `spec/09-architecture/9.11-card-statistics.md`, in the \"Public statistics and the publication gate\" bullet, replace the sentence `The public players tab's read (GET /api/stats/players) is answered from that cache the same way, keyed by its full URL ([[R6128000]]).` with: `The public players t\u2026\n- 10. In `spec/pending/6190.md` (new file), write one paragraph in the pending format: `**[[R6190000]] <title> (issue #6190, <date>)**: \u2026` naming what asked for the ruling, which sections it edits, and that it takes R6190000.\n- 11. In `apps/edge/README.md`, in the \"public card statistics\" bullet's players sentence (the R6128000 lines), replace \"is kept the same way\" with the minute rule: keyed by full URL, kept with the server's `public, max-age=60`, expired after a minute, never served stale while the server sleeps ([[R6\u2026\n- ## Tests\n- - `apps/edge/src/routing.test.ts`, `it(\"R6190000 amends R6128000: a kept players copy carries the server's Cache-Control unchanged, with no kept-at stamp and no commit key\")`: asserts the kept copy's exact headers, absence of both edge marks, and commit-independence. Fails on today's code (today wr\u2026\n- - `apps/edge/src/index.test.ts`, `it(\"R6190000 amends R6128000: a players read a minute after the cached one reaches the server, one inside the minute does not\")`: with the max-age-expiring stub, +30 s serves from cache without waking the server, +61 s reaches it. Fails on today's code (61 s still \u2026\n- - Keep green unedited: the existing `R6128000` tests in both files, all `R5365000`/`#6005` tests, and the `config.test.ts` pin.\n- - Commands, from the repository root: `pnpm exec vitest run --project edge`; `pnpm exec eslint apps/edge`; `cargo jackioh spec check`.\n- ## Done when\n- - [ ] A kept players copy carries `public, max-age=60` with no `x-jackioh-kept-at`, proven by the new `routing.test.ts` test.\n- - [ ] The 61 s / 30 s expiry behavior is proven by the new `index.test.ts` test.\n- - [ ] All six statistics reads behave as before: existing `R5365000`/`#6005` tests and the `config.test.ts` pin pass unedited.\n- - [ ] \u00a79.11 and R6128000 state the minute bound via the new ruling; `cargo jackioh spec check` passes.\n- - [ ] `pnpm exec vitest run --project edge` and `pnpm exec eslint apps/edge` pass.\n- ## Risks\n- - Waking the server more often: every Players-tab visit more than a minute after the last cached read of the same URL wakes a sleeping server, as every visit did before #6133. Accepted by the issue (rejected alternative: serving stale while asleep, which would keep a banned name up).\n- - Cache-key shape: the players branch keys `put`/`match` on `request` (full URL including query), not on a commit key, so deploys share the minute-old copy. Harmless at a 60 s lifetime; do not add a commit key.\n- - Decisions the task left open, with the rejected alternative: (a) new ruling amending R6128000 rather than editing it in place, per CLAUDE.md rule 3 and the R5365000/R6128000 precedent, with test titles carrying both ids so the new note has proving tests and the issue's \"named for R6128000\" holds;\u2026\n- ## Open questions\n- None. The task is fully specified; no person-only step is needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6190 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6190/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-09T09:07:09Z",
       "owner_why": "it plans it",
@@ -10557,9 +10549,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-09T09:05:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48267459285",
+      "run_id": "pending:62c69d43-1796808356",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T09:07:09Z",
+      "started_at": "2026-12-09T09:26:23Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10646,9 +10638,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T09:16:26Z",
+    "at": "2026-12-09T09:26:23Z",
     "url": "",
-    "what": "plan #6192 on muse-1"
+    "what": "build #6190 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T09:14:24Z",
