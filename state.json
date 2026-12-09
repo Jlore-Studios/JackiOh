@@ -9555,30 +9555,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "48398414708",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "48396686379",
-            "tier": "strong"
-          }
-        ],
+        "reviews": [],
         "sha": "0fe85d6ae87fb4c36fdf463a7aa87579e192d2d1",
-        "tiers": {
-          "claude": "strong"
-        }
+        "tiers": {}
       },
       "waiting_comment": 7561340901
     },
