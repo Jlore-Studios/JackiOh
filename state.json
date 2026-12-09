@@ -10188,15 +10188,8 @@
       }
     },
     "6181": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48253414844",
-        "model": "claude-opus-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-09T08:23:11Z",
-        "until": "2026-12-09T08:53:11Z"
-      },
       "handoff": {
         "at": "2026-12-09T08:19:23Z",
         "family": "claude",
@@ -10206,9 +10199,8 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "k/_temp/work/item-6181 show HEAD:e2e/cypress/component/keyword-visuals.cy.tsx > e2e/cypress/component/keyword-visuals.cy.tsx && sed -n 110,120p app\u2026\n- said: Now prototyping the full fix in the scratch copy so I can check typecheck, eslint, vitest and Cypress against it before writing the plan.\n- Bash: {\"command\": \"cd /tmp/head && python3 - <<'EOF'\\nimport re\\np=\\\"apps/web/src/test/fixtures.ts\\\"\\ns=open(p).read()\\ns=s.replace(\\\" Keyword,\\\\n\\\",\\\" Keyword,\\\\n KeywordKind,\\\\n\\\",1)\\nblock='''/**\\n * Th\u2026\n- Bash: {\"command\": \"cat > /tmp/head/apps/web/src/test/fixtures.test.ts <<'EOF'\\n// #6181: the keyword builder the web's tests and the component specs share. keyword-visuals.cy.tsx built Crit as\\n// `{ kind:\u2026\n- Bash: {\"command\": \"cd /tmp/head && (timeout 900 pnpm --dir apps/web typecheck 2>&1 | tail -5; echo \\\"web typecheck exit ${PIPESTATUS[0]}\\\"); (timeout 900 pnpm --dir e2e typecheck:component 2>&1 | tail -5; \u2026\n- Bash: {\"command\": \"cd /tmp/head && sed -i '/^ Crit: true,$/d' apps/web/src/test/fixtures.ts && (timeout 900 pnpm --dir apps/web exec tsc -p tsconfig.json 2>&1 | grep -E \\\"error\\\" | head -5); python3 - <<'E\u2026\n- said: The compile-time guard works: dropping `Crit` from the table gives TS2741. Next: eslint on the changed files and the Cypress spec with the shared helper.\n- Bash: {\"command\": \"cd /tmp/head && timeout 900 pnpm exec eslint apps/web/src/test/fixtures.ts apps/web/src/test/fixtures.test.ts apps/web/src/cards/keywordVisuals.test.tsx e2e/cypress/component/keyword-vis\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"Running:|passing|failing|^\\\\s+[0-9]+\\\\) |Duration\\\" | tail -6\", \"description\": \"Check shard progress\"}\n- Bash: {\"command\": \"cd /tmp/head; E2E_COMPONENT_PORT=5293 E2E_CHROME_PIN=1 E2E_ARTIFACTS=/tmp/cy-kv3 pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/keyword-visuals.cy.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6181; grep -rln \\\"cypress/component\\\" apps/web/src --include=*.test.ts --include=*.test.tsx | head; grep -n \\\"cypress/component\\\\|e2e/\\\" scripts/ci-s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6181; grep -n \\\"cypress/component\\\" apps/web/src/test/lazyTables.test.ts apps/web/src/perf/layerBudgets.test.tsx apps/web/src/net/eslint-config.test.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6181; sed -n 1,40p apps/web/src/test/lazyTables.test.ts | grep -n \\\"read\\\\|import\\\" ; grep -n \\\"^ e2e\\\\|e2e/\\\\*\\\\*\\\\|e2e/\\\\*)\\\" scripts/ci-scope.sh |\u2026\n- Bash: {\"command\": \"cd /tmp/head && python3 - <<'EOF'\\np=\\\"apps/web/src/test/helpers.test.ts\\\"\\ns=open(p).read()\\ns=s.replace('import boardSource from \\\"./board.tsx?raw\\\";\\\\n','import boardSource from \\\"./b\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"Running:|passing|failing|^\\\\s+[0-9]+\\\\) |Duration\\\" | tail -6; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -v \\\"\\u2500\\\" | ta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6181; sed -n 115,120p apps/web/src/test/fixtures.ts; grep -n \\\"faceModel\\\\|export function faceModel\\\" apps/web/src/cards/model.ts | head -3; sed -n \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6181/.bot-plan.md\", \"content\": \"# Draft plan for #6181 \\u2014 status: plan written; waiting on full shard-1 run at HEAD (/tmp/cy-s1.log) for other fai\u2026\n- Bash: {\"command\": \"until grep -q \\\"Running: card-fullscreen\\\\|^exit\\\" /tmp/cy-s1.log; do sleep 15; done; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"Running:|passing|failing|Duration\\\" | tail -4\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -v \\\"\\u2500\\\" | grep -E \\\"\\u2713|[0-9]+\\\\) |Running\\\" | tail -8; uptime\", \"description\": \"Check card-faces progress\"}\n- said: The full shard is at spec 16 of 30, with no failures so far apart from the one already found. Checking the per-spec results:\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"Running:|passing$|passing \\\\(|failing|Duration\\\" | tail -40\", \"description\": \"List per-spec results so far\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/cy-s1.log; do sleep 15; done; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"Running:|passing \\\\(|failing|^\\\\s+[0-9]+\\\\) \\\" | tail -40; tail -1 /tmp/\u2026\n- said: Full shard 1 at HEAD: 29 of 30 specs pass, and only `keyword-visuals.cy.tsx` fails (6 tests). Confirming the same failure on staging's tree (32a23e5):\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -A40 \\\"(Run Finished)\\\" | grep -E \\\"keyword|failed|passed\\\" | head -5; cd /tmp/stg; E2E_COMPONENT_PORT=5293 E2E_CHROME_PIN=1 E2E_ARTIFAC\u2026\n- Bash: {\"command\": \"cd /tmp/head; for f in apps/web/src/test/fixtures.ts apps/web/src/test/helpers.test.ts; do diff -u <(git -C /home/runner/work/_temp/work/item-6181 show HEAD:$f) $f; done\", \"description\":\u2026\n- tool error: Exit code 1 --- /dev/fd/63 2026-12-09 08:18:15.664896843 +0000 +++ apps/web/src/test/fixtures.ts 2026-12-09 08:02:21.365531224 +0000 @@ -10,6 +10,7 @@ GameEvent, HeroPowerView, Keyword, + KeywordKind\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6181; git status --porcelain | head; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/cy-s1.log | grep -E \\\"\\u2716 [0-9]+ of|All specs|failed \\\\(\\\" | head -3\", \"desc\u2026\n- Bash: {\"command\": \"rm -rf /tmp/head /tmp/stg /tmp/cy-kv /tmp/cy-kv2 /tmp/cy-kv3 /tmp/cy-kv-stg /tmp/cy-stats /tmp/cy-sfz; ls /tmp | head\", \"description\": \"Remove scratch copies outside the worktree\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6181/.bot-plan.md\", \"content\": \"# Draft plan for #6181 \\u2014 status: COMPLETE (final message = this plan)\\n\\nEvidence gathered (planner, 2026-12-09):\u2026\n- said: ## Goal `e2e component (1/3)` fails because of one spec. Super run 48239675643 on `_staging` (32a23e5) went red because `e2e/cypress/component/keyword-visuals.cy.tsx` builds the Crit keyword as `{ kind: \"Crit\" }` with no `n`. The engine's `face` call refuses it with `face: the call: missing field \\\u2026"
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-09T07:36:19Z",
       "owner_why": "it plans it",
@@ -10219,9 +10211,9 @@
       "planned_model": "claude-opus-5-5",
       "planned_tier": "strong",
       "provider": "claude-7",
-      "run_id": "48253414844",
+      "run_id": "pending:99d1941c-1796804625",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T07:36:19Z",
+      "started_at": "2026-12-09T08:24:18Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -10402,9 +10394,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T08:13:23Z",
+    "at": "2026-12-09T08:24:18Z",
     "url": "",
-    "what": "plan #6182 on muse-2"
+    "what": "build #6181 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T08:10:08Z",
