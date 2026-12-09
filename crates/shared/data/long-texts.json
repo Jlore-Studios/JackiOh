@@ -3,7 +3,7 @@
   "texts": {
     "core-006": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, gain {mana} mana. It is spent like the rest of your mana, lasts only that turn and can take you past your maximum."
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, gain {mana} mana. It is spent like the rest of your mana, lasts only that turn and can take you past your maximum."
       }
     },
     "core-009": {
@@ -1197,18 +1197,18 @@
     },
     "stinkyscapeplus-017": {
       "base": {
-        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       },
       "radiant": {
-        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       }
     },
     "stinkyscapeplus-018": {
       "base": {
-        "en": "When this is added to your hand, three random Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, three random Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       },
       "radiant": {
-        "en": "When this is added to your hand, three random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, three random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       }
     },
     "stinkyscapeplus-021": {
@@ -1363,6 +1363,14 @@
       },
       "radiant": {
         "en": "Exile your deck, then every permanent on both sides, face-down and Dormant cards included. Your hero gains {armor} Armor. For the rest of the game, you take no fatigue damage. Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, you win the game."
+      }
+    },
+    "stinkyscapeplus-080": {
+      "base": {
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+      },
+      "radiant": {
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
       }
     },
     "stinkyscapeplus-081": {
@@ -1847,6 +1855,11 @@
     "felinorsvshumans-196": {
       "base": {
         "en": "Immutable, Can't attack, Taunt.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, if this is still on the field, you win the game. If this leaves the field first, the countdown stops."
+      }
+    },
+    "stinkyscapeplusplus-037": {
+      "base": {
+        "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
       }
     },
     "infiniteassault-004": {

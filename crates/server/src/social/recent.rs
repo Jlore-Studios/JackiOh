@@ -34,7 +34,9 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
     let mut tx = app.db.begin(Some(&me)).await?;
-    let games = tx.replays_list_with_modes(&me, RECENT_OPPONENTS_SCAN, 0).await?;
+    let games = tx
+        .replays_list_with_modes(&me, RECENT_OPPONENTS_SCAN, None)
+        .await?;
     let friends: BTreeSet<String> = tx
         .friends_of(&me)
         .await?

@@ -52,10 +52,10 @@ use crate::db::store::{
     MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
-    QueueMode, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayListRow, ReplayRow,
-    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
-    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    QueueMode, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
+    ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season,
+    SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
     TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
     UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
     deck_version_step, rollable,
@@ -3478,37 +3478,54 @@ async fn replay_row(t: &mut PgTx<'_>, match_id: &str, actions: i64) -> Result<Op
 
 /// R768: one query, the mode derived in Rust by `matches_mode_of`'s precedence. The page comes first, one arm
 /// per seat walking its index of finished matches (`matches_p1_over_ended_idx`, `matches_p2_over_ended_idx`)
-/// and stopping after `limit + offset`; no match is in both (`matches_players_differ_check`), so the union's
-/// first `limit + offset` are the list's. Only the page's rows are joined.
+/// and stopping after `limit`; no match is in both (`matches_players_differ_check`), so each arm's top
+/// `limit` holds the list's top `limit`. Only the page's rows are joined. The keyset predicate keeps the
+/// rows strictly below `before` (`ended_at`, then `id`), so a match ending or a log purged between two page
+/// reads shifts no page; `ended_at` round-trips exactly (`matches_finish` writes it through the same
+/// `ts!` expression the predicate reads back).
 pub async fn replays_list_with_modes(
     t: &mut PgTx<'_>,
     profile_id: &str,
     limit: i64,
-    offset: i64,
+    before: Option<ReplayCursor>,
 ) -> Result<Vec<ReplayListRow>, StoreError> {
     if !is_uuid(profile_id) {
         return Ok(Vec::new());
     }
     run_as(t, None).await?;
-    let rows = sqlx::query(
+    let (before_ended_at, before_id) = match &before {
+        Some(cursor) => (Some(cursor.ended_at), Some(cursor.id.clone())),
+        None => (None, None),
+    };
+    let rows = sqlx::query(concat!(
         "with page as (
            select u.id, u.ended_at from (
              (select m.id, m.ended_at from public.matches m
                where m.status = 'over' and m.p1_profile_id = $1::uuid
                  and exists (select 1 from public.results r where r.match_id = m.id)
                  and exists (select 1 from public.match_actions a where a.match_id = m.id)
+                 and ($3::bigint is null or m.ended_at < ",
+        ts!("$3"),
+        " or (m.ended_at = ",
+        ts!("$3"),
+        " and m.id < $4::uuid))
                order by m.ended_at desc nulls last, m.id desc
-               limit $4::bigint)
+               limit $2::bigint)
              union all
              (select m.id, m.ended_at from public.matches m
                where m.status = 'over' and m.p2_profile_id = $1::uuid
                  and exists (select 1 from public.results r where r.match_id = m.id)
                  and exists (select 1 from public.match_actions a where a.match_id = m.id)
+                 and ($3::bigint is null or m.ended_at < ",
+        ts!("$3"),
+        " or (m.ended_at = ",
+        ts!("$3"),
+        " and m.id < $4::uuid))
                order by m.ended_at desc nulls last, m.id desc
-               limit $4::bigint)
+               limit $2::bigint)
            ) u
            order by u.ended_at desc nulls last, u.id desc
-           limit $2::bigint offset $3::bigint
+           limit $2::bigint
          )
          select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
                 m.p2_portrait, m.mode, m.room_code, m.room_mode,
@@ -3527,12 +3544,11 @@ pub async fn replays_list_with_modes(
            join public.matches m on m.id = page.id
            join public.results r on r.match_id = m.id
           order by page.ended_at desc nulls last, page.id desc",
-    )
+    ))
     .bind(profile_id)
     .bind(limit)
-    .bind(offset)
-    // Saturating, as `GET /api/replays` answers its next offset: past every row lists nothing.
-    .bind(limit.saturating_add(offset))
+    .bind(before_ended_at)
+    .bind(before_id)
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;

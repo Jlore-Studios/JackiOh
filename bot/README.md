@@ -197,9 +197,12 @@ holds one back.
 1. **The reasons are kept.** The rest of a `reject` or `approve` comment, or a trusted person's
    first comment after closing, is kept (`declined.Reason`, `declined.ApprovalReason`) and read by
    every survey. The survey (`prompts/suggest.md`) and the judge (`prompts/judge.md`) share one
-   rubric, `prompts/rubric.md`, taken as `$rubric`.
-2. **An adversarial judge reads each new suggestion** (#5104, #5483), on the subscription's review
-   seat or the survey's: it tries to refute the claim in the code, checks `existing` issues, pull
+   rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only five things (a
+   wrong claim, overlap, a decision undone, a design call, accessibility); the rest it lists are
+   approved, with what the plan should keep small or measure first.
+2. **A judge reads each new suggestion** (#5104, #5483), on the subscription's review
+   seat or the survey's, and approves when in doubt (#5846): surveys run on compute nothing else
+   would use, so a rejected sound suggestion leaves it idle. It checks the claim in the code, checks `existing` issues, pull
    requests and the other suggestions, reads the rulings it would undo, applies the rubric, and
    reads the latest `window` (100) decisions with their reasons (`suggest.decided`), which win over
    the rubric. It says `approve` or `reject` and why, in the issue's footer; a failed call loses no
@@ -222,8 +225,9 @@ holds one back.
    `verdicts.WhyChars` (`declined.ReasonChars`, 500) and marks a cut with "…".
    `plan.CloseRejected` comments why, closes it as not planned and logs `auto-rejected`
    (`declined.AutoRejected`); `plan.AutoReject` closes older ones left to a person.
-7. **A part worth building alone comes back** (#5979). When only part of a suggestion survives, the
-   judge rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
+7. **A part worth building alone comes back** (#5979). When only part of a suggestion is worth
+   building, the judge approves it and names that part in `why`; when one of the five reasons sinks
+   it and a part survives on its own, it rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
    alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
    suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
    `declined.SalvageLimit`, 10) before its own ideas, the one exception to never offering a
@@ -464,13 +468,13 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, Opus 5.5 (`claude-opus-5-5`) at `xhigh` for plans, surveys and the judge, Sonnet 5.5 (`claude-sonnet-5-5`) at `high` (medium; [the Sonnet effort test](#the-sonnet-effort-test)); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
-| `claude-2` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
-| `claude-3` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
-| `claude-4` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
+| `claude-1` | Claude Code, `opus` at `xhigh` for plans, surveys and the judge, `sonnet` at `high` for medium issues (the aliases, so each follows its family's releases, #5846); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
+| `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
+| `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-5` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_5` | any time | 40% of 5 hours, 60% of the week; from Sunday 17:00 until its week resets on Monday at 09:00 UTC, 80% of 5 hours, 90% of the week and its sessions' last hours up to 90% (`late_week`); never past 90% of either (`hard_cap`); switched off from 2026-11-17 (`off_from`) |
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
-| `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
+| `claude-7` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
 | `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh`, medium | on the machine, as `agent-gpt` | any time | all of 5 hours, all of the week (Codex reports both); off (`enabled: false`, #5734): it needs a machine again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
 | `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` at `high`, medium in every role; a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours, all of the week (`agy -p /usage`, the Gemini pool's row); off (`enabled: false`, #5777): it needs a machine again before `enabled` goes back to true |
@@ -498,8 +502,8 @@ holds to it.
   (`runner.ParseAgyUsage`).
 - `tier`: `medium` or `strong` ([below](#difficulty-and-tiers)); `weak` fails setup as retired.
 - `extra_models`: other models the subscription runs, each with its `model`, `effort` and `tier`.
-  Every Claude account runs Sonnet (medium) beside Opus ([the Sonnet effort
-  test](#the-sonnet-effort-test)) and switches between them
+  Every Claude account runs Sonnet (medium) beside Opus, at `high` on every account since #5846
+  ([the Sonnet effort test](#the-sonnet-effort-test)), and switches between them
   ([below](#switching-between-opus-and-sonnet)).
 - `fix_effort`: the effort of a fix pass (`high` on the Claude accounts); empty uses the seat's.
 - `build_effort`: the effort of the builder's own calls (build, revise) on every seat (`high` on the
@@ -967,7 +971,7 @@ Work stays with its owner unless a person hands it off (#2748;
 
 ### Switching between Opus and Sonnet
 
-Every Claude account runs Opus (strong) and Sonnet (medium; `xhigh` or `high` by account,
+Every Claude account runs Opus (strong) and Sonnet (medium, at `high`,
 [the Sonnet effort test](#the-sonnet-effort-test)). A run starts on the weaker one that meets the
 item's difficulty and moves its builder as the work needs (`work.Worker.Switch`), never below it: a
 hard item stays on Opus.
@@ -996,19 +1000,11 @@ Claude Code's advisor tool (`--advisor`) is not used: every Claude call runs wit
 
 ### The Sonnet effort test
 
-Four accounts run Sonnet at `high` and four at `xhigh`, in `.harness/providers.json`'s
-`extra_models`:
-
-| Sonnet at `high` | Sonnet at `xhigh` |
-|---|---|
-| `claude-1`, `claude-5`, `claude-6`, `claude-8` | `claude-2`, `claude-3`, `claude-4`, `claude-7` |
-
-Opus runs at `xhigh` everywhere, fix passes at `high`. Compare the medium items each side built
-(`_bot-usage`'s `runs-*.csv`: `subscription`, `models`, `kind`, `item`, `outcome`,
-`model_minutes`, `usd_reported`): revisions and runs per item, model minutes, cost, time to first
-approval, and cap cut-offs, against the baseline in
-[`reviews/2026-11-09-model-setup.md`](../reviews/2026-11-09-model-setup.md). At about 100 items a
-side, set both to the winner; a tie goes to `high`. Squishy has no Sonnet seat.
+Ended by the owner on 2026-12-07 (#5846): Sonnet runs at `high` on all eight accounts. From
+2026-11-09 four ran it at `high` (`claude-1`, `-5`, `-6`, `-8`) and four at `xhigh` (`claude-2`, `-3`,
+`-4`, `-7`), against the baseline in
+[`reviews/2026-11-09-model-setup.md`](../reviews/2026-11-09-model-setup.md). Opus runs at `xhigh`
+everywhere, fix passes at `high`. Squishy has no Sonnet seat.
 
 ### How hard it is
 
@@ -1289,8 +1285,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    --force`) runs anywhere. A survey is due `suggestions.idle_minutes` (0) after
    `suggest.idle_since`. It never offers again what `suggest.declined` logs
    ([`go/internal/declined/`](go/internal/declined/)), save a part the judge named worth building
-   alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. An
-   adversarial judge then reads its suggestions, and one it approves goes ahead as it opens
+   alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. A
+   judge then reads its suggestions, and one it approves goes ahead as it opens
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey
    (`prompts/suggest.md`) and its judge (`prompts/judge.md`) share one rubric, `prompts/rubric.md`,
    which each takes as `$rubric`. Each suggestion has one class (`fuzz`, `checks`, `telemetry`,

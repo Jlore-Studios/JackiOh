@@ -14,16 +14,20 @@ import type { CardDef } from "@jackioh/shared";
 import { readCardPicks, resetCosmeticsForTests } from "../cards/cosmetics.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import { FullArtOwned } from "../cards/fullArt.ts";
-import { ownedCardCosmetics, resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
+import type { OwnedByCard } from "../cards/cosmetics.ts";
+import { ViewerFullArt, ownedCardCosmetics, resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
 import { VERSION_SKETCH_FULL_ART_ANIMATED_ID, VERSION_SKETCH_FULL_ART_ID, VERSION_SKETCH_FULL_ART_SIGNED_ID, VERSION_SKETCH_ID } from "../cards/versions.ts";
+import { grantTestid as G } from "../economy/GrantReveal.tsx";
 import { dialogTestid } from "../game/Dialog.tsx";
 import type { TokenBarsResponse } from "../net/api.ts";
 import { cosmeticPacksFull, cosmeticPacksInfo, tokenBars } from "../shop/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import { settle } from "../test/settle.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { collectionTestid as T } from "./collection.ts";
 import { collectionOwning } from "./fixtures.ts";
 import LooksScreen from "./LooksScreen.tsx";
+import { resetNewLevelsForTests, unseenForCard } from "./newLevels.ts";
 import OwnedCards from "./OwnedCards.tsx";
 import type { HeldTokens } from "./TokenOffer.tsx";
 
@@ -68,12 +72,34 @@ async function screenOf(owned: ReturnType<typeof owning>, copies: number = MAX_C
   await settle();
 }
 
+/**
+ * The screen under the owned-cosmetics read, which answers `before` and then, once a purchase has made it read again
+ * (`rereadOwnedCosmetics`), `after`.
+ */
+async function liveScreen(before: OwnedByCard, after: OwnedByCard): Promise<void> {
+  const read = vi.fn<(token: string) => Promise<OwnedByCard>>().mockResolvedValueOnce(before).mockResolvedValue(after);
+  render(
+    <ViewerFullArt token={TOKEN} gated read={read}>
+      <LooksScreen def={defOf(BIG_D)} copies={MAX_COPIES} token={TOKEN} onClose={() => {}} />
+    </ViewerFullArt>,
+  );
+  await settle();
+}
+
+/** Taps through a bought level's reveal (a tap always moves on): the before into the after, then done. */
+function throughReveal(): void {
+  fireEvent.click(screen.getByTestId(G.scene));
+  const again = screen.queryByTestId(G.scene);
+  if (again !== null) fireEvent.click(again);
+}
+
 const row = (id: string): HTMLElement => screen.getByTestId(T.looksRung(id));
 
 beforeEach(() => {
   localStorage.clear();
   resetCosmeticsForTests();
   resetOwnedFullArtForTests();
+  resetNewLevelsForTests();
 });
 
 afterEach(() => {
@@ -83,6 +109,7 @@ afterEach(() => {
   localStorage.clear();
   resetCosmeticsForTests();
   resetOwnedFullArtForTests();
+  resetNewLevelsForTests();
 });
 
 describe("R3016001 a card's equip and buy screen", () => {
@@ -345,5 +372,97 @@ describe("R5857000 Equip or buy while the tokens are unread or unreadable", () =
     await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
     expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toHaveTextContent("Your tokens could not be read.");
     expect(screen.getByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toBeInTheDocument();
+  });
+});
+
+describe("R3349000 a level bought on the Equip or buy screen reveals the card wearing it", () => {
+  it("R3349000 a token buy reveals the bought level on this card, marks it new, and Equip follows the reveal", async () => {
+    const stub = server({ tokens: { cosmeticEpic: 1 } });
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    await liveScreen(owning(VERSION_SKETCH_ID), owning(VERSION_SKETCH_ID, id));
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await settle();
+    expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
+    expect(screen.getByTestId(G.scene)).toBeTruthy();
+    expect(screen.getByTestId(G.name(0))).toHaveTextContent("Sketch full art");
+    expect(screen.getByTestId(G.name(0))).toHaveTextContent("Epic");
+    expect(unseenForCard(TOKEN, BIG_D)).toEqual([id]);
+    // The screen stays open under the reveal.
+    expect(screen.getByTestId(T.looks)).toBeTruthy();
+    // The reveal keeps the focus, so Enter and Space reach it and not the rung under it.
+    expect(screen.getByTestId(G.scene).contains(document.activeElement)).toBe(true);
+
+    throughReveal();
+    expect(screen.queryByTestId(G.scene)).toBeNull();
+    expect(screen.getByTestId(T.looks)).toBeTruthy();
+    // The focus goes to the rung's Equip once the reveal ends.
+    expect(document.activeElement).toBe(screen.getByTestId(T.looksEquip(id)));
+    expect(row(id)).toHaveAttribute("data-owned", "true");
+    expect(screen.getByTestId(T.looksEquip(id))).toBeTruthy();
+    expect(screen.queryByTestId(T.looksBuy(id))).toBeNull();
+  });
+
+  it("R3349000 a Chase Shard buy reveals the bought chase level on this card and marks it new", async () => {
+    const stub = server({ shardFull: true });
+    const id = VERSION_SKETCH_FULL_ART_ANIMATED_ID;
+    await liveScreen(
+      owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID),
+      owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID, id),
+    );
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    // Only the bar can pay, so it is the way asked about.
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("This spends your full Chase Shard bar.");
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await settle();
+    expect(stub.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(screen.getByTestId(G.scene)).toBeTruthy();
+    expect(screen.getByTestId(G.name(0))).toHaveTextContent("Sketch full art, animated");
+    expect(unseenForCard(TOKEN, BIG_D)).toEqual([id]);
+    expect(screen.getByTestId(T.looks)).toBeTruthy();
+    expect(screen.getByTestId(G.scene).contains(document.activeElement)).toBe(true);
+
+    throughReveal();
+    expect(screen.queryByTestId(G.scene)).toBeNull();
+    expect(screen.getByTestId(T.looks)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByTestId(T.looksEquip(id)));
+    expect(screen.queryByTestId(T.looksBuy(id))).toBeNull();
+  });
+
+  it("R3349000 a refused token buy plays no reveal and marks nothing", async () => {
+    const refused = refusal(400, "bad_request", "that level needs every level below it owned first");
+    // A token buy.
+    const stub = server({ tokens: { cosmeticEpic: 1 }, redeem: refused });
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    await screenOf(owning(VERSION_SKETCH_ID));
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id))).toBeTruthy();
+    });
+    expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
+    expect(screen.queryByTestId(G.scene)).toBeNull();
+    expect(unseenForCard(TOKEN, BIG_D)).toEqual([]);
+  });
+
+  it("R3349000 a refused Chase Shard buy plays no reveal and marks nothing", async () => {
+    const refused = refusal(400, "bad_request", "the Chase Shard bar is not full");
+    const chaseId = VERSION_SKETCH_FULL_ART_ANIMATED_ID;
+    const chaseStub = server({ shardFull: true, chase: refused });
+    await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
+    fireEvent.click(screen.getByTestId(T.looksBuy(chaseId)));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("This spends your full Chase Shard bar.");
+    fireEvent.click(screen.getByTestId(T.looksConfirm(chaseId)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(chaseId))).toBeTruthy();
+    });
+    expect(chaseStub.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(screen.queryByTestId(G.scene)).toBeNull();
+    expect(unseenForCard(TOKEN, BIG_D)).toEqual([]);
+  });
+
+  it("R3349000 the reveal draws over the screen's dialog scrim", () => {
+    const sheet = readSheet("src/economy/grantReveal.css").replace(/\/\*[\s\S]*?\*\//g, " ");
+    expect(sheet).toMatch(/\.grant-scene\s*\{[^}]*z-index:\s*var\(--z-dialog\);/);
   });
 });

@@ -137,7 +137,6 @@ export const packTestid = {
   trayEntry: "packs-tray-entry",
   stack: (pack: string) => `packs-stack-${pack}`,
   trayClose: "packs-tray-close",
-  trayPacks: "packs-tray-packs",
   open: (pack: string) => `packs-open-${pack}`,
   openAll: (pack: string) => `packs-open-all-${pack}`,
   scene: "pack-scene",
