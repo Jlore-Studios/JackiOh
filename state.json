@@ -10602,6 +10602,13 @@
     "6192": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T09:34:57Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "test-only oracle change inside testkit: it alters no rule, resolution loop, AI, cross-crate contract, migration, or bulk file set"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
