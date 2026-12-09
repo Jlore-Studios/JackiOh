@@ -8670,7 +8670,7 @@
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-09T00:04:10Z",
+      "queued_at": "2026-12-09T02:24:43Z",
       "run_id": "48192785913",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
