@@ -12156,15 +12156,8 @@
       "taken_asks": []
     },
     "6225": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48330021541",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-09T15:05:15Z",
-        "until": "2026-12-09T15:35:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T15:05:01Z",
         "difficulty": "medium",
@@ -12183,10 +12176,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/LooksScreen.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/TokenOffer.tsx\", \"offset\": 150, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/spec/rulings/R3349000.md\"}\n- Grep: {\"pattern\": \"GrantReveal|markNewLevels|GrantItem\", \"path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/LooksScreen.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/CardCosmeticsView.tsx\", \"offset\": 255, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/CardCosmeticsView.tsx\", \"offset\": 395, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/economy/GrantReveal.tsx\", \"offset\": 1, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/newLevels.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/shop/CosmeticPacks.tsx\", \"offset\": 215, \"limit\": 35}\n- Grep: {\"pattern\": \"export (function|const|async function) (rereadOwnedCosmetics|resetOwnedFullArtForTests|ownedCardCosmetics|FullArtOwned)\", \"path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/car\u2026\n- Grep: {\"pattern\": \"grantTestid|resetNewLevelsForTests|unseenForCard\", \"path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src\", \"glob\": \"*.test.tsx\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"export function useCanEquip|forgetOwnedCosmetics|subscribeForgotten|OwnershipContext\", \"path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/cards\", \"output_mode\": \"content\", \"-n\"\u2026\n- Grep: {\"pattern\": \"G\\\\.(scene|name|skip)|markNewLevels|unseen|owned-cosmetics\", \"path\": \"/home/runner/work/_temp/work/item-6225/apps/web/src/collection/TokenOffer.test.tsx\", \"output_mode\": \"content\", \"-n\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225/apps/web/src && grep -n \\\"z-index\\\" economy/grantReveal.css game/dialog*.css game/*.css 2>/dev/null | head -20; sed -n 150,206p cards/ownedFullA\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\-\\\\-z-modal:\\\\|\\\\-\\\\-z-dialog:\\\" --include=*.css . | head; grep -n \\\"owned-cosmetics\\\\|cosmetics/owned\\\\|OwnedCosmetics\\\" net/api.ts | head; grep -rn \\\"ViewerFullArt\\\" --inc\u2026\n- Bash: {\"command\": \"sed -n 1,20p economy/grantReveal.css; sed -n 1,45p game/dialog.css; sed -n 70,90p surfaces.css; sed -n 1640,1670p collection/collection.test.tsx; grep -n \\\"createPortal\\\" game/Dialog.tsx\u2026\n- Bash: {\"command\": \"grep -rn \\\"grant-scene\\\" --include=*.css . | head; grep -n \\\"z-index\\\" economy/grantReveal.css; grep -n \\\"Dialog\\\\|dialog\\\" collection/ItemPreview.tsx 2>/dev/null | head -5; ls collectio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225/apps/web/src; grep -n \\\"portal\\\\|Portal\\\\|inert\\\\|hidden\\\\|topLayer\\\\|isTop\\\" game/Dialog.tsx | head -20; grep -rn \\\"grant\\\" game/dialog.css car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; git log --oneline -5 -- apps/web/src/economy/grantReveal.css; grep -rn \\\"z-dialog\\\\|z-modal\\\" apps/web/src --include=*.css --include=*.ts --inc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; grep -rln \\\"R3349000\\\" spec --include=*.md | head -20; ls spec/pending 2>/dev/null | head -3; grep -rn \\\"R3349000\\\" spec/*.md spec/sections 2>/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; git show --stat --format=%s 6bb6a69cd7 | head -20; git show --stat --format=%s 2be9b0f6f3 | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; grep -rln \\\"Equip or buy\\\" spec --include=*.md | grep -v \\\"rulings\\\\|history\\\\|INDEX\\\" ; ls spec | head -30; cat spec/pending/5324.md | head -5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; grep -n \\\"^#\\\\|reveal\\\" spec/14-economy.md | grep -in \\\"14\\\\.5\\\\|14\\\\.6\\\\|reveal\\\" | head -20; ls spec/14-economy* ; ls spec/ | grep 14\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; grep -n \\\"function readSheet\\\" -B2 -A8 apps/web/src/game/Dialog.test.tsx; wc -c spec/rulings/R3349000.md; sed -n 440,455p apps/web/src/surfaces\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6225; grep -n \\\"readSheet\\\" apps/web/src/game/Dialog.test.tsx | head -3; grep -rn \\\"const readSheet\\\\|function readSheet\\\" apps/web/src | head -3; gr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6225/.bot-plan.md\", \"content\": \"Draft: plan for #6225 is in the final message. Findings: LooksScreen.confirm (LooksScreen.tsx:380-406) only rereads; G\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One web component, its test, a one-line CSS layer and a ruling's proven_in: none of the five hard lines (engine, AI, cross-crate design, migration, ~40 files) holds.\"} --> ## Goal A level bought on a card's Equip or buy screen (`LooksScreen`), by held toke\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-09T14:56:21Z",
       "owner_why": "it plans it",
@@ -12199,9 +12191,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-09T14:52:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48330021541",
+      "run_id": "pending:c06d23b3-1796828887",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T14:56:21Z",
+      "started_at": "2026-12-09T15:08:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12209,9 +12201,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T15:07:50Z",
+    "at": "2026-12-09T15:08:46Z",
     "url": "",
-    "what": "review #6173 on claude-8"
+    "what": "build #6225 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T14:50:36Z",
