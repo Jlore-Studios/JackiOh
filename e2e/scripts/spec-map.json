@@ -1090,7 +1090,8 @@
       "apps/web/src/cards/art/"
     ],
     "set-scenes.cy.tsx": [
-      "apps/web/src/cards/"
+      "apps/web/src/cards/",
+      "apps/web/src/test/"
     ],
     "set-watermarks.cy.tsx": [
       "apps/web/src/cards/"
