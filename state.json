@@ -12874,7 +12874,8 @@
     "6252": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T19:21:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6253": {
       "owner": "muse-1",
@@ -36916,14 +36917,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:48:02Z",
-        "number": 4981,
-        "reason": "the co-op case is a real server bug, not just tidiness. `DuosRegistry::actor_for` looks the actor up by the `matchId` exactly as the client sent it, and `rebuild` then registers the rebuilt actor under that same string (`keep`, `crates/server/src/duos/registry.rs:262-268`). So a seated player whose hello carries their match's id in uppercase gets a second live actor for a game that is already running, alongside the one holding the other seats. The client is untrusted (CLAUDE.md rule 7), and the ",
-        "title": "Patch: WebSocket match, co-op and watch routes normalize match and profile UUIDs to lowercase, so uppercase hex connects to in-memory actors and seats",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T00:48:08Z",
         "number": 4980,
         "reason": "a large new tool (a Duos agent-protocol op, a paired deal runner and its tally, hours per screen) whose own inconclusive rule would still leave the cited #4932 screen inconclusive, since that one decided 0 deals. It buys no keep-or-revert decision the scene tests don't already settle. Worth building when a Duos AI change comes along that scene tests can't judge.",
@@ -38369,6 +38362,13 @@
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T19:22:01Z",
+        "number": 6252,
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
