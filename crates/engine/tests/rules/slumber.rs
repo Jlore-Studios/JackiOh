@@ -1032,7 +1032,7 @@ mod r6202000_a_dormant_cards_freeze_waits_for_it_to_wake {
         s.card_mut(buried.as_str()).frozen = Some(due);
         s.card_mut(top.as_str()).frozen = Some(due);
         s.play(stacker.id.as_str(), json!({ "zone": 1 }));
-        assert_eq!(s.card(&id_at(&s, P1, 1)).def_id, stacker.id);
+        assert_eq!(s.card(id_at(&s, P1, 1)).def_id, stacker.id);
         s.end_turn();
         for id in [&buried, &top] {
             assert_eq!(slumber_of(&s, id), dormant_for(2), "{id} sleeps on");
