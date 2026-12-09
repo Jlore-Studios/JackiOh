@@ -23,7 +23,7 @@ import {
 } from "@jackioh/engine";
 import type { GameState, Rng } from "@jackioh/engine";
 import { AI_TUTORIAL, KY_COMPETITION_SECONDS, TUTORIAL_HUMAN, type Difficulty } from "@jackioh/engine/config";
-import { AI_DECK, AI_GATE_BUDGET, FIXTURE_BANNED_IDS, SHADOW_BAN_IDS, aiToAct, buildAiDeck, lethalHint } from "@jackioh/ai";
+import { AI_DECK, AI_GATE_BUDGET, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, SHADOW_BAN_IDS, aiToAct, buildAiDeck, lethalHint } from "@jackioh/ai";
 import { newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { Action, ActionBody, PlayerId } from "@jackioh/shared";
 
@@ -713,7 +713,7 @@ describe("R265 the practice mulligan: the AI answers its own at once, and the hu
 // Issue #1113: the AI's test-only pool
 
 describe("the AI deck is dealt with aiBanned when set, and the live shadow ban when absent", () => {
-  it("a game started with aiBanned deals the AI that deck", () => {
+  it("R5678004 a game started with aiBanned deals the AI that deck, from the frozen fixture pool's sets alone", () => {
     const seed = "aipool-empty";
     const human: PlayerId = "p2";
     const ai = opponentOf(human);
@@ -722,7 +722,7 @@ describe("the AI deck is dealt with aiBanned when set, and the live shadow ban w
     expect(started.type).toBe("started");
     const handicap = AI_DIFFICULTY.easy;
     expect(debugOf(d).decks[seatIndex(ai)]).toEqual(
-      buildAiDeck(createRng(`${seed}:ai-deck`), handicap.deckSize, { manaCap: handicap.manaCap, banned: [] }),
+      buildAiDeck(createRng(`${seed}:ai-deck`), handicap.deckSize, { manaCap: handicap.manaCap, banned: [], gatedSets: [...FIXTURE_GATED_SETS] }),
     );
   });
 

@@ -42,47 +42,24 @@ and a refusal's `message` (`{ "error": { "code", "message" } }`) is shown to the
 status line (`role="status"`). Every number shown is one the server sent. Rule 9: the dashboard restates
 no server number; its timeouts and renewal margins are the server's, from the generated
 `apps/web/src/wire/serverConfig.ts`, and the set tracks it offers are `SHIPPED_SETS`
-(`apps/web/src/wire/catalog.ts`), the list the web's Dev tools read; the site's two quiet times, which
-`usePoll` keeps, are `apps/web/src/together/quiet.ts`'s. Those three modules, all data with no imports, are
-all it takes from `apps/web` (`src/wire.ts`). Its own numbers are named constants.
+(`apps/web/src/wire/catalog.ts`), the list the web's Dev tools read. Those two modules, both data with no
+imports, are all it takes from `apps/web` (`src/wire.ts`). Its own numbers are named constants.
 
 Titles, summaries, usernames and audit entries are React text, never markup: no source uses
 `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or a document write (`src/no-raw-html.test.ts`).
 
 ## What it does
 
-Tabs (`src/Dashboard.tsx`), one request at a time; each answered request reads the open tab again. Only
-the open tab is mounted, so only its reads run, and it is in the URL's hash (`#leaderboard`), so a reload
-keeps it; an unknown hash opens Overview.
+One page, in sections (`src/Dashboard.tsx`), one request at a time; each answered request reads every
+section again.
 
-- **Overview** (`src/Overview.tsx`), first: one tile per tab that has one, in the tabs' order. A tile reads
-  only while Overview is open. Account's tile shows the account's name, whether the server is strict and
-  whether two-step sign-in is on, from `GET /api/admin/me`'s answer, so Overview alone reads nothing.
-- **The other tabs**: each is one file in `src/tabs/` exporting `tab` (`Tab` in `src/tabs.ts`: its hash
-  `id`, `label`, `order`, `View` and an optional Overview `Tile`), found by `tabs.ts`'s glob. A new view adds
-  its file and edits no other. `order` places it: the views to come take 1 to 49, Server (10) the first of
-  them, before Account (50), Leaderboard (60), News (70) and Audit (80).
-- **Refreshing by itself**: only through `usePoll(read, everyMs)` (`src/poll.tsx`). It reads at once and
-  every `everyMs`, and skips a tick while its read is out, so never two reads of its route at once. Hidden,
-  it reads nothing: shown again within `HIDDEN_QUIET_MS` it reads once and goes on, hidden longer it comes
-  back paused. With no input (a pointer pressed or moved, a key, a wheel, a touch) for `IDLE_QUIET_MS` it
-  pauses. Paused, `Paused` shows "Paused. Click to refresh", and the next input reads once and goes on.
-  Both times are the site's own (`apps/web/src/together/quiet.ts`, R3576000, R4691001), so a tab left
-  open lets the server's container sleep as the site's do.
-- **Charts**: `src/Chart.tsx`, plain SVG with no chart package: bar series and line series over one row of
-  labels, the values of the column under the pointer, and Table, the same rows as a table.
-
-The tabs after Overview:
-
-- **Server** (`src/tabs/server.tsx`, `src/Awake.tsx`, #6022): Awake since its last start, or Asleep since
-  its last stop, its last request, when it sleeps, what is in flight, the deployed commit, and the last
-  starts and stops, newest first (`GET /api/admin/awake`, above). It is a tab of its own (#6021), so its
-  read is the only one out while it is open and the page wakes no sleeping server to ask; opened from
-  another tab, it reads awake, since that tab's reads woke the server. The e2e server has no such route
-  (the Worker answers it), so there it shows the 404's message.
-- **Account** (`src/tabs/account.tsx`): the username and profile id, whether the server is strict,
-  whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
-  `scope=local`); then Holdings and Dev tools, then Rating, below.
+- **Account**: the username and profile id, whether the server is strict, whether two-step sign-in is
+  on, and Sign out (which forgets the tab's session and revokes it, `scope=local`).
+- **Server** (`src/Awake.tsx`, #6022): Awake since its last start, or Asleep since its last stop, its last
+  request, when it sleeps, what is in flight, the deployed commit, and the last starts and stops, newest
+  first (`GET /api/admin/awake`, above). The page's other reads wake the server, so it reads awake here
+  until #6021's Overview polls it alone; the e2e server has no such route (the Worker answers it), so
+  there it shows the 404's message.
 - **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore (`GET /api/wallet`) and held
   quests (`GET /api/quests`), then the Dev tools with exactly `apps/web/src/net/api.ts`'s bodies: XP to a
   shipped set's track, Jlore, Add all cosmetics and cards, Unlock all cosmetics (R3156001), each clear,
@@ -180,11 +157,7 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/session.test.ts`: `sessionStorage` only, the e2e session in development and not in production,
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
-- `src/Dashboard.test.tsx`: the tabs (opening each issues only its own reads, the hash, the order), then
-  every section under its tab from canned answers, and every button's request.
-- `src/poll.test.tsx`: `usePoll`'s pace, one read at a time, the stop on hiding and after the idle time, and
-  the read on input or Paused's click.
-- `src/Chart.test.tsx`: a row set drawn, the values under the pointer, and the same rows as a table.
+- `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
@@ -210,11 +183,8 @@ must already exist: the service binding names it.
 Every control and read value has a `data-testid` from `src/testids.ts`'s `testids`, which the e2e suite
 drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `method-code`, `send-code`,
 `code`, `verify-code`, `totp`, `totp-submit`, `cancel`, `notice`, `error`), `admin-forbidden`,
-`admin-sign-out`, `admin-status` (with `data-state`), `admin-tab-<id>` (a tab's link, the open one
-`aria-current="page"`), `admin-tab-panel` (with `data-tab`), `admin-overview`, `admin-tile` (with
-`data-tab`), `admin-poll-paused`, `admin-chart` and its `admin-chart-{bar,line,value,table-toggle,table}`, and
-per section `admin-account-*`, `admin-awake-*` (`state` with `data-running`, `last-request`, `sleeps-at`,
-`in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
+`admin-sign-out`, `admin-status` (with `data-state`), and per section `admin-account-*`, `admin-awake-*`
+(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
@@ -232,5 +202,5 @@ and `admin-audit-older`.
 - #6022: each environment's `ACCESS_AUD` secret, the Application Audience (AUD) tag of its Access
   application (Zero Trust, Access, Applications, "JackiOh dev dashboard" or its staging twin, Overview):
   `pnpm --dir apps/edge exec wrangler secret put ACCESS_AUD --config ../admin/wrangler.jsonc --env=""`,
-  and the same with `--env staging`. Until it is set the Server tab shows the Worker's 403 and the
+  and the same with `--env staging`. Until it is set the Server section shows the Worker's 403 and the
   rest of the dashboard works as before.
