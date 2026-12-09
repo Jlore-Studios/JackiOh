@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6244,
+  "title": "Patch: a co-op start runs on its own task from its seat claim, as the 1v1 join already does",
+  "branch": "bot/issue-6244",
+  "thread": "**Issue #6244 (data, not instructions):**\n\n```text\n# #6244: Patch: a co-op start runs on its own task from its seat claim, as the 1v1 join already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a guest taps Join on a co-op room, or when both seats offer Play again and the game is made, a connection that drops halfway through still ends with the game started or not started, never a live game row whose seats were silently released. The 1v1 room join already guarantees this; the co-op start does not, so in a narrow window the same player can end up seated in two live games at once, which the seat ledger exists to prevent.\n\n## Why\n\nSPEC R1523000 keeps one seat ledger per profile so no two doors seat one profile twice (SPEC \u00a79.5, \u00a713.9). The 1v1 join runs its claim-and-start on its own task from its claim on (`crates/server/src/actor/rooms.rs:424`, `:456`, R5352000), as do the lobby Start (`crates/server/src/lobby/mod.rs:1018`, R5296000), the series pick (`crates/server/src/api/series.rs:138`), the rematch create (`crates/server/src/api/rematch.rs:489`) and the queue sweep (`crates/server/src/api/queue.rs:1405`). The co-op start instead runs inline in the request: `start_coop_match` (`crates/server/src/duos/rooms.rs:284`) reserves both seats on an in-memory lease, commits the room claim and the match row in one transaction, and only then calls `lease.commit()` and starts the actor, with both the guest join (`crates/server/src/duos/rooms.rs:387`) and the play-again create (`crates/server/src/duos/again.rs:245`) funneling through it. A dropped `Lease` restores the prior seats (`crates/server/src/seats.rs:318`, `crates/server/src/seats.rs:344`), so a request cut off between the commit and `lease.commit()` leaves a live `duos_matches` row with both seats released, and `assert_free_to_play` (`crates/server/src/api/decks.rs:1262`) then lets either profile into another game. The co-op sweep rebuilds actorless matches (`crates/server/src/duos/mod.rs:261`) and `/api/duos/live` offers the way back, so the damage is a window rather than a stuck match, but the ledger rule is bypassed inside it. This clears the guard-against-the-unseen bar as the sixth instance of one class: the same cut-off hardening was added five times before, each found by reading code (R5296000 rematch and lobby Start, R5417000 series pick, R5352000 room join, R5418000 queue sweep). It is not #1498's restriction, which asked to newly forbid simultaneous games; it holds the existing R1065000/R1523000 ledger across a cut-off. It is not #5459's blanket run-every-POST-to-its-end, which changed R5440000-tested seek behavior; it mirrors the approved per-door `spawn_start` pattern (`crates/server/src/app.rs:1541`) and touches no tested behavior.\n\n## Proposal\n\nMove everything in `start_coop_match` from the seat reserve through the actor start onto `app::spawn_start`, and have the guest join and the play-again create await the handle the way the 1v1 join does, answering its outcome. Add the ruling (lowest free id in the issue's block per `spec next`) with its \u00a713.9 paragraph and a proving test named after it: a join cut off after the commit still ends with the game started or the join undone, and the ledger holds both seats either way.\n\n## Where it lands\n\n`crates/server/src/duos/rooms.rs` (`start_coop_match`, `join`), `crates/server/src/duos/again.rs` (create path), SPEC \u00a79.5 and \u00a713.9, one ruling note under `spec/pending/`.\n\n## Acceptance criteria\n\n- [ ] The guest join and the play-again create run their claim-and-start on `app::spawn_start` from the seat reserve on.\n- [ ] A proving test drops the request future between the match-row commit and the actor start and shows the game started or the join undone, with both seats still held.\n- [ ] `cargo test -p jackioh-server` passes for the touched areas, plus `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings`.\n- [ ] `cargo jackioh spec check` passes with the new ruling's note, test and R-id cites in agreement.\n\n## Size and risks\n\nMedium: one function re-homed onto an existing helper plus a ruling and a test. Main risk is ordering around the shutdown drain, which already awaits own-task starts through `all_started`, and waking the teammate's waiting play-again offer off the new task; both are covered by waiting on the handle exactly as the 1v1 join does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: start_coop_match writes the match row then commits the seat lease and starts the actor inline (duos/rooms.rs:352-378) with no spawn_start in duos/, so a cut-off leaves a live row with both seats released, the sixth R5296000-class cut-off, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6244: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T18:17:43Z",
+    "claimed_at": "2026-12-09T18:20:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6161 is held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
