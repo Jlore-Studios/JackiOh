@@ -56,15 +56,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::effects::place_plague;
-    use jackioh_engine::testkit::*;
-
-    use crate::{built_starship, launch_starship, run_as};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     fn board(seed: &str, radiant: bool, owner: PlayerId, p2_field: Value) -> (Scenario, String) {
         let flora = json!([{ "def": ID, "lane": 2, "radiant": radiant }]);

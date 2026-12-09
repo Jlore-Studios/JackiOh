@@ -62,16 +62,13 @@ pub fn script() -> CardScripts {
 // FvH #124 — SPEC §8.14 row 124; IA #29's tests (§8.13 row 29, R4586000), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const FIGMENT: &str = "infiniteassault-025-1";
     const ATTACKER: &str = "core-008";
     const VANILLA: &str = "core-001";
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     fn armed(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

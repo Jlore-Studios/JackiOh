@@ -102,12 +102,7 @@ pub fn script_before_5700() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 

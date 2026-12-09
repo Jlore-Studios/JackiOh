@@ -107,15 +107,11 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::RUSH_TOKEN;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const MENACE: &str = "core-019";
 
     const TOKEN_ATTACK: i32 = 3;
     const RADIANT_TOKEN_ATTACK: i32 = 6;

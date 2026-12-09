@@ -440,6 +440,10 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         via: Option<KeywordKind>,
+        /// R5865000: a critical strike, shown with a "!" after its number. Only `Some(true)`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        crit: Option<bool>,
     },
     HealthLost {
         player: PlayerId,
@@ -1411,7 +1415,7 @@ impl GameEvent {
     /// report fields (§10.10, §10.11) and the game record's (§9.11), that is `damage.absorbed` (R1360),
     /// `controlChanged.how` (R1366), `summoned.sourceId` (R1088), `creator` (R2089000), `cardPlayed.modes`
     /// (R4672000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
-    /// never reaches the loop, R2783000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
+    /// never reaches the loop, R2783000), `damage.crit` (R5865000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
     /// but with `destroyed.diedAs` (R4423000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
     /// which nothing answers (R240's absorbed fatigue draw, R1362, alone reaches the loop). So every state
     /// hashes as before (D14) and a recorded replay keeps its final hash (R768).
@@ -1424,6 +1428,7 @@ impl GameEvent {
                 combat,
                 absorbed: _,
                 via: _,
+                crit: _,
             } => GameEvent::Damage {
                 source_id: source_id.clone(),
                 target_id: target_id.clone(),
@@ -1431,6 +1436,7 @@ impl GameEvent {
                 combat: *combat,
                 absorbed: 0,
                 via: None,
+                crit: None,
             },
             GameEvent::DamageAbsorbed {
                 source_id,
@@ -1445,6 +1451,7 @@ impl GameEvent {
                 combat: *combat,
                 absorbed: 0,
                 via: None,
+                crit: None,
             },
             // R2783001: `via` is the client's; the rules drop it.
             GameEvent::Healed {
@@ -1790,6 +1797,7 @@ mod tests {
             combat: false,
             absorbed: 0,
             via: None,
+            crit: None,
         };
         let json = serde_json::to_string(&event).unwrap();
         assert_eq!(
@@ -1824,6 +1832,7 @@ mod tests {
             combat: true,
             absorbed: 2,
             via: None,
+            crit: None,
         };
         let json = serde_json::to_string(&event).unwrap();
         assert_eq!(
@@ -2001,6 +2010,7 @@ mod tests {
             combat: true,
             absorbed: 0,
             via,
+            crit: None,
         };
         assert_eq!(
             serde_json::to_string(&hit(Some(KeywordKind::FirstStrike))).unwrap(),

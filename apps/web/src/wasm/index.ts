@@ -824,6 +824,8 @@ export type AiConstants = {
   SHADOW_BAN_IDS: readonly string[];
   /** Issue #1113: the frozen fixture pool, a copy of SHADOW_BAN_IDS as it stood when the fixtures were dealt. */
   FIXTURE_BANNED_IDS: readonly string[];
+  /** R5678004: the sets the frozen fixture pool never deals from, whatever the live gate. */
+  FIXTURE_GATED_SETS: readonly SetName[];
   AI_DECK: AiDeckConstants;
 };
 

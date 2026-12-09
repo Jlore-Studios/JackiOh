@@ -10,7 +10,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-027";
 
-const IMP: &str = "stinkyscapeplus-027-1"; // Imp
+const IMP: &str = "stinkyscapeplus-027-1";
 
 fn below_half() -> HasHook {
     read_hook(|a| {
@@ -52,12 +52,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, IMP};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WALL: &str = "stand-in (4) 7/7";
     const BIG_WALL: &str = "stand-in (4) 14/14";
 

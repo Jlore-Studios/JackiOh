@@ -516,6 +516,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
                     combat: false,
                     absorbed: 7,
                     via: None,
+                    crit: None,
                 },
             ],
         });
@@ -555,6 +556,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
             combat: true,
             absorbed: 4,
             via: None,
+            crit: None,
         };
         assert_eq!(
             hit.as_rules_read(),
@@ -565,6 +567,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 combat: true,
                 absorbed: 0,
                 via: None,
+                crit: None,
             }
         );
         // R63: a whole stop is a hit of 0 to the rules: nothing answers it.
@@ -584,6 +587,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 combat: false,
                 absorbed: 0,
                 via: None,
+                crit: None,
             }
         );
         let other = GameEvent::DrawOffered { player: P1 };

@@ -30,13 +30,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const CARDS: usize = 3;
     const DISCOUNT: i32 = 1;
     const SEEDS: usize = 20;

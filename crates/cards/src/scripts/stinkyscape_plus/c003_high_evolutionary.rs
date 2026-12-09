@@ -50,18 +50,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{built_starship, launch_starship, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer
-    const PACK: &str = "stinkyscapeplus-075-1"; // J-lease S-Space EX-plorer Pack
-    const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const EXPLORER: &str = "stinkyscapeplus-075";
+    const PACK: &str = "stinkyscapeplus-075-1";
+    const FLORA: &str = "stinkyscapeplus-087";
 
     fn board(seed: &str, radiant: bool, field: Value, backrow: Value) -> Scenario {
         scenario(json!({

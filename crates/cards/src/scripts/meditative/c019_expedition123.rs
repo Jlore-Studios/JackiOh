@@ -88,16 +88,10 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const EXPEDITION: &str = "meditative-019";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const COIN: &str = "core-t-coin"; // The Coin
+    const COIN: &str = "core-t-coin";
 
     /// p1's turn 9 (the scenario's default), so its later turns have max mana 4.
     fn board(hand: Value) -> Scenario {

@@ -64,14 +64,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::RUSH_TOKEN;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 1/1";
     /// An enemy that strikes back for nothing and outlives any token's hit.
     const SPONGE: &str = "stand-in (1) 0/30";

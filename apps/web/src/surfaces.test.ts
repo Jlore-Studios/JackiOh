@@ -223,8 +223,8 @@ const PILL_RULES: string[] = [
   "cards/inspect/inspect.css: .inspect-face-column .shortcut-hint",
   "cards/inspect/inspect.css: .inspect-list-badge",
   "cards/inspect/list-play.css: .inspect-list-play",
-  // R5264500: Unlucky's X and Durability's uses left share Lucky's badge.
-  'cards/keywords.css: .cf .kw-fx[data-keyword-fx="Lucky"]::after, .cf .kw-fx[data-keyword-fx="Unlucky"]::after, .cf .kw-fx[data-keyword-fx="Durability"]::after',
+  // R5264500: Unlucky's X and Durability's uses left share Lucky's badge; R5865000: so does Crit's chance.
+  'cards/keywords.css: .cf .kw-fx[data-keyword-fx="Lucky"]::after, .cf .kw-fx[data-keyword-fx="Unlucky"]::after, .cf .kw-fx[data-keyword-fx="Durability"]::after, .cf .kw-fx[data-keyword-fx="Crit"]::after',
   "cards/tallies.css: .tally-badge",
   "collection/collection.css: .tavern.app-shell .collection-card__new",
   "daily/daily.css: .daily-badge",
@@ -279,6 +279,7 @@ const PILL_RULES: string[] = [
   "game/deckbuilder/deckbuilder.css: .db-drag-ghost",
   "game/deckbuilder/deckbuilder.css: .db-held",
   "game/deckbuilder/deckbuilder.css: .db-new",
+  "game/deckbuilder/deckbuilder.css: .db-rate",
   "game/deckbuilder/deckbuilder.css: .db-search",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-chip",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-deck-fold",

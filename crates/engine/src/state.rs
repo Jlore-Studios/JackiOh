@@ -393,6 +393,10 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub durability_spent: Option<i32>,
+    /// R5865001: what missed crit rolls took off the chance's bottom; R78's reset clears it (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub crit_spent: Option<i32>,
     /// R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
     /// zone, never by a copy (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2903,6 +2907,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         tuning: None,
         brittle: None,
         durability_spent: None,
+        crit_spent: None,
         temporary: None,
         enchantments: None,
         berserk: None,

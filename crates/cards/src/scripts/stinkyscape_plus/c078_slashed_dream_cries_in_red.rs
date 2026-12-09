@@ -56,13 +56,10 @@ pub fn script_before_5482() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const BODY: &str = "stand-in (1) 1/3";
     const TRAP: &str = "stand-in (1) Trap";
 
@@ -170,7 +167,6 @@ mod tests {
     }
 
     const NUKE: &str = "classic-043"; // Plague Nuke: destroys all Units
-    const STOCKPILE: &str = "core-005"; // Stockpile
 
     /// R5482003, R5482004: p1 slashed lane 3 on face `radiant` and holds `spell`; p1's body is in lane 1
     /// (Left), p2's in lanes 2 (Left) and 4 (Right), p2 holds a Plague Nuke.

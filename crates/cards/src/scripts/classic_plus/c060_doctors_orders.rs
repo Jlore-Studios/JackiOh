@@ -39,14 +39,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const ORDERS: &str = "classicplus-060";
     const APPLE: &str = "classicplus-059";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell to fill a backrow
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     /// The Apples that reached a hand in the last step, as `(instanceId, defId)`.
     fn added(s: &Scenario, player: PlayerId) -> Vec<(String, String)> {

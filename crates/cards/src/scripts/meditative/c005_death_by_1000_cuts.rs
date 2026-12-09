@@ -58,20 +58,12 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CUTS: &str = "meditative-005";
-    const ECHO: &str = "classic-057"; // Echo
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FODDER: &str = "core-015"; // Me and Mr Token
-    const FILLER: &str = "core-005"; // Stockpile
-    const TWINSPELL: &str = "core-079"; // Twinspell
+    const ECHO: &str = "classic-057";
+    const FODDER: &str = "core-015";
+    const TWINSPELL: &str = "core-079";
 
     fn p2_units(s: &Scenario) -> Vec<String> {
         (1..=5).filter_map(|lane| s.unit(P2, lane)).map(|card| card.id.clone()).collect()
@@ -96,23 +88,11 @@ mod tests {
     }
 
     fn damage_amounts(s: &Scenario) -> Vec<i32> {
-        damage_events(s)
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(damage_events(s), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn damage_targets(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 
     /// p1 holding `mana` and a Death by 1000 cuts (on `face`) over two 9/9 Units of p2's, whose first it

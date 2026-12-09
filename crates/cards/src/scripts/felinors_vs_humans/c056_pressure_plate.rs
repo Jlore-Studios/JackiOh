@@ -61,12 +61,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const STOCKPILE: &str = "core-005";
     const WALL: &str = "stand-in (1) 1/5";
 
     /// p1's Pressure Plate is set; p2, active, holds Stockpile and a Wall, with `field` on its side.

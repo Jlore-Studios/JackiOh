@@ -15,9 +15,7 @@ pub fn script() -> CardScripts {
 // The script is empty: these prove the printed keywords reach combat (§4.3 step 1, §4.4 step 1).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     mod n20_pointmaster_base {
         use super::*;

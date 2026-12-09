@@ -256,9 +256,9 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
     use jackioh_engine::effects::{StarshipBlueprint, SummonStarshipsArgs, summon_starships};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    let mut s = crate::scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
+    let mut s = scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
     crate::run_as(
         &mut s,
         summon_starships(SummonStarshipsArgs {
@@ -298,16 +298,9 @@ mod tests {
         BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_before_5691, script_v0_6_6h,
         script_v0_6_9n, script_v0_6_13h,
     };
-    use crate::built_starship;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VOYAGE: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
     fn ships(s: &Scenario) -> Vec<CardInstance> {
         let side = &s.state().players.p1;

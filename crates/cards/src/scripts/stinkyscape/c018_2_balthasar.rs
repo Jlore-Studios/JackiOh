@@ -90,16 +90,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::{DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const BALTHASAR: &str = "stinkyscape-018-2";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-016"; // Hit Job
-    const BEAR: &str = "core-060"; // Bear Honeypot
+    const VANILLA: &str = "core-008";
+    const FILLER: &str = "core-016";
+    const BEAR: &str = "core-060";
 
     fn table(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({

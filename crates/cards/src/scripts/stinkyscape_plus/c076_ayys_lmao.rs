@@ -60,14 +60,10 @@ pub fn script_v0_6_8b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ASTEROID, AYY, ID, script_v0_6_8b};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     /// C #5 Tesla: reveals on a Unit summoned.
     const TESLA: &str = "classic-005";
 

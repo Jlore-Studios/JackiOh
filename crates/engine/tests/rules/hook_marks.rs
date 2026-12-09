@@ -927,6 +927,7 @@ fn r2783000_r2783001_golden_texts_leave_out_markers_and_via() {
         combat: true,
         absorbed: 0,
         via,
+        crit: None,
     };
     assert_eq!(
         events_text(&[public_marker("c4", "core-001"), hit(Some(KeywordKind::Trample))]),
