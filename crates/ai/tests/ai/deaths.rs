@@ -1029,4 +1029,82 @@ mod r5678001 {
         );
         assert!(used <= AI_DEATH_PROBE_NODES, "{used}");
     }
+
+    const AP_ROUNDS: &str = "stinkyscape-100";
+
+    /// R5678001, R6216005: the Radiant face, a 4/4 whose launch summons two copies of its Starship, is
+    /// priced at over twice the base face, a 2/2 whose launch summons one.
+    #[test]
+    fn r5678001_a_radiant_matrix_is_priced_over_twice_its_base_face() {
+        let face = |card: Value| {
+            price_of(
+                &priced(&board(
+                    "ai-launch-matrix-faces",
+                    json!([]),
+                    json!([card]),
+                    json!([]),
+                ))
+                .0,
+                SPLICING_MATRIX,
+            )
+        };
+        let base = face(json!(SPLICING_MATRIX));
+        let radiant = face(json!({ "def": SPLICING_MATRIX, "radiant": true }));
+        assert!(
+            radiant > 2.0 * base,
+            "two copies of a 4/4's Starship against one of a 2/2's: {radiant} against {base}"
+        );
+    }
+
+    /// The AI's AP Rounds dies to its own Hit Job, leaving it a Dormant Starship, with `piece` and a
+    /// Vanilla in hand.
+    fn beside_a_starship(seed: &str, piece: &str) -> GameState {
+        register_cards();
+        let library = json!([VANILLA, VANILLA, VANILLA, VANILLA]);
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [HIT_JOB, piece, VANILLA],
+                "field": [{ "def": AP_ROUNDS, "lane": 1 }],
+                "library": library,
+                "mana": 10,
+            },
+            "p2": { "hand": [VANILLA], "library": library },
+        }));
+        let targets = pick::unit_at(&s, AI, 1);
+        s.play(HIT_JOB, json!({ "targets": targets }));
+        let state = s.state().clone();
+        assert!(
+            dormant_starship_of(&state, AI).is_some(),
+            "the AP Rounds built the AI a Dormant Starship"
+        );
+        state
+    }
+
+    /// R5678001, R6216005: a Matrix fused into a Starship that holds another piece launches a copy holding
+    /// both, so what its launch adds over Padding's textless 2/2 is more there than on an empty board.
+    #[test]
+    fn r5678001_beside_a_dormant_starship_a_matrix_is_priced_by_a_copy_of_all_it_holds() {
+        let empty = |piece: &str| {
+            let state = board(
+                "ai-launch-matrix-ship",
+                json!([piece, VANILLA]),
+                json!([]),
+                json!([]),
+            );
+            price_of(&priced(&state).0, piece)
+        };
+        let beside = |piece: &str| {
+            price_of(
+                &priced(&beside_a_starship("ai-launch-matrix-ship", piece)).0,
+                piece,
+            )
+        };
+        let alone = empty(SPLICING_MATRIX) - empty(PADDING);
+        let shipped = beside(SPLICING_MATRIX) - beside(PADDING);
+        assert!(
+            shipped > alone,
+            "the copy holds the AP Rounds too: {shipped} beside the Starship against {alone} alone"
+        );
+    }
 }
