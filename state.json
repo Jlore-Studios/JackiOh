@@ -36557,13 +36557,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T19:08:51Z",
-        "number": 4921,
-        "title": "Patch: the AI without its learned evaluation is generation 14, so the shadow ban is swept on it and the ladder bots' ratings re-settle",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T19:09:39Z",
         "number": 4925,
         "title": "Patch: fold the e2e replay check through one jackioh call instead of tsx plus two",
@@ -38009,6 +38002,14 @@
         "title": "Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T18:08:42Z",
+        "number": 6241,
+        "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
+        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39120,6 +39121,13 @@
         "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
         "salvage": "Correct the note at docs/bot-calibration.md:246-247: calibration deals every shipped set with no gate and no shadow ban (crates/server/src/actor/engine.rs:254-256), so lifting the set's gate needs no follow-up run.",
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:08:42Z",
+        "number": 6241,
+        "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
+        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
         "why": "rejected by the judge"
       }
     ],
