@@ -9,7 +9,6 @@ use super::support::{
     trace,
 };
 
-/// `runPuzzle(name, setup)` at its default budget (AI_BUDGET).
 fn puzzle(name: &str, setup: Value) -> PuzzleRun {
     jackioh_cards::register_all();
     run_puzzle(name, setup)
@@ -35,7 +34,6 @@ fn expect_first_reason_lethal(run: &PuzzleRun) {
     );
 }
 
-/// After the AI's turn, p2 swings with everything; p1 must still be standing.
 fn expect_survives_all_out(run: &PuzzleRun) -> GameState {
     assert!(run.end.result.is_none(), "{}", trace(&run.turn));
     let after = all_out_attack(&run.end, HUMAN);
@@ -157,9 +155,8 @@ mod tactics_b18 {
         assert!(on_field(&run.end, AI, "core-008"), "{}", trace(&run.turn));
     }
 
-    /// #1759: Mr. Vanilla (4/4) loses its next fight against the Archivist (4/5) in Attack Position,
-    /// which takes 4 and survives it, and lives through it in Defense Position (Armor +1 turns the
-    /// Archivist's 4 into 3). The AI stands it down rather than ending its turn with it in Attack.
+    /// #1759: Mr. Vanilla (4/4) loses its next fight against the Archivist (4/5) in Attack Position and
+    /// lives through it in Defense Position (Armor +1): the AI stands it down.
     #[test]
     fn unused_attacker_facing_a_bigger_enemy_ends_in_defense_position() {
         let run = puzzle(
@@ -207,10 +204,9 @@ mod tactics_b18 {
         expect_survives_all_out(&run);
     }
 
-    /// #2976, R2976000: p1 at 7 holds the 4-mana 7/7 (Armor 7) and five 1-cost Units, with 3 mana,
-    /// against five more 7/7s. No enemy 7/7 beats p1's, so its switch is no stand-down, and its plays
-    /// and attacks fill the width: today it swings, plays three cards, ends its turn and dies. In Defense
-    /// Position it binds every attacker and takes nothing.
+    /// #2976, R2976000: p1 at 7 holds the 4-mana 7/7 (Armor 7) and five 1-cost Units, with 3 mana, against
+    /// five more 7/7s. None beats p1's, so its switch is no stand-down; in Defense Position it binds every
+    /// attacker and takes nothing.
     #[test]
     fn r2976000_facing_lethal_the_7_7_goes_to_defense_and_p1_survives_the_swing_back() {
         let run = puzzle(
@@ -247,7 +243,6 @@ mod tactics_b18 {
         let run = puzzle(
             "P13",
             json!({
-                // Hit Job costs (3).
                 "p1": { "hand": ["core-016"], "mana": 3, "field": ["core-011"] },
                 "p2": { "field": ["core-019", "core-008"] },
             }),
@@ -256,10 +251,8 @@ mod tactics_b18 {
     }
 
     /// #1062: five Tempo Timmys and four Burns (C #36) with no mana, into an empty board. Each Burn offers
-    /// the AI's five units and its hero before the enemy hero, 24 plays at its own side ahead of any at
-    /// the enemy. It attacks first, and burns the face below the root. How many Burns to fire is the
-    /// evaluation's to judge: the next turn's swing reaches the enemy either way, and a Burn kept can clear
-    /// a blocker. The learned network (#466, retired by R4159000) kept one.
+    /// the AI's five units and hero before the enemy hero: 24 plays ahead of any at the enemy. It attacks
+    /// first and burns the face below the root; how many Burns to fire is the evaluation's to judge.
     #[test]
     fn five_attacks_then_four_burns_to_the_face_past_twenty_four_plays_at_its_own_side() {
         let run = puzzle(
@@ -283,7 +276,6 @@ mod tactics_b18 {
             "{}",
             trace(&run.turn)
         );
-        // 30, less the attacks' 15, less at least one Burn's 2.
         assert!(run.end.players[HUMAN].hero.health <= 13, "{}", trace(&run.turn));
     }
 }
@@ -351,9 +343,8 @@ mod prompts_through_the_search_b19 {
     #[test]
     fn b19_p14_at_3_health_the_ai_answers_masochism_mask_with_neither_lose_3_nor_the_spikey_pillow_through_the_search()
      {
-        // The table gives p1 "a card in hand and in library". The hand card is a unit, so the Pillow's
-        // aura (−2 attack to your units) is a cost the search can see; the library holds two cards so
-        // that exiling its bottom card can never leave the turn's draw to fatigue, in either order.
+        // The hand card is a unit, so the Pillow's aura (−2 attack to your units) is a cost the search
+        // sees; the library holds two cards so exiling its bottom card never leaves the draw to fatigue.
         jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "puzzle-P14",
@@ -428,8 +419,7 @@ mod the_coin_r245 {
             "P17",
             json!({ "p1": { "hand": [COIN, "core-011"], "mana": 1 }, "p2": {} }),
         );
-        // p2 has nothing to do, so R82 ends its turns and `play_ai_turn` plays the AI's next ones too,
-        // where The Coin may be worth spending: the puzzle is the turn with 1 mana, up to its endTurn.
+        // p2 has nothing to do, so R82 ends its turns and `play_ai_turn` plays the AI's next ones too.
         let held = |def_id: &str| {
             run.start.players[AI]
                 .hand

@@ -203,7 +203,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `POST` | `/api/codes/redeem` | user | §9.4's six-step redemption; first 403 `consent_owed` for an account owing the age check or the terms, costing no attempt (R757000, R757001). The activation grants the starter cards (R111) and pays the newest set's track its first level (R1310000) |
 | `GET` | `/api/codes/status` | user | whether redemption is paused, and the caller's attempts left (R192) |
 | `GET` | `/api/collection` | active | the cards owned (a card cleared to 0 is not sent); there is no write route but the dev tools' |
-| `GET`, `POST` | `/api/packs`, `/api/packs/buy`, `/api/packs/open` | active | the caller's pity counters and their thresholds, one roll's odds of a slot, of the floored slot and of a duplicate's cosmetic, the fallback included (R1339000), and of a duplicate's global roll, `odds.globalCosmetic` (its `chance` and its `tiers` floored at Epic, R1661001), and `odds.levelSkip`, the chance a duplicate's out-of-order pull is taken where one is open (R3015003), and the unopened packs held; buy `{ pack }` (a shipped set's name or `global`) for `PACK_PRICE_JLORE`, 409 when the wallet cannot cover it; open one, 409 when none of that kind is held: its slots (a duplicate's out-of-order pull with `below`, the levels it grants beneath it, R3015003), the pity counters after it, the packs left and `bars`, each token bar's points `before` and `after`, `size` and `pays` with the cosmetic cycle's steps it paid (`cosmeticPaid`, R1305000, R1305001), the size of each step the cosmetic bar crossed (`cosmeticSizes`, the cosmetic bar's `size` the step it rests on, R2728000) and the points each slot added to each bar (`slotPoints`, every slot's its rolled rarity's, R1953000, R1999000) (R1301001–R1301003, R1339000–R1339002, R1661001) |
+| `GET`, `POST` | `/api/packs`, `/api/packs/buy`, `/api/packs/open` | active | the caller's pity counters and their thresholds, one roll's odds of a slot, of the floored slot and of a duplicate's cosmetic, the fallback included (R1339000), and of a duplicate's global roll, `odds.globalCosmetic` (its `chance` and its `tiers` floored at Epic, R1661001), and `odds.levelSkip`, the chance a duplicate's out-of-order pull is taken where one is open (R3015003), and the unopened packs held; buy `{ pack, count? }` (a shipped set's name or `global`; `count` 1 to `PACKS_BUY_MAX`, 1 when left out, else 400) in one spend: one Jlore row debiting `count` × `PACK_PRICE_JLORE` and one inventory row per pack, 409 when the wallet cannot cover the whole spend, which then writes nothing (R5817000); open one, 409 when none of that kind is held: its slots (a duplicate's out-of-order pull with `below`, the levels it grants beneath it, R3015003), the pity counters after it, the packs left and `bars`, each token bar's points `before` and `after`, `size` and `pays` with the cosmetic cycle's steps it paid (`cosmeticPaid`, R1305000, R1305001), the size of each step the cosmetic bar crossed (`cosmeticSizes`, the cosmetic bar's `size` the step it rests on, R2728000) and the points each slot added to each bar (`slotPoints`, every slot's its rolled rarity's, R1953000, R1999000) (R1301001–R1301003, R1339000–R1339002, R1661001) |
 | `POST` | `/api/packs/open-all` | active | Open all: `{ pack, count }`, `count` packs of one kind (1 to `PACKS_OPEN_ALL_MAX`, else 400) in one spend, with an optional `Idempotency-Key` kept under its own route, in the account's turn: under the account's economy lock the records are read once and each pack rolls from a fresh server seed on what the one before it left, as that many opens would, then every grant is written in one statement per holding (inventory, collection quantities and rows, cosmetics, counters), each opening's own ledger rows with its log as `ref`; answers `{ openings }`, each what `POST /api/packs/open` answers, in order. Fewer held than asked is 409 `conflict` and writes nothing; so is any call while the economy is off (R3212000) |
 | `GET` | `/api/tokens` | active | both token bars' points and sizes, the cosmetic bar's the size of the step it stands at, the cosmetic cycle's next step and the tokens held, a Legendary token among them (§14.5; R1305000, R1305001, R1305004, R2728000) |
 | `POST` | `/api/tokens/redeem-card` | active | `{ cardId }`: a card token unlocks one chosen unowned card of a set that ships, 409 for a choice it cannot pay for, answering the tokens after it (R1305002) |
@@ -798,9 +798,10 @@ a collaborator (bot/README.md, Who may do what), so the token is made on such an
 fine-grained personal access token for this repository with Issues read and write, set on each
 Worker as the secret `CREATE_ISSUES_TOKEN` (`wrangler secret put`, apps/edge/README.md). At boot
 the server asks GitHub to open an issue with no title, which GitHub refuses as unprocessable when the token may open issues and as forbidden when it
-may not, so nothing is filed; `GET /api/catalog` then reports the answer in `x-bug-reports` (`off`,
-`checking`, `ready`, `refused` or `unreachable`), which the live check after a deploy prints once
-it is live, and a refusal is logged as the alert `bug.reports.refused` with GitHub's message.
+may not, so nothing is filed. A success is logged as `bug.reports.ready` and a refusal as the alert
+`bug.reports.refused` with GitHub's message; an unreachable GitHub is logged as
+`bug.reports.unreachable`. Nothing else reports the token's health: `GET /api/catalog` sends only
+`x-deployed-commit`, so a public answer never says whether the token works.
 
 To read a reported match, export it (Supabase's SQL editor; the log holds both hands, so it stays
 out of the issue):
@@ -1157,9 +1158,9 @@ prior: a bot's live Glicko-2 rating (R610) is the calibration that goes on.
 | 1 (the reference) | 1200 | 0 | | |
 
 This table is R747000's measurement, held at 1200, of the miss as it was then, a uniform random move.
-Since generation 13 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
-with the skill miss since R2214000 they are 1517, 1576, 1666, 1716 and 1832 (`docs/bot-calibration.md`,
-Results). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
+Since generation 14 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
+with the skill miss since R2214000 they are 1486, 1539, 1627, 1721 and 1832 (`docs/bot-calibration.md`,
+Results, generation 14). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
 reference to within 21 Elo, and the anchor moved by the promotions of generations 10 to 13.
 
 The games are `cargo jackioh arena` between this build's AI at each skill and the reference, and

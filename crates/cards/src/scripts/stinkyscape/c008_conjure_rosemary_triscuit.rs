@@ -37,16 +37,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CONJURE: &str = "stinkyscape-008";
     const TRISCUIT: &str = "stinkyscape-008-1";
     const WARDRUM: &str = "classicplus-037";
-    const FILLER: &str = "core-005";
 
     fn conjuring(hand: Value) -> Scenario {
         scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }))

@@ -16,7 +16,7 @@
 // The gate's answer is handed to `/invite`, `/decks` and `/play`, which read the account no second time (R3207003).
 //
 // ONE SOCKET PER SESSION (R194): the match screen is keyed by the token's provider session, so the
-// gate's renewal keeps its socket (the new token waits for the next reconnect).
+// gate's renewal keeps its socket (the new token waits for the next reconnect; `sessionKeyOf`).
 //
 // Before the route switch runs, an emailed link is scrubbed from the address bar, on `/login` too, and
 // one that landed anywhere else (Supabase's Site URL fallback) is handed to `/login` (R193); a room link
@@ -58,7 +58,7 @@ import { createRoot } from "react-dom/client";
 
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 import { AccountError } from "./auth/AccountError.tsx";
-import { adoptAuthRedirect, sessionIdFromToken } from "./auth/redirect.ts";
+import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import ConsentPrompt from "./auth/ConsentPrompt.tsx";
 import { shellTestid } from "./auth/testids.ts";
@@ -112,8 +112,8 @@ import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { Skeleton, useShownAfterDelay, type SkeletonVariant } from "./skeleton/Skeleton.tsx";
 import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
-import { loadFlavour } from "./cards/flavour.ts";
-import { loadWasm, startWasmLoad, wasmLoaded } from "./wasm/index.ts";
+import { loadFlavourAfter } from "./cards/flavour.ts";
+import { loadWasm, startWasmLoad, wasmLoaded, whenWasmLoaded } from "./wasm/index.ts";
 
 import "./index.css";
 import "./auth/tavern.css";
@@ -646,14 +646,6 @@ function useDocumentHead(path: string): void {
 
 // The route table
 
-/**
- * The provider session a token belongs to (its `session_id` claim), else the token itself (the
- * end-to-end fixtures name none, and never renew). See ONE SOCKET PER SESSION above.
- */
-function sessionKeyOf(token: string): string {
-  return sessionIdFromToken(token) ?? token;
-}
-
 export function App(): ReactElement {
   // The whole tree redraws in the new language when the reader switches (#711): the screens' `t()`
   // calls run again, and nothing below remounts, so a match in progress keeps its socket.
@@ -1006,13 +998,13 @@ if (import.meta.env.MODE !== "test") {
   const localeReady = initLocale();
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the
   // first cards wait on both in `EngineGate` and `useEngineReady`, never on the entry chunk's bytes.
-  // #4435: the flavour sidecar starts beside it too, best-effort, as the Chinese card tables do (#4180):
+  // #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card tables do (#4180):
   // no screen waits on it, and a failed load shows no flavour and breaks nothing. #4714: the module's download asks
   // for a low priority, so it never competes with the route's own chunks, and the cosmetic offers start with
   // the scene tables (`loadSceneData`).
   startWasmLoad();
   void loadSceneData().catch(() => undefined);
-  void loadFlavour().catch(() => undefined);
+  loadFlavourAfter(whenWasmLoaded);
   void localeReady.then(() => {
     createRoot(host).render(
       <StrictMode>

@@ -991,9 +991,6 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 	head := x.Wt.Head()
 	review := &verdicts.Review{Readable: false, Verdict: "unreadable", Findings: []*verdicts.Finding{}}
 	what := "review"
-	if role == "self_check" {
-		what = "self check"
-	}
 	for attempt := 0; attempt < 2; attempt++ {
 		why := what + " of round " + strconv.Itoa(cycle) + ", on `" + first12(head) + "`"
 		if attempt > 0 {
@@ -1192,7 +1189,7 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		"model", x.BuildSeat.Model, "tier", x.BuildSeat.Tier)
 	entry := pyjson.New("n", cycle, "builder", builder)
 	if !built.OK && !built.TimedOut && x.Wt.Head() == before && len(x.Wt.Dirty()) == 0 {
-		// A session that failed and changed nothing is no pass (#317 part 1): the checks and self check would only
+		// A session that failed and changed nothing is no pass (#317 part 1): the checks would only
 		// judge the branch as it was. One that failed after doing work (Claude's turn limit) keeps it.
 		builder.Set("changed", false)
 		x.Result.Set("status", "failed")
@@ -1297,51 +1294,6 @@ func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 	)
 	x.checkpoint()
 	return &verdicts.BuildReport{Status: "done", Title: "", Question: "", Body: body}, entry
-}
-
-// Self checks until one is clean: a fresh session of the builder's own model reads the change as a reviewer
-// would; on findings the builder fixes them, the checks run and the self check goes again, up to
-// `max_self_check_rounds`. Returns the last report, checks and path guard, and the findings still open. The
-// report is nil when a fix stopped to ask a person.
-func (x *Worker) selfCheckLoop(cycle int, entry *pyjson.Object, report *verdicts.BuildReport, results []*gates.GateResult, guard []*verdicts.Finding) (*verdicts.BuildReport, []*gates.GateResult, []*verdicts.Finding, []*verdicts.Finding) {
-	limit := x.Cfg.MaxSelfCheckRounds
-	rounds := []any{}
-	entry.Set("self_check", rounds)
-	flagged := []*verdicts.Finding{}
-	for n := 1; n <= limit; n++ {
-		x.Check()
-		verdict := x.review(cycle, report, results, []*verdicts.Finding{},
-			pyFormat(SelfCheckContext, map[string]any{"n": n, "cap": limit}), nil, "self_check")
-		flagged = append(append([]*verdicts.Finding{}, guard...), verdict.Blocking()...)
-		if !verdict.Readable {
-			flagged = append(flagged, newFinding("blocking", "self check",
-				"The self check gave no verdict: "+verdict.WhyUnreadable()+".", "the harness"))
-		}
-		if !gates.Green(results) {
-			flagged = append(flagged, newFinding("blocking", "checks", "Checks this change turned red "+
-				"must pass.", "the harness's gate run"))
-		}
-		round := pyjson.New("n", n, "review", verdict.ToDict(), "flagged", len(flagged))
-		rounds = append(rounds, round)
-		entry.Set("self_check", rounds)
-		if len(flagged) == 0 || n == limit {
-			break
-		}
-		x.Check()
-		fixed, fixEntry := x.buildPass(cycle, "fix",
-			x.fixPrompt(cycle, flagged, gates.FailuresText(results), "Your self check's blocking findings"),
-			fixWhy(fmt.Sprintf("self check %d of round %d", n, cycle), flagged))
-		round.Set("fix", fixEntry.Get("builder"))
-		if fixed == nil {
-			return nil, results, guard, flagged
-		}
-		report = fixed
-		guard = Guard(x)
-		x.Check()
-		results = x.checks()
-		round.Set("gates", gateDicts(results))
-	}
-	return report, results, guard, flagged
 }
 
 // Item is work.Worker._item: a build or a revision.
@@ -1452,7 +1404,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	report := &verdicts.BuildReport{Status: "unknown", Title: "", Question: "", Body: ""}
 	var review *verdicts.Review
 	results := []*gates.GateResult{}
-	openSelfCheck := []*verdicts.Finding{}
 	ownerTier := x.BuildSeat.Tier
 	used := x.roundsSpent()
 	laneVerdicts := 0
@@ -1531,14 +1482,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			results = x.checks()
 		}
 		entry.Set("gates", gateDicts(results))
-		if x.SelfCheck && !harnessRound && !handedRound && !settledRound {
-			var checked *verdicts.BuildReport
-			checked, results, guard, openSelfCheck = x.selfCheckLoop(cycle, entry, report, results, guard)
-			if checked == nil {
-				return
-			}
-			report = checked
-		}
 		if chained {
 			after = "checks"
 			findings = append([]*verdicts.Finding{}, guard...)
@@ -1562,8 +1505,7 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 		}
 		if x.ReviewSeat == nil {
 			// No seat here reviews in the run: a review run judges it. But never with conflict markers left in it (#317
-			// part 2): its self checks may run out with them still open, as a weak builder's did on #203, #214 and
-			// #287, and nothing after this would catch them before CI.
+			// part 2): nothing after this would catch them before CI.
 			var left *verdicts.Finding
 			left, report = x.clearMarkers(cycle, entry, report)
 			if report == nil {
@@ -1577,23 +1519,12 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			}
 			reason := "built; no model on this subscription may approve it, so it waits for its " +
 				"final audit"
-			if len(openSelfCheck) > 0 {
-				reason += fmt.Sprintf(", with %d self-check finding(s) still open", len(openSelfCheck))
-			}
 			x.Result.Set("status", "built")
 			x.Result.Set("reason", reason)
 			break
 		}
 		x.Check()
 		context := ""
-		if len(openSelfCheck) > 0 {
-			if len(findings) > 0 {
-				context = x.findingsText(findings, "Blocking findings") + "\n\n"
-			}
-			context += "The builder's own self checks ran out with these findings still " +
-				"open; judge them too:\n\n" +
-				x.findingsText(openSelfCheck, "Open self-check findings")
-		}
 		if x.CarryReview != "" {
 			context = x.withEarlier(context, findings, x.CarryReview)
 		}
@@ -1676,7 +1607,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	x.Result.Set("review", reviewDict)
 	x.Result.Set("gates", gateList)
 	x.Result.Set("findings", kept)
-	x.Result.Set("self_check_findings", findingDicts(openSelfCheck))
 	x.finish()
 }
 
@@ -1807,15 +1737,6 @@ func (x *Worker) SecondReview() {
 		context += "\n\nA person asked for this review (`" + config.Slash + " review`) with " +
 			"these notes:\n\n" + prompts.Data(notes, "Their notes")
 	}
-	var openFindings []*verdicts.Finding
-	for _, f := range pyjson.List(x.Plan.Get("self_check_findings")) {
-		openFindings = append(openFindings, finding(f))
-	}
-	if len(openFindings) > 0 {
-		context += "\n\nThe builder's own self checks ran out with these findings still " +
-			"open; judge them too:\n\n" +
-			x.findingsText(openFindings, "Open self-check findings")
-	}
 	report := &verdicts.BuildReport{Status: "done", Title: py.OrStr(x.Plan.Get("title"), ""),
 		Question: "", Body: py.OrStr(x.Plan.Get("pull"), "")}
 	one := 1
@@ -1890,7 +1811,7 @@ func (x *Worker) Split() {
 }
 
 // Part is a fullsend part (#505): one builder pass from its tree's branch (`onto`, the base `_prepare` set),
-// and the path guard, and nothing else: no checks, self check, catch-up with `main` or review. The parts land
+// and the path guard, and nothing else: no checks, catch-up with `main` or review. The parts land
 // on that branch blind to each other, and the tree's reconcile checks and reviews them all at once. The
 // deliver job lands it (`deliver.Deliverer._land_part`).
 func (x *Worker) Part() {

@@ -366,17 +366,10 @@ mod tests {
     use super::*;
     use jackioh_engine::query::{hero_toxic_of, toxic_on};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CRAWLER_DEF: &str = "stinkyscapeplus-120";
     const TOUGH: &str = "stand-in (1) 2/30";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const BODY: &str = "stand-in (0) 1/1";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
     const TRAP: &str = "stand-in (1) Trap";

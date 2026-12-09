@@ -1,6 +1,4 @@
-//! The face model (`src/face/`, #3106): a card's face as the web's tests held it before the model moved here,
-//! in both locales, through the one function behind the `face` body (`apply`), as a host calls it: JSON in,
-//! JSON out. A face reads as it always has; these tests are what says so.
+//! The face model (`src/face/`, #3106) in both locales, through `apply` as a host calls it: JSON in and out.
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerId;
@@ -31,7 +29,6 @@ fn locale_name(locale: Locale) -> &'static str {
     }
 }
 
-/// A card as printed, the way the collection asks for it.
 fn printed(id: &str, radiant: bool, locale: Locale) -> FaceModel {
     ready();
     face_of(call(
@@ -39,7 +36,6 @@ fn printed(id: &str, radiant: bool, locale: Locale) -> FaceModel {
     ))
 }
 
-/// A card in a game: `in_play` is what the view says of it.
 fn in_play(id: &str, radiant: bool, locale: Locale, extra: Value) -> FaceModel {
     ready();
     let mut source = json!({ "defId": id, "radiant": radiant, "inPlay": {} });
@@ -55,7 +51,6 @@ fn in_play(id: &str, radiant: bool, locale: Locale, extra: Value) -> FaceModel {
     ))
 }
 
-/// The plain words of spans: every kind's text, nested.
 fn words(spans: &[Span]) -> String {
     spans
         .iter()
@@ -68,7 +63,6 @@ fn words(spans: &[Span]) -> String {
         .collect()
 }
 
-/// What stands inside the first `mark` span of each top-level mark, in order.
 fn marked(spans: &[Span]) -> Vec<String> {
     let mut out = Vec::new();
     for span in spans {
@@ -88,7 +82,6 @@ fn a_unit_as_printed_has_its_name_type_stats_keywords_and_text() {
         (face.name.as_str(), face.type_line.as_str(), face.known),
         ("Pointmaster", "Unit", true)
     );
-    // The Stinkyscape balance pass (#3125) gave Core #20 Rush and one attack less.
     assert_eq!(face.text.full, "Rush, First Strike");
     let terms: Vec<&str> = flatten(&face.text.spans)
         .into_iter()
@@ -164,7 +157,6 @@ fn a_reader_of_chinese_reads_every_card_from_the_chinese_table() {
     assert_eq!(face.chinese, Some(true));
     assert_eq!(face.english_name.as_deref(), Some("Big D-fender"));
     assert_eq!(face.type_line, "单位");
-    // The English face rides along, never printed: the glossary finds its terms there.
     assert_eq!(
         face.english_text.as_deref(),
         Some("Aura: Your Units in Defense Position have +2 Armor.")
@@ -184,7 +176,6 @@ fn a_card_the_view_flags_chinese_is_chinese_for_a_reader_of_english() {
     let face = in_play("core-001", false, Locale::En, json!({ "chinese": true }));
     assert_eq!(face.name, "大D守卫");
     assert_eq!(face.flagged, Some(true));
-    // The reader's own words around it stay English.
     let vanilla = in_play(
         "core-001",
         false,
@@ -362,7 +353,6 @@ fn a_dormant_frozen_card_wears_its_badges_in_rail_order() {
         json!({ "inPlay": { "brittle": 2 } }),
     );
     assert_eq!(chinese.badges[0].words, "易碎2：降至0时碎裂");
-    // A badge's states name their glossary terms, after the text's and the keywords'.
     assert_eq!(
         face.glossary
             .iter()
@@ -440,7 +430,6 @@ fn a_word_diff_counts_in_utf16_units() {
     assert_eq!((added[0].start, added[0].end, removed[0].start), (5, 6, 5));
 }
 
-/// A game, as a host's server would present it: the first seat's view after the game begins.
 fn a_view() -> jackioh_engine::wire::PlayerView {
     ready();
     let deck: Vec<String> = (1..=25).map(|n| format!("core-{n:03}")).collect();
@@ -487,7 +476,6 @@ fn a_view_gives_a_face_to_each_card_it_lists_and_none_to_a_card_it_hides() {
                 .all(|badge| serde_json::to_value(badge.kind).unwrap() != "created")
         );
     }
-    // The other seat's hand is a count: no instance of it has a face, so none can be named.
     assert!(matches!(
         view.opponent.hand,
         jackioh_engine::wire::HandView::Count { .. }
@@ -523,7 +511,6 @@ fn a_card_the_view_names_has_a_face_unless_it_is_the_sentinel() {
 
 #[test]
 fn a_name_a_client_cannot_link_is_plain_again_with_its_terms_in_bold() {
-    // Core #15 summons a Rush Token: the reference holds "Rush Token", which names a card, not the keyword.
     let face = printed("core-015", false, Locale::En);
     let has = |spans: &[Span], kind: &str| {
         flatten(spans).into_iter().any(|span| match span {
@@ -539,13 +526,11 @@ fn a_name_a_client_cannot_link_is_plain_again_with_its_terms_in_bold() {
         .expect("a face that names a card also gives its words with no reference");
     assert!(has(&unlinked, "Rush") && !has(&unlinked, "card"));
     assert_eq!(words(&unlinked), face.text.full);
-    // A face that names no card has no second reading.
     assert!(printed("core-020", false, Locale::En).text.unlinked.is_none());
 }
 
-// ---- The Stinkyscape balance pass (#3125, ported from the web's TypeScript face code) --------------------
+// ---- The Stinkyscape balance pass (#3125) ----
 
-/// The catalog's definition of `id`.
 fn catalog_def(id: &str) -> jackioh_engine::wire::CardDef {
     ready();
     registered_catalog()
@@ -554,8 +539,7 @@ fn catalog_def(id: &str) -> jackioh_engine::wire::CardDef {
         .clone()
 }
 
-/// `ingredients` fused as the engine's Fuse builds one: the id spells them (a fusion in parentheses, R179), the
-/// name joins theirs, and the definition lists them (R468).
+/// `ingredients` fused as the Fuse builds one (R179, R468).
 fn fused(n: u32, ingredients: &[&jackioh_engine::wire::CardDef]) -> jackioh_engine::wire::CardDef {
     let spelled: Vec<String> = ingredients
         .iter()
@@ -587,7 +571,7 @@ fn fused(n: u32, ingredients: &[&jackioh_engine::wire::CardDef]) -> jackioh_engi
     def
 }
 
-/// A fused definition as a face source: the view carries the definition it names (R243).
+/// A fused definition as a face source (R243).
 fn face_of_def(
     def: &jackioh_engine::wire::CardDef,
     radiant: bool,
@@ -627,7 +611,6 @@ fn r3045000_a_starship_keeps_the_hulls_name_in_english() {
     let twice = fused(2, &[&once, &catalog_def(BEAM)]);
     let pieces = json!([{ "defId": MINER, "radiant": false }, { "defId": BEAM, "radiant": false }]);
     for def in [&once, &twice] {
-        // The view says it is a Starship: the hull's name; a launched one keeps the name it launched under.
         let dormant = face_of_def(
             def,
             false,
@@ -644,7 +627,6 @@ fn r3045000_a_starship_keeps_the_hulls_name_in_english() {
         );
         assert_eq!(launched.name, "Ember of Departure");
         assert!(launched.starship.as_ref().is_some_and(|ship| ship.launched));
-        // A fused definition holding the hull is named for it where no view says it is a Starship.
         assert_eq!(
             face_of_def(def, false, Locale::En, json!({ "inPlay": {} })).name,
             "Dormant Starship"
@@ -679,7 +661,6 @@ fn r3045000_a_view_that_says_starship_names_even_a_definition_that_hides_its_pie
         json!({ "inPlay": { "starship": { "pieces": 2, "name": null } } }),
     );
     assert_eq!(in_view.name, "Dormant Starship");
-    // With no view to say so, a definition that hides its pieces is named as the engine names it.
     let unseen = face_of_def(&hidden, false, Locale::En, json!({ "inPlay": {} }));
     assert_eq!(unseen.name, hidden.name);
 }
@@ -691,7 +672,6 @@ fn r3045000_the_hull_itself_and_every_other_fusion_are_named_as_they_were() {
         face_of_def(&hull, false, Locale::En, json!({ "inPlay": {} })).name,
         "Dormant Starship"
     );
-    // R5050000: a unit holding gear is named for its host (`r5050000_…` below); two cards that are no gear are not.
     let joined = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     assert_eq!(
         face_of_def(&joined, false, Locale::En, json!({ "inPlay": {} })).name,
@@ -700,12 +680,10 @@ fn r3045000_the_hull_itself_and_every_other_fusion_are_named_as_they_were() {
     assert_eq!(printed("core-020", false, Locale::En).name, "Pointmaster");
 }
 
-/// R3941002 (issue #3941): a fused face prints its ingredients' keyword lines as one, at its head, each keyword
-/// once, and every other line in its place; a card that is no fusion prints its lines as they are.
-/// R4747000: the merged line is in the fixed line order.
+/// R3941002 (issue #3941): a fused face prints its ingredients' keyword lines as one at its head, each
+/// once, in R4747000's fixed order.
 #[test]
 fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
-    // TG #41 Legacy: Speciesist, whose Cry line has no number (Core #2's gained one in #4353).
     let parts = ["core-011", "traininggrounds-041", "core-003"].map(catalog_def);
     let mut def = fused(4, &[&parts[0], &parts[1], &parts[2]]);
     def.base.text = parts
@@ -751,7 +729,6 @@ fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chines
             hull_zh
         );
     }
-    // The ingredients' Chinese words still join in its text, and any other fusion is joined from the names.
     let first = face_of_def(&once, false, Locale::ZhCn, json!({ "inPlay": {} }));
     let parts = [
         printed(HULL, false, Locale::ZhCn),
@@ -761,7 +738,6 @@ fn r3045000_a_chinese_face_names_a_fused_dormant_starship_for_the_hull_in_chines
         first.text.full,
         format!("{}\n{}", parts[0].text.full, parts[1].text.full)
     );
-    // Any other fusion joins its ingredients' Chinese names; R5050000: a unit holding gear is named for its host.
     let both = fused(3, &[&catalog_def("core-011"), &catalog_def("core-020")]);
     let joined = face_of_def(&both, false, Locale::ZhCn, json!({ "inPlay": {} }));
     assert_eq!(
@@ -803,14 +779,44 @@ fn r3134002_start_of_game_is_no_term_so_no_card_prints_it_as_one() {
     assert!(entry("Start of game").is_none());
     let text: Vec<char> = "Start of game: gain a power".chars().collect();
     assert!(terms_in(&text).is_empty());
-    // The Chinese table lost its entry with the English one (crates/cards/chinese-terms.json).
     assert!(jackioh_shared::face::glossary::row_of("Start of game").is_none());
+}
+
+#[test]
+fn r5721000_cant_be_attacked_is_no_term_in_either_locale() {
+    use jackioh_shared::face::glossary::{entry, row_of, terms_in};
+    // Evasive replaced it (R3543002): neither locale's glossary names it.
+    assert!(entry("Can't be attacked").is_none());
+    assert!(row_of("Can't be attacked").is_none());
+    let text: Vec<char> = "Can't be attacked".chars().collect();
+    assert!(terms_in(&text).is_empty());
+    // No catalog face in either locale bolds the words as a term.
+    ready();
+    for (id, _) in registered_catalog() {
+        // Glitch's words are corrupted (`face/glitch.rs`).
+        if id == jackioh_engine::config::GLITCH_DEF_ID {
+            continue;
+        }
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let face = printed(id, radiant, locale);
+                let terms: Vec<&str> = flatten(&face.text.spans)
+                    .into_iter()
+                    .filter_map(|span| match span {
+                        Span::Keyword { entry, .. } => Some(entry.id.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                assert!(!terms.contains(&"Can't be attacked"), "{id} {radiant} {locale:?}");
+            }
+        }
+    }
 }
 
 #[test]
 fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     use jackioh_shared::face::{data::ShortForm, short::short_form_of};
-    // Issues #3138, #3139 and #3140, and R3134001's Radiant Cry and Aura.
+    // R3134001's Radiant Cry and Aura.
     let both = [
         "core-065",
         "classicplus-037",
@@ -820,7 +826,6 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
         "meditative-081",
         "meditativeplus-022",
     ];
-    // They clamped until issue #3941 wrote each its in-game words (R3941001).
     let written =
         |id: &str, radiant: bool| matches!(short_form_of(id, radiant), Some(ShortForm::Written { .. }));
     for id in both {
@@ -828,23 +833,16 @@ fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
             assert!(written(id, radiant), "{id} {radiant}");
         }
     }
-    // Issue #5038 (R5038000) wrote Core #89's hand trigger "While this is in your hand: When a Unit dies, …", a
-    // line shorter, and both its faces fit whole again.
+    // R5038000: Core #89 fits whole.
     assert_eq!(short_form_of("core-089", false), None);
     assert_eq!(short_form_of("core-089", true), None);
-    // Issue #4440 put an Activate in Meditative #9's Cry's place, and both its faces fit whole again.
     assert_eq!(short_form_of("meditative-009", true), None);
     assert_eq!(short_form_of("meditative-009", false), None);
-    // Issue #4440's "You have +N mana per turn" put both of Classic #28 Second Wind's faces a line over: each
-    // prints words written for it.
     assert!(written("classic-028", false));
     assert!(written("classic-028", true));
-    // Issue #3837: Silly Silas's base face gained "Summon this for your opponent." and clamped, and his
-    // Radiant face, Crater gone, fit. Issue #4353 took that line off and gave both faces "Float reduces
-    // cost.": the base face fits, and the Radiant face prints words written for it.
+    // Silly Silas: the base face fits; the Radiant face prints written words.
     assert_eq!(short_form_of("core-052", false), None);
     assert!(written("core-052", true));
-    // Training Grounds #38's text is one short line since issue #3139.
     assert_eq!(short_form_of("traininggrounds-038", true), None);
 }
 
@@ -879,7 +877,6 @@ fn r3337001_an_anomaly_found_holding_a_board_names_it() {
         None,
         "nor one that holds no board (an opponent's, R202)"
     );
-    // Any other card with a label (Heroic Power's word, say) draws its own art.
     let other = in_play(
         "stinkyscape-166",
         false,
@@ -896,7 +893,6 @@ fn r3556000_a_dormant_field_spell_in_the_backrow_wears_its_countdown() {
     use jackioh_shared::face::words::Words;
 
     jackioh_cards::register_all();
-    // p1 plays S+ #62 Overdrive Projector from hand: a Dormant Field Spell in the backrow.
     let mut built = scenario(json!({
         "seed": "r3556000-face",
         "active": "p1",
@@ -937,9 +933,8 @@ fn r3556000_a_dormant_field_spell_in_the_backrow_wears_its_countdown() {
     );
 }
 
-// ---- The view's cards and the face's facts (#3513, the shared crate's eleventh shard) -------------------------
+// ---- The view's cards and the face's facts (#3513) ----
 
-/// A card the view lists in a pile, from its JSON.
 fn pile_card(value: Value) -> jackioh_engine::wire::CardView {
     serde_json::from_value(value).expect("a card view")
 }
@@ -976,15 +971,14 @@ fn view_faces(view: jackioh_engine::wire::PlayerView) -> indexmap::IndexMap<Stri
     faces
 }
 
-/// R243: a card an event names that the view still lists is drawn as it stands there, at the view's cost whatever
-/// the event's; one the view lists nowhere is its definition, on the face and at the cost the event names.
+/// R243: an event's card the view still lists is drawn as it stands, at the view's cost; one it lists nowhere
+/// is its definition, at the event's cost.
 #[test]
 fn r243_a_named_card_the_view_lists_is_drawn_as_it_stands() {
     let view = a_view();
     let jackioh_engine::wire::HandView::Cards(hand) = &view.you.hand else {
         panic!("the viewer sees their own hand")
     };
-    // A card of a fixed cost, whose gem prints its number (an X card's prints X).
     let card = hand
         .iter()
         .find(|card| {
@@ -1011,8 +1005,7 @@ fn r243_a_named_card_the_view_lists_is_drawn_as_it_stands() {
     );
 }
 
-/// R3045000, R243: a fused Dormant Starship an event names, which the view lists nowhere but whose definition it
-/// carries, is named for its hull.
+/// R3045000, R243: a fused Dormant Starship an event names, absent from the view, is named for its hull.
 #[test]
 fn r3045000_a_named_fused_starship_the_view_only_defines_is_named_for_its_hull() {
     let mut view = a_view();
@@ -1024,7 +1017,7 @@ fn r3045000_a_named_fused_starship_the_view_only_defines_is_named_for_its_hull()
     );
 }
 
-/// #2437, R2179001: a Temporary card the view lists outside a hand carries no count, though the viewer holds cards.
+/// #2437, R2179001: a Temporary card the view lists outside a hand carries no count.
 #[test]
 fn r2179001_a_temporary_card_outside_a_hand_shows_no_count() {
     let mut view = a_view();
@@ -1070,8 +1063,7 @@ fn r97_a_listed_card_under_the_sentinel_or_no_id_has_no_face() {
     assert!(!faces.contains_key("r1") && !faces.contains_key("r2"));
 }
 
-/// R43, R243: a Heroic Power the view lists in a pile, with no power on the card, prints the power its hero's list
-/// rolled for that instance.
+/// R43, R243: a Heroic Power in a pile with no power on it prints the power its hero rolled.
 #[test]
 fn r43_a_heroic_power_off_the_field_reads_its_rolled_power_off_the_heros_list() {
     let mut view = a_view();
@@ -1118,7 +1110,7 @@ fn glitchs_gem_prints_its_glyphs() {
     assert_eq!(face.cost.text, jackioh_shared::face::glitch::glitch_words().cost);
 }
 
-/// MD-B15, R923: in play a card's tags are the view's where it gives them (a granted tag), not its definition's.
+/// MD-B15, R923: in play a card's tags are the view's, a granted tag included.
 #[test]
 fn r923_in_play_the_views_tags_are_the_cards() {
     assert!(
@@ -1141,8 +1133,7 @@ fn r279_a_text_mentions_the_cards_it_names() {
     assert_eq!(mentioned, vec!["core-t-rush"]);
 }
 
-/// R243: a card in play the view gives no keywords of its own (no live stats, none in hand) gains none, its text
-/// gone or not.
+/// R243: a card in play the view gives no keywords of its own gains none.
 #[test]
 fn r243_a_card_in_play_with_no_keywords_of_its_own_gains_none() {
     let face = in_play(
@@ -1169,8 +1160,7 @@ fn r1848000_a_unit_frozen_forever_says_so() {
     assert!(!in_play("core-008", false, Locale::En, json!({})).frozen_forever);
 }
 
-/// A face shortens only the text it prints: in play with other words (its text gone) it has no short form; and
-/// only a clamped form clamps.
+/// A face shortens only the text it prints; only a clamped form clamps.
 #[test]
 fn a_short_form_is_the_printed_texts_and_only_a_clamped_one_clamps() {
     assert!(
@@ -1189,9 +1179,9 @@ fn a_short_form_is_the_printed_texts_and_only_a_clamped_one_clamps() {
     assert!(!printed("core-020", false, Locale::En).clamp);
 }
 
-/// R3941001 (issue #3941): a face over the limit prints words written for it, filled as its whole text is, in the
-/// collection and in play alike, and its whole text stands beside them. A Radiant face marks what its base
-/// face's written words lack (R277).
+/// R3941001 (issue #3941): a face over the limit prints written words, in the collection and in play, beside
+/// its whole text. A Radiant face marks what its base face's lack (R277); a tuned face prints its whole text
+/// (R386).
 #[test]
 fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
     let face = printed("meditative-081", false, Locale::En);
@@ -1210,7 +1200,6 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
         "{}",
         face.text.full
     );
-    // In play, its numbers as printed, it prints the same words (a tuned face prints its whole text, R386).
     let played = in_play("meditative-081", false, Locale::En, json!({}));
     assert_eq!(
         played.short.map(|short| short.full),
@@ -1224,8 +1213,7 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
     );
 }
 
-/// R3941001: a face's written words are its catalog text's, so a face printing other text under the same id (a
-/// shipped patch's older face on the Patch notes page, a replay's older catalog) clamps as it did.
+/// R3941001: a face's written words are its catalog text's, so other text under the same id clamps as it did.
 #[test]
 fn r3941001_an_older_text_of_a_written_face_clamps() {
     let mut older = catalog_def("meditative-081");
@@ -1246,8 +1234,7 @@ fn r3941001_a_chinese_face_without_written_words_clamps() {
     assert!(face.has_short_form && face.clamp && face.short.is_none());
 }
 
-/// R3941001: a written face prints only the numbers its face declares, so the view fills each one, in either
-/// language.
+/// R3941001: a written face prints only the numbers it declares, the view filling each, in either language.
 #[test]
 fn r3941001_every_written_face_names_only_its_faces_numbers() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1286,9 +1273,8 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
     assert!(written > 0, "PREMISE: some face has written words");
 }
 
-/// R5038000: written words keep a whole text's trigger from where the card waits, "While this is in your
-/// <zone>: …", word for word, so C+ #37 Wardrum's deck trigger reads in game as M #87 Tatches the Totem's, which
-/// prints its whole text. A "While this is in your hand, …" with no colon after the zone is an aura, no trigger.
+/// R5038000: written words keep a whole text's trigger "While this is in your <zone>: …" word for word
+/// (C+ #37 Wardrum, M #87 Tatches the Totem); with no colon after the zone it is an aura.
 #[test]
 fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1349,7 +1335,6 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
 }
 
 /// R3941001: a written face says what the face does in fewer words, never a rule its whole text lacks.
-/// Short forms must not mislead on targets, conditions or outcomes.
 #[test]
 fn r3941001_written_words_describe_their_cards_effect_honestly() {
     // S+ #61.1 Shawarma Law: a Unit eats at most three, so no fourth Shawarma freezes it (R4154302).
@@ -1396,8 +1381,7 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
         "Oct base must not suggest separate per-ally pools ('their first'), got: {oct_short}"
     );
 
-    // C+ #34 Memory Leak: locks only after a Unit or Field Spell is played, not Traps. Since issue #4285
-    // took its Crater its base face fits whole, so it prints its own words, which say so.
+    // C+ #34 Memory Leak: locks only after a Unit or Field Spell is played, not Traps.
     let leak_base = printed("classicplus-034", false, Locale::En);
     assert!(leak_base.short.is_none(), "Memory Leak base fits whole");
     let leak_text = leak_base.text.full;
@@ -1418,16 +1402,15 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
     );
 }
 
-/// SPEC §6.1 R4747000: a face sorts arriving keywords into the one fixed line order, printing the
-/// line, `keywords` and `keywordWords` in that order, paired index for index.
+/// SPEC §6.1 R4747000: a face sorts arriving keywords into the fixed line order: the line, `keywords` and
+/// `keywordWords` are paired index for index.
 fn r4747000_def_with_line(text: &str) -> Value {
     ready();
     let def = registered_catalog().get("core-003").expect("core-003").clone();
     let mut def = serde_json::to_value(def).expect("a def serializes");
     def["base"]["text"] = Value::from(text);
     def["radiant"]["text"] = Value::from(text);
-    // The `keywords` array keeps arrival order (Ranged, Flying, Can't Defend): only the line is
-    // written in the fixed order, as the catalog rewrite does.
+    // `keywords` keeps arrival order: only the line is in the fixed order, as the catalog rewrite writes it.
     let keywords = json!([{"kind": "Ranged"}, {"kind": "Flying"}, {"kind": "Can't Defend"}]);
     def["base"]["keywords"] = keywords.clone();
     def["radiant"]["keywords"] = keywords;
@@ -1452,11 +1435,9 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
         vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]
     );
     assert_eq!(face.keyword_words, vec!["Can't Defend", "Flying", "Ranged"],);
-    // Paired index for index: each word is its keyword's own.
     for (keyword, word) in face.keywords.iter().zip(face.keyword_words.iter()) {
         assert_eq!(word, &keyword_key(keyword));
     }
-    // In Chinese the words are the table's, in the same order.
     let chinese = r4747000_face(Locale::ZhCn, "Tribute 2, Can't Defend, Flying, Ranged");
     let kinds: Vec<KeywordKind> = chinese.keywords.iter().map(Keyword::kind).collect();
     assert_eq!(
@@ -1464,7 +1445,6 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
         vec![KeywordKind::CantDefend, KeywordKind::Flying, KeywordKind::Ranged,]
     );
     assert_eq!(chinese.keyword_words, vec!["无法守备", "飞行", "远程"]);
-    // Core #3's rewritten Chinese face prints its line in the order too.
     let core = printed("core-003", false, Locale::ZhCn);
     assert_eq!(core.text.full, "无法攻击，无法守备，嘲讽，圣盾，复生");
     assert_eq!(
@@ -1475,7 +1455,6 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
 
 #[test]
 fn r4747000_a_gained_keyword_prints_at_its_place_in_the_order() {
-    // Core #3 prints Can't Defend, Taunt, Divine Shield, Reborn; the live view gains Flying.
     let face = in_play(
         "core-003",
         false,
@@ -1483,7 +1462,6 @@ fn r4747000_a_gained_keyword_prints_at_its_place_in_the_order() {
         json!({ "live": { "attack": 1, "health": 1, "maxHealth": 1, "keywords": [{ "kind": "Taunt" }, { "kind": "Flying" }, { "kind": "Divine Shield" }, { "kind": "Reborn" }, { "kind": "Can't Defend" }] }, "inPlay": {} }),
     );
     let kinds: Vec<KeywordKind> = face.keywords.iter().map(Keyword::kind).collect();
-    // Flying sits at its place in the order, not at the end.
     assert_eq!(
         kinds,
         vec![
@@ -1501,7 +1479,7 @@ fn r4747000_a_gained_keyword_prints_at_its_place_in_the_order() {
     assert_eq!(face.gained_line.full, "Flying");
 }
 
-// ---- A fused text's numbers (issue #5049) ------------------------------------------------------------------
+// ---- A fused text's numbers (issue #5049) ----
 
 /// `parts` fused as the Fuse joins them, each on the face `forced` marks (R469): the base face prints a marked
 /// part's Radiant text, the Radiant face every part's.
@@ -1537,7 +1515,6 @@ fn fused_text(
     def
 }
 
-/// What each part prints filled with its own numbers, `values` by part, joined as the Fuse joins them.
 fn each_filled(
     parts: &[jackioh_engine::wire::CardDef],
     faces: &[bool],
@@ -1561,9 +1538,8 @@ fn each_filled(
 }
 
 /// R5049000: a fused text's parts each print their own numbers, two that declare one key included (Normal
-/// Grape's `amount` 2 and Large Grape's 5, All Purpose Apple's `heal` 2 and Fig of Life's 20), never a
-/// placeholder: on the fusion's own face, as a Smoothie's gained text (R4440006), and on the Radiant face a
-/// part went in on (R469).
+/// Grape's `amount` 2, Large Grape's 5), never a placeholder: on the fusion's face, as a Smoothie's gained
+/// text (R4440006), and on the Radiant face a part went in on (R469).
 #[test]
 fn r5049000_each_part_of_a_fused_text_prints_its_own_numbers() {
     let parts = [
@@ -1587,8 +1563,6 @@ fn r5049000_each_part_of_a_fused_text_prints_its_own_numbers() {
     assert_eq!(own.text.full, want);
     let radiant = face_of_def(&def, true, Locale::En, json!({ "inPlay": {} }));
     assert_eq!(radiant.text.full, each_filled(&parts, &[true; 4], &none));
-    // A Smoothie runs the Fruits' fusion as its text (R4440006): its copy prints the same, with or without the
-    // view's numbers, which are each key's first Fruit's (`params_view`), so Fig of Life's heal 20 is its own.
     let first = json!({ "amount": 2, "draw": 1, "discount": 1, "setCost": 0, "heal": 2, "damage": 1 });
     for params in [json!(null), first] {
         let smoothie = in_play(
@@ -1600,7 +1574,6 @@ fn r5049000_each_part_of_a_fused_text_prints_its_own_numbers() {
         assert!(smoothie.text.full.contains(&want), "{}", smoothie.text.full);
         assert!(!smoothie.text.full.contains('{'), "{}", smoothie.text.full);
     }
-    // R469: a part that went in on its Radiant face prints its Radiant numbers on the base face.
     let marked = fused_text(5050, &parts[..2], &[true, false]);
     assert_eq!(
         face_of_def(&marked, false, Locale::En, json!({ "inPlay": {} }))
@@ -1642,8 +1615,7 @@ fn r5049000_a_tuned_key_moves_on_each_part_from_its_own_number() {
     assert_eq!(face.text.full, want);
 }
 
-/// R5049000: the view's number for a key is its first declaring part's, as the engine reads it; a later part that
-/// declares the key prints its own.
+/// R5049000: the view's number for a key is its first declaring part's; a later part prints its own.
 #[test]
 fn r5049000_the_views_number_is_the_first_declarers_and_a_later_one_prints_its_own() {
     let parts = ["classicplus-065-2", "classicplus-065-3"].map(catalog_def);
@@ -1656,7 +1628,6 @@ fn r5049000_the_views_number_is_the_first_declarers_and_a_later_one_prints_its_o
     );
     assert!(face.text.full.contains("Deal 9 damage"), "{}", face.text.full);
     assert!(face.text.full.contains("Deal 5 damage"), "{}", face.text.full);
-    // The view's numbers are the face the card stands on: its Radiant face reads its own.
     let radiant = face_of_def(
         &def,
         true,
@@ -1688,21 +1659,18 @@ fn r5049000_a_fusion_of_fusions_fills_each_leaf() {
     );
 }
 
-// ---- A unit holding gear (issue #5050) ---------------------------------------------------------------------
+// ---- A unit holding gear (issue #5050) ----
 
 const RADI: &str = "stinkyscapeplus-060";
 const REPEATER: &str = "stinkyscape-051";
 
-/// Radi with Repeater mk3 equipped, then Beam mk3, as the Fuse builds it: each pick fused onto the unit again,
-/// `[newest, (older + host)]`.
 fn equipped_radi() -> jackioh_engine::wire::CardDef {
     let once = fused(1, &[&catalog_def(REPEATER), &catalog_def(RADI)]);
     fused(2, &[&catalog_def(BEAM), &once])
 }
 
-/// R5050000: a unit holding gear prints as a Starship does (R2249000): named for the card it was equipped into, its
-/// rules box that card's own text, its numbers filled, then the gear, oldest first, each a card on the face it
-/// reads on; on a Radiant unit every piece reads Radiant. One Weapon onto a Unit is gear as well.
+/// R5050000: a unit holding gear prints as a Starship does (R2249000): named for its host, its text filled,
+/// then the gear, oldest first, each on the face it reads on. One Weapon onto a Unit is gear as well.
 #[test]
 fn r5050000_a_unit_holding_gear_prints_its_host_and_lists_its_gear() {
     let radi = catalog_def(RADI);
@@ -1796,8 +1764,8 @@ fn r5050000_a_starship_gear_alone_and_two_hosts_list_no_gear() {
     assert_eq!(face.name, hosts.name);
 }
 
-/// R5482006: Jilliax Deluxe holding two Modules prints as a unit holding gear does: named for itself, the two
-/// Modules listed under Equipped, on either face; and the Modules are the cards its catalog entry refers to.
+/// R5482006: Jilliax Deluxe holding two Modules prints as a unit holding gear does: named for itself, the
+/// Modules listed under Equipped, on either face; they are the cards its catalog entry refers to.
 #[test]
 fn r5482006_jilliax_deluxe_lists_its_modules_as_equipped() {
     const JILLIAX: &str = "felinorsvshumans-112";
@@ -2147,4 +2115,28 @@ fn r5693000_no_card_or_face_is_written_twice() {
         ])
     );
     assert_eq!(repeated_keys("{ not json"), None);
+}
+
+#[test]
+fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
+    use jackioh_shared::face::long::{LONG_TEXTS_JSON, long_text_order_problems, written_ids};
+    ready();
+    let catalog = registered_catalog();
+    let ids = written_ids(LONG_TEXTS_JSON).expect("long-texts.json has its texts");
+    assert_eq!(long_text_order_problems(&ids, catalog), Vec::<String>::new());
+    let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+    let found = long_text_order_problems(&owned(&["core-024", "classic-006", "core-031"]), catalog);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("core-031: a card of Core filed after classic-006"),
+        "{found:?}"
+    );
+    assert_eq!(
+        long_text_order_problems(
+            &owned(&["core-024", "core-999", "core-031", "classic-006"]),
+            catalog
+        ),
+        Vec::<String>::new()
+    );
+    assert_eq!(written_ids("{ \"texts\": [] }"), None);
 }

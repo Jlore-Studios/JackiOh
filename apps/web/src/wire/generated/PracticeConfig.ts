@@ -11,12 +11,12 @@ import type { RunFightSetup } from "./RunFightSetup";
 
 /**
  * What a practice game is dealt from (SPEC §9.9): the web's `PracticeStartConfig`, and what the server
- * issues a seed for (`crates/server/src/economy/store.rs`'s `PracticeSetup`).
+ * issues a seed for (`PracticeSetup` in `crates/server/src/economy/store.rs`).
  */
 export type PracticeConfig = { seed: string, difficulty: Difficulty, humanSeat: PlayerId, deck: PracticeDeckChoice, 
 /**
  * SPEC §9.10, R291: a tutorial lesson, whose decks (`lesson_deal`) and handicaps replace `deck` and
- * `difficulty`'s; the seed and the seat are still this config's.
+ * `difficulty`'s; the seed and seat stay this config's.
  */
 lesson?: string, 
 /**
@@ -28,33 +28,32 @@ lessonDeal?: LessonDeal,
  */
 lastBoard?: Array<LastBoardEntry>, 
 /**
- * R768: both seats' portraits as the page dealt them (R642), for the replay summary.
+ * R768: both seats' portraits as the page dealt them (R642).
  */
 portraits?: PerPlayer<PortraitId>, 
 /**
- * R923000: a sandbox game, whose dev tools only it accepts. It brings no last board and leaves none
- * (R508). Never a lesson.
+ * R923000: a sandbox game, whose dev tools only it accepts; no last board, leaves none (R508). Never a
+ * lesson.
  */
 sandbox?: true, 
 /**
- * Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban.
+ * Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban. Present,
+ * the deck is dealt only from the frozen fixture pool's sets, whatever the live gate (R5678004).
  */
 aiBanned?: Array<string>, 
 /**
- * R1303000: the game is on a seed the server issued for this setup, so its end may be claimed.
+ * R1303000: on a seed the server issued for this setup, so its end may be claimed.
  */
 earning?: true, 
 /**
- * R2882000: today's deal, the UTC day whose seed and seat it plays; the page's, kept with the game.
+ * R2882000: today's deal, the UTC day whose seed and seat it plays; kept with the game.
  */
 dailyDeal?: string, 
 /**
- * DR14, R2706000: a dungeon run's fight, whose decks, handicaps, marks and seed replace the free
- * game's deal.
+ * DR14, R2706000: a dungeon run's fight, whose setup replaces the free game's deal.
  */
 run?: RunFightSetup, 
 /**
- * R4582000: an Infinite Assault level's fight, whose decks, handicaps, enemy marks and seed replace
- * the free game's deal, as a run fight's do.
+ * R4582000: an Infinite Assault level's fight, whose setup replaces the free game's deal.
  */
 assault?: AssaultFightSetup, };

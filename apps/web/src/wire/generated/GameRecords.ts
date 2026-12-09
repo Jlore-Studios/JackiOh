@@ -4,7 +4,7 @@ import type { QuestBook } from "./QuestBook";
 import type { SetTrack } from "./SetTrack";
 
 /**
- * What the account's store holds that a finished game's pay reads: the Jlore its games already paid it in the
+ * What the store holds that a finished game's pay reads: the Jlore its games already paid the account in the
  * UTC day the game ended in, not counting this match's own (R1483000), its set tracks and its quests.
  */
 export type GameRecords = { paidToday: number, tracks: Array<SetTrack>, quests: QuestBook, 

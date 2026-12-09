@@ -1,8 +1,7 @@
-//! Turn-level beam search (SPEC §9.9): sequences of `legal_actions` played through `reduce` on one
-//! determinization, the best `beamWidth` open lines kept per depth, every line closed at the end of
-//! the seat's turn (or where it yields or the game ends) and scored there. `decide` scores the best
-//! of them again after the opponent's reply (reply.rs), and re-scores its finalists on the other
-//! determinizations with `replay_line`.
+//! Turn-level beam search (SPEC §9.9): `legal_actions` sequences played through `reduce` on one
+//! determinization, the best `beamWidth` open lines kept per depth, each closed at the end of the seat's
+//! turn (or where it yields or the game ends) and scored there. `decide` re-scores the best after the
+//! opponent's reply (reply.rs) and the finalists on other determinizations (`replay_line`).
 
 use std::cmp::Ordering;
 
@@ -25,8 +24,7 @@ use crate::simulate::{
 };
 use crate::types::{NodeCounter, SearchBudget};
 
-/// A complete line. `end` is the state it was scored at (after its closing endTurn), which `decide`
-/// scores again after the opponent's reply without replaying the line.
+/// A complete line; `end` is the state it was scored at (after its closing endTurn).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
     pub actions: Vec<ActionBody>,
@@ -39,20 +37,22 @@ struct OpenLine {
     state: GameState,
     actions: Vec<ActionBody>,
     score: f64,
-    /// R4595002: a step of its line made one of the seat's other hand cards cheaper.
+    /// R4595002: a step of its line made another of the seat's hand cards cheaper.
     discounted: bool,
-    /// R5419001: its line is a discount line and its last step answered the seat's own prompt of a listed
-    /// discount card (`answers_listed_prompt`), so the beam keeps it past its width.
+    /// R5419001: a discount line whose last step answered the seat's own prompt of a listed discount card;
+    /// the beam keeps it past its width.
     answers_discount: bool,
-    /// R5419003: the steps of its line that answered a listed card's own prompt after a discount
-    /// (`answers_discount`), at most `AI_SEARCH.discount_answer_depth`, which `max_depth` does not count.
+    /// R5419003: steps answering a listed card's own prompt after a discount, at most
+    /// `AI_SEARCH.discount_answer_depth`; `max_depth` does not count them.
     free_steps: usize,
+    /// R5858000: a step of its line played an `AI_SEARCH.clear_def_ids` card.
+    cleared: bool,
 }
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
-/// `AI_SEARCH.discount_def_ids` card, the prompt's `resume.def_id` as `played_added_score` reads it, or,
-/// R5679001, of an `AI_SEARCH.activation_line_def_ids` card. A Discover or a choice of a card not listed
-/// is a step like any other, on a discount line too (R5419003).
+/// `AI_SEARCH.discount_def_ids` card (its `resume.def_id`, as `played_added_score` reads it), or, R5679001,
+/// of an `AI_SEARCH.activation_line_def_ids` card. Any other choice, a Discover included, is an ordinary step
+/// (R5419003).
 fn answers_listed_prompt(before: &GameState, action: Option<&ActionBody>, seat: PlayerId) -> bool {
     matches!(action, Some(ActionBody::Answer { .. }))
         && before.pending.as_ref().is_some_and(|pending| {
@@ -63,12 +63,11 @@ fn answers_listed_prompt(before: &GameState, action: Option<&ActionBody>, seat: 
         })
 }
 
-/// R4595002: whether `action` played an `AI_SEARCH.discount_def_ids` card and `next` prices some card
-/// of `seat`'s hand that `before` also held below what `before` priced it (`play_cost`), or, R5224002, one
-/// `before` did not hold below its own printed cost (`printed_cost`): the card the play added at a
-/// discount, Half-True Craft a Card's fused card at (0). A step that waits on the seat's own prompt is read
-/// where its answers lead (`own_prompt_answered`), since the card comes once its Discovers are answered.
-/// R5679001: or it played an `AI_SEARCH.activation_line_def_ids` card, whatever it priced.
+/// R4595002: whether `action` played an `AI_SEARCH.discount_def_ids` card and `next` prices some card of
+/// `seat`'s hand below what `before` did (`play_cost`), or, R5224002, one `before` did not hold below its
+/// printed cost (`printed_cost`; Half-True Craft a Card's fused card at 0). A step awaiting the seat's own
+/// prompt is read where its answers lead (`own_prompt_answered`). R5679001: or it played an
+/// `AI_SEARCH.activation_line_def_ids` card, whatever it priced.
 fn discount_played(
     before: &GameState,
     action: Option<&ActionBody>,
@@ -99,25 +98,31 @@ fn discount_played(
     held_cheaper || added_below_printed(before, next, seat).is_some()
 }
 
-/// `b.score - a.score` as a comparator: best first; a NaN difference reads as a tie.
+/// R5858000: whether `action` played an `AI_SEARCH.clear_def_ids` card from `before`.
+fn clear_played(before: &GameState, action: Option<&ActionBody>) -> bool {
+    let Some(ActionBody::Play { instance_id, .. }) = action else {
+        return false;
+    };
+    find_instance(before, instance_id)
+        .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&card.def_id.as_str()))
+}
+
+/// `b.score - a.score` as a comparator: best first; NaN ties.
 fn by_score_desc(a: f64, b: f64) -> Ordering {
     b.partial_cmp(&a).unwrap_or(Ordering::Equal)
 }
 
 /// The first `width` candidates that are not endTurn, then the first `AI_SEARCH.position_switches`
 /// stand-downs (`stands_down`) the cut left out (#1759, R1759000), then, while the opponent's board
-/// threatens lethal, the first `AI_SEARCH.position_switches` switches to Defense that lower that threat
-/// that both left out (`wall_switches_priced`, #2976, R2976000), then endTurn when it is legal. The
-/// candidates keep `candidate_actions`' order (R4159000).
+/// threatens lethal, as many Defense switches that lower the threat (`wall_switches_priced`, #2976,
+/// R2976000), then endTurn if legal, in `candidate_actions`' order (R4159000).
 pub fn expansion(state: &GameState, seat: PlayerId, width: usize, prices: &Prices) -> Vec<ActionBody> {
     expand(candidate_actions(state, seat, prices), state, seat, width, prices)
 }
 
-/// `expansion` or `root_expansion`: a level's moves from a state, at most `width` of them.
 type Expansion = fn(&GameState, PlayerId, usize, &Prices) -> Vec<ActionBody>;
 
-/// `expansion` at the search's root (#1635): of `root_candidate_actions`, which keeps every distinct
-/// placement of a play.
+/// `expansion` at the root (#1635), of `root_candidate_actions` (every distinct placement of a play).
 pub fn root_expansion(state: &GameState, seat: PlayerId, width: usize, prices: &Prices) -> Vec<ActionBody> {
     expand(
         root_candidate_actions(state, seat, prices),
@@ -128,7 +133,6 @@ pub fn root_expansion(state: &GameState, seat: PlayerId, width: usize, prices: &
     )
 }
 
-/// `expansion` of the given candidates.
 fn expand(
     candidates: Vec<ActionBody>,
     state: &GameState,
@@ -151,7 +155,6 @@ fn expand(
         .filter(|action| !matches!(action, ActionBody::EndTurn))
         .collect();
     moves.truncate(width);
-    // Past the cut: the first stand-downs it left out, then the first walls.
     for switches in [stand_downs, walls] {
         let left_out: Vec<ActionBody> = switches
             .into_iter()
@@ -166,9 +169,8 @@ fn expand(
     moves
 }
 
-/// Beam search on one determinization expanding `root_expansion` (#1635) then `expansion`.
-/// Scores intermediate states (`own_prompt_score` #1112), drops transposition duplicates, tracks
-/// lane variants (#1797, R4132000), and returns complete lines best first.
+/// Beam search on one determinization (`root_expansion`, #1635, then `expansion`): scores intermediate
+/// states (`own_prompt_score`, #1112), drops transpositions, tracks lane variants (#1797, R4132000).
 pub fn beam_search(
     det: &GameState,
     seat: PlayerId,
@@ -185,18 +187,17 @@ pub fn beam_search(
         discounted: false,
         answers_discount: false,
         free_steps: 0,
+        cleared: false,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
-    // #1797: the lane variants of the children the beam kept, closed after it (each a state and its line).
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
     let mut stopped = false;
 
-    // R5419003: past `max_depth`, the passes a line's free answer steps add.
     let free_depth = AI_SEARCH.discount_answer_depth.max(0) as usize;
     let mut depth = 0;
     while depth < budget.max_depth.saturating_add(free_depth) && !frontier.is_empty() {
-        // R5419003: a line whose steps but its free ones fill `max_depth` stops here, to be closed with
-        // the others left open. With no free step, that is every line once `depth` reaches `max_depth`.
+        // R5419003: a line whose non-free steps fill `max_depth` stops here and is closed with the open
+        // ones; with no free step, every line once `depth` reaches `max_depth`.
         let (full, open): (Vec<OpenLine>, Vec<OpenLine>) = std::mem::take(&mut frontier)
             .into_iter()
             .partition(|line| line.actions.len().saturating_sub(line.free_steps) >= budget.max_depth);
@@ -206,9 +207,8 @@ pub fn beam_search(
             break;
         }
         let mut children: Vec<OpenLine> = Vec::new();
-        // #1797: each open child's position with its units' lanes; how many children each position
-        // without where its cards stand (`lane_free_signature`, R4132000) has had; and its lane variants,
-        // by that signature.
+        // #1797: each open child's position with its lanes; how many children each lane-free position
+        // (`lane_free_signature`, R4132000) has had; its lane variants.
         let mut seen: IndexSet<(String, String)> = IndexSet::new();
         let mut placements: IndexMap<String, usize> = IndexMap::new();
         let mut variants: Vec<(String, GameState, Vec<ActionBody>)> = Vec::new();
@@ -217,7 +217,7 @@ pub fn beam_search(
         } else {
             (budget.branching, expansion)
         };
-        // R4791000: the frontier lines expanded in full before a stop, each of which filed its End turn.
+        // R4791000: frontier lines expanded in full before a stop; each filed its End turn.
         let mut finished = 0;
 
         for line in &frontier {
@@ -225,9 +225,8 @@ pub fn beam_search(
                 break;
             }
             let moves = moves_of(&line.state, seat, width, prices);
-            // R5044000: the root's End turn (its last move, `expand`) is simulated before the others and
-            // filed in its own place, so a root move that draws every node the decision has left still
-            // leaves the beam a line. With nodes to spare every line is the one it was, in its order.
+            // R5044000: the root's End turn (last move, `expand`) is simulated and filed first, so a root
+            // move that draws every node left still leaves the beam a line.
             let mut end_turn = (depth == 0 && moves.last().is_some_and(|m| matches!(m, ActionBody::EndTurn)))
                 .then(|| simulate(&line.state, seat, &ActionBody::EndTurn, counter, prices));
             for action in moves {
@@ -257,17 +256,14 @@ pub fn beam_search(
                     });
                     continue;
                 }
-                // Two orders of the same moves into the same lanes reach the same position: keep the
-                // first, which ranks higher.
                 let signature = search_signature(&next, seat);
                 if !seen.insert((signature, unit_lanes(&next))) {
                     continue;
                 }
-                // #1797: a later child that differs from its position's first only in where its cards
-                // stand (its units' lanes, which side of a standing unit a new one goes, a backrow card's
-                // lane: R4132000) is a lane variant. The evaluation reads no lane, so it would score alike
-                // and fill the beam; it is played no further but closed beside the first, so the reply can
-                // tell the lanes apart. At most AI_SEARCH.zone_variants of a position, the first included.
+                // #1797: a later child differing from its position's first only in where its cards stand
+                // (R4132000) is a lane variant: the evaluation reads no lane, so it would fill the beam with
+                // equal scores. It is closed beside the first so the reply can tell the lanes apart; at most
+                // AI_SEARCH.zone_variants of a position.
                 let lane_free = lane_free_signature(&next, seat);
                 let placed = placements.entry(lane_free.clone()).or_insert(0);
                 *placed += 1;
@@ -277,8 +273,8 @@ pub fn beam_search(
                     }
                     continue;
                 }
-                // #1112: a child waiting on the seat's own prompt is ranked where its answers lead, and
-                // R5224002: its discount read there.
+                // #1112: a child awaiting the seat's own prompt is ranked where its answers lead (R5224002:
+                // its discount read there).
                 let answered = own_prompt_answered(&next, seat, counter, prices);
                 let score = answered.as_ref().map_or_else(
                     || evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices),
@@ -288,6 +284,7 @@ pub fn beam_search(
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
+                let cleared = line.cleared || clear_played(&line.state, actions.last());
                 let mut child = OpenLine {
                     state: next,
                     actions,
@@ -295,6 +292,7 @@ pub fn beam_search(
                     discounted,
                     answers_discount,
                     free_steps: line.free_steps,
+                    cleared,
                 };
                 if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
@@ -309,15 +307,14 @@ pub fn beam_search(
                 if status == LineStatus::Open {
                     let score = own_prompt_score(&next, seat, counter, prices)
                         .unwrap_or_else(|| evaluate_priced(&next, seat, NextSwing::Enemy, &AI_EVAL, prices));
-                    // R4595002: End turn plays no card, so the line keeps what it held.
                     children.push(OpenLine {
                         state: next,
                         actions,
                         score,
                         discounted: line.discounted,
-                        // R5419001: End turn answers no prompt.
                         answers_discount: false,
                         free_steps: line.free_steps,
+                        cleared: line.cleared,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -331,28 +328,26 @@ pub fn beam_search(
             }
             finished += usize::from(!stopped);
         }
-        // R4801000: every move at the root has been tried; a host's wrap-up is polled from here, so one
-        // that fired before the beam still leaves it lines, the root's End turn among them.
+        // R4801000: every root move has been tried; a host's wrap-up is polled from here, so one fired
+        // earlier still leaves the beam lines, End turn among them.
         if depth == 0 {
             counter.end_root();
         }
 
         if stopped {
-            // R4791000: a line the beam finished expanding is no longer open, its End turn filed, so only
-            // the line the stop cut short and those after it are closed below, beside the children.
+            // R4791000: a line the beam finished expanding has its End turn filed; only the line the stop cut
+            // short and those after it are closed below.
             let open_from = if AI_SEARCH.close_cut_lines { finished } else { 0 };
             left_open.extend(frontier.split_off(open_from));
             left_open.extend(children);
             lane_variants.extend(variants.into_iter().map(|(_, state, actions)| (state, actions)));
             break;
         }
-        // Best first; equal scores keep their order (`sort_by` is stable).
         let mut next_frontier = children;
         next_frontier.sort_by(|a, b| by_score_desc(a.score, b.score));
         let cut = next_frontier.split_off(budget.beam_width.max(1).min(next_frontier.len()));
-        // R4595002: a discount the beam cut is played on beside it. R5419001: first, the children of
-        // discount lines whose step answered a listed card's own prompt (`answers_discount`), so each answer
-        // of a listed card's prompts reaches what it makes; with none, the cut keeps what it kept.
+        // R4595002: a discount the beam cut is played on beside it; R5419001: the children of discount lines
+        // that answered a listed card's own prompt first (`answers_discount`).
         let kept_discounts = next_frontier.iter().filter(|line| line.discounted).count();
         let room = (AI_SEARCH.discount_lines.max(0) as usize).saturating_sub(kept_discounts);
         let kept_answers = next_frontier.iter().filter(|line| line.answers_discount).count();
@@ -366,6 +361,13 @@ pub fn beam_search(
                 rest.push(line);
             }
         }
+        // R5858000: a listed board clear's line is kept past the width, so the attacks it opens are searched.
+        let kept_clears = next_frontier.iter().filter(|line| line.cleared).count();
+        let clear_room = (AI_SEARCH.clear_lines.max(0) as usize).saturating_sub(kept_clears);
+        let (cleared, rest): (Vec<OpenLine>, Vec<OpenLine>) = rest
+            .into_iter()
+            .partition(|line| line.cleared && !line.discounted);
+        next_frontier.extend(cleared.into_iter().take(clear_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()
@@ -385,10 +387,9 @@ pub fn beam_search(
         left_open.extend(frontier);
     }
 
-    // Open lines at maxDepth, or where the counter refused, are closed where they stand; then the lane
-    // variants (#1797), after every line the beam would close without them, so a tie goes to the first
-    // lane. R3498000: a wrap-up that refused the beam's exploring lets these endTurns through, so that the
-    // lines it cut short end their turn and can be replied to; a counter without one ignores this.
+    // Open lines at maxDepth, or where the counter refused, close where they stand, then the lane variants
+    // (#1797; a tie goes to the first lane). R3498000: a wrap-up that refused exploring lets these endTurns
+    // through, so cut-short lines can be replied to.
     counter.end_exploring();
     let open_lines = left_open
         .into_iter()
@@ -398,8 +399,8 @@ pub fn beam_search(
         if actions.is_empty() {
             continue;
         }
-        // Every line here is open, so one `close_line` left where it stood scores as the hand eval, or,
-        // R4791000, in the seat's main phase, as a passed line (`closed_score`).
+        // R4791000: `close_line` scores an open line as the hand eval, in the seat's main phase as a passed
+        // line (`closed_score`).
         let end = close_line(&state, seat, root_turn, counter, prices);
         let score = closed_score(&end, seat, root_turn, prices);
         let status = line_status(&end, seat, root_turn);
@@ -411,13 +412,12 @@ pub fn beam_search(
         });
     }
 
-    // Best first; equal scores keep their order (`sort_by` is stable).
     complete.sort_by(|a, b| by_score_desc(a.score, b.score));
     complete
 }
 
 /// R4447000: how a finalist's replay on another determinization plays on past the first step that world
-/// does not offer: at most `steps` greedy steps (`fill_turn`), each trying `width` candidates.
+/// does not offer: at most `steps` greedy steps (`fill_turn`) of `width` candidates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReplayFill {
     pub steps: usize,
@@ -436,15 +436,14 @@ impl ReplayFill {
         }
     }
 
-    /// The most nodes one replay's fill may take, `steps × (width + 1)`; 0 when off. R4802000: saturating,
-    /// so a `branching` of "no limit" overflows nothing.
+    /// The most nodes one replay's fill may take, `steps × (width + 1)`; 0 when off. R4802000: saturating.
     pub fn ceiling(self) -> usize {
         self.steps.saturating_mul(self.width.saturating_add(1))
     }
 }
 
-/// R4447000: a replayed line's score, whether a step its world does not offer cut it, and the state it
-/// was scored at (after its closing endTurn, before the opponent's reply).
+/// R4447000: a replayed line's score, whether a step its world does not offer cut it, and the state it was
+/// scored at (after its closing endTurn, before the reply).
 #[derive(Clone, Debug, PartialEq)]
 pub struct LineReplay {
     pub score: f64,
@@ -452,10 +451,9 @@ pub struct LineReplay {
     pub closed: GameState,
 }
 
-/// R4791000: the score of a line `close_line` stopped at. A line still open in the seat's main phase (its
-/// End turn was refused, by the counter on a cut) is ranked as a passed line beside those that ended their turn: its hand
-/// eval less its unspent crystals at `AI_EVAL.unspent_mana`, as `passed_score` prices them. No Float
-/// credit: a turn not ended has had no Float cut to credit. Any other line scores as `static_score`.
+/// R4791000: the score of a line `close_line` stopped at. One still open in the seat's main phase (End turn
+/// refused by the counter) ranks as a passed line: its hand eval less unspent crystals at
+/// `AI_EVAL.unspent_mana` (`passed_score`), no Float credit. Any other scores as `static_score`.
 fn closed_score(end: &GameState, seat: PlayerId, root_turn: i32, prices: &Prices) -> f64 {
     if AI_SEARCH.close_cut_lines && open_in_main(end, seat, root_turn) {
         let unspent = end.players[seat].mana.current;
@@ -465,7 +463,6 @@ fn closed_score(end: &GameState, seat: PlayerId, root_turn: i32, prices: &Prices
     static_score(end, seat, root_turn, prices)
 }
 
-/// Whether a line stands open in the seat's main phase with nothing pending.
 pub(crate) fn open_in_main(state: &GameState, seat: PlayerId, root_turn: i32) -> bool {
     line_status(state, seat, root_turn) == LineStatus::Open
         && state.pending.is_none()
@@ -474,10 +471,9 @@ pub(crate) fn open_in_main(state: &GameState, seat: PlayerId, root_turn: i32) ->
 }
 
 /// R4447000: a cut replay's turn played on greedily: at most `fill.steps` steps, each the best by
-/// `static_score` of the first `fill.width` candidates that are not endTurn (`candidate_actions`' move
-/// order), taken only when it scores above standing still. A step leaving the seat's own prompt open is
-/// not tried. Every node comes from a slice of `fill.ceiling()`; a step the slice or the counter cannot
-/// finish is not taken, and the replay's closing endTurn then meets the counter as it stands.
+/// `static_score` of the first `fill.width` non-endTurn candidates, taken only above standing still. A step
+/// leaving the seat's own prompt open is not tried; nodes come from a slice of `fill.ceiling()`, and a step
+/// it or the counter cannot finish is not taken.
 fn fill_turn(
     mut state: GameState,
     seat: PlayerId,
@@ -511,7 +507,7 @@ fn fill_turn(
                 continue;
             }
             let score = static_score(&next, seat, root_turn, prices);
-            // Strictly above: a tie keeps standing still, or the earlier candidate.
+            // Strictly above: a tie keeps standing still or the earlier candidate.
             if score > best_score {
                 best_score = score;
                 best = Some(next);
@@ -525,11 +521,10 @@ fn fill_turn(
     state
 }
 
-/// Replay `actions` on another determinization (`root_candidate_set`, #1635). If the line diverges
-/// at an own-prompt, auto-answers up to `max_auto_answers` (#1636). Closes turn and scores either
-/// with `reply_score` or statically. R4447000: reports whether a step its world does not offer cut the
-/// line, and with `fill` on plays that world's turn on (`fill_turn`); `reply` is `Some(hidden)` to score
-/// after the opponent's reply.
+/// Replay `actions` on another determinization (`root_candidate_set`, #1635). A line diverging at an
+/// own-prompt auto-answers up to `max_auto_answers` (#1636). Closes the turn and scores with `reply_score`
+/// (`reply` is `Some(hidden)`) or statically. R4447000: reports whether a step its world does not offer cut
+/// the line, and with `fill` on plays that world's turn on (`fill_turn`).
 pub fn replay_line(
     det: &GameState,
     seat: PlayerId,
@@ -549,16 +544,14 @@ pub fn replay_line(
         if line_status(&state, seat, root_turn) != LineStatus::Open {
             break;
         }
-        // Membership asks for the candidates' set only (candidate_set), not their move order, and an
-        // action is its own key, so `==` on the body is the test.
         let candidates = if at == 0 {
             root_candidate_set(&state, seat)
         } else {
             candidate_set(&state, seat)
         };
         if !candidates.iter().any(|candidate| candidate == action) {
-            // #1636: the seat's own prompt offers what the line's world did not: answer it here and
-            // play on. Anything else ends the line where it stands.
+            // #1636: the line's world did not offer the seat's own prompt: answer it and play on; anything
+            // else ends the line.
             let own_prompt = state
                 .pending
                 .as_ref()
@@ -588,17 +581,14 @@ pub fn replay_line(
         at += 1;
     }
 
-    // R4447000: a cut line plays its world's turn on, when the fill is on.
     if cut && fill.steps > 0 {
         state = fill_turn(state, seat, root_turn, counter, fill, prices);
     }
 
-    // A line still open at the seat's main phase ends its turn here, so every finalist is scored at
-    // the same point; running out of nodes for that step is running out of nodes.
+    // A line open in the seat's main phase ends its turn here, so every finalist is scored at one point.
     if open_in_main(&state, seat, root_turn) {
         match simulate(&state, seat, &ActionBody::EndTurn, counter, prices) {
             None => return None,
-            // A finalist whose endTurn is refused keeps its static score, the hand eval's.
             Some(Err(_)) => {
                 let score = evaluate_priced(&state, seat, NextSwing::Enemy, &AI_EVAL, prices);
                 return Some(LineReplay {

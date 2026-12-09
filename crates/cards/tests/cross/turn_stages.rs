@@ -13,15 +13,15 @@
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura
-const LUNAR_ECLIPSE: &str = "core-035"; // Lunar Eclipse
-const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
+const VANILLA: &str = "core-008";
+const SUPPRESSIVE_AURA: &str = "core-046";
+const LUNAR_ECLIPSE: &str = "core-035";
+const TEMPO_TIMMY: &str = "core-011";
 const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter: Field Trap in the end-of-turn window (R62)
-const ECHOES: &str = "core-040"; // Echoes of the Forgotten
-const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic
+const ECHOES: &str = "core-040";
+const KPOP_FANATIC: &str = "core-050";
 const RENO: &str = "core-053";
-const MASOCHISM_MASK: &str = "core-065"; // Masochism Mask
+const MASOCHISM_MASK: &str = "core-065";
 const MY_PAWN: &str = "core-096";
 const GARY: &str = "core-004";
 const SEVEN_SEVEN: &str = "core-025";
@@ -39,12 +39,7 @@ use super::{fixture, scenario};
 
 fn place_fixture(s: &mut Scenario, def_id: &str, player: PlayerId, row: Row, lane: i32) -> CardInstance {
     let mut card = new_instance(s.state_mut(), def_id, player, Zone::Hand { player });
-    if !place_on_field(
-        s.state_mut(),
-        &mut card,
-        ZoneSlot { player, row, lane },
-        Default::default(),
-    ) {
+    if !place_on_field(s.state_mut(), &mut card, ZoneSlot { player, row, lane }, Default::default()) {
         panic!("could not place {def_id}");
     }
     let live = find_instance_mut(s.state_mut(), &card.id).expect("the placed fixture");
@@ -108,18 +103,9 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
 
         // §10.3: the trigger the window's summon wakes resolves before R62 moves on; p2 is at 0 in the turn-cap
         // check and loses at the end of p1's turn (§4.5 step 2), so Echoes never fires (R216).
-        assert!(any_event(&s, |event| matches!(
-            event,
-            GameEvent::TrapFired { .. }
-        )));
+        assert!(any_event(&s, |event| matches!(event, GameEvent::TrapFired { .. })));
         assert_eq!(winner(&s), Some(Winner::P1));
-        assert!(!any_event(&s, |event| matches!(
-            event,
-            GameEvent::TurnStarted {
-                player: PlayerId::P2,
-                ..
-            }
-        )));
+        assert!(!any_event(&s, |event| matches!(event, GameEvent::TurnStarted { player: PlayerId::P2, .. })));
     }
 
     #[test]
@@ -152,10 +138,7 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
         );
         place_fixture(&mut s, "edge-r6-bounty", PlayerId::P1, Row::Units, 4);
         let timmy = must(s.unit(PlayerId::P2, 1), "p2's Tempo Timmy");
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }),
-        );
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }));
 
         s.start_turn();
 
@@ -205,21 +188,15 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
         let turn = s.state().turn;
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.last_events().iter().any(|event| matches!(
-            event,
-            GameEvent::CardPlayed {
-                player: PlayerId::P1,
-                ..
-            }
-        )));
         assert!(
-            s.last_events().iter().any(|event| matches!(
-                event,
-                GameEvent::PromptAnswered {
-                    player: PlayerId::P2,
-                    ..
-                }
-            )),
+            s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::CardPlayed { player: PlayerId::P1, .. }))
+        );
+        assert!(
+            s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: PlayerId::P2, .. })),
             "p2's trap asked, and its answer was drawn inside the attack (R5710000)"
         );
 
@@ -272,10 +249,7 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
             s.attack("4-mana 7/7", "hero");
         });
         assert!(s.state().players.p1.ai_turn);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(PlayerId::P2));
 
         s.answer(json!("keep"));
 
@@ -293,10 +267,7 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
             s.state(),
             &json_as::<Action>(json!({ "type": "endTurn", "playerId": "p1", "nonce": "edge-r6-locked-out" })),
         );
-        assert!(
-            own.error.is_some(),
-            "reduce accepted an action from the locked-out player"
-        );
+        assert!(own.error.is_some(), "reduce accepted an action from the locked-out player");
     }
 }
 
@@ -331,24 +302,15 @@ mod r68_10_3_a_trap_answers_a_delayed_effect_before_the_next_delayed_effect_runs
         place_fixture(&mut s, "edge-r7-reclaimer", PlayerId::P2, Row::Backrow, 1);
         let vanilla = must(s.unit(PlayerId::P2, 1), "p2's Mr. Vanilla");
         let timmy = must(s.unit(PlayerId::P2, 2), "p2's Tempo Timmy");
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
-        );
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }),
-        );
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }));
 
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
 
         // §10.3: the first steal's event goes to the traps at once (R59), so the second steal fizzles (R76, R174).
-        assert!(any_event(&s, |event| matches!(
-            event,
-            GameEvent::TrapFired { .. }
-        )));
+        assert!(any_event(&s, |event| matches!(event, GameEvent::TrapFired { .. })));
         s.expect_in_zone(&timmy.id, "hand");
         assert_eq!(s.card(&timmy.id).owner, PlayerId::P2);
         assert!(
@@ -403,13 +365,7 @@ mod r62_10_3_cleanup_s_events_are_answered_before_the_turn_cap_check_and_the_nex
         )));
         assert_eq!(winner(&s), Some(Winner::P2));
         assert!(
-            !any_event(&s, |event| matches!(
-                event,
-                GameEvent::TurnStarted {
-                    player: PlayerId::P2,
-                    ..
-                }
-            )),
+            !any_event(&s, |event| matches!(event, GameEvent::TurnStarted { player: PlayerId::P2, .. })),
             "p2's turn started before the trigger answering p1's cleanup resolved"
         );
     }
@@ -454,14 +410,8 @@ mod r68_4_5_a_delayed_effect_s_check_is_answered_before_the_next_delayed_effect 
         place_fixture(&mut s, "edge-r8-mourner", PlayerId::P2, Row::Backrow, 3);
         let timmy = must(s.unit(PlayerId::P2, 1), "p2's Tempo Timmy");
         let vanilla = must(s.unit(PlayerId::P2, 2), "p2's Mr. Vanilla");
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }),
-        );
-        s.play(
-            KPOP_FANATIC,
-            json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
-        );
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": timmy.id }] }));
+        s.play(KPOP_FANATIC, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
 
         s.end_turn();
         s.end_turn();
@@ -471,10 +421,7 @@ mod r68_4_5_a_delayed_effect_s_check_is_answered_before_the_next_delayed_effect 
             event,
             GameEvent::Destroyed { instance_id, .. } if *instance_id == timmy.id
         )));
-        assert!(any_event(&s, |event| matches!(
-            event,
-            GameEvent::TrapFired { .. }
-        )));
+        assert!(any_event(&s, |event| matches!(event, GameEvent::TrapFired { .. })));
         assert!(
             !any_event(&s, |event| matches!(
                 event,
@@ -531,10 +478,7 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
         );
         place_fixture(&mut s, "edge-r8-afterglow", PlayerId::P1, Row::Units, 3);
 
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         s.end_turn();
         assert_eq!(s.state().turn, turn_n + 1);
         s.end_turn();
@@ -557,21 +501,15 @@ mod r62_2_2_a_this_turn_effect_made_after_cleanup_ends_with_that_turn {
             Vec::<PlayerModifier>::new(),
             "a turn-N 'this turn' discount is still live on turn N+2"
         );
-        let reno = must(
-            s.hand(PlayerId::P1)
-                .iter()
-                .find(|card| card.def_id == RENO)
-                .cloned(),
-            "p1's Reno",
-        );
+        let reno = must(s.hand(PlayerId::P1).iter().find(|card| card.def_id == RENO).cloned(), "p1's Reno");
         assert_eq!(effective_cost(s.state(), &reno, CostOptions::default()), 3);
     }
 }
 
 // A Spell's clauses belong to the turn it was played on (R155, R241, §6.2, R62)
 
-const PREM_PANTHER: &str = "core-032"; // Prem Panther
-const MOTHS: &str = "core-009"; // Moths to the Flame
+const PREM_PANTHER: &str = "core-032";
+const MOTHS: &str = "core-009";
 
 /// Put a fresh instance of `defId` on top of a player's library (index 0 is the top, §3).
 fn on_top_of_library(s: &mut Scenario, def_id: &str, player: PlayerId) -> CardInstance {
@@ -600,10 +538,7 @@ mod r155_a_return_spell_cast_after_cleanup_does_not_come_back_on_a_later_turn {
             "edge-r9-boomerang",
             CardType::Spell,
             Script {
-                static_flags: Some(StaticFlags {
-                    cast_on_draw: Some(true),
-                    ..Default::default()
-                }),
+                static_flags: Some(StaticFlags { cast_on_draw: Some(true), ..Default::default() }),
                 cry: Some(hook(|_ctx| vec![])),
                 end_of_turn: Some(hook(|ctx| {
                     let Some(self_) = ctx.live_self() else {
@@ -648,10 +583,7 @@ mod r155_a_return_spell_cast_after_cleanup_does_not_come_back_on_a_later_turn {
         place_fixture(&mut s, "edge-r9-cleanup-reader", PlayerId::P1, Row::Units, 3);
         let boomerang = on_top_of_library(&mut s, "edge-r9-boomerang", PlayerId::P1);
 
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         s.end_turn();
         assert_eq!(s.state().turn, turn_n + 1);
         s.expect_in_zone(&boomerang.id, "graveyard");
@@ -686,10 +618,7 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
             "edge-r9-late-exile",
             CardType::Spell,
             Script {
-                static_flags: Some(StaticFlags {
-                    cast_on_draw: Some(true),
-                    ..Default::default()
-                }),
+                static_flags: Some(StaticFlags { cast_on_draw: Some(true), ..Default::default() }),
                 cry: Some(hook(|_ctx| {
                     vec![effects::delay(json_as(json!({
                         "at": { "phase": "end", "player": "self" },
@@ -716,10 +645,8 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
 
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
-        let drawn_on_own_turn = must(
-            s.hand(PlayerId::P1).last().cloned(),
-            "the card p1 drew at the start of its turn",
-        );
+        let drawn_on_own_turn =
+            must(s.hand(PlayerId::P1).last().cloned(), "the card p1 drew at the start of its turn");
 
         // §6.2 makes "End of turn" the controller's turn end, and R155 reads it for a Spell cast on the other
         // player's turn: the clause does not run later. Its riders ended with p2's turn (§2.2); #39 reads no log (R71).
@@ -735,10 +662,10 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
 
 // The start of a turn reports what it changes (R169, R240, §10.3)
 
-const HINDER: &str = "core-021"; // Hinder
-const HIT_JOB: &str = "core-016"; // Hit Job
-const STOCKPILE: &str = "core-005"; // Stockpile
-const GOING_LONG: &str = "core-084"; // Going Long
+const HINDER: &str = "core-021";
+const HIT_JOB: &str = "core-016";
+const STOCKPILE: &str = "core-005";
+const GOING_LONG: &str = "core-084";
 
 fn hits_on_p2_hero(events: &[GameEvent]) -> Vec<GameEvent> {
     events
@@ -790,23 +717,15 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
             .events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::ModifierChanged {
-                    player: PlayerId::P2,
-                    modifier_id,
-                    added: true,
-                } => Some(modifier_id.clone()),
+                GameEvent::ModifierChanged { player: PlayerId::P2, modifier_id, added: true } => {
+                    Some(modifier_id.clone())
+                }
                 _ => None,
             })
             .collect();
         for id in &announced {
-            assert!(
-                modifier_ids(&s.view(PlayerId::P2).you.modifiers).contains(id),
-                "announced {id}"
-            );
-            assert!(
-                modifier_ids(&s.view(PlayerId::P1).opponent.modifiers).contains(id),
-                "announced {id}"
-            );
+            assert!(modifier_ids(&s.view(PlayerId::P2).you.modifiers).contains(id), "announced {id}");
+            assert!(modifier_ids(&s.view(PlayerId::P1).opponent.modifiers).contains(id), "announced {id}");
         }
 
         s.end_turn(); // p2's refresh spends the rider
@@ -842,13 +761,11 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
         assert_eq!(s.view(PlayerId::P1).opponent.fatigue_count, 1);
         // §10.3: R1362: `damageAbsorbed` from no source on p2's hero, once, and no `damage` or `drawn` (R3).
         assert_eq!(hits_on_p2_hero(s.last_events()), vec![absorbed_fatigue_report()]);
-        assert!(!s.last_events().iter().any(|event| matches!(
-            event,
-            GameEvent::Drawn {
-                player: PlayerId::P2,
-                ..
-            }
-        )));
+        assert!(
+            !s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P2, .. }))
+        );
     }
 
     /// R1361: a report of a hit Armor took whole counts here too, so only the engine keeps it unanswered.
@@ -878,11 +795,7 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
                     "on-hero-hit",
                     &[GameEventType::Damage, GameEventType::DamageAbsorbed],
                     |_ctx, event| {
-                        if on_hero_hit(event) {
-                            vec![hit_enemy_hero(1)]
-                        } else {
-                            vec![]
-                        }
+                        if on_hero_hit(event) { vec![hit_enemy_hero(1)] } else { vec![] }
                     },
                 )],
                 ..Script::default()
@@ -906,17 +819,9 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
             },
             None,
         );
-        let watcher = place_fixture(
-            &mut s,
-            "fixture:r11-hero-hit-watcher",
-            PlayerId::P1,
-            Row::Units,
-            3,
-        );
+        let watcher = place_fixture(&mut s, "fixture:r11-hero-hit-watcher", PlayerId::P1, Row::Units, 3);
         let trap = place_fixture(&mut s, "fixture:r11-hero-hit-trap", PlayerId::P1, Row::Backrow, 3);
-        find_instance_mut(s.state_mut(), &trap.id)
-            .expect("the fixture trap")
-            .face_up = Some(false);
+        find_instance_mut(s.state_mut(), &trap.id).expect("the fixture trap").face_up = Some(false);
 
         s.end_turn(); // p2's draw meets an empty library; Going Long's Armor 2 takes the whole 1
 
@@ -925,15 +830,8 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
             event,
             GameEvent::Damage { source_id: Some(source), .. } if *source == watcher.id
         )));
-        assert!(
-            !s.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-        );
-        assert_eq!(
-            s.backrow(PlayerId::P1, 3).map(|card| card.id.clone()),
-            Some(trap.id.clone())
-        );
+        assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
+        assert_eq!(s.backrow(PlayerId::P1, 3).map(|card| card.id.clone()), Some(trap.id.clone()));
         assert_eq!(s.state().players.p2.hero.health, 30);
     }
 }

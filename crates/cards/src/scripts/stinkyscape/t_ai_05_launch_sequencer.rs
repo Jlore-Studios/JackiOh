@@ -33,15 +33,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SEQUENCER: &str = "stinkyscape-t-ai-05";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -69,8 +63,6 @@ mod tests {
         assert_eq!(s.hand(P1).len(), 3, "the filler and two draws");
     }
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
     const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: Cry: launches your Dormant Starship free.
 
     #[test]

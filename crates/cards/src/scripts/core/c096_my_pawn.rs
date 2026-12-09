@@ -83,20 +83,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MY_PAWN: &str = "core-096";
     const ATTACKER: &str = "stand-in (3) 6/8 R12/16";
     const ANTI_ONESHOT: &str = "core-073";
     const SMALL: &str = "core-t-felinor";
-
-    use crate::js;
 
     fn trigger(face: &str) -> TriggerDef {
         let scripts = script();
@@ -318,11 +310,8 @@ mod tests {
 
     // §8; R44, R84, R152: base trap cancel, lockout, and AI play.
 
-
     const SORCERER: &str = "core-068";
     const JILLIAX: &str = "core-056";
-    const ROCK: &str = "core-066";
-    const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
     const GIGA: &str = "core-029";
     /// #5888 gave Core #3 Right-house defender "Can't attack": a Reborn attacker in its place.

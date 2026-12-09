@@ -1,20 +1,19 @@
-//! Long descriptions (issue #5693, R5693000): a card whose catalog text is shorthand, cut to fit its face (#1017,
-//! R1017000), spells its rules out in whole sentences in its detail view, under its faces and above its glossary.
-//! The words are `data/long-texts.json`'s, by card id: its base face's, and its Radiant face's where they differ.
-//! They hold the card's declared numbers as `{key}`s, filled as its whole text's are (R386), a Radiant face
-//! marking what its base face's long description lacks (R277); a reference stays a reference (R279). Only a
-//! collection face printing the build's catalog text has one, in the reader's language: none in play, none for
-//! an older text and none for a Chinese face without `zh`. No rule reads them (R366, CLAUDE.md rule 7).
+//! Long descriptions (#5693, R5693000): a card whose catalog text is shorthand, cut to fit its face (R1017000),
+//! spells its rules out in whole sentences in its detail view, under its faces and above its glossary. The words
+//! are `data/long-texts.json`'s by card id (base face, and Radiant face where they differ), with the declared
+//! numbers as `{key}`s filled as the whole text's are (R386), a Radiant face marking what its base lacks (R277);
+//! a reference stays a reference (R279). Only a collection face printing the build's catalog text has one, in
+//! the reader's language. No rule reads them (R366, CLAUDE.md rule 7).
 //!
 //! A card gets one when its text, on either face: (1) names an effect without its target or recipient; (2) uses
-//! a variable (X, "per", "for each") without saying what it counts; (3) moves a card without naming where it
-//! comes from or goes to; (4) gives a trigger or duration without saying whose turn or which event; (5) prints
-//! a short form or clamps, when its whole text also fails 1 to 4.
+//! a variable (X, "per", "for each") without saying what it counts; (3) moves a card without naming both zones;
+//! (4) gives a trigger or duration without saying whose turn or which event; (5) prints a short form or clamps,
+//! when its whole text also fails 1 to 4.
 //!
-//! How to write one: second person ("you", "your"); every target, what X counts, both zones of a move and whose
-//! turn a trigger waits for named; each mode of a choice listed; a keyword by its glossary label (§5); a declared
-//! number as its `{key}`, every one its face prints (the check below holds it to that); `\n` between paragraphs.
-//! The facts are the card's §8 row's, and its script's where the row is silent.
+//! How to write one: second person; name every target, what X counts, both zones of a move and whose turn a
+//! trigger waits for; list each mode of a choice; a keyword by its glossary label (§5); every declared number
+//! its face prints as its `{key}` (the check below holds it); `\n` between paragraphs. The facts are the card's
+//! §8 row's, and its script's where the row is silent.
 
 use std::fmt;
 
@@ -24,8 +23,8 @@ use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use super::data::{LONG_TEXTS, LongPair, LongWords, find};
 use super::tuning::placeholder_keys;
 
-/// The long description of a card's face in the reader's language, `{key}`s unfilled: a Radiant face's own words
-/// where it has them, else its base face's. `None` for a card without one, or without words in that language.
+/// A face's long description in the reader's language, `{key}`s unfilled: a Radiant face's own words, else its
+/// base face's. `None` without one, or without words in that language.
 pub fn long_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
     let (base, on_radiant) = find(LONG_TEXTS, def_id)?;
     let face: &LongWords = match on_radiant {
@@ -35,9 +34,8 @@ pub fn long_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static
     if chinese { face.zh } else { Some(face.en) }
 }
 
-/// What is wrong with `table` against `catalog`, one line a problem: an id no card has, a `{key}` that is no
-/// number of its card, a number a face prints that its long description leaves out, and faces whose texts
-/// differ under one long description.
+/// What is wrong with `table` against `catalog`, a line a problem: an unknown id, a `{key}` that is no number
+/// of its card, a printed number the description leaves out, faces whose texts differ under one description.
 pub fn long_text_problems(table: &[(&str, LongPair)], catalog: &CardDefs) -> Vec<String> {
     let mut problems = Vec::new();
     for (id, (base, radiant)) in table {
@@ -86,12 +84,11 @@ pub fn long_text_problems(table: &[(&str, LongPair)], catalog: &CardDefs) -> Vec
     problems
 }
 
-/// The long descriptions' file as written, for `repeated_keys`: a JSON object keeps the last of two equal keys,
-/// so a card written twice would lose its first words without a word from `build.rs`.
+/// The file as written, for `repeated_keys`: JSON keeps the last of two equal keys, so a card written twice
+/// would silently lose its first words in `build.rs`.
 pub const LONG_TEXTS_JSON: &str = include_str!("../../data/long-texts.json");
 
-/// Every key an object of `json` repeats, by its path (`texts.core-024`), in the order met; `None` when `json` is
-/// not JSON.
+/// Every key an object of `json` repeats, by path (`texts.core-024`), in order; `None` when it is not JSON.
 pub fn repeated_keys(json: &str) -> Option<Vec<String>> {
     let mut found = Vec::new();
     let mut reader = serde_json::Deserializer::from_str(json);
@@ -177,4 +174,36 @@ impl<'de> Visitor<'de> for Walk<'_> {
     fn visit_unit<E>(self) -> Result<(), E> {
         Ok(())
     }
+}
+
+/// The ids in `json`'s `texts`, in order; `None` when it is not the long descriptions' shape.
+pub fn written_ids(json: &str) -> Option<Vec<String>> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        texts: indexmap::IndexMap<String, serde::de::IgnoredAny>,
+    }
+    let file: File = serde_json::from_str(json).ok()?;
+    Some(file.texts.into_keys().collect())
+}
+
+/// One line per place `ids` breaks the catalog's order, each id checked against the set it is filed under.
+/// An unknown id is `long_text_problems`'s to name.
+pub fn long_text_order_problems(ids: &[String], catalog: &CardDefs) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut last: Option<(usize, &str)> = None;
+    for id in ids {
+        let Some((at, _, def)) = catalog.get_full(id.as_str()) else {
+            continue;
+        };
+        if let Some((before, previous)) = last
+            && at < before
+        {
+            problems.push(format!(
+                "{id}: a card of {:?} filed after {previous}, which the catalog lists later",
+                def.set
+            ));
+        }
+        last = Some((at, id.as_str()));
+    }
+    problems
 }

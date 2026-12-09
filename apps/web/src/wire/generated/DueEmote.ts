@@ -2,6 +2,6 @@
 import type { EmoteId } from "./EmoteId";
 
 /**
- * An emote a bot's persona rolled, due at `at` (epoch ms): its delay is waited out (R645).
+ * An emote a bot's persona rolled, due at `at` (epoch ms) (R645).
  */
 export type DueEmote = { at: number, emote: EmoteId, };

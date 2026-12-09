@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, type Keyword, type KeywordKind, type UnitView } from "@jackioh/shared";
 
-import { unit } from "../test/fixtures.ts";
+import { keywordOf, unit } from "../test/fixtures.ts";
 import { isFullArtCard } from "./fullArt.ts";
 import { DRAWN_BY_MINION } from "./KeywordFx.tsx";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
@@ -40,24 +40,6 @@ afterEach(() => {
 const DEF_ID = "core-002";
 /** Gary the Gambler, a full-art card (R1017001): its unit's art fills the face (R3046000). */
 const FULL_ART_DEF_ID = "core-004";
-
-/** A keyword of `kind`, with a number where the kind carries one. */
-function keywordOf(kind: KeywordKind, n = 2): Keyword {
-  switch (kind) {
-    case "Armor":
-    case "Lucky":
-    case "Brittle":
-    case "Spell Damage":
-    case "Burn":
-    case "Toxic":
-    case "Woozy":
-    case "Durability":
-    case "Unlucky":
-      return { kind, n };
-    default:
-      return { kind } as Keyword;
-  }
-}
 
 function renderUnit(over: Partial<UnitView>, defId: string = DEF_ID): HTMLElement {
   const u = unit("p1", { defId, ...over });
@@ -206,9 +188,9 @@ describe("R438 the keyword visuals map", () => {
     expect(onCanAct.sort()).toEqual(["Charge", "Rush"]);
   });
 
-  it("R438 R5264500 the numbered keywords print their number: Armor, Brittle, Spell Damage, Lucky, and Durability and Unlucky", () => {
+  it("R438 R5264500 R5865000 the numbered keywords print their number: Armor, Brittle, Spell Damage, Lucky, Durability and Unlucky, and Crit", () => {
     const numbered = ALL_KINDS.filter((kind) => KEYWORD_VISUALS[kind].numbered);
-    expect(numbered.sort()).toEqual(["Armor", "Brittle", "Durability", "Lucky", "Spell Damage", "Unlucky"]);
+    expect(numbered.sort()).toEqual(["Armor", "Brittle", "Crit", "Durability", "Lucky", "Spell Damage", "Unlucky"]);
   });
 
   it("R438 Divine Shield and Armor are MinionFace's own elements; every other kind is drawn by KeywordFx", () => {

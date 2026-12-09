@@ -1,18 +1,17 @@
-//! R186: the AI's shadow ban. The cards the AI never deals into its own decks, each with the reason
-//! the sweep flagged. It governs AI deck-building (`build_ai_deck`'s default `banned`) and nothing
-//! else: a banned card stays legal for every player, a human may play it against the AI, and the AI
-//! still has to answer it. It is not §9.4 L6's ban, which is server state (R164).
+//! R186: the AI's shadow ban: the cards the AI never deals into its own decks, each with the reason the
+//! sweep flagged. It governs AI deck-building (`build_ai_deck`'s default `banned`) only: a banned card
+//! stays legal for every player and the AI still has to answer it. It is not §9.4 L6's ban (R164).
 //!
-//! How an entry gets here: `cargo jackioh sweep` (crates/tools/src/sweep.rs) forces each non-token
-//! card of every set into AI decks at every tier in AI_SWEEP.tiers against the greedy baseline, in two
-//! passes (R390), and `cargo jackioh sweep --write` writes both tables in from the reports of record
-//! the header block names (`--check` fails on anything else). A flag at either tier bans the card at
-//! every tier, the reason naming the tier ("neverPlayed: hard: …"); no card is listed without a flag,
-//! and neither table is tuned by hand. From #1678 on (R1678000), `.github/workflows/sweep.yml` runs a
-//! sweep of record after every push to `main` that moves the AI's generation or ships a set. Each
-//! report under training/history/ says what its sweep ran and found, the earlier ones' included (#27,
-//! #306's generation 0, #1186's for #1173 with every set previewed by R1420, #1675's on #1477's
-//! learned evaluation). The table is `(defId, reason)` pairs sorted by id (SURFACE §9).
+//! `cargo jackioh sweep` (crates/tools/src/sweep.rs) forces each non-token card into AI decks at every
+//! tier in AI_SWEEP.tiers against the greedy baseline, in two passes (R390); `--write` writes both tables
+//! from the reports of record the header block names (`--check` fails on anything else). A flag at either
+//! tier bans the card at every tier, the reason naming the tier ("neverPlayed: hard: …"); no card is
+//! listed without a flag, and neither table is tuned by hand. Since #1678 (R1678000),
+//! `.github/workflows/sweep.yml` sweeps after every push to `main` that moves the AI's generation or ships
+//! a set; each report under training/history/ says what it ran and found. The table is `(defId, reason)`
+//! pairs sorted by id (SURFACE §9).
+
+use jackioh_engine::SetName;
 
 // BEGIN `cargo jackioh sweep --write`: the reports of record (R186), oldest first. Never edit by hand.
 // Report of record: training/history/sweep-2026-10-07.md
@@ -45,23 +44,21 @@
 // Sweep of record: 2026-11-29 (UTC), `cargo jackioh sweep`, pass 1 over 197 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 93 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-11-29-2.md
 // Sweep of record: 2026-11-29 (UTC), `cargo jackioh sweep`, pass 1 over 5 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 5 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-08.md
+// Sweep of record: 2026-12-08 (UTC), `cargo jackioh sweep`, pass 1 over 43 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 28 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-08-2.md
+// Sweep of record: 2026-12-08 (UTC), `cargo jackioh sweep`, pass 1 over 2 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 2 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
-/// R186: defId → why the AI never deals it to itself. Each reason starts "<SweepFlag>: <tier>: ".
-/// Sorted by id.
+/// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
+/// by id.
 ///
-/// Empty from #2521, which lifted its last two rows, S #149 Wildar (#2358) and TG #25 Trigor (#2397),
-/// both `neverPlayed`, through the unban lane (`SHADOW_UNBANNED`, R2521010, #2452): a banned card the
-/// beam never casts is a dead slot costing a fraction of a draw. Fullsend 2's sweep of the Stinkyscape+
-/// set (#3574, R3574000) wrote four rows; fullsend 3 (#3575, R3575000) cleared S+ #47 and #163 by a sweep
-/// of record and lifted #81 and #157 through the unban lane. Each generation's lifts and their evidence
-/// (1–8: beam blind spots and R29 scorers' slow games, #628's game-ending-play artifact, R101, R360;
-/// 9: #732's `timeout` bans as R1390's gate lifted; 10–12: wall-clock bookkeeping, each table held to
-/// the seeded fixtures, R265, R677, B34; then #1186, #1675's R977000 and R1675000, and #1889) are in
-/// the reports under training/history/ and in git log.
+/// Empty since #2521 lifted its last two rows (`SHADOW_UNBANNED`, R2521010, #2452): a banned card the beam
+/// never casts is a dead slot. Later rows and lifts (#3574, R3574000; #3575, R3575000; Stinkyscape++ wave
+/// 3, #5679, R5679005) are in the reports under training/history/ and in git log.
 pub const SHADOW_BAN: &[(&str, &str)] = &[];
 
-/// `Object.keys(SHADOW_BAN)`, sorted. `SHADOW_BAN` is kept sorted by id, so its ids in order are it.
+/// `Object.keys(SHADOW_BAN)`, sorted; `SHADOW_BAN` is sorted by id, so its ids in order are it.
 pub const SHADOW_BAN_IDS: &[&str] = &{
     let mut ids = [""; SHADOW_BAN.len()];
     let mut at = 0;
@@ -72,17 +69,15 @@ pub const SHADOW_BAN_IDS: &[&str] = &{
     ids
 };
 
-/// R732000, R1186000, R2521010: the ids the unban lane has removed from the reports of record's
-/// `SHADOW_BAN` entries, sorted by id (generation 10: 021, 033, 047, 051, 063, 073, 092; 11: 041, 067,
-/// 080; 12: 006, 016, 045, 068, as training/history/ tells; #2521: `stinkyscape-149` Wildar and
-/// `traininggrounds-025` Trigor, the two `neverPlayed` rows #2358 and #2397 wrote, so the AI deals
-/// itself every card of every set, #2452; #3575: `stinkyscapeplus-081` Doomsayer and
-/// `stinkyscapeplus-157` Phantom Shipyard, `neverPlayed` at Hard after fullsend 3's fixes, lifted at the
-/// owner's call, R3575000). `cargo jackioh sweep --write` leaves their rows out of
-/// `SHADOW_BAN`, and refuses an id no report of record bans. The lane unbans a card by adding its id
-/// here and running `cargo jackioh sweep --write`; a new sweep of a set drops its own ids from this
-/// list. An id may be any card of a set the ban takes: one whose row of the set table gives it a
-/// shadow-ban share (`shadow_ban_share`, `crates/engine/src/wire/catalog_types.rs`, R3114001).
+/// R732000, R1186000, R2521010: the ids the unban lane removed from the reports of record's `SHADOW_BAN`
+/// entries, sorted by id (generations 10–12 per training/history/; #2521: Wildar and Trigor, #2358 and
+/// #2397's `neverPlayed` rows, so the AI deals every card, #2452; #3575: Doomsayer and Phantom Shipyard,
+/// `neverPlayed` at Hard after fullsend 3's fixes, lifted at the owner's call, R3575000; #5679: S++ #5,
+/// #16, #18 and #37, `neverPlayed` at Hard on one face alone, R5679005). `cargo jackioh sweep --write`
+/// leaves their rows out of `SHADOW_BAN` and refuses an id no report of record bans. To unban a card, add
+/// its id here and run it; a new sweep of a set drops that set's ids. An id may be any card of a set the
+/// ban takes: one whose set-table row gives it a shadow-ban share (`shadow_ban_share`,
+/// `crates/engine/src/wire/catalog_types.rs`, R3114001).
 pub const SHADOW_UNBANNED: &[&str] = &[
     "meditative-006",
     "meditative-016",
@@ -101,11 +96,14 @@ pub const SHADOW_UNBANNED: &[&str] = &[
     "stinkyscape-149",
     "stinkyscapeplus-081",
     "stinkyscapeplus-157",
+    "stinkyscapeplusplus-005",
+    "stinkyscapeplusplus-016",
+    "stinkyscapeplusplus-018",
+    "stinkyscapeplusplus-037",
     "traininggrounds-025",
 ];
 
-/// Issue #1113: frozen fixture pool (R290's tier games, gate smokes), isolating seeded fixtures
-/// from shadow-ban table changes.
+/// Issue #1113: frozen pool (R290's tier games, gate smokes) isolating seeded fixtures from table changes.
 pub const FIXTURE_BANNED_IDS: &[&str] = &[
     "meditative-011",
     "meditative-012",
@@ -126,9 +124,32 @@ pub const FIXTURE_BANNED_IDS: &[&str] = &[
     "meditative-099",
 ];
 
-/// R390, R600: the cards the last sweep of record found at risk by their own numbers and did not ban,
-/// each with those numbers. The next sweep counts them at risk from the start (`at_risk_ids`), so a
-/// card on track to be banned stays watched from one sweep to the next. It changes no deck.
+/// R5678004: the sets the frozen fixture pool deals from, those the AI's decks were dealt from before
+/// #5678 lifted Stinkyscape++'s gate (every set shipped by then but Stinkyscape++). It holds a seeded
+/// fixture's deal still against the gate and later sets, as `FIXTURE_BANNED_IDS` does against the shadow ban.
+pub const FIXTURE_SETS: &[SetName] = &[
+    SetName::Core,
+    SetName::Classic,
+    SetName::ClassicPlus,
+    SetName::Meditative,
+    SetName::MeditativePlus,
+    SetName::Stinkyscape,
+    SetName::TrainingGrounds,
+    SetName::StinkyscapePlus,
+    SetName::FelinorsVsHumans,
+];
+
+/// R5678004: the frozen fixture pool's `gated_sets`: every set but `FIXTURE_SETS`.
+pub fn fixture_gated_sets() -> Vec<SetName> {
+    SetName::ALL
+        .iter()
+        .copied()
+        .filter(|set| !FIXTURE_SETS.contains(set))
+        .collect()
+}
+
+/// R390, R600: the cards the last sweep of record found at risk by their own numbers and did not ban, with
+/// those numbers. The next sweep counts them at risk from the start (`at_risk_ids`). Changes no deck.
 pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "classic-006",
@@ -1457,6 +1478,98 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscapeplus-166",
         "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.4",
+    ),
+    (
+        "stinkyscapeplusplus-001",
+        "at risk: hard: pass 1 affordable on 14 turns and playable on 9 over 8 games, never played; hard (Radiant): pass 1 affordable on 12 turns and playable on 10 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-002",
+        "at risk: easy: pass 1 affordable on 13 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.1; hard: pass 1 affordable on 16 turns and playable on 11 over 8 games, never played; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.1",
+    ),
+    (
+        "stinkyscapeplusplus-003",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.8",
+    ),
+    (
+        "stinkyscapeplusplus-006",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 affordable on 22 turns and playable on 16 over 24 games, played 1 time(s), mean evaluate change 1.8; hard (Radiant): pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.3",
+    ),
+    (
+        "stinkyscapeplusplus-007",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 4.3",
+    ),
+    (
+        "stinkyscapeplusplus-008",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-009",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-012",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-013",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; easy (Radiant): pass 1 affordable on 11 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-014",
+        "at risk: easy: pass 1 affordable on 16 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 0.8; hard: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 affordable on 22 turns and playable on 13 over 24 games, played 1 time(s), mean evaluate change -4.6",
+    ),
+    (
+        "stinkyscapeplusplus-015",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 11 over 8 games, never played; hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 affordable on 38 turns and playable on 31 over 24 games, played 1 time(s), mean evaluate change -5.1",
+    ),
+    (
+        "stinkyscapeplusplus-017",
+        "at risk: easy (Radiant): pass 1 affordable on 14 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.1; hard: pass 1 affordable on 12 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 10 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.1",
+    ),
+    (
+        "stinkyscapeplusplus-023",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.8",
+    ),
+    (
+        "stinkyscapeplusplus-024",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "stinkyscapeplusplus-025",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.0",
+    ),
+    (
+        "stinkyscapeplusplus-029",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 14.6",
+    ),
+    (
+        "stinkyscapeplusplus-030",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 41.3",
+    ),
+    (
+        "stinkyscapeplusplus-031",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 54.7",
+    ),
+    (
+        "stinkyscapeplusplus-036",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.4; pass 2 affordable on 21 turns and playable on 8 over 24 games, played 1 time(s), mean evaluate change 5.9",
+    ),
+    (
+        "stinkyscapeplusplus-038",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -3.0",
+    ),
+    (
+        "stinkyscapeplusplus-039",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 34.8",
+    ),
+    (
+        "stinkyscapeplusplus-040",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.0; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 7.5; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 34.0",
+    ),
+    (
+        "stinkyscapeplusplus-042",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -2.9",
     ),
     (
         "traininggrounds-007",

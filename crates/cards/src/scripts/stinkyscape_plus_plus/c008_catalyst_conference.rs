@@ -49,11 +49,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const STANDING: &str = "stand-in (1) 1/1";
     const UNITS: usize = 3;
@@ -266,14 +264,7 @@ mod tests {
         let mut checked = 0;
         for n in 0..SEEDS * 2 {
             let s = convened(&format!("spp-008-r5684000-{n}"), false, 0);
-            let order: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
             for (at, def_id) in order.iter().enumerate() {
                 let later = order[at + 1..].iter().any(|next| next != YILES_VIRUS);
                 if def_id == YILEGPT && later {

@@ -1,6 +1,6 @@
-//! R4824000, R185: the redaction numbers new ids from what the seat can see. `GameState.next_id` counts every
-//! id the game has handed out, those minted where the seat cannot see among them (S+ #17 Smoothie's two
-//! Fruits as its owner draws it), and the search numbers its prompts and new cards from it.
+//! R4824000, R185: the redaction numbers new ids from what the seat can see. `GameState.next_id` counts
+//! every id the game has handed out, those minted where the seat cannot see among them (S+ #17 Smoothie's
+//! two Fruits as its owner draws it); the search numbers its prompts and new cards from it.
 
 use jackioh_ai::{
     AI_BUDGET, AiDeckOptions, AiOptions, MatchConfig, MatchHooks, MatchSetup, SearchBudget, SeatController,
@@ -18,13 +18,9 @@ use super::support::random_policy_states;
 
 /// S+ #17 Smoothie (crates/cards/src/scripts/stinkyscape_plus/c017_smoothie.rs).
 const SMOOTHIE: &str = "stinkyscapeplus-017";
-/// The seed of the two-world game.
 const SEED: &str = "audit-fuzz:smoothie:9";
-/// The seat that decides: the Smoothie is the other seat's.
 const SEAT: PlayerId = PlayerId::P2;
 
-/// A deck of `handicap`'s size dealt from every card (no shadow ban, no gated set but `gated`), as a
-/// player's random deck is.
 fn deck_gated(
     seed: &str,
     seat: PlayerId,
@@ -45,8 +41,6 @@ fn deck_gated(
     )
 }
 
-/// A deck of `handicap`'s size dealt from every card (no shadow ban, no gated set), as a player's
-/// random deck is.
 fn deck(seed: &str, seat: PlayerId, handicap: &Handicap, lean: Option<SetName>) -> Vec<String> {
     deck_gated(seed, seat, handicap, lean, Vec::new())
 }
@@ -55,7 +49,6 @@ fn ids_of(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.id.clone()).collect()
 }
 
-/// Both seats keep their whole hand, then p1 ends its first turn: p2's first main phase.
 fn to_p2s_first_turn(start: &GameState) -> GameState {
     let mut state = start.clone();
     for step in 0..6 {
@@ -78,13 +71,12 @@ fn to_p2s_first_turn(start: &GameState) -> GameState {
     panic!("PREMISE: p2's first main phase comes within six actions");
 }
 
-/// Two games of `SEED` at p2's first main phase. They differ in one card of p1's deck, the one p1
-/// drew on its first turn and still holds: the deck's own card in the first, a Smoothie in the second.
+/// Two games of `SEED` at p2's first main phase, differing in the card p1 drew on its first turn: the
+/// deck's own in the first, a Smoothie in the second.
 fn two_worlds() -> (GameState, GameState) {
     jackioh_cards::register_all();
     let easy = AI_DIFFICULTY.easy;
-    // The scene was dealt before the Felinors vs Humans release (#5222, R5222000) re-dealt it, and a gate
-    // deals what the draw dealt before it (R1390).
+    // Dealt before the Felinors vs Humans release (#5222, R5222000); a gate deals what the draw did (R1390).
     let gated = || vec![SetName::FelinorsVsHumans];
     let decks = (
         deck_gated(SEED, PlayerId::P1, &easy, None, gated()),
@@ -102,8 +94,7 @@ fn two_worlds() -> (GameState, GameState) {
     let created = create_game(&options(decks.clone()));
     let dealt = begin_game(&created).state;
     let plain = to_p2s_first_turn(&dealt);
-    // The card p1 drew since the deal. Ids and the shuffle are the seed's (R223), so the same deck
-    // slot is drawn at the same moment whatever card it holds.
+    // The card p1 drew since the deal: ids and shuffle are the seed's (R223), so the slot is the same.
     let opening = ids_of(&dealt.players.p1.hand);
     let drawn = plain
         .players
@@ -124,7 +115,7 @@ fn two_worlds() -> (GameState, GameState) {
     let mut other = decks;
     other.0[slot] = SMOOTHIE.to_string();
     let smoothie = to_p2s_first_turn(&begin_game(&create_game(&options(other))).state);
-    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one and the same.
+    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one.
     assert_eq!(
         view_for(&plain, SEAT),
         view_for(&smoothie, SEAT),
@@ -133,7 +124,6 @@ fn two_worlds() -> (GameState, GameState) {
     (plain, smoothie)
 }
 
-/// The paths at which two JSON values differ.
 fn diff(a: &Value, b: &Value, path: String, out: &mut Vec<String>) {
     match (a, b) {
         _ if a == b => {}
@@ -158,9 +148,8 @@ fn diff(a: &Value, b: &Value, path: String, out: &mut Vec<String>) {
     }
 }
 
-/// R4824000, R185: what the seat cannot see is not in its redaction. The two worlds differ only in what p1
-/// drew, and p2's view of them is the same, so `redact` must give one state. Keeping the true counter, it
-/// gave `nextId` 54 and 56.
+/// R4824000, R185: what the seat cannot see is not in its redaction: the worlds differ only in what p1
+/// drew, so `redact` must give one state.
 #[test]
 fn r4824000_redact_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
     let (plain, smoothie) = two_worlds();
@@ -174,9 +163,8 @@ fn r4824000_redact_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
     assert_eq!(differing, Vec::<String>::new());
 }
 
-/// R4824000, R185, README "Budgets" ("The same state, seed and budget always give the same `Decision`"): the
-/// same stream and the shipped budget on the two worlds must give the same decision. On the true counter
-/// the search walked 424 nodes on one and 394 on the other.
+/// R4824000, R185, README "Budgets" ("The same state, seed and budget always give the same `Decision`"):
+/// the same stream and shipped budget on the two worlds give one decision.
 #[test]
 fn r4824000_decide_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
     let (plain, smoothie) = two_worlds();
@@ -188,9 +176,9 @@ fn r4824000_decide_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
     assert_eq!(decided(&plain), decided(&smoothie));
 }
 
-/// R4824000: the same counter two ids on, as a Smoothie drawn unseen leaves it, gives the same decision,
-/// its action and its search's stats, on every `STRIDE`th decision of a seeded game between two AIs
-/// (Hard at p2, both decks leaning on Meditative, every card dealt) at an eighth of the shipped nodes.
+/// R4824000: the counter two ids on, as a Smoothie drawn unseen leaves it, gives the same decision,
+/// action and stats, on every `STRIDE`th decision of a seeded game between two Meditative-leaning AIs
+/// (Hard at p2) at an eighth of the shipped nodes.
 #[test]
 fn r4824000_two_ids_minted_unseen_do_not_change_a_decision() {
     const SMALL: SearchBudget = SearchBudget {
@@ -222,7 +210,6 @@ fn r4824000_two_ids_minted_unseen_do_not_change_a_decision() {
         max_actions: Some(61),
         setup: MatchSetup::default(),
     };
-    // Every decision's state and the controller's stream before it.
     let mut decisions: Vec<(GameState, PlayerId, Rng)> = Vec::new();
     {
         let mut hooks = MatchHooks {
@@ -247,13 +234,11 @@ fn r4824000_two_ids_minted_unseen_do_not_change_a_decision() {
     }
 }
 
-/// The prefixes of the ids `next_id` numbers that a state names anywhere: instances, prompts and secret
-/// choices (an Echo's, `e`, is read on its queue).
+/// The prefixes of the ids `next_id` numbers that a state names (an Echo's `e` is read on its queue).
 const MINTED: [&str; 3] = ["c", "q", "secret-"];
 
 /// R4824000: on real games, from both seats, the redaction's counter is no higher than the true one and
-/// one past an id the redaction names, and no number from it up to the true counter is an id the
-/// redaction names, so nothing a simulation mints from it takes an id the redaction holds.
+/// one past an id the redaction names, and no number from it up to the true counter is an id it names.
 #[test]
 fn r4824000_the_redactions_counter_is_one_past_the_highest_id_it_names() {
     jackioh_cards::register_all();

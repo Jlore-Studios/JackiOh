@@ -68,15 +68,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
     use jackioh_engine::prelude::{dormant_starship_of, starship_pieces_of};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no piece.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
+    use crate::testing::*;
 
     /// p1's Starship (one AP Rounds) and, in p2's backrow lane 2, a set Stimulus; p1 holds `hand`.
     /// Returns the scenario, the Starship's id and the Stimulus's.

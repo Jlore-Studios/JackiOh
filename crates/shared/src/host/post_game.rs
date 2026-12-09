@@ -1,17 +1,16 @@
-//! What a seat's open match socket is told after the result (SPEC §9.5, R3213000): the frames that stand
-//! in for the post-game polls while the socket is up. A game of no series is told its rematch status, a
-//! Conquest game its series' view; each holds exactly what that seat's own `GET /api/matches/:id/rematch`
-//! or `GET /api/matches/:id/series` answers, so the opponent's lean and the opponent's sealed pick never
-//! ride it (CLAUDE.md rule 7, R336). `v` is the host's frame version (the server's
-//! `POST_GAME_FRAME_VERSION`): a client reads only the one it knows and polls otherwise, and a client
-//! older than the frames ignores both `type`s.
+//! What a seat's open match socket is told after the result (SPEC §9.5, R3213000), standing in for the
+//! post-game polls: a game of no series gets its rematch status, a Conquest game its series' view; each
+//! holds exactly what that seat's own `GET /api/matches/:id/rematch` or `GET /api/matches/:id/series`
+//! answers, so the opponent's lean and sealed pick never ride it (CLAUDE.md rule 7, R336). `v` is the
+//! host's frame version (the server's `POST_GAME_FRAME_VERSION`): a client reads only the one it knows and
+//! polls otherwise; one older than the frames ignores both `type`s.
 
 use serde::{Deserialize, Serialize};
 
 use super::rematch::RematchStakes;
 use crate::series::SeriesView;
 
-/// R1372: the mode a rematch of the match plays, as its status names it.
+/// R1372: the mode a rematch plays, as its status names it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -33,8 +32,8 @@ pub enum RematchMode {
 )]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PostGameFrame {
-    /// R672, R2685000: the seat's own offer, the opponent's, whether the opponent is here and the game
-    /// two equal offers made, as the rematch status answers them.
+    /// R672, R2685000: the seat's own offer, the opponent's, whether it is here and the game two equal
+    /// offers made, as the rematch status answers.
     Rematch {
         v: u32,
         you_offered: Option<RematchStakes>,

@@ -1,9 +1,10 @@
 // `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): the e2e specs shard k of K runs in
 // CI, as one comma-separated `--spec` list (.github/actions/e2e-shard). The daily super run
 // (.github/workflows/super.yml) splits every spec over K jobs; a pull request's `e2e smoke`
-// (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099) and the
-// specs it adds or code-changes (#5562), with `--smoke`. Each job boots its own client and
-// server, so R144's reseed at boot still gives every shard a fresh server.
+// (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099), the
+// specs it adds or code-changes (#5562) and the specs that quote or path-name a fixture deck it adds or edits, or whose support helper does
+// (#5924, #6151), with `--smoke`. Each job boots its own client and server, so R144's reseed at boot
+// still gives every shard a fresh server.
 //
 // The split balances measured time: longest spec first, each to the shard with the least so far
 // (WEIGHTS, seconds per spec on a CI runner; a spec not listed counts DEFAULT_WEIGHT). Within a shard
@@ -17,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SPEC_DIR = "cypress/e2e";
+const SUPPORT_DIR = "support";
 const COMPONENT_DIR = "cypress/component";
 const DECK_DIR = "fixtures/decks";
 const JACKIOH_BIN = "target/release/jackioh";
@@ -115,6 +117,21 @@ function quotes(text, word) {
   return ['"', "'", "`"].some((quote) => text.includes(`${quote}${word}${quote}`));
 }
 
+/** True when `text` quotes the deck key (`"09-deckbuilder-a"`) or names its fixture path (`decks/09-deckbuilder-b.json`, as `cy.fixture` takes it). */
+function namesDeck(text, key) {
+  return quotes(text, key) || text.includes(`decks/${key}.json`);
+}
+
+/** The `support/*.ts` sources a spec source imports directly, from `"../../support/<name>"` with or without `.ts`; `support` maps file name (`busyBoard.ts`) to source. Not transitive. */
+function importedSupport(text, support) {
+  const found = [];
+  for (const match of text.matchAll(/from\s+["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
+    const source = support[`${match[1]}.ts`];
+    if (source !== undefined) found.push(source);
+  }
+  return found;
+}
+
 /** Spec -> { how, cards }: "names" when its source quotes a changed card's id or catalog name, else "deals" when it quotes the id of a fixture deck holding one. */
 export function reachedSpecs(ids, specs, { sources, decks, names }) {
   const reached = new Map();
@@ -129,14 +146,34 @@ export function reachedSpecs(ids, specs, { sources, decks, names }) {
   return reached;
 }
 
-/** SMOKE, then the edited specs (#5562), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
-export function smokeSelection(every, ids, edited, count, world) {
+/** Spec -> the ids of the changed fixture decks it quotes (#5924). `fixtures` are file names under fixtures/decks (`08-reserves-a.json`); a deck's key is its file name without `.json`, which check-fixtures.mjs holds to its `id`. A spec matches when its own source or a `support/` file it imports directly quotes the key or names `decks/<key>.json` (`namesDeck()`), never by a fixture's `spec` field. */
+export function fixtureSpecs(fixtures, specs, world) {
+  const found = new Map();
+  for (const fixture of fixtures) {
+    const key = fixture.replace(/\.json$/, "");
+    for (const spec of specs) {
+      if (NEVER_ADDED.includes(spec.slice(0, 2))) continue;
+      const text = world.sources[spec] ?? "";
+      const sources = [text, ...importedSupport(text, world.support ?? {})];
+      if (!sources.some((source) => namesDeck(source, key))) continue;
+      found.set(spec, [...(found.get(spec) ?? []), key]);
+    }
+  }
+  return found;
+}
+
+/** SMOKE, then the edited specs (#5562) and the specs quoting an edited fixture deck (#5924), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
+export function smokeSelection(every, ids, edited, count, world, fixtures = []) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);
   const known = new Set(every);
   for (const spec of edited ?? []) {
     if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
     reached.set(spec, { how: "edited", cards: [] });
+  }
+  for (const [spec, decks] of fixtureSpecs(fixtures, every.filter((name) => !smoke.includes(name)), world)) {
+    if (reached.get(spec)?.how === "edited") continue;
+    reached.set(spec, { how: "edited", cards: [], decks });
   }
   const rank = (spec) => {
     const how = reached.get(spec).how;
@@ -168,6 +205,10 @@ export function readWorld(root, ids) {
   for (const name of readdirSync(join(root, SPEC_DIR))) {
     if (name.endsWith(".cy.ts")) sources[name] = readFileSync(join(root, SPEC_DIR, name), "utf8");
   }
+  const support = {};
+  for (const name of readdirSync(join(root, SUPPORT_DIR))) {
+    if (name.endsWith(".ts")) support[name] = readFileSync(join(root, SUPPORT_DIR, name), "utf8");
+  }
   const decks = {};
   for (const name of readdirSync(join(root, DECK_DIR))) {
     if (!name.endsWith(".json")) continue;
@@ -176,7 +217,7 @@ export function readWorld(root, ids) {
   }
   const catalog = JSON.parse(readFileSync(join(root, "..", "crates/cards/catalog.json"), "utf8"));
   const names = Object.fromEntries(ids.filter((id) => catalog[id]?.name !== undefined).map((id) => [id, catalog[id].name]));
-  return { sources, decks, names };
+  return { sources, decks, names, support };
 }
 
 function log(line) {
@@ -196,6 +237,7 @@ function changedCards(root) {
     const changed = JSON.parse(out);
     if (!Array.isArray(changed.ids) || !Array.isArray(changed.notes)) throw new Error("no ids and notes in its output");
     if (changed.specs !== undefined && !Array.isArray(changed.specs)) throw new Error("no ids and notes in its output");
+    if (changed.fixtures !== undefined && !Array.isArray(changed.fixtures)) throw new Error("fixtures is no array");
     return changed;
   } catch (error) {
     log(`${bin} changed-cards failed (${error.message}); the list stays SMOKE`);
@@ -205,9 +247,11 @@ function changedCards(root) {
 
 function logSelection(changed, { added, left, load, budget, reached }) {
   log(`${changed.ids.length} changed cards: ${changed.ids.join(", ")}`);
+  if (changed.fixtures?.length > 0) log(`changed fixtures: ${changed.fixtures.join(", ")}`);
   for (const spec of added) {
-    const { how, cards } = reached.get(spec);
-    log(`+ ${spec} (${specWeight(spec)} s) ${how === "edited" ? "edited" : `${how} ${cards.join(", ")}`}`);
+    const { how, cards, decks } = reached.get(spec);
+    const edited = decks === undefined ? "edited" : `edited (fixture ${decks.join(", ")})`;
+    log(`+ ${spec} (${specWeight(spec)} s) ${how === "edited" ? edited : `${how} ${cards.join(", ")}`}`);
   }
   log(`${added.length} extra specs, ${load} of ${budget} s (${SMOKE_EXTRA_BUDGET_S} s a shard)`);
   if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
@@ -241,8 +285,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     const changed = changedCards(root);
     const specsEdited = Array.isArray(changed?.specs) ? changed.specs : [];
-    if (changed !== undefined && (changed.ids.length > 0 || specsEdited.length > 0)) {
-      const selection = smokeSelection(every, changed.ids, specsEdited, count, readWorld(root, changed.ids));
+    const fixturesEdited = Array.isArray(changed?.fixtures) ? changed.fixtures : [];
+    if (changed !== undefined && (changed.ids.length > 0 || specsEdited.length > 0 || fixturesEdited.length > 0)) {
+      const selection = smokeSelection(every, changed.ids, specsEdited, count, readWorld(root, changed.ids), fixturesEdited);
       specs = selection.specs;
       logSelection(changed, selection);
     } else if (changed !== undefined) {

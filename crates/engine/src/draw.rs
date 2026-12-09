@@ -448,10 +448,16 @@ pub fn casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R459 (Classic+ #26): a cast-on-draw Unit goes free into the leftmost open unit zone (R64, R70), or uncast
-/// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138).
+/// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138). R5966000: a GIGA's fit.
 fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
-    crate::faces::card_type_of(state, card) != CardType::Unit
-        || crate::zones::first_free_zone(state, player, Row::Units).is_some()
+    if crate::faces::card_type_of(state, card) != CardType::Unit {
+        return true;
+    }
+    if crate::giga::enters_giga(state, card) {
+        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot))
+            .is_some();
+    }
+    crate::zones::first_free_zone(state, player, Row::Units).is_some()
 }
 
 // Drawing across a prompt (§9.3, §10.6, R113, R117, R122)
@@ -849,6 +855,9 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
         // `damageAbsorbed` from no source (R1361), no instance (R63), where R240's `damage` of 0 stood in
         // R68's order.
         let before = sink.events.len();
+        // R5928000: the hit is no card's in the fuzz monitor's run record, though a Spell's draw dealt it.
+        #[cfg(feature = "testkit")]
+        let run_from = crate::testkit::seams::open_span(sink);
         let dealt = crate::damage::deal_damage(
             sink,
             crate::damage::DamageArgs {
@@ -858,6 +867,8 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
                 flags: None,
             },
         );
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::close_source_span(sink, run_from, None);
         // The hit's report is its last event (`damage::land_hit`) but the `armorWorn` after it (R5183000).
         let at = (before..sink.events.len())
             .rev()

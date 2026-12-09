@@ -7,17 +7,14 @@ use jackioh_shared::ranked::season::{
     ResetChange, ResetPlayer, ResetReport, reset_glicko, season_id_of, soft_reset,
 };
 
-/// A config number as `f64`, whichever numeric type `config.rs` gives it.
 fn float<T: Into<f64>>(value: T) -> f64 {
     value.into()
 }
 
-/// Jest's `toBeCloseTo(expected, digits)`: within half a unit of the `digits`-th decimal.
 fn close_to(actual: f64, expected: f64, digits: i32) -> bool {
     (actual - expected).abs() < 10f64.powi(-digits) / 2.0
 }
 
-/// TS `softReset(players)`, its `{ changes, report }` read out as a pair.
 fn reset(players: &[ResetPlayer]) -> (Vec<ResetChange>, ResetReport) {
     let result = soft_reset(players);
     (result.changes, result.report)
@@ -109,8 +106,7 @@ mod r609_the_soft_reset {
             report.spread_before * (1.0 - float(SEASON_RESET_STRENGTH)),
             9
         ));
-        // The spread is the ratings' standard deviation about their mean: 800, 1100 and 1400 are 300, 0 and 300
-        // from it, so sqrt(60000) before and, each pulled halfway in, sqrt(15000) after.
+        // The spread is the ratings' standard deviation: 800, 1100, 1400 give sqrt(60000), then sqrt(15000).
         assert!(
             close_to(report.spread_before, 60_000f64.sqrt(), 9),
             "{}",

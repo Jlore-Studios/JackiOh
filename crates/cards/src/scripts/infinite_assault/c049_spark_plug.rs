@@ -20,10 +20,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// The Plug's attack kills the Plug and nothing else.
     const WALL: &str = "stand-in (1) 3/3";

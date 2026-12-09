@@ -69,17 +69,12 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
     use jackioh_engine::marks::marks_on;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const FANATIC: &str = "core-050"; // K-Pop Fanatic
-    const FILLER: &str = "core-005";
+    const VANILLA: &str = "core-008";
+    const FANATIC: &str = "core-050";
 
     fn board(radiant: bool, p2_hand: Value, p2_field: Value) -> Scenario {
         let mut s = scenario(json!({

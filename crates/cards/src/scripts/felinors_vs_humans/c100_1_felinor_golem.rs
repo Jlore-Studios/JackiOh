@@ -48,13 +48,10 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
     use jackioh_engine::marks::marks_on;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, next_turn_of, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile
     /// A sturdy Unit that strikes back; a test gives it a tag.
     const WALL: &str = "stand-in (1) 3/9";
     const HEALTH: i32 = 4;

@@ -1,8 +1,8 @@
-//! How a practice game is dealt (SPEC §9.9, §9.10): the decks, the handicaps and the setup the engine
-//! creates the game from. The one place both the page's worker and the server's claim check read, so a
-//! claim folds from exactly the game the worker dealt (R1303000, R2560000).
+//! How a practice game is dealt (SPEC §9.9, §9.10): the decks, handicaps and setup the engine creates the
+//! game from. Both the page's worker and the server's claim check read it, so a claim folds from exactly
+//! the game the worker dealt (R1303000, R2560000).
 
-use jackioh_ai::{AiDeckOptions, build_ai_deck};
+use jackioh_ai::{AiDeckOptions, build_ai_deck, fixture_gated_sets};
 use jackioh_engine::{
     AI_DIFFICULTY, AI_TUTORIAL, CreateGameOptions, DECK_SIZE, DeckMark, Handicap, LastBoardEntry, LeanPick,
     PerPlayerOpt, PlayerId, Rng, SetName, SetupKind, TUTORIAL_HUMAN,
@@ -15,30 +15,28 @@ use super::types::{PracticeConfig, PracticeDeckChoice};
 pub struct Opening {
     /// The game as the engine creates it.
     pub options: CreateGameOptions,
-    /// The config the game is played under: a run fight's seed replaces the asked one (R2706000).
+    /// The config played under: a run fight's seed replaces the asked one (R2706000).
     pub config: PracticeConfig,
 }
 
-/// R433: the seats whose deck was dealt rather than built, so the human is shown none of it going in.
-/// The AI's deck is never counted dealt: no view shows its seat, and R185's redaction would hide its own
-/// library.
+/// R433: the seats whose deck was dealt rather than built, so the human is shown none of it going in. The
+/// AI's is never counted dealt: no view shows its seat, and R185's redaction would hide its own library.
 fn dealt_seats(config: &PracticeConfig) -> Option<Vec<PlayerId>> {
-    // R2706000: a run deck is built over the run, not dealt, whatever `deck` says; R4582000: an Assault
-    // fight's deck is the attempt's.
+    // R2706000: a run deck is built over the run, not dealt; R4582000: an Assault fight's is the attempt's.
     if config.is_mode_fight() || config.is_lesson() {
         return None;
     }
     matches!(config.deck, PracticeDeckChoice::Random { .. }).then(|| vec![config.human_seat])
 }
 
-/// R1373, R924000: the pick a random deck leans on, R1373's `lean_newest` read as "newest".
+/// R1373, R924000: the pick a random deck leans on; R1373's `lean_newest` reads as "newest".
 fn lean_of(lean_set: Option<LeanPick>, lean_newest: Option<bool>) -> Option<LeanPick> {
     lean_set.or((lean_newest == Some(true)).then_some(LeanPick::Newest))
 }
 
-/// `create_game` checks a preset or a saved deck like any other (§2.6). R1373, R924000: a random deck
-/// leans as asked, "newest" (R1371) resolved here; the AI's never leans. A player's random deck is dealt
-/// from every set: neither the AI's shadow ban nor its soft gate (R1390) applies.
+/// `create_game` checks a preset or saved deck like any other (§2.6). R1373, R924000: a random deck leans
+/// as asked, "newest" (R1371) resolved here; the AI's never leans. A player's random deck is dealt from
+/// every set: neither the AI's shadow ban nor its soft gate (R1390) applies.
 fn human_deck(seed: &str, choice: &PracticeDeckChoice) -> Result<Vec<String>, String> {
     match choice {
         PracticeDeckChoice::Random {
@@ -67,8 +65,7 @@ fn human_deck(seed: &str, choice: &PracticeDeckChoice) -> Result<Vec<String>, St
     }
 }
 
-/// The decks and handicaps a game is dealt: the human's deck, the AI's, the AI's handicap and the
-/// human's when it has one.
+/// The decks and handicaps a game is dealt: both decks, the AI's handicap and the human's if any.
 struct Deal {
     human_deck: Vec<String>,
     ai_deck: Vec<String>,
@@ -76,10 +73,10 @@ struct Deal {
     human_handicap: Option<Handicap>,
 }
 
-/// §9.10, R291: a lesson's fixed decks, the tutorial handicap on the AI (R290) and `TUTORIAL_HUMAN` on
-/// the human, whose fixed deck is smaller than `DECK_SIZE` (R1705005); or a free game's (§9.9), none on
-/// the human. R2706000: a dungeon run's fight plays its setup's two decks and two handicaps, whatever
-/// `deck` and `difficulty` say, and R4582000: so does an Infinite Assault fight.
+/// §9.10, R291: a lesson's fixed decks, the tutorial handicap on the AI (R290) and `TUTORIAL_HUMAN` on the
+/// human, whose deck is smaller than `DECK_SIZE` (R1705005); or a free game's (§9.9), none on the human.
+/// R2706000: a run fight plays its setup's decks and handicaps whatever `deck` and `difficulty` say, as
+/// R4582000's Assault fight does.
 fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
     if let Some(run) = &config.run {
         return Ok(Deal {
@@ -125,6 +122,8 @@ fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: config.ai_banned.clone(),
+                // R5678004: the frozen pool's sets only.
+                gated_sets: config.ai_banned.as_ref().map(|_| fixture_gated_sets()),
                 ..AiDeckOptions::default()
             },
         ),
@@ -151,12 +150,11 @@ fn only_at<T>(seat: PlayerId, value: T) -> PerPlayerOpt<T> {
     at
 }
 
-/// Deals the game `config` asks for. `Err` is the engine's own reason when a deck is refused (a wrong
-/// size, a duplicate, an unknown card, a handicap it will not take), or the config's (an unknown preset,
-/// a lesson with no decks): no game, and the page is told why.
+/// Deals the game `config` asks for. `Err` is the engine's reason for a refused deck (size, duplicate,
+/// unknown card, handicap) or the config's own (unknown preset, lesson with no decks): the page is told why.
 pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
-    // R2706000: a run fight plays on its setup's seed (the run's, row and column: DR14 B9), whatever the
-    // config's own says, so everything below, the AI's stream included, reads that one.
+    // R2706000: a run fight plays on its setup's seed (the run's, row and column: DR14 B9), so everything
+    // below, the AI's stream included, reads it.
     let mut config = asked.clone();
     if let Some(run) = &asked.run {
         config.seed = run.seed.clone();
@@ -180,7 +178,7 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         }
     }
     // R508: the human's last board, on a free game only; the AI's seat never has one. R923000: a sandbox
-    // game brings none, and R2706000, R4582000: nor does a run's or an Assault's fight, a game of its own kind.
+    // brings none; R2706000, R4582000: nor does a run's or Assault's fight.
     let board: Vec<LastBoardEntry> = if config.is_lesson() || config.is_sandbox() || config.is_mode_fight() {
         Vec::new()
     } else {
@@ -188,7 +186,7 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
     };
     let last_boards = (!board.is_empty()).then(|| seat_ordered(human, board, Vec::new()));
     // R2706000: the run deck's Radiant and buffed cards, at the human's seat; R4582000: the Assault
-    // enemy's, at the AI's. None, no key, so a game without marks is created and hashes as before (DR14 B3).
+    // enemy's, at the AI's. None, no key, so a game without marks hashes as before (DR14 B3).
     let deck_marks = config
         .run
         .as_ref()
@@ -201,8 +199,8 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
                 .filter(|assault| !assault.enemy_marks.is_empty())
                 .map(|assault| only_at::<Vec<DeckMark>>(human.opponent(), assault.enemy_marks.clone()))
         });
-    // R4595000: an Assault enemy's deck is dealt from the sets its setup names, at the AI's seat. None
-    // named, no key, so every other game is created and hashes as before.
+    // R4595000: an Assault enemy's deck is dealt from the sets its setup names, at the AI's seat. None,
+    // no key, so every other game hashes as before.
     let deck_sets = config
         .assault
         .as_ref()
@@ -220,8 +218,8 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         sandbox: config.is_sandbox().then_some(true),
         ..CreateGameOptions::default()
     };
-    // `create_game` panics on an illegal deck, and a panic in WebAssembly is a trap the page cannot
-    // catch, so the engine's own check goes first (R184).
+    // `create_game` panics on an illegal deck, and a WebAssembly panic is a trap the page cannot catch, so
+    // the engine's own check goes first (R184).
     jackioh_engine::validate_setup(&options, jackioh_engine::registered_catalog(), SetupKind::New)
         .map_err(|error| error.to_string())?;
     Ok(Opening { options, config })

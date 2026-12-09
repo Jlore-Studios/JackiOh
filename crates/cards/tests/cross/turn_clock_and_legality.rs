@@ -9,27 +9,27 @@ use jackioh_engine::effects;
 use jackioh_engine::subsystems;
 use jackioh_engine::testkit::*;
 
-const SCARAB: &str = "core-007"; // Jewelosco Scarab
+const SCARAB: &str = "core-007";
 const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
-const GARY: &str = "core-004"; // Gary the Gambler
-const HINDER: &str = "core-021"; // Hinder
+const GARY: &str = "core-004";
+const HINDER: &str = "core-021";
 const PANTHER: &str = "core-032";
 const MAGIC_JAMMED: &str = "core-036";
 const QUICKSTRIKER: &str = "core-038";
 const SHEEPISH: &str = "core-041";
 const BIG_FELINOR: &str = "core-043";
-const TUTOR: &str = "core-051"; // KY's Private Tutor
+const TUTOR: &str = "core-051";
 const MENACE: &str = "core-019";
 const RENO: &str = "core-053";
 const REMINISCE: &str = "core-072";
 const FIENDER: &str = "core-092";
 const HEROIC: &str = "core-098";
-const CRAFT: &str = "core-099"; // Craft a Card
+const CRAFT: &str = "core-099";
 const FELINORS: &str = "core-012";
-const JELLY_BEAN: &str = "core-026"; // Glowy Jelly Bean
-const TWINSPELL: &str = "core-079"; // Twinspell
-const MC_TECH: &str = "classic-040"; // MC Tech
+const JELLY_BEAN: &str = "core-026";
+const TWINSPELL: &str = "core-079";
+const MC_TECH: &str = "classic-040";
 const CHAOS_GOLEM: &str = "core-095-1"; // Chaos Golem: a Token, never offered by a random pool or Discover (§5.1)
 const LIBRARY: [&str; 5] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -39,10 +39,7 @@ static NONCE: AtomicU32 = AtomicU32::new(0);
 
 fn act(state: &GameState, body: Value) -> ReduceResult {
     let nonce = NONCE.fetch_add(1, Ordering::SeqCst) + 1;
-    reduce(
-        state,
-        &json_as::<ActionInput>(body).with_nonce(format!("turn-clock-{nonce}")),
-    )
+    reduce(state, &json_as::<ActionInput>(body).with_nonce(format!("turn-clock-{nonce}")))
 }
 
 /// R103: the power names are state, so pinning one is writing what `ensurePower` writes.
@@ -73,10 +70,7 @@ mod r79_a_timeout_acts_only_for_the_player_whose_clock_ran_out {
         let result = act(g.state(), json!({ "type": "timeout", "playerId": "p2" }));
 
         assert_eq!(result.error, None);
-        assert_eq!(
-            (result.state.active, result.state.turn),
-            (PlayerId::P1, g.state().turn)
-        );
+        assert_eq!((result.state.active, result.state.turn), (PlayerId::P1, g.state().turn));
         assert!(!event_types(&result.events).contains(&GameEventType::TurnEnded));
     }
 
@@ -101,19 +95,14 @@ mod r79_a_timeout_acts_only_for_the_player_whose_clock_ran_out {
 
     #[test]
     fn r79_the_active_player_s_timeout_answers_every_prompt_of_theirs_a_chain_opens_then_ends_the_turn_2_5() {
-        let cases: [(&str, Vec<&str>); 2] = [
-            (TUTOR, vec![MENACE, "core-020", STOCKPILE, "core-006", "core-035"]),
-            (CRAFT, LIBRARY.to_vec()),
-        ];
+        let cases: [(&str, Vec<&str>); 2] =
+            [(TUTOR, vec![MENACE, "core-020", STOCKPILE, "core-006", "core-035"]), (CRAFT, LIBRARY.to_vec())];
         for (card, library) in cases {
             let mut g = scenario(
                 json!({ "p1": { "hand": [card, RENO], "mana": 4, "library": library }, "p2": { "hand": [RENO] } }),
             );
             g.play(card, json!({}));
-            assert_eq!(
-                must(g.state().pending.clone(), "the first prompt").player_id,
-                PlayerId::P1
-            );
+            assert_eq!(must(g.state().pending.clone(), "the first prompt").player_id, PlayerId::P1);
             let turn = g.state().turn;
 
             let result = act(g.state(), json!({ "type": "timeout", "playerId": "p1" }));
@@ -147,20 +136,13 @@ mod r36_a_draw_offer_is_answered_once {
         assert_eq!(offered.error, None);
         assert_eq!(answer_draws(&offered.state, PlayerId::P2).len(), 2);
 
-        let declined = act(
-            &offered.state,
-            json!({ "type": "answerDraw", "playerId": "p2", "accept": false }),
-        );
+        let declined =
+            act(&offered.state, json!({ "type": "answerDraw", "playerId": "p2", "accept": false }));
         assert_eq!(declined.error, None);
-        assert_eq!(
-            answer_draws(&declined.state, PlayerId::P2),
-            Vec::<ActionBody>::new()
-        );
+        assert_eq!(answer_draws(&declined.state, PlayerId::P2), Vec::<ActionBody>::new());
 
-        let accepted = act(
-            &declined.state,
-            json!({ "type": "answerDraw", "playerId": "p2", "accept": true }),
-        );
+        let accepted =
+            act(&declined.state, json!({ "type": "answerDraw", "playerId": "p2", "accept": true }));
         assert!(accepted.error.is_some());
         assert_eq!(accepted.state.result, None);
         assert!(
@@ -188,14 +170,9 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
         let heroic = must(g.backrow(PlayerId::P1, 1), "the Heroic Power");
         let power = with_power(&mut g, &heroic, "ping");
         let pile = must(g.state().players.p2.units[0].clone(), "p2's lane-1 pile");
-        let dormant = must(
-            pile.iter().find(|card| card.def_id == BIG_FELINOR).cloned(),
-            "the dormant Big Felinor",
-        );
-        let top = must(
-            pile.iter().find(|card| card.def_id == FIENDER).cloned(),
-            "the Fiender on top",
-        );
+        let dormant =
+            must(pile.iter().find(|card| card.def_id == BIG_FELINOR).cloned(), "the dormant Big Felinor");
+        let top = must(pile.iter().find(|card| card.def_id == FIENDER).cloned(), "the Fiender on top");
         let in_hand = must(g.state().players.p2.hand.first().cloned(), "p2's hand card");
         let trap = must(g.backrow(PlayerId::P2, 1), "p2's face-down trap");
 
@@ -209,12 +186,7 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
                     "targets": [{ "pick": "instance", "instanceId": target.id }],
                 }),
             );
-            assert!(
-                result.error.is_some(),
-                "a ping at {} in {}",
-                target.def_id,
-                target.zone.z()
-            );
+            assert!(result.error.is_some(), "a ping at {} in {}", target.def_id, target.zone.z());
         }
 
         let on_top = act(
@@ -227,14 +199,7 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
             }),
         );
         assert_eq!(on_top.error, None);
-        assert_eq!(
-            on_top
-                .events
-                .iter()
-                .filter(|event| matches!(event, GameEvent::Damage { .. }))
-                .count(),
-            1
-        );
+        assert_eq!(on_top.events.iter().filter(|event| matches!(event, GameEvent::Damage { .. })).count(), 1);
     }
 
     #[test]
@@ -243,14 +208,8 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
         let mut g = scenario(json!({ "p1": { "hand": [RENO], "mana": 8, "backrow": [HEROIC] } }));
         let heroic = must(g.backrow(PlayerId::P1, 1), "the Heroic Power");
         let power = with_power(&mut g, &heroic, "discover");
-        let hand_before: Vec<String> = g
-            .state()
-            .players
-            .p1
-            .hand
-            .iter()
-            .map(|card| card.def_id.clone())
-            .collect();
+        let hand_before: Vec<String> =
+            g.state().players.p1.hand.iter().map(|card| card.def_id.clone()).collect();
 
         let result = act(
             g.state(),
@@ -264,14 +223,7 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
 
         assert!(result.error.is_some());
         assert_eq!(
-            result
-                .state
-                .players
-                .p1
-                .hand
-                .iter()
-                .map(|card| card.def_id.clone())
-                .collect::<Vec<_>>(),
+            result.state.players.p1.hand.iter().map(|card| card.def_id.clone()).collect::<Vec<_>>(),
             hand_before
         );
     }
@@ -280,10 +232,7 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
     fn r752_r65_heroic_power_costs_1_legal_actions_offers_no_x_choice_a_play_naming_one_is_refused_and_a_play_pays_1_2_3()
      {
         let mut g = scenario(json!({ "p1": { "hand": [HEROIC, RENO], "mana": 4 } }));
-        let first = must(
-            g.state().players.p1.hand.first().cloned(),
-            "the Heroic Power in hand",
-        );
+        let first = must(g.state().players.p1.hand.first().cloned(), "the Heroic Power in hand");
         let card = with_power(&mut g, &first, "ping");
 
         let plays: Vec<ActionBody> = g.plays_of(&card);
@@ -310,10 +259,8 @@ mod r43_r103_what_an_activate_power_or_a_heroic_power_play_may_carry {
             json!({ "type": "play", "playerId": "p1", "instanceId": card.id, "zone": zone, "x": 4 }),
         );
         assert_eq!(with_x.error.as_deref(), Some("Heroic Power does not cost X"));
-        let result = act(
-            g.state(),
-            json!({ "type": "play", "playerId": "p1", "instanceId": card.id, "zone": zone }),
-        );
+        let result =
+            act(g.state(), json!({ "type": "play", "playerId": "p1", "instanceId": card.id, "zone": zone }));
         assert_eq!(result.error, None);
         let played = result.events.iter().find_map(|event| match event {
             GameEvent::CardPlayed { cost_paid, .. } => Some(*cost_paid),
@@ -378,11 +325,7 @@ mod s10_6_a_prompt_s_options_can_each_be_picked_through_the_view {
             panic!("the prompt should be p1's");
         };
         assert_eq!(
-            pending
-                .options
-                .iter()
-                .filter(|option| option.def_id.as_deref() == Some(FELINORS))
-                .count(),
+            pending.options.iter().filter(|option| option.def_id.as_deref() == Some(FELINORS)).count(),
             2
         );
         let keys: Vec<String> = pending.options.iter().map(|option| option.key.clone()).collect();
@@ -413,13 +356,7 @@ mod s9_1_legal_actions_and_a_face_down_trap_s_instance_id {
         g.play(REMINISCE, json!({}));
         g.answer(json!(SHEEPISH));
         let back = must(
-            g.state()
-                .players
-                .p2
-                .hand
-                .iter()
-                .find(|card| card.def_id == SHEEPISH)
-                .cloned(),
+            g.state().players.p2.hand.iter().find(|card| card.def_id == SHEEPISH).cloned(),
             "Sheepish back in hand",
         );
         assert_eq!(back.id, trap_id);
@@ -434,8 +371,7 @@ mod s9_1_legal_actions_and_a_face_down_trap_s_instance_id {
         // target `legalActions` offers, and nowhere else.
         let mut view = serde_json::to_value(g.view(PlayerId::P1)).expect("the view serializes");
         let hidden = must(
-            view.as_object_mut()
-                .and_then(|object| object.remove("hiddenTargets")),
+            view.as_object_mut().and_then(|object| object.remove("hiddenTargets")),
             "p1's view names its hidden targets",
         );
         assert_eq!(
@@ -453,11 +389,7 @@ mod s9_1_legal_actions_and_a_face_down_trap_s_instance_id {
                 .collect::<Vec<_>>(),
             Vec::<ActionBody>::new()
         );
-        assert!(
-            actions
-                .iter()
-                .any(|action| to_json(action).contains(&format!("\"{}\"", set.id)))
-        );
+        assert!(actions.iter().any(|action| to_json(action).contains(&format!("\"{}\"", set.id))));
     }
 }
 
@@ -468,23 +400,16 @@ mod s3_2_9_3_a_play_s_zone_is_one_of_the_row_s_lanes {
     fn s9_3_a_play_naming_a_zone_between_two_lanes_is_refused_not_accepted_with_the_card_lost_and_its_mana_spent()
      {
         let s = scenario(json!({ "p1": { "hand": [GARY, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
-        let gary = must(
-            s.hand(PlayerId::P1)
-                .iter()
-                .find(|card| card.def_id == GARY)
-                .cloned(),
-            "Gary in hand",
-        );
+        let gary =
+            must(s.hand(PlayerId::P1).iter().find(|card| card.def_id == GARY).cloned(), "Gary in hand");
         let mana = s.state().players.p1.mana.current;
 
-        let offered = legal_actions(s.state(), PlayerId::P1)
-            .iter()
-            .any(|action| match action {
-                ActionBody::Play {
-                    instance_id, zone, ..
-                } => *instance_id == gary.id && zone.map(|zone| f64::from(zone.lane) == 2.5).unwrap_or(false),
-                _ => false,
-            });
+        let offered = legal_actions(s.state(), PlayerId::P1).iter().any(|action| match action {
+            ActionBody::Play { instance_id, zone, .. } => {
+                *instance_id == gary.id && zone.map(|zone| f64::from(zone.lane) == 2.5).unwrap_or(false)
+            }
+            _ => false,
+        });
         assert!(!offered);
 
         // …and §9.3 has `reduce` refuse what is illegal itself: a lane is an integer on the wire, so a play
@@ -526,10 +451,7 @@ mod r221_10_2_10_6_every_answer_reduce_accepts_is_one_legal_actions_offers {
             .collect();
         s.play(JELLY_BEAN, json!({ "targets": picks }));
         let state = s.state().clone();
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Hand)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Hand));
         assert_eq!(state.pending.as_ref().map(|pending| pending.max), Some(2));
 
         let offered: Vec<ActionBody> = legal_actions(&state, PlayerId::P1)
@@ -538,10 +460,7 @@ mod r221_10_2_10_6_every_answer_reduce_accepts_is_one_legal_actions_offers {
             .collect();
         let mut meanings: IndexMap<String, String> = IndexMap::new();
         for answer in &offered {
-            let result = reduce(
-                &state,
-                &Action::new(answer.clone(), PlayerId::P1, "edge-r6-offered"),
-            );
+            let result = reduce(&state, &Action::new(answer.clone(), PlayerId::P1, "edge-r6-offered"));
             assert_eq!(result.error, None);
             meanings.insert(hash_state(&result.state), graveyard_ids(&result.state));
         }
@@ -554,10 +473,8 @@ mod r221_10_2_10_6_every_answer_reduce_accepts_is_one_legal_actions_offers {
             };
             let mut reversed_selection = selection.clone();
             reversed_selection.reverse();
-            let reversed = ActionBody::Answer {
-                choice_id: choice_id.clone(),
-                selection: reversed_selection.clone(),
-            };
+            let reversed =
+                ActionBody::Answer { choice_id: choice_id.clone(), selection: reversed_selection.clone() };
             let result = reduce(&state, &Action::new(reversed, PlayerId::P1, "edge-r6-reversed"));
             assert_eq!(result.error, None);
             let graveyard = graveyard_ids(&result.state);
@@ -571,14 +488,7 @@ mod r221_10_2_10_6_every_answer_reduce_accepts_is_one_legal_actions_offers {
     }
 
     fn graveyard_ids(state: &GameState) -> String {
-        state
-            .players
-            .p1
-            .graveyard
-            .iter()
-            .map(|card| card.id.clone())
-            .collect::<Vec<_>>()
-            .join(",")
+        state.players.p1.graveyard.iter().map(|card| card.id.clone()).collect::<Vec<_>>().join(",")
     }
 }
 
@@ -626,10 +536,7 @@ mod r123_a_declared_tribute_names_the_same_units_in_targets_and_tributes {
             })
             .collect();
         assert_eq!(
-            mismatched
-                .iter()
-                .map(|play| (tributes_of(play), targets_of(play)))
-                .collect::<Vec<_>>(),
+            mismatched.iter().map(|play| (tributes_of(play), targets_of(play))).collect::<Vec<_>>(),
             Vec::<(Vec<String>, Vec<Selection>)>::new(),
             "offered plays whose declared Tribute pick is not a unit they tribute"
         );
@@ -723,12 +630,7 @@ mod r221_r90_10_2_a_play_s_picks_for_one_declaration_are_a_set {
         );
 
         let offered = play(&s, &spell, &[a.id.clone(), b.id.clone()], "edge-r8-order-offered");
-        let reversed = play(
-            &s,
-            &spell,
-            &[b.id.clone(), a.id.clone()],
-            "edge-r8-order-reversed",
-        );
+        let reversed = play(&s, &spell, &[b.id.clone(), a.id.clone()], "edge-r8-order-reversed");
         assert_eq!(offered.error, None);
 
         // `reduce` may refuse the unoffered listing or accept it as an answer's (R221), but then it must mean
@@ -737,13 +639,7 @@ mod r221_r90_10_2_a_play_s_picks_for_one_declaration_are_a_set {
             return;
         }
         let exile_ids = |state: &GameState| -> Vec<String> {
-            state
-                .players
-                .p2
-                .exile
-                .iter()
-                .map(|card| card.id.clone())
-                .collect()
+            state.players.p2.exile.iter().map(|card| card.id.clone()).collect()
         };
         assert_eq!(
             exile_ids(&reversed.state),

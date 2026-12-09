@@ -72,18 +72,12 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
     use jackioh_engine::prelude::keywords_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BREAKER: &str = "meditative-045";
     const PRIME: &str = "meditative-045-1";
     const CNKY: &str = "meditative-038";
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
 
     /// The cards a Nerf changed (a cue is not a Nerf, R440).
     fn degraded_ids(s: &Scenario) -> Vec<String> {

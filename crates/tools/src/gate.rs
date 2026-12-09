@@ -27,9 +27,9 @@ use jackioh_ai::{
     binomial_tail, build_ai_deck, candidate_actions, decide, game_config, gate_needed, gate_needed_with_rate,
     gate_shard_games, greedy_action, play_match, run_gate_games, run_tuning_gate_games, subject_seat_of,
 };
-/// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so these exist in test builds.
+/// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so they exist in test builds.
 #[cfg(test)]
-use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, run_fixture_gate_games};
+use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets, run_fixture_gate_games};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::{
@@ -80,7 +80,7 @@ pub enum GateCommand {
 /// Where a shard writes its games, and where `gate merge` reads them, unless told otherwise.
 const DEFAULT_SHARD_DIR: &str = "ai-gate-shards";
 
-/// Default games per matchup to play for `gate --measure` (issue #4513).
+/// Default games per matchup for `gate --measure` (#4513).
 const DEFAULT_MEASURE_GAMES: usize = 300;
 
 const MATCHUP_NAMES: [&str; 3] = ["ai-vs-random", "ai-vs-greedy", "hard-vs-easy"];
@@ -181,7 +181,7 @@ fn gate_deck(seed: &str, seat: PlayerId, handicap: &Handicap) -> Vec<String> {
 }
 
 /// Issue #1113: the fixture games' deck rule: `gate_deck` from the frozen fixture pool
-/// (`FIXTURE_BANNED_IDS`), so a shadow-ban change re-deals none of them.
+/// (`FIXTURE_BANNED_IDS`), so a shadow-ban change re-deals none.
 #[cfg(test)]
 fn fixture_gate_deck(seed: &str, seat: PlayerId, handicap: &Handicap) -> Vec<String> {
     let mut rng = Rng::new(&format!("{seed}:deck:{seat}"), 0);
@@ -191,6 +191,7 @@ fn fixture_gate_deck(seed: &str, seat: PlayerId, handicap: &Handicap) -> Vec<Str
         &AiDeckOptions {
             mana_cap: Some(handicap.mana_cap),
             banned: Some(FIXTURE_BANNED_IDS.iter().map(|id| id.to_string()).collect()),
+            gated_sets: Some(fixture_gated_sets()),
             ..AiDeckOptions::default()
         },
     )
@@ -218,9 +219,9 @@ fn is_turn_cap_draw(result: &Option<jackioh_engine::GameResult>) -> bool {
     matches!(result, Some(r) if r.winner == Winner::Draw && r.reason == GameOverReason::TurnCap)
 }
 
-// Shards: CI plays the full gates in shards (.github/workflows/ci.yml). A win-rate threshold belongs
-// to the whole run, so a shard writes its games out and `gate merge` judges them together. A shard
-// keeps the whole run's allowance, not a share: one game can take minutes, and the job's timeout bounds it.
+// Shards: CI plays the full gates in shards (.github/workflows/ci.yml). A win-rate threshold belongs to
+// the whole run, so a shard writes its games out and `gate merge` judges them together. A shard keeps the
+// whole run's allowance, not a share: one game can take minutes, and the job's timeout bounds it.
 
 /// One shard of a gate run: shard `index` of `count`, both 1-based.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -322,9 +323,9 @@ fn write_shard(
     Ok(path)
 }
 
-// gate merge: reads every shard's files in `dir` (default `ai-gate-shards/`) and holds each matchup
-// to what one unsharded `gate --full` would: every game 1..fullSeeds played once, `gateNeeded` won.
-// The shards already checked B31 and timed every perf decision (B42). A failure names the first problem.
+// gate merge: reads every shard's files in `dir` (default `ai-gate-shards/`) and holds each matchup to
+// what one unsharded `gate --full` would: every game 1..fullSeeds played once, `gateNeeded` won. The
+// shards already checked B31 and timed every perf decision (B42). A failure names the first problem.
 
 /// Every `.json` file under `dir`, recursively, in a stable (sorted) order.
 fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
@@ -423,7 +424,7 @@ fn merge(dir: &Path) -> Result<()> {
 }
 
 /// Plays the listed games of a matchup (1-based), each folded with its handicaps to fill
-/// replayHash/replayErrors; one game per rayon task, collected in the listed order.
+/// replayHash/replayErrors; one rayon task per game, collected in the listed order.
 fn play_gate(matchup: Matchup, played: &[i32]) -> GateReport {
     play_gate_with(matchup, played, run_gate_games)
 }
@@ -432,8 +433,7 @@ fn play_measure_matchup(matchup: Matchup, played: &[i32]) -> GateReport {
     play_gate_with(matchup, played, run_tuning_gate_games)
 }
 
-/// Issue #1113: `play_gate` through `fixture_game_config`: the seeded fixtures' games, dealt from
-/// the frozen fixture pool.
+/// Issue #1113: `play_gate` on the seeded fixtures' games (`fixture_game_config`).
 #[cfg(test)]
 fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> GateReport {
     play_gate_with(matchup, played, run_fixture_gate_games)
@@ -562,9 +562,8 @@ fn check_game_config(matchup: Matchup) -> Result<()> {
     Ok(())
 }
 
-/// Issue #1113: `fixture_game_config` seats the subject and its opponent as the matchup says,
-/// alternating seats, on the specified handicaps, every deck from the frozen fixture pool
-/// (`build_ai_deck` under `FIXTURE_BANNED_IDS`).
+/// Issue #1113, R5678004: `fixture_game_config` seats the subject and its opponent as the matchup says,
+/// every deck from the frozen fixture pool (`FIXTURE_BANNED_IDS`, `FIXTURE_SETS`).
 #[cfg(test)]
 fn check_fixture_game_config(matchup: Matchup) -> Result<()> {
     let name = matchup_name(matchup);
@@ -626,7 +625,7 @@ fn check_gate_rule() -> Result<()> {
             expect_that(needed <= brief_count(matchup, games), || {
                 format!("{label}: more than the brief asks for")
             })?;
-            // An AI exactly as strong as the one measured passes at least 1 - falseAlarm of the time...
+            // An AI as strong as the one measured passes at least 1 - falseAlarm of the time...
             expect_that(
                 binomial_tail(games, measured, needed) >= 1.0 - false_alarm,
                 || format!("{label}: an AI as strong as measured fails more often than falseAlarm"),
@@ -641,8 +640,7 @@ fn check_gate_rule() -> Result<()> {
     Ok(())
 }
 
-/// B29: the gate plays its own frozen seed series, never the one tuning plays, and deals both seats
-/// by one deck rule.
+/// B29: the gate plays its own frozen seed series, never tuning's, and deals both seats by one deck rule.
 fn check_series(matchup: Matchup) -> Result<()> {
     expect_eq(AI_GATE.seed_series, "gate:v3", "AI_GATE.seedSeries")?;
     expect_that(AI_TUNING_SERIES != AI_GATE.seed_series, || {
@@ -671,9 +669,9 @@ fn check_series(matchup: Matchup) -> Result<()> {
     Ok(())
 }
 
-/// B29: the greedy baseline keeps its own frozen weights, so tuning the AI's never moves it. That
-/// greedy reads GREEDY_EVAL alone is a fact of `baselines.rs`'s source; a run can still prove the two
-/// tables differ, greedy acts in its main phase, and each decision is a function of its state and rng.
+/// B29: the greedy baseline keeps its own frozen weights, so tuning the AI's never moves it. That greedy
+/// reads GREEDY_EVAL alone is a fact of `baselines.rs`'s source; a run proves the two tables differ,
+/// greedy acts in its main phase, and each decision is a function of its state and rng.
 fn check_greedy_frozen(matchup: Matchup) -> Result<()> {
     expect_that(GREEDY_EVAL != AI_EVAL, || "GREEDY_EVAL is AI_EVAL".to_string())?;
     let config = game_config(matchup, GREEDY_PROBE_GAME, AI_GATE_BUDGET, AI_GATE.seed_series);
@@ -722,8 +720,8 @@ fn check_greedy_frozen(matchup: Matchup) -> Result<()> {
     Ok(())
 }
 
-/// The win-count check's first half: the run holds one game per number played, each with its seed and
-/// subject seat, and `won` is exactly "the result names the subject".
+/// The win-count check's first half: one game per number played, each with its seed and subject seat,
+/// and `won` is exactly "the result names the subject".
 fn check_report_series(run: &GateReport, played: &[i32], series: &str) -> Result<()> {
     let name = matchup_name(run.matchup);
     expect_eq(run.games.len(), played.len(), &format!("{name}: games played"))?;
@@ -747,7 +745,7 @@ fn check_report_series(run: &GateReport, played: &[i32], series: &str) -> Result
             .is_some_and(|result| result.winner == Winner::from(game.subject_seat));
         expect_eq(game.won, subject_won, &format!("{name} game {n}: won"))?;
     }
-    // Only wins count: a draw at the turn cap is reported beside them and is a game the AI did not close.
+    // Only wins count: a turn-cap draw is reported beside them and is a game the AI did not close.
     let wins = run.games.iter().filter(|game| game.won).count() as i32;
     expect_eq(run.wins, wins, &format!("{name}: wins"))?;
     let capped = run
@@ -774,8 +772,8 @@ fn search_panics(run: &GateReport) -> usize {
     run.games.iter().map(|game| game.record.sim_panics).sum()
 }
 
-/// B31: every game is clean: nothing rejected or thrown, no fallback, no panic caught in an AI's
-/// search (#1429), a result, and a replay that matches.
+/// B31: every game is clean: nothing rejected or thrown, no fallback, no panic caught in an AI's search
+/// (#1429), a result, and a matching replay.
 fn check_clean(run: &GateReport) -> Result<()> {
     for game in &run.games {
         let label = format!("{} ({})", game.seed, game.subject_seat);
@@ -822,7 +820,7 @@ fn config_checks(matchup: Matchup) -> Vec<Result<()>> {
 }
 
 /// One matchup's gate file: its checks, then its run of `games` games (or its shard's share), judged
-/// against `gateNeeded` unless sharded, and B31 over every game played. Answers the problems found.
+/// against `gateNeeded` unless sharded, and B31 over every game. Answers the problems found.
 fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Path) -> Vec<String> {
     let name = matchup_name(matchup);
     let games = if full { full_seeds(matchup) } else { smoke_seeds() };
@@ -952,8 +950,8 @@ const WIDE_TURN: i32 = 9;
 const WIDE_HARD_MANA: i32 = 7;
 const WIDE_EASY_MANA: i32 = 4;
 const WIDE_ENEMY_HEALTH: i32 = 30;
-/// Wide enough to be the worst case: 195 candidates at Easy's four crystals, more at Hard's seven
-/// (R90, R348).
+/// Wide enough to be the worst case: 195 candidates at Easy's four crystals, more at Hard's seven (R90,
+/// R348).
 const WIDE_MIN_CANDIDATES: usize = 190;
 
 pub(crate) fn wide_boards() -> Vec<(&'static str, Value)> {
@@ -1010,28 +1008,42 @@ fn pinned_position(text: &str) -> Result<(GameState, PlayerId, Rng)> {
     Ok((state, seat, Rng::new(seed, cursor)))
 }
 
-/// The yardstick: a fixed piece of engine work, random-policy games played through `reduce`.
-pub(crate) fn yardstick_ms() -> Result<f64> {
+/// R5678003: the yardstick's decks, one pair a game, frozen before Stinkyscape++'s gate lifted, so no gate,
+/// ban or new set redeals the work `calibration_ref_ms` measures.
+const YARDSTICK_DECKS: &str = include_str!("../../ai/tests/fixtures/yardstick-decks.json");
+
+/// Random-policy games on the gate's seeds, dealt `YARDSTICK_DECKS`.
+pub(crate) fn yardstick_configs() -> Result<Vec<MatchConfig>> {
     let random = parse_matchup("ai-vs-random")?;
-    let started = Instant::now();
-    for n in 1..=AI_GATE.calibration_games {
-        let config = game_config(random, n, AI_BUDGET, AI_GATE.seed_series);
-        let both_random = MatchConfig {
+    let decks: Vec<(Vec<String>, Vec<String>)> =
+        serde_json::from_str(YARDSTICK_DECKS).context("yardstick-decks.json")?;
+    Ok((1..=AI_GATE.calibration_games)
+        .zip(decks)
+        .map(|(n, decks)| MatchConfig {
+            decks,
             controllers: PerPlayer {
                 p1: SeatController::Random,
                 p2: SeatController::Random,
             },
-            ..config
-        };
-        play_match(&both_random, &mut MatchHooks::default());
+            ..game_config(random, n, AI_BUDGET, AI_GATE.seed_series)
+        })
+        .collect())
+}
+
+/// The yardstick: a fixed piece of engine work, random-policy games played through `reduce`.
+pub(crate) fn yardstick_ms() -> Result<f64> {
+    // The deal stays inside the timing, where `calibration_ref_ms` was measured with it.
+    let started = Instant::now();
+    for config in &yardstick_configs()? {
+        play_match(config, &mut MatchHooks::default());
     }
     Ok(started.elapsed().as_secs_f64() * MS_PER_SECOND)
 }
 
-/// Up to AI_GATE.perfRepeats runs of one decision at `budget` on a clone of `rng`, each timed right
-/// after the yardstick, stopping at the first under `limit_ms`: the smallest ratio, in the development
-/// machine's ms, with the node count. It is the perf gate's (AI_BUDGET, AI_GATE.maxDecisionMs) and the
-/// sweep's for a decision its clock found slow (AI_GATE_BUDGET, AI_SWEEP.decisionMs, R977000).
+/// Up to AI_GATE.perfRepeats runs of one decision at `budget` on a clone of `rng`, each timed right after
+/// the yardstick, stopping at the first under `limit_ms`: the smallest ratio, in the development
+/// machine's ms, with the node count. The perf gate's (AI_BUDGET, AI_GATE.maxDecisionMs) and the sweep's
+/// for a decision its clock found slow (AI_GATE_BUDGET, AI_SWEEP.decisionMs, R977000).
 pub(crate) fn time_decision(
     state: &GameState,
     seat: PlayerId,
@@ -1139,7 +1151,7 @@ fn perf_decision(
 /// B42: every decision this process times (its perf games and each wide board) stays within the node
 /// budget and under AI_GATE.maxDecisionMs, and one on each pinned position (#1240) under
 /// AI_GATE.pinnedDecisionMs. `judge_time` false skips yardstick normalization and retries (the unit
-/// tests' unoptimized build), deciding once and reporting its raw duration without judging it.
+/// tests' unoptimized build): it decides once and reports the raw duration unjudged.
 fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<String> {
     let games = if full {
         AI_GATE.perf_full_games
@@ -1270,10 +1282,9 @@ fn measure_projected_floors(matchup: Matchup, rate: f64) -> [(i32, i32); 2] {
     ]
 }
 
-/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) across all three matchups (issue #4513).
-/// Prints wins, turn-cap draws, win rates with 95% Wilson intervals, and projected floor counts at
-/// the matchup's configured smoke and full sizes.
-/// Exits 1 only on unclean games (B31); judges no win-count floor.
+/// Measures the AI's win rate on tuning deals (`AI_TUNING_SERIES`) across all three matchups (#4513):
+/// wins, turn-cap draws, win rates with 95% Wilson intervals, and projected floor counts at the matchup's
+/// smoke and full sizes. Exits 1 only on unclean games (B31); judges no win-count floor.
 fn measure_matchups(games: usize) -> Result<()> {
     let mut problems: Vec<String> = Vec::new();
     let played: Vec<i32> = (1..=games as i32).collect();
@@ -1350,8 +1361,8 @@ pub fn run(args: Args) -> Result<()> {
 mod tests {
     //! The gates' smoke run: every check that reads no game, and 4 games of each matchup held to
     //! `gateNeeded(matchup, 4)` and B31, but hard-vs-easy's, which plays the CLI smoke's
-    //! `AI_GATE.smoke_seeds` (R2977000). The greedy and hard-vs-easy smokes play the frozen fixture
-    //! pool (issue #1113); ai-vs-random keeps the live table.
+    //! `AI_GATE.smoke_seeds` (R2977000). The greedy and hard-vs-easy smokes play the frozen fixture pool
+    //! (#1113); ai-vs-random keeps the live table.
 
     use super::*;
     use jackioh_ai::{MatchRecord, SimPanic};
@@ -1362,8 +1373,7 @@ mod tests {
         smoke_with(name, SMOKE_GAMES, play_gate);
     }
 
-    /// Issue #1113: the seeded fixtures' smoke: the same games, dealt from the frozen fixture
-    /// pool, so a shadow-ban change re-deals none of them.
+    /// Issue #1113: the seeded fixtures' smoke: the same games, dealt from the frozen fixture pool.
     fn smoke_fixture(name: &str, games: i32) {
         smoke_with(name, games, play_fixture_gate);
     }
@@ -1390,6 +1400,41 @@ mod tests {
      {
         jackioh_cards::register_all();
         check_game_config(parse_matchup("ai-vs-random").unwrap()).unwrap();
+    }
+
+    /// R5678003: the yardstick plays its frozen decks (`yardstick-decks.json`), not what the gate deals now.
+    #[test]
+    fn r5678003_the_yardstick_plays_its_frozen_decks_whatever_the_gate_deals() {
+        use jackioh_engine::SetName;
+        jackioh_cards::register_all();
+        let random = parse_matchup("ai-vs-random").unwrap();
+        let configs = yardstick_configs().unwrap();
+        assert_eq!(configs.len(), AI_GATE.calibration_games as usize);
+        for (n, config) in (1..).zip(&configs) {
+            let dealt = game_config(random, n, AI_BUDGET, AI_GATE.seed_series);
+            assert_eq!(config.seed, dealt.seed, "game {n}");
+            assert_eq!(config.handicaps, dealt.handicaps, "game {n}");
+            assert!(
+                matches!(config.controllers.p1, SeatController::Random),
+                "game {n}"
+            );
+            assert!(
+                matches!(config.controllers.p2, SeatController::Random),
+                "game {n}"
+            );
+            for (frozen, live) in [
+                (&config.decks.0, &dealt.decks.0),
+                (&config.decks.1, &dealt.decks.1),
+            ] {
+                assert_eq!(frozen.len(), live.len(), "game {n}");
+                assert!(
+                    frozen.iter().all(|id| jackioh_cards::CATALOG
+                        .get(id.as_str())
+                        .is_some_and(|def| def.set != SetName::StinkyscapePlusPlus)),
+                    "game {n}: {frozen:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -1450,8 +1495,8 @@ mod tests {
         let full = full_seeds(matchup);
         assert_eq!(needed(matchup, smoke_seeds()), 15, "the smoke run's 20 games");
         assert_eq!(needed(matchup, full), 38, "the full run's 50 games");
-        // The floor sets both counts: an AI as strong as measured would still clear the brief's 16 and
-        // 40 in 95% of runs, so the measured rate alone would not have lowered them.
+        // The floor sets both counts: an AI as strong as measured would clear the brief's 16 and 40 in 95%
+        // of runs, so the measured rate alone would not have lowered them.
         let measured = AI_GATE.measured_rate[matchup];
         for (games, brief) in [(smoke_seeds(), 16), (full, 40)] {
             assert!(binomial_tail(games, measured, brief) >= 1.0 - AI_GATE.false_alarm);
@@ -1519,9 +1564,8 @@ mod tests {
         );
     }
 
-    /// The clock is judged only in an optimized build: an unoptimized test binary slows the search and
-    /// the yardstick by different factors, so the ratio would not stand. The node budget and the wide
-    /// boards' width are judged in every build.
+    /// The clock is judged only in an optimized build: an unoptimized binary slows the search and the
+    /// yardstick by different factors. The node budget and the wide boards' width are judged in every build.
     #[test]
     fn b42_every_decision_stays_within_the_node_budget_and_the_wide_boards_are_wide() {
         jackioh_cards::register_all();

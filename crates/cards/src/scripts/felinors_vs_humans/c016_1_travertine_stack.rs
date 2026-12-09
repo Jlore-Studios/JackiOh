@@ -64,13 +64,8 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{GOLEM, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
-    const HINDER: &str = "core-021"; // Hinder: discards a random card of its controller's hand
     /// As FvH #3 sets it.
     const LOWERED: i32 = 2;
 

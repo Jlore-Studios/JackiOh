@@ -1,8 +1,7 @@
 //! The practice session's machine (#3099; SPEC §9.9, §9.10, B22, B25, B34, B35, B38, B39, R187, R188, R433,
 //! R508, R668, R677, R679, R768, R923000, R1303000, R1373, R1705005, R2102000, R2560000, R2706000,
-//! R3100000, R3477000, R4582000, R5125000): played on the real catalog, with a `Session` standing in for a host. It keeps what
-//! the machine asks it to store (the save, the kept games), answers the AI's ask with the AI itself and the
-//! lethal ask with nothing, and nothing else decides anything.
+//! R3100000, R3477000, R4582000, R5125000), on the real catalog: a `Session` stands in for a host and keeps
+//! what the machine stores; the AI's ask is answered by the AI itself, the lethal ask with nothing.
 
 use jackioh_ai::{AI_BUDGET, AiDeckOptions, build_ai_deck, random_action};
 use jackioh_engine::PlayerId::{self, P1, P2};
@@ -39,7 +38,6 @@ fn config(seed: &str, human: PlayerId) -> PracticeConfig {
     PracticeConfig::free(seed, Difficulty::Easy, human, random_deck())
 }
 
-/// A deck the engine accepts, built as the human's random deck is.
 fn deck_of(seed: &str, size: i32) -> Vec<String> {
     jackioh_cards::register_all();
     build_ai_deck(
@@ -53,12 +51,10 @@ fn deck_of(seed: &str, size: i32) -> Vec<String> {
     )
 }
 
-/// A host standing in for the real one.
 struct Session {
     host: PracticeHost,
     now: i64,
     catalog: String,
-    /// The save the machine last asked to write: `None` before one, `Some(None)` once cleared.
     save: Option<Option<PracticeSave>>,
     kept: Vec<PracticeReplay>,
     snapshots: Vec<PracticeSnapshot>,
@@ -131,7 +127,6 @@ impl Session {
         self.snapshot()
     }
 
-    /// The AI's turn, decided by the AI itself: whether it owed a move.
     fn ai_turn(&mut self) -> bool {
         let outputs = self.feed(PracticeEvent::AiTurn);
         let Some(ask) = outputs.iter().find_map(|output| match output {
@@ -157,7 +152,6 @@ impl Session {
         self.host.game()
     }
 
-    /// The whole game from `self`: the AI plays its own, the human what `policy` picks, until the end.
     fn play_out(&mut self, human_rng: &mut Rng) {
         for _ in 0..MOVE_CAP {
             if self.host.is_over() {
@@ -179,7 +173,6 @@ impl Session {
         self.act(ActionBody::Concede);
     }
 
-    /// The mulligans answered: the AI's, then the human's keeping its whole hand.
     fn answer_mulligans(&mut self) {
         while self.ai_turn() {}
         if let Some(keep) = keep_all(self.snapshot()) {
@@ -188,7 +181,6 @@ impl Session {
     }
 }
 
-/// The human's mulligan answer keeping every card, if it owes one.
 fn keep_all(snapshot: &PracticeSnapshot) -> Option<ActionBody> {
     match snapshot.view.pending.as_ref()? {
         PendingView::ForYou(pending) => Some(ActionBody::Mulligan {
@@ -222,7 +214,7 @@ fn b34_a_start_answers_with_the_humans_view_and_the_ai_on_the_other_seat() {
             Some(jackioh_engine::combat_forecast(session.state(), human))
         );
         assert!(session.log().is_empty());
-        // The AI owes its mulligan at once (R265), and the snapshot says so without saying how.
+        // The AI owes its mulligan at once (R265).
         assert!(snapshot.ai_to_act);
     }
 }
@@ -236,7 +228,6 @@ fn b34_every_snapshot_of_a_played_out_opening_is_view_for_of_the_true_state() {
         assert_eq!(snapshot.legal, jackioh_engine::legal_actions(session.state(), P2));
     }
     let json = serde_json::to_string(session.snapshot()).expect("serializes");
-    // The AI's hand never crosses: every card of it the snapshot names is hidden.
     for card in &session.state().players[P1].hand {
         assert!(
             !json.contains(&format!("\"{}\"", card.id)) || json.contains("hidden"),
@@ -248,10 +239,7 @@ fn b34_every_snapshot_of_a_played_out_opening_is_view_for_of_the_true_state() {
 
 #[test]
 fn b34_an_ai_turn_the_ai_does_not_owe_changes_nothing_and_still_answers_with_a_snapshot() {
-    // The human first (p1): once the mulligans are answered it is on turn, and the AI owes nothing. The
-    // decks are dealt from the pools, which every card patch moves, so the test takes the first seed whose
-    // opening leaves the AI no prompt of its own to answer (a Discover the human's draw hands it, say), as
-    // the testkit's `seed_where` does (#848).
+    // The human first (p1): the first seed whose opening leaves the AI no prompt of its own (#848).
     let owes_nothing = |seed: &str| {
         let mut session = started(seed, P1);
         session.answer_mulligans();
@@ -334,7 +322,6 @@ fn b34_a_saved_deck_is_played_as_given_and_a_random_deck_is_deck_size_distinct_c
 fn b35_a_refusal_spends_no_nonce_and_an_accepted_action_is_logged_h_n_for_the_humans_seat() {
     let mut session = started("practice-b35", P2);
     let hash = jackioh_engine::hash_state(session.state());
-    // Anything but a mulligan while the mulligans are open is refused with the engine's reason.
     let refused = session.act(ActionBody::EndTurn).error.clone();
     assert!(refused.is_some_and(|reason| !reason.is_empty()));
     assert_eq!(jackioh_engine::hash_state(session.state()), hash);
@@ -443,7 +430,6 @@ fn r188_a_decision_the_ai_never_takes_falls_back_on_the_first_legal_action_not_f
             Some(PracticeOutput::Decide { ask }) => ask,
             other => panic!("the AI owes its mulligan: {other:?}"),
         };
-        // The cursor the search stopped at is kept, whatever became of its move.
         session.feed(PracticeEvent::Decided {
             moved: jackioh_shared::host::practice::AiMove {
                 body: body.clone(),
@@ -469,7 +455,6 @@ fn r188_b39_the_humans_draw_offer_is_declined_by_the_ais_next_step() {
     session.answer_mulligans();
     let mut human = Rng::new("practice-b39:human", 0);
     for _ in 0..MOVE_CAP {
-        // The human passes until it is its main phase with the right to offer a draw.
         if session.host.is_over() {
             panic!("no draw offer was possible");
         }
@@ -555,7 +540,6 @@ fn r1373_r924000_the_humans_random_deck_leans_as_asked_and_the_ais_never() {
         Session::start(&legacy).expect("starts").host.fold_args().decks,
         leaned.decks
     );
-    // A preset is not leaned on, whatever the switch says.
     let mut preset = config(seed, P2);
     let cards = deck_of("practice-r1373-preset", DECK_SIZE);
     preset.deck = PracticeDeckChoice::Preset {
@@ -594,7 +578,6 @@ fn r508_a_finished_free_game_gives_the_board_and_the_next_game_starts_with_it() 
     ];
     next.last_board = Some(entries.clone());
     let next = Session::start(&next).expect("starts");
-    // On the human's seat alone (seat order: the human is p2).
     assert_eq!(next.host.fold_args().last_boards, Some((Vec::new(), entries)));
     let folded = jackioh_engine::fold(&next.host.fold_args());
     assert!(folded.errors.is_empty());
@@ -652,9 +635,7 @@ fn r3100000_a_lessons_every_snapshot_holds_the_forecast() {
     assert_eq!(forecast, jackioh_engine::combat_forecast(lesson.state(), P2));
 }
 
-/// R3477000: the games its test plays, `practice-r3477000-<n>`: seed "practice-r3477000" until #3837 and
-/// "-8" until #4440 dealt games that ended before the human had an attack to forecast, so the test plays
-/// them from the 8th up to the first that forecasts one.
+/// R3477000: the seeds its test tries for the first game giving the human an attack to forecast.
 const R3477000_SEEDS: std::ops::Range<u32> = 8..40;
 
 #[test]
@@ -715,9 +696,8 @@ fn r1705005_a_lesson_seats_the_human_under_the_tutorial_handicap_and_the_pool_ho
     assert_eq!(human.pool_hold, Some(true));
     let ai = handicaps.p1.expect("the AI's");
     assert_eq!(ai.hero_health, Some(20));
-    // R2201001: the lesson's pool hold rides on the AI's handicap too.
+    // R2201001: the pool hold rides on the AI's handicap too.
     assert_eq!(ai.pool_hold, Some(true));
-    // A lesson with no decks is no lesson.
     let mut bare = lesson_config("practice-r1705005");
     bare.lesson_deal = None;
     assert!(Session::start(&bare).err().expect("refused").contains("lesson-1"));
@@ -725,15 +705,11 @@ fn r1705005_a_lesson_seats_the_human_under_the_tutorial_handicap_and_the_pool_ho
 
 // R668: the save and its resume
 
-/// R668: the games its save test may play, `practice-r668-<n>`: seed "practice-r668" until #3837 and "-6"
-/// until #4440 dealt games that ended inside its steps, so it plays the first from the 6th that lasts them.
+/// R668: the seeds its save test tries for the first game that lasts its steps.
 const R668_SEEDS: std::ops::Range<u32> = 6..40;
-/// The steps its save test plays before the save, and on both sessions after the resume.
 const R668_BEFORE_SAVE: usize = 24;
 const R668_AFTER_SAVE: usize = 6;
 
-/// `steps` steps of `session`, the AI's turns and the human's random actions from `human`; false once the
-/// human has none, the game over.
 fn played(session: &mut Session, human: &mut Rng, steps: usize) -> bool {
     for _ in 0..steps {
         if !session.ai_turn() {
@@ -782,7 +758,6 @@ fn r668_a_new_session_folds_the_saved_log_back_to_the_same_state_and_ai_stream()
         jackioh_engine::hash_state(session.state())
     );
     assert_eq!(resumed.snapshot(), session.snapshot());
-    // Plays on exactly as it would have.
     let mut same = |one: &mut Session, other: &mut Session| {
         for _ in 0..R668_AFTER_SAVE {
             let a = one.ai_turn();
@@ -856,10 +831,8 @@ fn r668_a_lesson_is_never_saved_a_finished_game_clears_the_save_and_a_run_leaves
 
 // R3476000: a dungeon run's unfinished fight waits where it stood
 
-/// R3476000: whether the run fight dealt on `seed` is still undecided after the walk the test below
-/// takes (24 steps, then the six turns each seat plays on): a fight a random walk ends early has nothing
-/// left to resume. The pools the decks are dealt from move the deal with every set that ships, so the test
-/// takes the first seed that outlasts its walk, as the testkit's `seed_where` does (#848).
+/// R3476000: whether the run fight dealt on `seed` is still undecided after the test's walk (24 steps, then
+/// six turns each seat).
 fn run_fight_outlasts_its_walk(seed: &str) -> bool {
     let mut session = Session::start(&run_config(seed)).expect("starts");
     session.answer_mulligans();
@@ -925,7 +898,6 @@ fn r3476000_a_run_fight_is_saved_and_resumes_to_the_same_state_and_ai_stream() {
         jackioh_engine::hash_state(session.state())
     );
     assert_eq!(resumed.snapshot(), session.snapshot());
-    // Plays on exactly as it would have.
     let mut same = |one: &mut Session, other: &mut Session| {
         for _ in 0..6 {
             let a = one.ai_turn();
@@ -952,7 +924,6 @@ fn r3476000_resume_refuses_across_free_and_run_and_another_fight() {
     let fight_save = fight.save.clone().expect("a save").expect("in progress");
     let build = free.catalog.clone();
 
-    // A free game never resumes a run fight's save, nor a run fight a free game's.
     let mut as_run = free_save.config.clone();
     as_run.run = fight_save.config.run.clone();
     let refused = PracticeHost::resume(&as_run, Some(&free_save), &build, None, EPOCH)
@@ -963,7 +934,6 @@ fn r3476000_resume_refuses_across_free_and_run_and_another_fight() {
     let refused = PracticeHost::resume(&as_free, Some(&fight_save), &build, None, EPOCH)
         .expect_err("a fight save asked as a free game is refused");
     assert!(refused.contains("not the one the page remembers"), "{refused}");
-    // A save from another fight is refused, so that fight is dealt fresh.
     let mut other_fight = fight_save.config.clone();
     other_fight.seed = "practice-r3476000-other".to_string();
     assert!(PracticeHost::resume(&other_fight, Some(&fight_save), &build, None, EPOCH).is_err());
@@ -999,7 +969,6 @@ fn r923000_the_humans_tools_wait_on_the_mulligan_and_are_logged_h_n_the_ai_never
     let last = session.log().last().expect("logged");
     assert_eq!((last.nonce.as_str(), last.body.clone()), ("h1", tool));
     assert_eq!(session.host.fold_args().sandbox, Some(true));
-    // The AI's steps log none.
     for _ in 0..40 {
         if session.host.is_over() {
             break;
@@ -1082,7 +1051,6 @@ fn b22_r2706000_a_run_fight_is_created_from_its_setup_a_game_of_its_own_kind() {
     let run = setup.run.clone().expect("a run");
     let mut session = Session::start(&setup).expect("starts");
     let args = session.host.fold_args();
-    // Its seed, its decks and its handicaps, the human at the seat the config names, no marks.
     assert_eq!(session.host.config().seed, run.seed);
     assert_eq!(args.seed, run.seed);
     assert_eq!(args.decks, (run.human_deck.clone(), run.enemy_deck.clone()));
@@ -1092,8 +1060,7 @@ fn b22_r2706000_a_run_fight_is_created_from_its_setup_a_game_of_its_own_kind() {
         (Some(run.human_handicap), Some(run.enemy_handicap))
     );
     assert!(args.deck_marks.is_none() && args.dealt.is_none() && args.last_boards.is_none());
-    // It brings no last board and leaves none, is never kept, and earns nothing. R3476000: its
-    // save lives in its own slot while in progress, which a finished fight clears.
+    // R3476000: its save lives in its own slot while in progress, which a finished fight clears.
     session.concede();
     assert!(session.snapshot().last_board.is_none());
     assert!(session.kept.is_empty());
@@ -1177,8 +1144,6 @@ fn r4582000_an_assault_fight_is_created_from_its_setup_a_game_of_its_own_kind() 
     let assault = setup.assault.clone().expect("an Assault fight");
     let mut session = Session::start(&setup).expect("starts");
     let args = session.host.fold_args();
-    // Its seed, its decks and its handicaps, the human at the seat the config names, the enemy's
-    // marks at the AI's seat, whatever the config's seed, deck, tier and last board say.
     assert_eq!(session.host.config().seed, assault.seed);
     assert_eq!(args.seed, assault.seed);
     assert_eq!(
@@ -1193,19 +1158,18 @@ fn r4582000_an_assault_fight_is_created_from_its_setup_a_game_of_its_own_kind() 
     let marks = args.deck_marks.expect("the enemy's marks");
     assert_eq!((marks.p1, marks.p2), (None, Some(assault.enemy_marks.clone())));
     assert!(args.dealt.is_none() && args.last_boards.is_none());
-    // It leaves no last board and earns nothing; its save clears once it is over. It is kept for
-    // replay (R5125000).
+    // Kept for replay (R5125000); its save clears once it is over.
     session.concede();
     assert!(session.snapshot().last_board.is_none());
     assert_eq!(session.save, Some(None));
     assert_eq!(session.records.len(), 1);
 }
 
-/// R4595000: an Assault fight names its enemy's sets at the AI's seat, so the game keeps them and the
-/// AI's and the hint's determinizations read them; a fight that names none stores nothing
+/// R4595000: an Assault fight names its enemy's sets at the AI's seat, so the game keeps them; a fight that
+/// names none stores nothing
 #[test]
 fn r4595000_an_assault_fight_names_the_enemys_sets_at_the_ais_seat() {
-    // The set is single-player and ships in no deck a player builds (R4577000), so a test deals it under a preview.
+    // R4577000: the set ships in no deck a player builds, so the test deals it under a preview.
     let _preview = jackioh_engine::testkit::preview_sets(&[jackioh_engine::SetName::InfiniteAssault]);
     let mut setup = assault_config("practice-r4595000");
     let enemy_deck: Vec<String> = (1..=12).map(|n| format!("infiniteassault-{n:03}")).collect();
@@ -1229,9 +1193,7 @@ fn r4582000_resume_refuses_across_an_assault_fight_and_a_run_fight() {
     assault.answer_mulligans();
     let assault_save = assault.save.clone().expect("a save").expect("in progress");
     let build = assault.catalog.clone();
-    // The fight's own save resumes it.
     assert!(PracticeHost::resume(&assault_save.config, Some(&assault_save), &build, None, EPOCH).is_ok());
-    // A run fight on the same seed never resumes it, nor a free game.
     let mut as_run = assault_save.config.clone();
     as_run.assault = None;
     as_run.run = run_config(&assault_save.config.seed).run;
@@ -1243,10 +1205,8 @@ fn r4582000_resume_refuses_across_an_assault_fight_and_a_run_fight() {
     assert!(PracticeHost::resume(&as_free, Some(&assault_save), &build, None, EPOCH).is_err());
 }
 
-// R677, R679: a Glitch in practice. No deck deals one on cue, so the state is changed the way a Glitch
-// changes it, in the host's JSON, and the machine takes it from there.
+// R677, R679: a Glitch in practice: the state is changed in the host's JSON the way a Glitch changes it.
 
-/// `session` with its game changed by `change`, and the snapshot it now holds.
 fn with_game(session: &Session, change: impl FnOnce(&mut serde_json::Value)) -> Session {
     let mut json = serde_json::to_value(&session.host).expect("the host is JSON");
     change(&mut json["game"]);
@@ -1257,10 +1217,8 @@ fn with_game(session: &Session, change: impl FnOnce(&mut serde_json::Value)) -> 
     changed
 }
 
-/// R677: whether the game dealt on `seed` leaves the human, once the AI has opened, the mulligans are answered
-/// and the seats are swapped, on turn in the AI's former seat with the turn to end, and the AI owing an action
-/// once it ends. The decks are dealt from the pools, which every card patch moves (issue #5482's moved this
-/// test's first seed), so the test takes the first seed that does, as the testkit's `seed_where` does (#848).
+/// R677: whether the game dealt on `seed` leaves the human, once the seats are swapped, on turn in the AI's
+/// former seat and the AI owing an action once it ends.
 fn r677_swaps_with_the_human_on_turn(seed: &str) -> bool {
     let mut session = started(seed, P2);
     while session.ai_turn() {}
@@ -1284,7 +1242,6 @@ fn r677_after_a_swap_the_human_acts_from_and_is_credited_in_the_ais_former_seat(
     assert_eq!(session.snapshot().view.viewer, P2);
     let keep = keep_all(session.snapshot()).expect("the human's mulligan");
     session.act(keep);
-    // The game the human's answer started now carries one swap.
     let mut swapped = with_game(&session, |game| game["seatSwaps"] = serde_json::json!(1));
     assert_eq!(swapped.snapshot().view.viewer, P1);
     assert_eq!(
@@ -1293,7 +1250,6 @@ fn r677_after_a_swap_the_human_acts_from_and_is_credited_in_the_ais_former_seat(
     );
     assert_eq!(swapped.host.human_seat(), P1);
     assert_eq!(swapped.host.ai_seat(), P2);
-    // The human's next action goes as the seat it plays now, its nonce stream unbroken.
     let end_turn = ActionBody::EndTurn;
     assert!(
         swapped.snapshot().legal.contains(&end_turn),
@@ -1303,7 +1259,6 @@ fn r677_after_a_swap_the_human_acts_from_and_is_credited_in_the_ais_former_seat(
     assert!(swapped.snapshot().error.is_none());
     let last = swapped.log().last().expect("logged");
     assert_eq!((last.player_id, last.nonce.as_str()), (P1, "h1"));
-    // The AI plays the human's former seat, under its own stream.
     assert!(
         swapped.snapshot().ai_to_act,
         "the AI owes an action once the human passes"
@@ -1312,7 +1267,7 @@ fn r677_after_a_swap_the_human_acts_from_and_is_credited_in_the_ais_former_seat(
     let last = swapped.log().last().expect("the AI moved");
     assert_eq!(last.player_id, P2);
     assert!(last.nonce.starts_with('a'));
-    // And the end is credited from the seat the human ended in (R1843004).
+    // The end is credited from the seat the human ended in (R1843004).
     swapped.act(ActionBody::Concede);
     assert_eq!(swapped.records[0].human_seat, P1);
     assert_eq!(swapped.records[0].result, PracticeResult::Loss);
@@ -1327,7 +1282,6 @@ fn r679_r768_a_voided_game_shows_its_result_leaves_no_last_board_and_is_kept_now
     conceded.act(ActionBody::Concede);
     assert!(conceded.snapshot().last_board.is_some());
     assert_eq!(conceded.kept.len(), 1);
-    // The Glitch voided it: the next answer settles the end the state already holds.
     let mut voided = with_game(&session, |game| {
         game["result"] = serde_json::json!({ "winner": "draw", "reason": "voided" });
         game["phase"] = serde_json::json!("over");
@@ -1354,7 +1308,7 @@ fn r5125000_a_finished_assault_fight_is_kept_named_and_folds_to_its_hash() {
     let assault = session.host.config().assault.clone().expect("an Assault fight");
     let replay = kept_game(&mut session);
     let build = session.catalog.clone();
-    // Kept as a free game is (R768), numbered, named by its level and enemy, and the snapshot names it.
+    // Kept as a free game is (R768), numbered and named by its level and enemy.
     assert_eq!(
         (replay.summary.game, replay.summary.result),
         (1, PracticeResult::Loss)
@@ -1373,7 +1327,6 @@ fn r5125000_a_finished_assault_fight_is_kept_named_and_folds_to_its_hash() {
             steps: replay.summary.steps
         })
     );
-    // Its seed is the level's, and its setup holds the enemy's marks, so it folds to the game's hash.
     assert_eq!(replay.config.seed, assault.seed);
     let setup = replay.setup.as_ref().expect("a setup");
     assert_eq!(setup.deck_marks, session.host.fold_args().deck_marks);
@@ -1383,7 +1336,6 @@ fn r5125000_a_finished_assault_fight_is_kept_named_and_folds_to_its_hash() {
         matches!(opened, jackioh_engine::ReplayOpen::Ready { .. }),
         "{opened:?}"
     );
-    // Without them it would not: the marked card is Radiant and buffed in the game it played.
     let mut unmarked = replay.clone();
     unmarked.setup.as_mut().expect("a setup").deck_marks = None;
     assert!(matches!(
@@ -1395,7 +1347,6 @@ fn r5125000_a_finished_assault_fight_is_kept_named_and_folds_to_its_hash() {
 /// R5125000: an Assault enemy's sets (R4595000) are kept with the fight, and it folds with them.
 #[test]
 fn r5125000_a_kept_assault_fight_keeps_the_enemys_sets() {
-    // The set is single-player and ships in no deck a player builds (R4577000), so a test deals it under a preview.
     let _preview = jackioh_engine::testkit::preview_sets(&[SetName::InfiniteAssault]);
     let mut setup = assault_config("practice-r5125000-sets");
     let enemy_deck: Vec<String> = (1..=12).map(|n| format!("infiniteassault-{n:03}")).collect();
@@ -1469,7 +1420,6 @@ fn r768_r768000_a_finished_free_game_is_kept_numbered_and_the_snapshot_names_it(
     let setup = replay.setup.as_ref().expect("a setup");
     assert_eq!(setup.decks, session.host.fold_args().decks);
     assert_eq!(setup.dealt, Some(vec![P2]));
-    // Numbered after the newest, and only the newest PRACTICE_REPLAYS_KEPT stay.
     let catalog = session.catalog.clone();
     let mut numbers = vec![1];
     for n in 2..=PRACTICE_REPLAYS_KEPT + 2 {
@@ -1512,7 +1462,6 @@ fn r768_r767000_a_kept_game_is_listed_opened_and_paged_and_refused_where_it_cann
     let mut session = started("practice-r768-list", P2);
     let replay = kept_game(&mut session);
     let build = session.catalog.clone();
-    // Listed with no fold, newest first.
     let listed = list_replays(std::slice::from_ref(&replay), &[], &build);
     assert_eq!((listed.len(), listed[0].unavailable), (1, None));
     let mut elsewhere = replay.clone();
@@ -1521,7 +1470,6 @@ fn r768_r767000_a_kept_game_is_listed_opened_and_paged_and_refused_where_it_cann
         list_replays(&[elsewhere.clone()], &[], &build)[0].unavailable,
         Some(jackioh_engine::ReplayRefusal::EarlierPatch)
     );
-    // Opened once, then paged from what the host kept.
     let first = page_replay(&replay, None, 0, 4, &build);
     let ReplayPageResult::Page { from, steps, total } = &first.page else {
         panic!("{:?}", first.page);
@@ -1533,7 +1481,6 @@ fn r768_r767000_a_kept_game_is_listed_opened_and_paged_and_refused_where_it_cann
     assert!(steps.iter().all(|step| step.view.viewer == P2));
     let again = page_replay(&replay, Some(first.open.clone()), 1, 2, &build);
     assert!(matches!(again.page, ReplayPageResult::Page { from: 1, .. }));
-    // A step that is not in the game, and a game that does not fold to its hash.
     let beyond = page_replay(&replay, Some(first.open.clone()), *total as i64, 1, &build);
     assert!(matches!(beyond.page, ReplayPageResult::Refused { .. }));
     let mut forged = replay.clone();
@@ -1553,7 +1500,6 @@ fn r768_r767000_a_kept_game_is_listed_opened_and_paged_and_refused_where_it_cann
         list_replays(&[forged], &verdicts, &build)[0].unavailable,
         Some(jackioh_engine::ReplayRefusal::RulesChanged)
     );
-    // Another catalog version that is not carried is earlier_patch, with no fold.
     let refused = page_replay(&elsewhere, None, 0, 1, &build);
     assert!(matches!(refused.page, ReplayPageResult::Refused { .. }));
 }
@@ -1666,11 +1612,9 @@ fn r2560000_a_claim_that_does_not_fold_is_refused_for_each_way_it_can_fail() {
         Some(ClaimRefusal::NotFinished)
     );
     assert_eq!(check(&[], result), Some(ClaimRefusal::NotFinished));
-    // An action after the end.
     let mut after = log.clone();
     after.push(Action::new(ActionBody::EndTurn, P2, "h9"));
     assert_eq!(check(&after, result), Some(ClaimRefusal::DoesNotFold));
-    // The wrong nonce, the wrong seat, an action the engine refuses.
     let mut nonce = log.clone();
     nonce[1].nonce = "a7".to_string();
     assert_eq!(check(&nonce, result), Some(ClaimRefusal::DoesNotFold));
@@ -1680,7 +1624,6 @@ fn r2560000_a_claim_that_does_not_fold_is_refused_for_each_way_it_can_fail() {
     let mut refused = log.clone();
     refused[0].body = ActionBody::EndTurn;
     assert_eq!(check(&refused, result), Some(ClaimRefusal::DoesNotFold));
-    // A setup that does not begin.
     let mut bare = setup.clone();
     bare.deck = PracticeDeckChoice::Preset {
         id: "nowhere".to_string(),
@@ -1694,7 +1637,6 @@ fn r2560000_a_claim_that_does_not_fold_is_refused_for_each_way_it_can_fail() {
 
 #[test]
 fn r2560000_an_ais_legal_move_it_would_not_make_is_not_re_decided_and_pays() {
-    // The AI's seat is held to its nonce and seat and the engine's say, nothing more: a concession is legal.
     let seed = "practice-r2560000-concede";
     let mut asked = config(seed, P2);
     asked.earning = Some(true);
@@ -1733,20 +1675,17 @@ fn r2575000_r2560000_every_decision_the_machine_asks_for_carries_the_practice_cl
     }
 }
 
-// R1563006: Meditative+ #20 KY's Competition's question sequence has `KY_COMPETITION_SECONDS` from its first
-// question, kept by its host. The machine states the window as a timer, the way the 1v1 match clock does
-// (`host::clock`), and answers Stop for the human when it lapses.
+// R1563006: KY's Competition's question sequence has `KY_COMPETITION_SECONDS`, kept by its host as a timer
+// (`host::clock`); the machine answers Stop for the human at its lapse.
 
 const COMPETITION: &str = "meditativeplus-020";
 
-/// A sandbox game with the human (p1) holding KY's Competition and the mana to cast it; the cast is the
-/// last action taken, so a sequence's first question is open for the human.
+/// A sandbox game with the human (p1) holding KY's Competition and the mana to cast it: a question is open.
 fn sequence_opened(seed: &str) -> Session {
     let mut asked = config(seed, P1);
     asked.sandbox = Some(true);
     let mut session = Session::start(&asked).expect("starts");
     session.answer_mulligans();
-    // A seed whose coin gives the AI the first turn plays it, so the human is the one to act.
     while session.ai_turn() {}
     let tools = [
         SandboxOp::SetMana {
@@ -1812,7 +1751,6 @@ fn r1563006_a_sequences_first_question_sets_one_window_a_later_question_keeps_it
         .expect("the first question is open");
     assert_eq!(question.streak, Some(0));
 
-    // A right answer asks the next question: the window goes on, no second one is set.
     let correct = jackioh_engine::answer_key_of(&question.resume.data).expect("the question's key");
     let right = question
         .options
@@ -1850,12 +1788,10 @@ fn r1563006_the_window_lapsing_answers_stop_for_the_human_as_its_own_action() {
     });
     let last = session.log().last().expect("the stop was logged");
     assert_eq!(session.log().len(), logged + 1);
-    // The human's action under the nonce the claim's fold knows, answering the question Stop.
     assert_eq!((last.player_id, last.nonce.starts_with('h')), (P1, true));
     assert_eq!(last.body, stop);
     assert!(session.state().pending.is_none(), "the sequence ended");
     assert!(session.snapshot().error.is_none());
-    // The window was spent: a second firing of it does nothing.
     session.feed(PracticeEvent::TimerFired {
         key: TimerKey::Sequence,
         id,
@@ -1901,7 +1837,6 @@ fn r1563006_a_sequence_the_human_stops_itself_takes_its_window_back() {
             id
         }]
     );
-    // The window it took back, fired late by a host that could not cancel it, does nothing.
     let logged = session.log().len();
     session.feed(PracticeEvent::TimerFired {
         key: TimerKey::Sequence,
@@ -1938,7 +1873,6 @@ fn the_boundary_starts_steps_and_lists_by_json() {
         outputs.first(),
         Some(PracticeOutput::Began { ai_seat: P1 })
     ));
-    // The host is JSON, and comes back as the same host.
     let json = serde_json::to_string(&host).expect("serializes");
     let held: PracticeHost = serde_json::from_str(&json).expect("reads back");
     assert_eq!(held, *host);
@@ -1955,7 +1889,6 @@ fn the_boundary_starts_steps_and_lists_by_json() {
     };
     let text = serde_json::to_string(&outputs).expect("serializes");
     assert!(text.contains("\"output\":\"snapshot\""), "{text}");
-    // A start the engine refuses is the answer, not an error.
     let refused = serde_json::json!({
         "call": "practice", "op": "start", "catalog": build(), "now": EPOCH,
         "config": { "seed": "practice-boundary", "difficulty": "easy", "humanSeat": "p2", "deck": { "kind": "preset", "id": "nowhere" } },
@@ -1972,8 +1905,6 @@ fn the_boundary_starts_steps_and_lists_by_json() {
     };
 }
 
-/// R1373: a random deck leaned on a set holds AI_DECK's floor of that set's cards, so it is not the deck the
-/// same seed deals with no lean.
 #[test]
 fn r1373_a_leaned_random_deck_holds_its_sets_floor() {
     let seed = "practice-r1373-floor";
@@ -1994,8 +1925,8 @@ fn r1373_a_leaned_random_deck_holds_its_sets_floor() {
     assert_ne!(leaned.decks.1, plain.decks.1);
 }
 
-/// B38, R187: the AI's deck is its own deal for its difficulty's handicap, under its mana cap and the ban list it
-/// is given, so it holds no banned card.
+/// B38, R187, R5678004: the AI's deck is its own deal for its difficulty's handicap, under its mana cap and
+/// ban list, and with a ban list only from the frozen fixture pool's sets.
 #[test]
 fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
     jackioh_cards::register_all();
@@ -2016,6 +1947,7 @@ fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: Some(banned),
+                gated_sets: Some(jackioh_ai::fixture_gated_sets()),
                 ..AiDeckOptions::default()
             },
         )
@@ -2036,8 +1968,7 @@ fn r2706000_a_run_fights_marked_cards_are_created_at_the_humans_seat() {
     assert!(args.deck_marks.is_some(), "{:?}", args.deck_marks);
 }
 
-/// R768, R767000: a kept game folds again from the setup it kept, its handicaps, its last board and its sandbox
-/// flag among them: a hard game, one that began with a board, and a sandbox game each open ready.
+/// R768, R767000: a kept game folds again from the setup it kept (handicaps, last board and sandbox flag).
 #[test]
 fn r768_a_kept_game_folds_with_its_handicaps_last_board_and_sandbox() {
     let ready = |config: PracticeConfig| {
@@ -2064,8 +1995,7 @@ fn r768_a_kept_game_folds_with_its_handicaps_last_board_and_sandbox() {
     ready(sandbox);
 }
 
-/// R768, R767000: a game kept before setups were, on this build's catalog, is still foldable: its config deals it
-/// again.
+/// R768, R767000: a game kept before setups were is still foldable: its config deals it again.
 #[test]
 fn r768_a_game_kept_with_no_setup_on_this_builds_catalog_folds() {
     use jackioh_shared::host::practice::replays::foldable;
@@ -2084,9 +2014,8 @@ fn r768_a_seat_run_stops_at_the_count_asked_for() {
     assert_eq!(replay_seat_run(&log, P1, 0, 2), (P1, 2));
 }
 
-/// Scripted cards on the real catalog, as the server's tests install them: a play that panics (R1253000) and one
-/// that voids the game (R679), each a 0-cost Quickdraw Spell so it starts in the opening hand, and fillers that
-/// do nothing. The AI's deck is banned all of them.
+/// Scripted cards on the real catalog, as the server's tests install them: a play that panics (R1253000) and
+/// one that voids the game (R679), each a 0-cost Quickdraw Spell, banned from the AI's deck.
 mod scripted {
     use super::*;
     use indexmap::IndexMap;
@@ -2125,7 +2054,6 @@ mod scripted {
         })
     }
 
-    /// The ids `install` adds.
     fn ids() -> Vec<String> {
         let mut ids = vec![PANICS.to_string(), VOIDS.to_string()];
         ids.extend((0..DECK_SIZE).map(|n| format!("{FILLER}{n}")));
@@ -2171,7 +2099,6 @@ mod scripted {
         register_scripts(scripts);
     }
 
-    /// A free game whose human, at p1, holds `card` among fillers, and whose AI's deck holds none of them.
     fn holding(seed: &str, card: &str) -> PracticeConfig {
         install();
         let mut cards = vec![card.to_string()];
@@ -2191,7 +2118,6 @@ mod scripted {
         config
     }
 
-    /// Plays on, the AI its own turns and the human ending theirs, until the human can play `card`: that Play.
     fn play_of(session: &mut Session, card: &str) -> ActionBody {
         session.answer_mulligans();
         for _ in 0..40 {

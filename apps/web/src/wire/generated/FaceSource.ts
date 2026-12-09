@@ -6,22 +6,14 @@ import type { LiveStats } from "./LiveStats";
 import type { Tag } from "./Tag";
 
 /**
- * What a face is made from: a catalog definition, and, when the card is in a game, the view's account of
- * it. A face with no `in_play` is the card as printed (SPEC §10.10); with it, as the view says it stands.
+ * What a face is made from: a catalog definition and, in a game, the view's account of it. A face with no
+ * `in_play` is the card as printed (SPEC §10.10).
  */
 export type FaceSource = { defId: string, 
 /**
  * The definition. Absent: the catalog's, else the view's match-made ones, else the card is drawn by its id.
  */
-def?: CardDef, 
-/**
- * Fallbacks when no definition is available.
- */
-name?: string, type?: CardType, radiant: boolean, 
-/**
- * `CardView.cost`.
- */
-liveCost?: number, 
+def?: CardDef, name?: string, type?: CardType, radiant: boolean, liveCost?: number, 
 /**
  * R1181003: `CardView.embiggenCost`, what a play of the Embiggened version costs now.
  */
@@ -29,13 +21,9 @@ liveEmbiggenCost?: number,
 /**
  * R1848003: `CardView.fixedX`, the X an X-cost card is set at.
  */
-fixedX?: number, 
+fixedX?: number, live?: LiveStats, inPlay?: InPlay, 
 /**
- * `UnitView`'s current numbers.
- */
-live?: LiveStats, inPlay?: InPlay, 
-/**
- * ME-CN, R1301: the view says the card is Chinese (`CardView.chinese`), whatever the reader's language.
+ * ME-CN, R1301: the view says the card is Chinese, whatever the reader's language.
  */
 chinese?: boolean, 
 /**

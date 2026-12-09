@@ -1,9 +1,8 @@
-//! The daily game's clock under random play (#4431; SPEC §9.13, R3727000, R3727001, R3727002,
-//! R3727003, R3727006): seeded random daily games through mulligans, prompts, draw offers, seat
-//! swaps and completions, checking at every step that a hold keeps its deadline under the same move
-//! key, that expiry fires at the exact deadline millisecond, that `daily_legal` and `daily_allows`
-//! agree, and that a finished game holds nothing. Pure like the clock: every draw is the engine's
-//! `Rng` (CLAUDE.md rule 4 binds a pure crate's tests too), time a number the runner moves itself.
+//! The daily game's clock under random play (#4431; SPEC §9.13, R3727000, R3727001, R3727002, R3727003,
+//! R3727006): seeded random daily games checked at every step: a hold keeps its deadline under the same
+//! move key, expiry fires at the exact deadline millisecond, `daily_legal` and `daily_allows` agree, and a
+//! finished game holds nothing. Pure like the clock: every draw is the engine's `Rng` (CLAUDE.md rule 4),
+//! time a number the runner moves itself.
 //!
 //! No module or test here is named `fuzz` or `selfplay`: the `rust (test tools, wasm)`
 //! job skips tests with those names (`.github/ci/rust-test.toml`).
@@ -20,17 +19,13 @@ use jackioh_shared::host::daily::{
     DailyClock, DailyHold, daily_allows, daily_expired, daily_holders, daily_legal, daily_sync, move_key,
 };
 
-/// The epoch millisecond the games start at.
 const NOW: i64 = 1_700_000_000_000;
 
 /// Meditative+ #20 KY's Competition, whose question sequence stands in for multi-step prompts.
 const COMPETITION: &str = "meditativeplus-020";
 
-/// How many random games the per-PR test plays.
 const DAILY_INVARIANTS_SEEDS: u64 = 24;
-/// How many random games the ignored daily sweep plays.
 const DAILY_INVARIANTS_DAILY_SEEDS: u64 = 400;
-/// The most steps one game is played for.
 const DAILY_INVARIANTS_MAX_STEPS: usize = 150;
 /// A roll below this plays a random valid action; below `TIME_ROLL` advances the clock, below
 /// `CAST_ROLL` casts Competition, below `SWAP_ROLL` swaps the seats, else jumps to the earliest
@@ -54,8 +49,7 @@ fn deck(salt: &str) -> Vec<String> {
     )
 }
 
-/// A begun game, both mulligans open (R265). `sandbox` lets a test hand a player the cards and the
-/// mana a rule needs (R923000).
+/// A begun game, both mulligans open (R265); `sandbox` grants the cards and mana a rule needs (R923000).
 fn begun(seed: &str, sandbox: bool) -> GameState {
     jackioh_cards::register_all();
     let options: CreateGameOptions = serde_json::from_value(serde_json::json!({
@@ -67,8 +61,7 @@ fn begun(seed: &str, sandbox: bool) -> GameState {
     jackioh_engine::begin_game(&jackioh_engine::create_game(&options)).state
 }
 
-/// Applies `body` for `player` under a nonce no earlier action of the game used (a replayed nonce is
-/// the first answer again, §9.3): one past the last applied.
+/// Applies `body` for `player` under a fresh nonce (a replayed nonce is the first answer again, §9.3).
 fn act(state: &GameState, player: PlayerId, body: ActionBody) -> GameState {
     let last = state
         .applied
@@ -82,8 +75,7 @@ fn act(state: &GameState, player: PlayerId, body: ActionBody) -> GameState {
     result.state
 }
 
-/// Like [`act`], but a refused action is `None` so a random runner can try a scripted line and skip
-/// it when the position refuses it instead of failing the seed.
+/// Like [`act`], but a refused action is `None`, so a random runner can skip it.
 fn try_act(state: &GameState, player: PlayerId, body: ActionBody) -> Option<GameState> {
     let last = state
         .applied
@@ -100,7 +92,6 @@ fn try_act(state: &GameState, player: PlayerId, body: ActionBody) -> Option<Game
     }
 }
 
-/// `player` keeps their opening hand.
 fn mulligan(state: &GameState, player: PlayerId) -> GameState {
     let keep = legal_actions(state, player)
         .into_iter()
@@ -109,7 +100,6 @@ fn mulligan(state: &GameState, player: PlayerId) -> GameState {
     act(state, player, keep)
 }
 
-/// A clock at the shortest time per move, synced over `state` at `now`.
 fn clock_over(state: &GameState, now: i64) -> DailyClock {
     daily_sync(&DailyClock::new(DAILY_TIME_PER_MOVE_DAYS[0]), state, now)
 }
@@ -118,15 +108,13 @@ fn window() -> i64 {
     i64::from(DAILY_TIME_PER_MOVE_DAYS[0]) * MS_PER_DAY
 }
 
-/// The game after both mulligans, on the first turn.
 fn first_turn(seed: &str, sandbox: bool) -> GameState {
     let state = begun(seed, sandbox);
     let state = mulligan(&state, P1);
     mulligan(&state, P2)
 }
 
-/// The active player (in a sandbox game) casts KY's Competition, if the position lets them: the
-/// mana, the spawn and the cast each have to go through, else `None` and the caller plays on.
+/// The active player (in a sandbox game) casts KY's Competition if the position lets them, else `None`.
 fn try_competition_cast(state: &GameState) -> Option<GameState> {
     let player = state.active;
     let tools = [
@@ -157,7 +145,6 @@ fn try_competition_cast(state: &GameState) -> Option<GameState> {
     try_act(&state, player, play)
 }
 
-/// What a failed game reports: where, and which check.
 #[derive(Debug)]
 struct Failure {
     seed: u64,
@@ -175,9 +162,8 @@ impl fmt::Display for Failure {
     }
 }
 
-/// The holds `state` should carry after reaching it at `now` with `prev` the clock before: each
-/// holder still holding the same move keeps its hold, one the move passed to gets the whole time
-/// per move from `now` (R3727001, R3727003).
+/// The holds `state` should carry at `now` with `prev` the clock before: a holder keeping the move keeps its
+/// hold, one newly given it gets the whole time per move (R3727001, R3727003).
 fn expected_holds(state: &GameState, prev: Option<&DailyClock>, window_ms: i64, now: i64) -> Vec<DailyHold> {
     let key = move_key(state);
     daily_holders(state)
@@ -215,10 +201,8 @@ fn check_monotonicity(
     }
 }
 
-/// R3727000, R3727002: expiry fires at the exact deadline millisecond — nothing before it, the
-/// first seat holding it at and after it — and what it would name holds the move now. The expected
-/// deadline comes from `prev`, so a clock whose deadline moved early fails here even though it
-/// reads consistently on its own.
+/// R3727000, R3727002: expiry fires at the exact deadline millisecond, taken from `prev`, and what it names
+/// holds the move.
 fn check_timeliness(
     state: &GameState,
     prev: Option<&DailyClock>,
@@ -289,8 +273,7 @@ fn check_completion(state: &GameState, clock: &DailyClock, now: i64) -> Result<(
 }
 
 /// R3727006: `offered` is what `daily_legal` gives `player`: the engine's legal actions filtered by
-/// `daily_allows`, so a seat holding no move may only concede, and a concession is never filtered
-/// out.
+/// `daily_allows`, so a seat holding no move may only concede, and a concession is never filtered out.
 fn check_filtering(state: &GameState, player: PlayerId, offered: &[ActionBody]) -> Result<(), String> {
     let legal = legal_actions(state, player);
     let manual: Vec<ActionBody> = legal
@@ -333,10 +316,8 @@ fn check_all(
     Ok(())
 }
 
-/// Plays one seeded random daily game, checking the invariants after every step: random valid
-/// actions, clock advances, scripted Competition casts for multi-step prompts, seat swaps, and
-/// jumps to the exact deadline. Ends on a finished or an expired game, or after
-/// `DAILY_INVARIANTS_MAX_STEPS` steps; the fingerprint is the final state's hash and step count.
+/// Plays one seeded random daily game, checking the invariants after every step; the fingerprint is the final
+/// state's hash and step count.
 fn play_daily_game(seed: u64) -> Result<String, Failure> {
     let fail = |step: usize, detail: String| Failure { seed, step, detail };
     let mut rng = Rng::new(&format!("daily-invariants:{seed}"), 0);

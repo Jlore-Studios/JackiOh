@@ -25,38 +25,23 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ARGUSLAND: &str = "classic-075";
-    const GAMBIT: &str = "classic-052"; // Final Gambit
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const PANTHER: &str = "core-032"; // Prem Panther
+    const GAMBIT: &str = "classic-052";
+    const GARY: &str = "core-004";
+    const VANILLA: &str = "core-008";
+    const PANTHER: &str = "core-032";
     const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn"; // a plain hitter
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const BLOOD_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const GOING_LONG: &str = "core-084"; // Going Long
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
+    const BLOOD_BEAN: &str = "core-027";
+    const GOING_LONG: &str = "core-084";
+    const ANTI_ONESHOT: &str = "core-073";
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card; lock its zone
-    const MY_PAWN: &str = "core-096"; // My Pawn
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
+    const MY_PAWN: &str = "core-096";
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     fn radiant_argusland() -> Value {

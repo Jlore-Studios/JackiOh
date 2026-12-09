@@ -2,14 +2,14 @@
 //! on a card's plain words, so every surface prints them the same way:
 //! - glossary terms in bold (`Keyword`, `glossary.rs`);
 //! - on a Radiant face, what its base face lacks (`marks`, R277);
-//! - the names the card's `refs` link (`refs.rs`, R279) as references; a term inside a name is not bolded,
-//!   since the name is the card, not the keyword ("Rush Token");
-//! - in play, what its formula comes to now (`values`, R280, R372), each after its own line's label (a
-//!   fused card prints its ingredients' texts one after the other, R102);
+//! - the names the card's `refs` link (`refs.rs`, R279), as references; a term inside a name is not bolded
+//!   ("Rush Token");
+//! - in play, what its formula comes to now (`values`, R280, R372), each after its own line's label (a fused
+//!   card prints its ingredients' texts in turn, R102);
 //! - in play, the numbers the view moved off their printed values (`tuned`, R386).
 //!
-//! A mark that crosses a name's edge is cut there, so marks and references nest. The spans come out as the
-//! tree a client draws, outermost first.
+//! A mark that crosses a name's edge is cut there, so marks and references nest; spans come out as a tree,
+//! outermost first.
 
 use jackioh_engine::wire::{CardDef, PreviewValue};
 
@@ -22,14 +22,12 @@ use super::tuning::tuned_title;
 use super::types::{RichText, Span};
 use super::words::Words;
 
-/// What a text is drawn with beyond its words.
 #[derive(Clone, Copy, Default)]
 pub struct Dressing<'a> {
-    /// R279: the definitions `CardDef.refs` lists, that the text may name.
+    /// R279: the definitions `CardDef.refs` lists.
     pub refs: &'a [CardDef],
-    /// R1301: the text is a Chinese face's, which names its references by their Chinese names.
+    /// R1301: a Chinese face's text names its references by their Chinese names.
     pub chinese: bool,
-    /// R280: what the card's formula comes to now.
     pub values: &'a [PreviewValue],
 }
 
@@ -45,7 +43,6 @@ struct Term {
     term: &'static str,
 }
 
-/// A stretch the text is wrapped in: a Radiant mark or a reference.
 struct Wrap {
     start: usize,
     end: usize,
@@ -57,8 +54,7 @@ enum WrapKind {
     Ref { id: String, radiant: bool },
 }
 
-/// R280, R372: what a value prints as: the word the view names it by (#93's grade letter, "C"), else its
-/// number. A client never turns one into the other.
+/// R280, R372: what a value prints as: the view's word for it (#93's grade letter, "C"), else its number.
 pub fn printed_value(entry: &PreviewValue) -> String {
     match &entry.display {
         Some(display) if !display.is_empty() => display.clone(),
@@ -66,10 +62,9 @@ pub fn printed_value(entry: &PreviewValue) -> String {
     }
 }
 
-/// R280: each value after its label's nth occurrence for the nth entry with that label. A label that occurs
-/// fewer times keeps its values together: past its last occurrence they join it there, in one helper block
-/// (a Radiant Lizard's Breath shows both largest piles together). A label the text never names, or an empty
-/// label, falls to the end.
+/// R280: each value after its label's nth occurrence for the nth entry with that label. A label with fewer
+/// occurrences keeps its values together past its last (a Radiant Lizard's Breath shows both largest piles
+/// together); a label never named, or empty, falls to the end.
 fn inserts_of(text: &[char], values: &[PreviewValue]) -> Vec<Insert> {
     let mut seen: Vec<(&str, usize)> = Vec::new();
     values
@@ -116,9 +111,8 @@ fn contains(outer: (usize, usize), inner: (usize, usize)) -> bool {
     outer.0 <= inner.0 && inner.1 <= outer.1
 }
 
-/// The marks, each cut at the edge of a reference that it crosses — one it neither holds whole nor lies
-/// inside — so that marks and references always nest. A reference that crosses a mark has an edge inside it, and
-/// one apart from it has none, so the edges inside each mark are its cuts; an empty mark marks nothing.
+/// The marks, each cut at the edge of a reference it crosses, so marks and references nest. An empty mark
+/// marks nothing.
 fn nested_marks(marks: &[TextRange], refs: &[(usize, usize)]) -> Vec<TextRange> {
     let mut out = Vec::new();
     for mark in marks.iter().filter(|mark| mark.end > mark.start) {
@@ -162,7 +156,6 @@ impl Builder<'_> {
         self.text[from..to].iter().collect()
     }
 
-    /// The values owed at `point`, once each.
     fn values_at(&mut self, point: usize) -> Vec<Span> {
         let mut out = Vec::new();
         for (at, insert) in self.inserts.iter().enumerate() {
@@ -186,7 +179,6 @@ impl Builder<'_> {
         out
     }
 
-    /// `from` to `to` as text, the stretches of it a tuned number covers boxed (R386).
     fn numbers(&self, from: usize, to: usize) -> Vec<Span> {
         let mut points = vec![from, to];
         for range in self.tuned {
@@ -220,7 +212,6 @@ impl Builder<'_> {
         out
     }
 
-    /// Plain words from `start` to `end`: terms in bold unless inside a reference, values where owed.
     fn plain(&mut self, start: usize, end: usize, in_ref: bool) -> Vec<Span> {
         let mut points = vec![start, end];
         if !in_ref {
@@ -265,15 +256,14 @@ impl Builder<'_> {
         out
     }
 
-    /// `start` to `end`, with the wraps inside it drawn around their own contents.
     fn draw(&mut self, start: usize, end: usize, within: &[usize], in_ref: bool) -> Vec<Span> {
         let inside: Vec<usize> = within
             .iter()
             .copied()
             .filter(|at| self.wraps[*at].start >= start && self.wraps[*at].end <= end)
             .collect();
-        // The outermost wraps here: those no other wrap holds. A mark and a reference over the very same
-        // words put the reference outside.
+        // The outermost wraps: those no other wrap holds; a mark and reference over the same words put the
+        // reference outside.
         let holds = |outer: usize, inner: usize| {
             let (o, i) = (&self.wraps[outer], &self.wraps[inner]);
             outer != inner
@@ -323,7 +313,6 @@ impl Builder<'_> {
     }
 }
 
-/// Neighbouring runs of plain words are one run.
 fn merged(spans: Vec<Span>) -> Vec<Span> {
     let mut out: Vec<Span> = Vec::new();
     for span in spans {
@@ -355,10 +344,9 @@ fn merged(spans: Vec<Span>) -> Vec<Span> {
     out
 }
 
-/// `text` as spans, dressed as `dressing` says. `terms` turns the glossary's words into `Keyword` spans.
 pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words) -> Vec<Span> {
     let chars = &text.full;
-    // R279, R1301: a Chinese face names its references by their Chinese names.
+    // R279, R1301
     let ref_matches: Vec<RefMatch> = if dressing.refs.is_empty() {
         Vec::new()
     } else if dressing.chinese {
@@ -425,7 +413,6 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
     merged(spans)
 }
 
-/// `text` as rich text: its words and its spans.
 pub fn rich(text: &Text, dressing: &Dressing<'_>, words: Words) -> RichText {
     let spans = spans_of(text, dressing, true, words);
     let unlinked = names_a_card(&spans).then(|| {
@@ -442,7 +429,6 @@ pub fn rich(text: &Text, dressing: &Dressing<'_>, words: Words) -> RichText {
     }
 }
 
-/// Whether any span of `spans` is a reference to a card.
 fn names_a_card(spans: &[Span]) -> bool {
     spans.iter().any(|span| match span {
         Span::Card { .. } => true,
@@ -451,7 +437,6 @@ fn names_a_card(spans: &[Span]) -> bool {
     })
 }
 
-/// Plain words from the engine or a card, with only the glossary's terms in bold.
 pub fn rich_words(words_text: &str, words: Words) -> RichText {
     let text = Text::plain(words_text);
     RichText {
@@ -539,7 +524,7 @@ mod tests {
         assert_eq!(flat, "Deal damage {4} twice {C}");
     }
 
-    /// R280, R372: a value prints the word the view names it by, and its number where that word is empty or absent.
+    /// R280, R372: a value prints its view-named word, else its number.
     #[test]
     fn r280_a_value_prints_its_word_and_its_number_where_the_word_is_empty() {
         let value = |display: Option<&str>| PreviewValue {
@@ -553,8 +538,7 @@ mod tests {
         assert_eq!(printed_value(&value(None)), "3");
     }
 
-    /// R280: the nth value of a label prints after the label's nth occurrence, so three values of one label sit one
-    /// after each of its three occurrences.
+    /// R280: the nth value of a label prints after its nth occurrence.
     #[test]
     fn r280_each_value_follows_its_labels_own_occurrence() {
         let text: Vec<char> = "damage, damage, damage.".chars().collect();
@@ -573,8 +557,8 @@ mod tests {
         assert_eq!(at, vec![6, 14, 22]);
     }
 
-    /// R279: a mark is cut at the edge of a reference it crosses, on either side, and kept whole where it holds a
-    /// reference, lies inside one or only touches one; an empty mark marks nothing.
+    /// R279: a mark is cut at the edge of a reference it crosses, kept whole where it holds, lies inside or
+    /// touches one.
     #[test]
     fn r279_a_mark_is_cut_only_where_a_reference_crosses_it() {
         let cut = |mark: (usize, usize), reference: (usize, usize)| -> Vec<(usize, usize)> {
@@ -598,7 +582,7 @@ mod tests {
         assert!(cut((4, 4), (1, 9)).is_empty());
     }
 
-    /// R279: a reference inside a mark is still a reference, so the text has an unlinked reading.
+    /// R279: a reference inside a mark is still a reference.
     #[test]
     fn r279_a_reference_inside_a_mark_names_a_card() {
         let card = Span::Card {
@@ -610,7 +594,7 @@ mod tests {
         assert!(!names_a_card(&[Span::Mark { children: Vec::new() }]));
     }
 
-    /// R280: a value owed at a mark's end prints after the mark, not inside it.
+    /// R280: a value owed at a mark's end prints after it.
     #[test]
     fn r280_a_value_at_a_marks_end_prints_after_the_mark() {
         let mut text = Text::plain("Deal 9 damage.");

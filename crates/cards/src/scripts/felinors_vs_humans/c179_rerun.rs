@@ -57,10 +57,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::recursion_log::played_this_game;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FILLER: &str = "stand-in (0) Spell";
     const BOLT: &str = "stand-in (0) Spell";

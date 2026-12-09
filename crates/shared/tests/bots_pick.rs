@@ -15,20 +15,18 @@ use jackioh_shared::series::{
 /// Unit conversion, not configuration: the series constants are stated in seconds.
 const MS_PER_SECOND: i64 = 1000;
 
-/// When the series is made, in epoch ms.
 const NOW: i64 = 1_800_000_000_000;
 
-/// The person is series p1 and the bot p2, one of the two seatings R1989000's coin gives the fallback (R335).
+/// The person is series p1 and the bot p2, one of the two seatings R1989000's coin gives (R335).
 const PERSON: &str = "person";
 const BOT: &str = "bot";
 const BOT_SEAT: PlayerId = PlayerId::P2;
 
-/// The bot's trio's slots by pace: the middle deck, the slowest and the fastest.
+/// The bot's trio's slots by pace.
 const MIDDLE: usize = 0;
 const SLOWEST: usize = 1;
 const FASTEST: usize = 2;
 
-/// Seeds the counted tests run over.
 const SEEDS: usize = 2_000;
 
 fn defs() -> &'static CardDefs {
@@ -36,7 +34,6 @@ fn defs() -> &'static CardDefs {
     &jackioh_cards::CATALOG
 }
 
-/// A deck's pace as the rule reads it: its cards' mean cost.
 fn pace(cards: &[String]) -> f64 {
     let costs: Vec<f64> = cards
         .iter()
@@ -55,8 +52,8 @@ fn frozen(name: &str, cards: Vec<String>) -> FrozenDeck {
     }
 }
 
-/// The person's trio and the bot's. The bot's three are the middle, the dearest and the cheapest of
-/// the catalog's playable cards by cost; the person's share none of their cards.
+/// The person's trio and the bot's: the bot's are the middle, dearest and cheapest playable cards by
+/// cost; the person's share none of their cards.
 fn trios() -> (FrozenTrio, FrozenTrio) {
     let size = usize::try_from(DECK_SIZE).expect("a deck size");
     let mut by_cost: Vec<(i32, String)> = defs()
@@ -95,7 +92,6 @@ fn trios() -> (FrozenTrio, FrozenTrio) {
     (person, bot)
 }
 
-/// A ranked series between the person and the bot in game 1's pick phase, its clock opened at `NOW`.
 fn series(trios: &(FrozenTrio, FrozenTrio), seed_base: &str) -> SeriesRow {
     new_series(
         &NewSeriesInput {
@@ -119,8 +115,7 @@ fn series(trios: &(FrozenTrio, FrozenTrio), seed_base: &str) -> SeriesRow {
     )
 }
 
-/// One game played out: both pick, it begins, `winner` takes it, and the next pick phase opens at
-/// `at` under `next_match`.
+/// One game played out: both pick, `winner` takes it, the next pick phase opens at `at` under `next_match`.
 fn play(
     series: &SeriesRow,
     person_slot: i32,
@@ -135,7 +130,6 @@ fn play(
     game_ended(&begun, winner, GameOverReason::Concede, at, next_match).expect("the game ends")
 }
 
-/// Game 3's pick phase after a drawn game 1 and a game 2 the bot won with its fastest deck.
 fn at_game_3(trios: &(FrozenTrio, FrozenTrio), seed_base: &str) -> SeriesRow {
     let game_2 = play(
         &series(trios, seed_base),
@@ -162,13 +156,11 @@ fn r641000_the_rule_takes_the_slowest_deck_on_the_draw_and_the_fastest_on_the_pl
     let game_1 = series(&trios, "rule");
     assert_eq!(rule_slot(&game_1, BOT_SEAT, defs()), Some(SLOWEST));
 
-    // Game 2, after a draw that locks nothing: the bot is on the play, so its fastest.
     let game_2 = play(&game_1, 0, SLOWEST as i32, Winner::Draw, NOW, "match-2");
     assert_eq!(game_2.status, SeriesStatus::Picking);
     assert_eq!(rule_slot(&game_2, BOT_SEAT, defs()), Some(FASTEST));
 
-    // Game 3, after the bot won with its fastest deck, which is now locked (R330): on the draw
-    // again, the slowest of the two left.
+    // Game 3, after the bot won with its fastest deck, now locked (R330): on the draw, the slowest left.
     let game_3 = at_game_3(&trios, "rule");
     assert_eq!(
         unwon_slots(&game_3, BOT_SEAT, &game_3.games),
@@ -185,8 +177,8 @@ fn r641000_the_rule_takes_the_slowest_deck_on_the_draw_and_the_fastest_on_the_pl
     }
 }
 
-/// R641000: a deck's pace is the mean cost of its cards, however many it holds, and of two decks at one
-/// pace the rule takes the lower slot, on the draw (game 1) and on the play (game 2).
+/// R641000: a deck's pace is the mean cost of its cards, and of two decks at one pace the rule takes the
+/// lower slot, on the draw (game 1) and on the play (game 2).
 #[test]
 fn r641000_the_rule_reads_a_decks_mean_cost_and_a_tie_goes_to_the_lower_slot() {
     let (person, bot) = trios();
@@ -204,10 +196,8 @@ fn r641000_the_rule_reads_a_decks_mean_cost_and_a_tie_goes_to_the_lower_slot() {
         (person.clone(), bot)
     };
 
-    // On the draw, the slowest: slots 1 and 2 hold one deck.
     let tied_slow = series(&with([&middle, &slow, &slow]), "tie");
     assert_eq!(rule_slot(&tied_slow, BOT_SEAT, defs()), Some(1));
-    // On the play, the fastest: slots 0 and 1 hold one deck.
     let tied_fast = play(
         &series(&with([&fast, &fast, &slow]), "tie"),
         0,
@@ -218,7 +208,6 @@ fn r641000_the_rule_reads_a_decks_mean_cost_and_a_tie_goes_to_the_lower_slot() {
     );
     assert_eq!(rule_slot(&tied_fast, BOT_SEAT, defs()), Some(0));
 
-    // The mean, not the total: the two dearest cards alone are slower than a whole deck of the middle.
     let dearest_two = &slow[slow.len() - 2..];
     assert!(
         pace(dearest_two) > pace(&middle),
@@ -247,7 +236,6 @@ fn r641000_the_pick_follows_the_rule_about_as_often_as_its_share() {
         }
         drawn[slot] += 1;
     }
-    // The rule's share, plus the third of the rest that the uniform pick lands on the rule's deck.
     let expected = BOT_PICK_RULE_SHARE + (1.0 - BOT_PICK_RULE_SHARE) / 3.0;
     let share = f64::from(agreed) / SEEDS as f64;
     assert!(
@@ -285,16 +273,13 @@ fn r641000_the_bot_s_pick_goes_through_pick_deck_sealed() {
     }
     assert!(!text.contains(&trios.1.name), "{text}");
 
-    // Sealed: a second pick is refused, whatever it would draw.
     let again = bot_pick(&picked, BOT_SEAT, defs(), at).expect_err("a second pick");
     assert_eq!(again.reason, SeriesRefusalReason::PickSealed);
 
-    // The person's pick begins game 1 with the bot's deck.
     let begun = pick_deck(&picked, PlayerId::P1, 0, at, Some(1)).expect("the person's pick");
     assert_eq!(begun.status, SeriesStatus::Playing);
     assert_eq!(begun.games[0].slots, (0, slot as i64));
 
-    // The other order: the person first, then the bot's pick begins it.
     let person_first = pick_deck(&row, PlayerId::P1, 2, at, Some(1)).expect("the person's pick");
     let begun = bot_pick(&person_first, BOT_SEAT, defs(), at).expect("the bot's pick");
     assert_eq!(begun.status, SeriesStatus::Playing);
@@ -343,16 +328,13 @@ fn r641000_the_pick_waits_a_person_s_delay_inside_the_clock() {
     assert!(pick_is_due(&row, BOT_SEAT, deadline - 1));
     // Not once the clock has run out: R333's settlement is the sweeper's then.
     assert!(!pick_is_due(&row, BOT_SEAT, deadline));
-    // Not once its pick is in.
     let picked = bot_pick(&row, BOT_SEAT, defs(), due).expect("the bot's pick");
     assert!(!pick_is_due(&picked, BOT_SEAT, due));
-    // Never outside a pick phase.
     let begun = pick_deck(&picked, PlayerId::P1, 0, due, None).expect("the person's pick");
     assert_eq!(pick_due_at(&begun, BOT_SEAT), None);
     assert!(!pick_is_due(&begun, BOT_SEAT, due));
 
-    // R332: with one deck left that has not won, the pick is made for the bot, and its own is never
-    // due. The bot has won with its fastest and its slowest deck.
+    // R332: with one deck left that has not won, the pick is made for the bot, and its own is never due.
     let game_2 = play(
         &series(&trios, "auto"),
         0,
@@ -379,9 +361,9 @@ fn r641000_the_pick_waits_a_person_s_delay_inside_the_clock() {
     }
 }
 
-/// R641000: the delay is one uniform draw over every whole millisecond of the window, both ends
-/// included, from the bot's own stream, `{seed_base}:bot-pick-delay:{seat}:{game}` (pick.rs): the
-/// soonest plus one of the BOT_PICK_DELAY_MAX_MS − BOT_PICK_DELAY_MIN_MS + 1 milliseconds from it.
+/// R641000: the delay is one uniform draw over every whole millisecond of the window, both ends included,
+/// from the bot's own stream, `{seed_base}:bot-pick-delay:{seat}:{game}` (pick.rs): BOT_PICK_DELAY_MIN_MS
+/// plus one of BOT_PICK_DELAY_MAX_MS − BOT_PICK_DELAY_MIN_MS + 1 milliseconds.
 #[test]
 fn r641000_the_pick_delay_is_one_draw_over_every_millisecond_of_the_window() {
     let trios = trios();

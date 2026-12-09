@@ -46,16 +46,9 @@ pub fn script_kept_5744() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FORTIFY: &str = "stinkyscape-145";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     fn armor_of(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.armor

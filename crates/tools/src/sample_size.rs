@@ -1,10 +1,8 @@
-//! `cargo jackioh stats sample-size [--sigma S] [--rho R] [--explain]` (#2888): the games a
-//! gather run needs so that, with 95% confidence across all K deckable cards, no card measured 3 SD
-//! from the mean is really within 1 SD of it. The formula is N = ⌊z_K²/(16σ²) ÷ 2f(1−f)⌋ rounded
-//! down to a multiple of `GAMES_STEP`, with z_K = Φ⁻¹(1 − ALPHA/K) and f = ρ·DECK_SIZE/K. The result
-//! goes to `gather.yml`'s `GAMES`, which a person wires up (the bots never edit `.github/`).
-//!
-//! Tooling: the formula is pure arithmetic; only `deal_pool` reads the registered catalog.
+//! `cargo jackioh stats sample-size [--sigma S] [--rho R] [--explain]` (#2888): the games a gather run needs
+//! so that, with 95% confidence across all K deckable cards, no card measured 3 SD from the mean is really
+//! within 1 SD of it. N = ⌊z_K²/(16σ²) ÷ 2f(1−f)⌋ rounded down to a multiple of `GAMES_STEP`, with
+//! z_K = Φ⁻¹(1 − ALPHA/K) and f = ρ·DECK_SIZE/K. The result goes to `gather.yml`'s `GAMES`, which a person
+//! wires up (the bots never edit `.github/`). Only `deal_pool` reads the registered catalog.
 
 use anyhow::Result;
 
@@ -12,31 +10,19 @@ use jackioh_ai::{AI_DECK_GATED_SETS, SHADOW_BAN_IDS};
 use jackioh_engine::config::{DECK_SIZE, MAX_COPIES};
 use jackioh_engine::{CatalogQueryArgs, query};
 
-/// The chance, across the whole catalog at once, that some card's noise exceeds the gap. It is
-/// one-sided: only noise that pushes a card's rate further out on its own side makes a false flag.
-/// It is split over the K cards (Bonferroni).
+/// The chance, across the whole catalog, that some card's noise exceeds the gap; one-sided, split over K.
 pub const ALPHA: f64 = 0.05;
-/// A card flagged at 3 SD that is really at 1 SD carries 3 − 1 = 2 SD of noise.
 pub const SD_GAP: f64 = 2.0;
-/// The largest SD of one game's win, a fair coin's √(0.5·0.5). A rate over n games has noise of at
-/// most this over √n.
 pub const MAX_GAME_SD: f64 = 0.5;
-/// σ, the true spread of the card win rates as a share (0.02 is 2 points). It is a guess until a
-/// big run measures it as var(observed rates) − mean(p(1−p)/nᵢ). Halving σ makes N four times bigger.
+/// σ, the true spread of the card win rates as a share (0.02 is 2 points); halving it quadruples N.
 pub const DEFAULT_SIGMA: f64 = 0.02;
-/// ρ, the least-held card's deck share over the mean share. 1 means every card is dealt equally
-/// often. R1370's leaned-set floor may make some cards rarer.
+/// ρ, the least-held card's deck share over the mean share (R1370's leaned-set floor may lower it below 1).
 pub const DEFAULT_RHO: f64 = 1.0;
-/// N rounds down to a multiple of this (the owner's call, #2888).
 pub const GAMES_STEP: u64 = 1000;
-/// The `--explain` print precision of z_K.
 const Z_DECIMALS: usize = 6;
-/// The `--explain` print precision of the counted share f.
 const SHARE_DECIMALS: usize = 6;
-/// The `--explain` print precision of the games per card.
 const GAMES_DECIMALS: usize = 1;
 
-/// Acklam's rational approximation to Φ⁻¹, relative error under 1.15e-9.
 const ACKLAM_A: [f64; 6] = [
     -39.69683028665376,
     220.9460984245205,
@@ -66,7 +52,6 @@ const ACKLAM_D: [f64; 4] = [
     2.445134137142996,
     3.754408661907416,
 ];
-/// Below this p, and above 1 − it, Acklam's tail form applies.
 const ACKLAM_TAIL: f64 = 0.02425;
 
 fn acklam_tail(q: f64) -> f64 {
@@ -76,7 +61,6 @@ fn acklam_tail(q: f64) -> f64 {
         / ((((d0 * q + d1) * q + d2) * q + d3) * q + 1.0)
 }
 
-/// Φ⁻¹(p), the standard normal quantile, for 0 < p < 1 (Acklam).
 pub fn normal_quantile(p: f64) -> f64 {
     if p < ACKLAM_TAIL {
         acklam_tail((-2.0 * p.ln()).sqrt())
@@ -92,9 +76,9 @@ pub fn normal_quantile(p: f64) -> f64 {
     }
 }
 
-/// K: the cards the All Random deal can pick, the pool `build_ai_deck` draws from under
-/// `AiDeckOptions::default()`: `query`'s default pool (§2.6's deckable cards) less the shadow ban
-/// (R186) and the soft gate's sets (R1390). Call `jackioh_cards::register_all()` first.
+/// K: the cards the All Random deal can pick, as `build_ai_deck` draws under `AiDeckOptions::default()`:
+/// §2.6's deckable cards less the shadow ban (R186) and the soft gate's sets (R1390). Call
+/// `jackioh_cards::register_all()` first.
 pub fn deal_pool() -> usize {
     query(&CatalogQueryArgs::default())
         .iter()
@@ -102,8 +86,6 @@ pub fn deal_pool() -> usize {
         .count()
 }
 
-/// The sample size at `cards` deckable cards: the Bonferroni z, the games one card needs, its
-/// counted share of all games, and the total games N.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SampleSize {
     pub cards: usize,
@@ -117,11 +99,9 @@ pub fn sample_size(cards: usize, sigma: f64, rho: f64) -> SampleSize {
     let k = cards as f64;
     let z = normal_quantile(1.0 - ALPHA / k);
     let games_per_card = (z * MAX_GAME_SD / (SD_GAP * sigma)).powi(2);
-    // The fewest distinct cards a deck holds, which gives the smallest share and so the largest N.
     let distinct = f64::from(DECK_SIZE) / f64::from(MAX_COPIES);
     let share = rho * distinct / k;
-    // `holder_rate` counts a game when exactly one seat holds the card, p1 and not p2 or the
-    // reverse (R1284000).
+    // `holder_rate` counts a game when exactly one seat holds the card (R1284000).
     let counted = share * (1.0 - share) + (1.0 - share) * share;
     let games = (games_per_card / counted / GAMES_STEP as f64).floor() as u64 * GAMES_STEP;
     SampleSize {
@@ -133,7 +113,6 @@ pub fn sample_size(cards: usize, sigma: f64, rho: f64) -> SampleSize {
     }
 }
 
-/// The command's stdout: N alone, or with `--explain` K, z_K, the games per card, f and N.
 pub fn render(sized: &SampleSize, explain: bool) -> String {
     if !explain {
         return sized.games.to_string();
@@ -176,7 +155,6 @@ pub struct Args {
     pub explain: bool,
 }
 
-/// The command's stdout over this build's catalog.
 pub fn output(args: &Args) -> String {
     jackioh_cards::register_all();
     render(&sample_size(deal_pool(), args.sigma, args.rho), args.explain)

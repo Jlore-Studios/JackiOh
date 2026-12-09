@@ -43,15 +43,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const QUICKSTRIKER: &str = "core-038";
     const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, so nothing at one play
-    const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
-    const BIG_D_FENDER: &str = "core-001"; // Big D-fender
+    const TEMPO_TIMMY: &str = "core-011";
+    const BIG_D_FENDER: &str = "core-001";
     const SPARE: &str = "core-005";
 
     const POINTMASTER: &str = "core-020"; // Pointmaster: no text
@@ -65,13 +62,7 @@ mod tests {
     }
 
     fn hits_on_p2(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount)
     }
 
     mod quickstriker {

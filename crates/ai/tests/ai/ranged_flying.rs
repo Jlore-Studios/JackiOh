@@ -1,12 +1,9 @@
-//! The combat keywords of #841 in the AI's own combat reads: a Ranged attacker's kill of a
-//! unit that is not Ranged takes no strike back (R783000), in the move order and in the opponent's
-//! reply, a Flying Taunt in Attack Position binds only the Flying and Ranged attackers (R783002) and a
-//! landed one every attacker (R783003), in `face_threat` and the lethal solver's `ready_gap`, and
-//! `KeywordWeights` weighs each keyword #841 shipped.
-//!
-//! No card prints Ranged or Flying yet (§6.1: the random keyword pool only), so each board grants the keyword
-//! to a unit on the field. The cards: Mr. Vanilla 4/4, Tempo Timmy 3/3, Pointmaster 7/1, Midrange Menace 9/9
-//! Taunt and Wrong-House Attacker 1/1 Rush, Lifesteal, Poisonous.
+//! The combat keywords of #841 in the AI's combat reads: a Ranged attacker's kill of a non-Ranged unit
+//! takes no strike back (R783000), in the move order and the opponent's reply; a Flying Taunt in Attack
+//! Position binds only Flying and Ranged attackers (R783002) and a landed one every attacker (R783003),
+//! in `face_threat` and `ready_gap`; `KeywordWeights` weighs each keyword. No card prints Ranged or Flying
+//! (§6.1: the random keyword pool only), so each board grants it to a field unit. The cards: Mr. Vanilla
+//! 4/4, Tempo Timmy 3/3, Pointmaster 7/1, Midrange Menace 9/9 Taunt, Wrong-House Attacker 1/1 Poisonous.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -35,10 +32,9 @@ fn grant(state: &mut GameState, player: PlayerId, def_id: &str, keyword: Keyword
 mod r783000_move_order {
     use super::*;
 
-    /// The AI's Midrange Menace 9/9 against the enemy's Wrong-House Attacker 1/1 Poisonous: a kill
-    /// either way, which the Menace survives only when it is Ranged and the enemy's unit is not.
-    /// Otherwise the poison kills it, a losing trade, which waits behind the plays even beside the even
-    /// trades (#1779).
+    /// Midrange Menace 9/9 against the enemy's Wrong-House Attacker 1/1 Poisonous: a kill either way, which
+    /// the Menace survives only when Ranged and the enemy's unit is not; else the poison kills it, a losing
+    /// trade that waits behind the plays even beside the even trades (#1779).
     fn trade(attacker_ranged: bool, defender_ranged: bool) -> (GameState, String) {
         let mut state = board(json!({
             "seed": "ai-ranged-order",
@@ -55,7 +51,6 @@ mod r783000_move_order {
         (state, target)
     }
 
-    /// Where `candidate_actions` puts the attack on `target` and the first play.
     fn places(state: &GameState, target: &str) -> (usize, usize) {
         let actions = candidate_actions(state, AI, Prices::NONE);
         let attack = actions
@@ -95,7 +90,6 @@ mod r783000_move_order {
 mod r783000_reply {
     use super::*;
 
-    /// Mr. Vanilla against a Ranged Mr. Vanilla, the AI's turn 9 ended through the reducer.
     fn handed_over(p1_ranged: bool) -> GameState {
         let mut state = board(json!({
             "seed": "ai-ranged-reply",
@@ -141,7 +135,7 @@ mod r783000_reply {
 mod r783002_r783003_taunts {
     use super::*;
 
-    /// The AI's Flying Midrange Menace 9/9 Taunt against the enemy's Tempo Timmy 3/3 and a 4-mana 7/7 (Pointmaster is a 6/1 since issue #3136).
+    /// The AI's Flying Midrange Menace 9/9 Taunt against the enemy's Tempo Timmy 3/3 and a 4-mana 7/7.
     fn flying_menace(position: &str, flying_pointmaster: bool) -> GameState {
         let mut state = board(json!({
             "seed": "ai-flying-taunt",

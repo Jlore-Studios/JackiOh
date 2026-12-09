@@ -20,6 +20,7 @@ use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::series::NewSeriesInput;
 use serde_json::{Value, json};
 
+use crate::support::common::{default_seat_loadout, seat_loadout};
 use crate::support::deps::{call, test_app};
 use crate::support::socket::{FakeSocket, create_fake_socket};
 use crate::support::store::{advance, assert_match, fake_read, fake_ref, store, to_json};
@@ -1006,36 +1007,9 @@ mod r1834002_a_conquest_game_wears_the_picked_deck {
             .expect("alice has a seat");
         assert_eq!(
             row["loadouts"][alice]["seat"],
-            json!({
-                "table": "table-felt",
-                "field": "field-rain",
-                "cardBack": "card-back-blueprint",
-                "foil": "foil-none",
-                "finish": "finish-plain",
-                "border": "border-standard",
-                // R3335000: the four Starship kinds, each its default.
-                "starshipHull": "starship-hull-standard",
-                "starshipLivery": "starship-livery-standard",
-                "starshipTrail": "starship-trail-standard",
-                "starshipPieceSkin": "starship-piece-skin-standard",
-            })
+            seat_loadout("table-felt", "field-rain", "card-back-blueprint", "foil-none")
         );
-        assert_eq!(
-            row["loadouts"][1 - alice]["seat"],
-            json!({
-                "table": "table-tavern",
-                "field": "field-none",
-                "cardBack": "card-back-standard",
-                "foil": "foil-none",
-                "finish": "finish-plain",
-                "border": "border-standard",
-                // R3335000: the four Starship kinds, each its default.
-                "starshipHull": "starship-hull-standard",
-                "starshipLivery": "starship-livery-standard",
-                "starshipTrail": "starship-trail-standard",
-                "starshipPieceSkin": "starship-piece-skin-standard",
-            })
-        );
+        assert_eq!(row["loadouts"][1 - alice]["seat"], default_seat_loadout());
     }
 }
 

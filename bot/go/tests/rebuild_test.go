@@ -228,15 +228,12 @@ func TestRebuild_TheRebuildStartsCleanFromMainWithNoOldWork(t *testing.T) {
 		[]any{0, 0, []any{}})
 }
 
-// #315: with only the weak one free, a conflict revision is not assigned at all; with Muse free
-// too, Muse takes it.
-func TestRebuild_AConflictRevisionWaitsForABuilderThatReviewsInItsOwnRun(t *testing.T) {
+// #315: a conflict revision goes to a builder that reviews in its own run: with Muse free, Muse takes it.
+func TestRebuild_AConflictRevisionGoesToABuilderThatReviewsInItsOwnRun(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
-	ctx := rebuildByDay(gh, "lite")
 	gh.AddPull(9, "bot/issue-2", fakes.Pull{Labels: []string{config.LabelPR, config.LabelRevise, "difficulty:easy"}})
+	ctx := rebuildByDay(gh, "lite", "muse")
 	flowUpdateItem(ctx, 9, pyjson.New("kind", "revise", "source", "conflict"))
-	assertEqual(t, dig(t, plan.Make(ctx, false, nil, "auto", nil), "action"), "none")
-	ctx = rebuildByDay(gh, "lite", "muse")
 	planned := plan.Make(ctx, false, nil, "auto", nil)
 	assertEqual(t, []any{dig(t, planned, "action"), dig(t, planned, "provider")}, []any{"revise", "muse"})
 }

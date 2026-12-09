@@ -27,16 +27,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
 
     const ESCORT: &str = "stinkyscape-t-ai-01";
     const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
     const TRAP: &str = "stand-in (1) Trap";
 
     fn played(radiant: bool, field: Value, lane: i32) -> Scenario {

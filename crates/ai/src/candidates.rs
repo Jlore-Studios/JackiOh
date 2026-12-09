@@ -1,8 +1,6 @@
-//! The moves the search considers, in the order it considers them. `legal_actions` is the only source
-//! (so the AI can never offer what the reducer refuses), minus R84's skipped actions (R188: the AI
-//! never concedes, offers or accepts a draw), minus the mulligan, which `decide` answers itself, and minus
-//! the plays the AI holds back: a last-resort card it may not play yet (R4783040), a card that would Tribute
-//! itself at its next start of turn (R5691020) and a body that would stand alone (R5691021).
+//! The moves the search considers, in its order: `legal_actions` (never one the reducer refuses) less R84's
+//! skips (R188: no concede, draw offer or answer), the mulligan (`decide`'s) and the held-back plays
+//! (R4783040, R5691020, R5691021).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
@@ -37,7 +35,7 @@ pub fn action_key(action: &ActionBody) -> String {
     canonical(&serde_json::to_value(action).unwrap_or(Value::Null))
 }
 
-/// The play with its lane blanked: two plays with the same key differ only in where they land.
+/// The play with its lane blanked, grouping plays that differ only in where they land.
 fn zone_group_key(play: &ActionBody) -> ActionBody {
     match play {
         ActionBody::Play { zone: Some(zone), .. } => {
@@ -59,8 +57,7 @@ fn zone_group_key(play: &ActionBody) -> ActionBody {
     }
 }
 
-/// The zone a play names. An Equip play fuses where it lands, so it is no zone variant of the plain play
-/// (R1086).
+/// The zone a play names; none for an Equip play, which fuses where it lands (R1086).
 fn play_zone(action: &ActionBody) -> Option<&ZoneChoice> {
     match action {
         ActionBody::Play {
@@ -72,11 +69,9 @@ fn play_zone(action: &ActionBody) -> Option<&ZoneChoice> {
     }
 }
 
-/// One zone of a placement: `|` past the board's edge, else the id of the card a lane read meets there
-/// (`occupant_at`: the zone's own top, or a GIGA covering it from its own row, R3546001, R4799001; `-`
-/// for none), the Unit a carrier holds there (R446), how many cards lie beneath (R13, R447) and `L` when
-/// it is Locked. `redact` keeps a hidden card's id and `determinize` keeps it in every world, so all of it
-/// is what the seat can read (R185).
+/// One zone of a placement: `|` past the edge, else the id a lane read meets (`occupant_at`, R3546001,
+/// R4799001; `-` if none), a carrier's Unit (R446), the count beneath (R13, R447), `L` if Locked; all
+/// seat-readable (R185).
 fn zone_part(state: &GameState, slot: ZoneSlot) -> String {
     if slot.lane < 1 || slot.lane > row_size(slot.row) {
         return "|".to_string();
@@ -90,10 +85,8 @@ fn zone_part(state: &GameState, slot: ZoneSlot) -> String {
     )
 }
 
-/// What a play's lane means to it (#1014): the half of a slashed board the lane is on (R3554003,
-/// R4799001), the seat's zones beside it in its row, left then right, or the board's edge, then the
-/// lane's four zones (§3.1): the play's own, the seat's other one, and the enemy's unit and backrow zones
-/// opposite. Two lanes with the same key are the same placement.
+/// What a lane means to a play: its half of a slashed board (R3554003, R4799001), the seat's zones
+/// beside it (or the edge) and the lane's four zones (§3.1). Same key, same placement.
 fn placement_key(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String {
     // R5238002: a zone on the other side is read from that side.
     let seat = zone.player.unwrap_or(seat);
@@ -118,10 +111,9 @@ fn placement_key(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String
     format!("{:?}/{zones}", half_of_lane(state, zone.lane))
 }
 
-/// Per otherwise-identical play, keep one lane of each placement (`placement_key`): its first in lane
-/// order, or its first in the seat's midlane, which a Cry may read (R685: C #22 Mid Runner, TG #5
-/// Midlane Menace; R2203001), until `cap` lanes are kept (`None`: every placement, the search root's,
-/// #1635). Everything else keeps legal_actions order.
+/// Per otherwise-identical play, one lane per placement (`placement_key`), the midlane's first (a Cry may
+/// read it: R685, C #22 Mid Runner, TG #5 Midlane Menace; R2203001) else the first, up to `cap` (`None`:
+/// all, the root's).
 fn collapse_zones(
     state: &GameState,
     seat: PlayerId,
@@ -129,7 +121,6 @@ fn collapse_zones(
     cap: Option<usize>,
 ) -> Vec<ActionBody> {
     let midlane = midlane_lanes_of(state, seat);
-    // The index of each placement's lane, per otherwise-identical play.
     let mut chosen: IndexMap<(ActionBody, String), usize> = IndexMap::new();
     for (index, action) in actions.iter().enumerate() {
         let Some(zone) = play_zone(action) else {
@@ -168,20 +159,17 @@ fn collapse_zones(
         .collect()
 }
 
-/// The two strikes of a combat between `attacker` and the Unit `defender` (`a` and `t` their views),
-/// as `resolve_combat` reads them before either lands (R94): the attacker's attack plus the board's
-/// combat-only bonus (`attack_mod_for`, R1120) times its lane multiplier (`lane_multiplier_for`,
-/// R1283), and the defender's attack times its lane strike alone (`strike_back_multiplier_for`, R4156000),
-/// which no bonus ever rides.
+/// A combat's two strikes before either lands (R94), as `resolve_combat` reads them: attack plus the
+/// combat-only bonus (R1120) times the lane multiplier (R1283); the defender's times its lane strike alone
+/// (R4156000).
 pub(crate) struct Exchange {
-    /// What the attacker's strike deals before §4.4.
+    /// The attacker's strike, before §4.4.
     pub hit: i32,
-    /// Whether that strike is Poisonous: the attacker's own keyword or the bonus's (R1120).
+    /// Poisonous by the attacker's own keyword or the bonus's (R1120).
     pub poisonous: bool,
-    /// What the defender's strike back deals before §4.4.
+    /// The defender's strike back, before §4.4.
     pub strike_back: i32,
-    /// The Cleave splash: the attacker's attack with the combat-only bonus, unmultiplied — the
-    /// engine's `strike` passes unmultiplied `attack` as the Cleave amount.
+    /// The Cleave splash: attack plus bonus, unmultiplied, as in the engine's `strike`.
     pub splash: i32,
 }
 
@@ -201,30 +189,27 @@ pub(crate) fn exchange(
     }
 }
 
-/// One side of a §4.4 blow, read through the layers.
+/// One side of a §4.4 blow, read through the layers. `converts`, `pool` and `riders` are read only with
+/// `AI_EVAL.pool_and_conversion_read` (`riders` with `damage_rider_read` too), else none or 0.
 pub(crate) struct Side {
     pub(crate) view: UnitView,
     pub(crate) shield: bool,
     pub(crate) indestructible: bool,
     pub(crate) first_strike: bool,
     pub(crate) poisonous: bool,
-    /// R5236010: any damage that lowers its Health destroys it, as if every hit on it were Poisonous.
+    /// R5236010: any damage lowering its Health destroys it, as Poisonous would.
     pub(crate) fragile: bool,
     /// R346: its hits skip §4.4 step 2, the Armor.
     pub(crate) pierce: bool,
-    /// R2179005: its own guard's cap on each hit it takes, after Armor (§4.4 step 3, `unit_damage_cap`).
+    /// R2179005: its own guard's cap on each hit it takes, after Armor (§4.4 step 3).
     pub(crate) cap: Option<i32>,
-    /// R1124, R4065001: its hits exile the Unit they damage (`exiles_what_it_damages`, by `AI_EVAL`'s flag).
+    /// R1124, R4065001: its hits exile the Unit they damage (by `AI_EVAL`'s flag).
     pub(crate) exiles: bool,
-    /// R4064001: the counter its hits turn into instead of damage (§4.4 step 3a, `converts_to`), read
-    /// with `AI_EVAL.pool_and_conversion_read`.
+    /// R4064001: the counter its hits become instead of damage (§4.4 step 3a).
     pub(crate) converts: Option<Affliction>,
-    /// R4064000: what its side's damage pools have left for a hit on it (§4.4 step 3b, `damage_pool_of`),
-    /// read with `AI_EVAL.pool_and_conversion_read`; 0 without it.
+    /// R4064000: what its side's damage pools have left for a hit on it (§4.4 step 3b).
     pub(crate) pool: i32,
-    /// R5229000: the Burn and the Toxic its hits add to a target they leave standing (§4.4 step 7,
-    /// `riders_of`), read with `AI_EVAL.pool_and_conversion_read` and `AI_EVAL.damage_rider_read`; none
-    /// without them.
+    /// R5229000: the Burn and Toxic its hits add to a target they leave standing (§4.4 step 7).
     pub(crate) riders: Riders,
 }
 
@@ -265,21 +250,16 @@ pub(crate) struct Blow {
     pub(crate) soaked: i32,
     /// R4064001: the counter it adds instead of damage, of `from.converts`'s kind.
     pub(crate) converted: i32,
-    /// R5229000: the Burn `from.riders` adds to a target the blow leaves standing (§4.4 step 7).
+    /// R5229000: the Burn `from.riders` adds (§4.4 step 7).
     pub(crate) rider_burn: i32,
-    /// R5229000: the Toxic `from.riders` adds to a target the blow leaves standing (§4.4 step 7).
+    /// R5229000: the Toxic.
     pub(crate) rider_toxic: i32,
 }
 
-/// §4.4 steps 1 to 4 and 7 for one blow: what `from` deals to `to` with a strike of `amount`
-/// (`exchange`'s), Poisonous when `poisonous`, and whether it kills. Step 2's Armor is skipped when
-/// `from` pierces (R346), and step 3 caps it at `to`'s own cap (R2179005). Then a hit that converts
-/// deals nothing and is its counter (step 3a, R4064001), and `to.pool` soaks what it can of the rest
-/// (step 3b, R4064000). A blow from a side that exiles what it damages removes `to` with any damage
-/// left dealt, as a Poisonous one does (R1124, R4065001), and so does any blow on a Fragile `to`
-/// (R5236010). A blow that deals something and leaves `to` standing adds `from.riders`' Burn and Toxic for
-/// what it dealt (step 7, R5229000); a shield's, an Indestructible's, a converted one's, one the pools soak
-/// whole and a kill add none, as the engine adds none (`ride_damage`).
+/// §4.4 steps 1 to 4 and 7 for a blow of `amount` from `from` on `to`: a shield or Indestructible takes it
+/// whole, then Armor unless `from` pierces (R346), `to.cap` (R2179005), conversion (step 3a, R4064001) and
+/// `to.pool` (step 3b, R4064000). What is left kills when Poisonous, exiling (R1124, R4065001) or on a
+/// Fragile `to` (R5236010), else adds `from.riders` (step 7, R5229000), as the engine's `ride_damage` does.
 pub(crate) fn blow(from: &Side, amount: i32, poisonous: bool, to: &Side) -> Blow {
     if amount <= 0 {
         return Blow::default();
@@ -299,19 +279,16 @@ pub(crate) fn blow(from: &Side, amount: i32, poisonous: bool, to: &Side) -> Blow
         (amount - to.view.armor).max(0)
     };
     let dealt = to.cap.map_or(dealt, |cap| dealt.min(cap));
-    // R4064001, §4.4 step 3a: a hit that converts deals nothing and spends no pool; what is left is its
-    // counter.
+    // R4064001, §4.4 step 3a: no damage and no pool spent; the rest is its counter.
     if from.converts.is_some() {
         return Blow {
             converted: dealt,
             ..Blow::default()
         };
     }
-    // R4064000, step 3b: the target side's pools soak what they have left.
     let soaked = dealt.min(to.pool).max(0);
     let dealt = dealt - soaked;
     let kills = dealt >= to.view.health || ((poisonous || from.exiles || to.fragile) && dealt > 0);
-    // R5229000, step 7: a blow that leaves `to` standing adds `from`'s riders for what it dealt.
     let (rider_burn, rider_toxic) = if kills { (0, 0) } else { from.riders.after(dealt) };
     Blow {
         dealt,
@@ -323,8 +300,7 @@ pub(crate) fn blow(from: &Side, amount: i32, poisonous: bool, to: &Side) -> Blow
     }
 }
 
-/// The units one attack on `target` also strikes (§4.4 step 10, R63), at `AI_EVAL`'s read
-/// (`cleaved_neighbours_with`). One §4.4 implementation serves the reply and the threat model alike.
+/// `cleaved_neighbours_with` at `AI_EVAL`'s read (§4.4 step 10, R63), for the reply and the threat model.
 pub(crate) fn cleaved_neighbours(
     state: &GameState,
     attacker: &CardInstance,
@@ -333,11 +309,9 @@ pub(crate) fn cleaved_neighbours(
     cleaved_neighbours_with(state, attacker, target, AI_EVAL.giga_cleave_read)
 }
 
-/// The units adjacent to `target` on its own side that the attacker's Cleave strikes too. With
-/// `giga_read` (`EvalWeights.giga_cleave_read`, R4257000), the engine's own walk, `cleave_struck` less
-/// the target: a GIGA in both its lanes and met once (R3546001), beside a Unit standing in the backrow
-/// only standing Units (R1081000). Without it, the one-lane walk of the zones beside the target's own,
-/// as before.
+/// The units beside `target` on its side that the attacker's Cleave strikes too: with `giga_read`
+/// (R4257000) the engine's walk less the target (a GIGA in both its lanes, met once, R3546001; beside a
+/// backrow Unit only standing Units, R1081000), else the zones beside the target's in its lane.
 pub(crate) fn cleaved_neighbours_with(
     state: &GameState,
     attacker: &CardInstance,
@@ -362,12 +336,8 @@ pub(crate) fn cleaved_neighbours_with(
         .collect()
 }
 
-/// Tier 1: an attack on a unit it kills and survives, as the reply's `fight` reads the two blows: no
-/// kill through Divine Shield or Indestructible, no strike back on a Ranged attacker unless the target
-/// is Ranged too (R783000), each hit past the other's Armor when it pierces (§4.4 step 2, R346) and
-/// capped by the side it hits (step 3, R2179005), a converted hit killing nothing (step 3a, R4064001),
-/// the damage pools soaking theirs (step 3b, R4064000), and a side that exiles what it damages removing
-/// with any damage, as a Poisonous one does (R1124, R4065001).
+/// Tier 1: an attack on a unit it kills and survives, as the reply's `fight` reads it (§4.4 by `blow`:
+/// R783000, R346, R2179005, R4064001, R4064000, R1124, R4065001).
 fn kills_and_survives(state: &GameState, attacker: &CardInstance, target: &CardInstance) -> bool {
     let fought = fight(state, attacker, target);
     fought.kills && !fought.dies
@@ -387,10 +357,8 @@ fn attack_tier(state: &GameState, seat: PlayerId, attacker_id: &str, target_id: 
     4
 }
 
-/// #1779: what an attack on a unit is worth when it kills its target, or with Cleave a neighbour
-/// (#1821), at an even trade or better by the opponent model's static read (`trade_value`: the
-/// target's worth, less the attacker's when it dies too), else `None`. Each attacker's best one ranks
-/// with the hero attacks and the winning trades (`in_move_order`, #2825).
+/// An attack's `trade_value` when it kills its target (or with Cleave a neighbour) at an even trade or
+/// better, else `None`; each attacker's best ranks with hero attacks and winning trades.
 fn even_trade(state: &GameState, attacker_id: &str, target_id: &str, prices: &Prices) -> Option<f64> {
     let trade = trade_value(state, find_instance(state, attacker_id)?, target_id, prices);
     ((trade.kills || trade.splash_kills) && trade.value >= 0.0).then_some(trade.value)
@@ -398,17 +366,16 @@ fn even_trade(state: &GameState, attacker_id: &str, target_id: &str, prices: &Pr
 
 /// R4792000: `drawn_attack`'s answer for an attack whose target the engine draws.
 pub(crate) struct Drawn {
-    /// The mean of a hit on each target the draw takes from.
+    /// The mean of a hit on each target drawn from.
     pub(crate) value: f64,
-    /// The enemy hero is its only target: the move order's tier 0, and `ready_gap` counts it.
+    /// Its only target is the enemy hero: tier 0, and `ready_gap` counts it.
     pub(crate) hero_only: bool,
     /// Some draw hits the hero or kills its target (or with Cleave a neighbour).
     pub(crate) lands: bool,
 }
 
 impl Drawn {
-    /// `even_trade`'s read of a drawn attack that may land elsewhere: its mean, when some draw lands
-    /// and the mean is an even trade or better.
+    /// `even_trade` for a drawn attack: its mean, if some draw lands and it is an even trade or better.
     fn even(&self) -> Option<f64> {
         (self.lands && self.value >= 0.0).then_some(self.value)
     }
@@ -422,12 +389,9 @@ pub(crate) fn draws_only_hero(state: &GameState, attacker: &CardInstance) -> boo
     )
 }
 
-/// R4792000: what `attacker`'s attack is worth while a Mayor acts and the engine draws its target from
-/// the legal ones (R1200, `attack_targets`), each as likely: the mean of a hit on the hero by
-/// `face_value` and on a unit by `trade_value`, a draw being worth its expectation. `face_is_lethal`
-/// reaches the hero only when it is the only target, the one drawn attack `ready_gap` counts. A Radiant
-/// Mayor's Lucky (R1201) is not read. `None` for an attack that names its target, with
-/// `AI_REPLY.drawn_attacks` off, or with no target to draw.
+/// R4792000: `attacker`'s attack while a Mayor acts and the engine draws its target (R1200): the mean of
+/// `face_value` and `trade_value` over the legal ones, `face_is_lethal` only for a lone hero, Lucky
+/// (R1201) unread. `None` for a named target, `AI_REPLY.drawn_attacks` off or nothing to draw.
 pub(crate) fn drawn_attack(
     state: &GameState,
     attacker: &CardInstance,
@@ -465,10 +429,8 @@ pub(crate) fn drawn_attack(
     })
 }
 
-/// #2825: where an attack on the enemy hero or a winning trade stands among the move order's first
-/// attacks, by the opponent model's own values (`reply.rs`'s `ranked_attacks`): a hit on the hero by
-/// `face_value` (`AI_EVAL.win` for each when `face_is_lethal`), a hit on a unit by `trade_value`, and
-/// one whose target the engine draws by the mean over its targets (`drawn_attack`, R4792000).
+/// An attack's rank among the move order's first attacks, by the opponent model's values (as
+/// `ranked_attacks`): `face_value`, `trade_value` or a drawn attack's mean (R4792000).
 pub(crate) fn front_value(
     state: &GameState,
     seat: PlayerId,
@@ -496,8 +458,7 @@ pub(crate) fn front_value(
     }
 }
 
-/// Tier 2's actions: a play, Heroic Power's power (R43) and any card's Activate ability (B3.2, R384).
-/// The instance the source names, when `action` is one.
+/// The instance a tier 2 action names: a play's, a Heroic Power's (R43) or an Activate's (B3.2, R384).
 fn source_id(action: &ActionBody) -> Option<&str> {
     match action {
         ActionBody::Play { instance_id, .. }
@@ -507,7 +468,7 @@ fn source_id(action: &ActionBody) -> Option<&str> {
     }
 }
 
-/// What a play, a power or an ability costs right now, for tier 2's ordering (an ability: its mana price).
+/// A tier 2 source's cost now, for its ordering (an ability's: its mana price).
 fn source_cost(state: &GameState, action: &ActionBody) -> i32 {
     let Some(instance_id) = source_id(action) else {
         return 0;
@@ -532,24 +493,20 @@ fn source_cost(state: &GameState, action: &ActionBody) -> i32 {
     }
 }
 
-/// R3951100: how a Feng Shui acting would judge a source's play now, tier 2's first key while one acts:
-/// a play it rewards first, one it punishes last, and every other source between.
+/// R3951100: how an acting Feng Shui would judge a source's play, tier 2's first key while one acts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Auspice {
-    /// R4154403: the seat's own acting Feng Shui's Activate, a free Auspicious Rock, before every play.
+    /// R4154403: the seat's own Feng Shui's Activate, a free Auspicious Rock, before every play.
     Judge,
     Rewarded,
-    /// R4783041: a play judged neither way whose element generates another card of the hand's, while a
-    /// Feng Shui of the seat's own acts (`bridges`), before the other plain sources.
+    /// R4783041: an unjudged play that bridges to a reward (`bridges`).
     Bridge,
     Plain,
     Punished,
 }
 
-/// R3951100: the `Auspice` of `action`'s source while a Feng Shui acts (`judging`): a play by the verdict
-/// its card would get now (`feng_shui_verdict`), a plain one that bridges to a reward (`bridges`, R4783041)
-/// before the rest, an Activate or a power, which no Feng Shui judges, plain. Plain for every source with
-/// none acting, so the move order is unchanged without one.
+/// R3951100: `action`'s `Auspice` while a Feng Shui acts (`judging`): a play's by its card's verdict now
+/// or `Bridge` (R4783041), an Activate or power plain (no Feng Shui judges them); all plain with none acting.
 fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool) -> Auspice {
     if judging && judges_own_rock(state, seat, action) {
         return Auspice::Judge;
@@ -571,12 +528,10 @@ fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool
     }
 }
 
-/// R4783041: while a Feng Shui of `seat`'s own acts, whether its face-up play of `card` would leave an element
-/// that generates the element of another card in its hand a Feng Shui would judge (R981), so that card's play
-/// next is rewarded: the free Auspicious Rock (水) before a 木 card, a 金 card before the Rock. An own Feng Shui
-/// rewards its controller on either face (R984); a card a play leaves no record of (R982), or one without a
-/// definition, bridges nothing. Two plays are the chain the search plays through; this only keeps its first
-/// step ahead of the other plain sources, so a level's `branching` cut does not drop it.
+/// R4783041: while `seat`'s own Feng Shui acts (on either face, R984), whether playing `card` leaves an
+/// element generating another judged hand card's (R981): the free Auspicious Rock (水) before a 木 card, a 金
+/// card before the Rock; not a card a play leaves no record of (R982) or with no definition. It keeps the
+/// chain's first step past a `branching` cut.
 fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     if !acting_with_flag(state, seat, |flags| flags.feng_shui)
         || find_def(Some(state), &card.def_id).is_none()
@@ -596,10 +551,8 @@ fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     })
 }
 
-/// R4154403: whether `action` is an Activate of a Feng Shui of `seat`'s own (a card whose running face holds
-/// the `feng_shui` flag, Meditative #40), whose every ability is free and adds an Auspicious Rock (M #39.1)
-/// to the hand: tried before the plays, the Rock in hand is a card whose element the next play can chain on
-/// (R981), and a level's `branching` cut never drops the turn's free card.
+/// R4154403: whether `action` activates `seat`'s own Feng Shui (Meditative #40; the `feng_shui` flag),
+/// whose free abilities add an Auspicious Rock (M #39.1) for the next play to chain on (R981).
 fn judges_own_rock(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
     let ActionBody::Activate { instance_id, .. } = action else {
         return false;
@@ -608,26 +561,22 @@ fn judges_own_rock(state: &GameState, seat: PlayerId, action: &ActionBody) -> bo
         .is_some_and(|card| card.controller == seat && flags_of(state, card).feng_shui == Some(true))
 }
 
-/// One source instance's variants (legal_actions order, then dealt by `enemy_first`), its cost and its
-/// `Auspice`.
+/// A source instance: variants (legal order, dealt by `enemy_first`), cost and `Auspice`.
 struct Source {
     cost: i32,
     auspice: Auspice,
     variants: Vec<ActionBody>,
 }
 
-/// Where a source variant's first target aims (#1062).
+/// Where a source variant's first target aims.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FirstAim {
-    /// At the enemy hero.
     EnemyHero,
-    /// At a card the enemy controls.
     EnemyCard,
-    /// Anything else: no target, one of the seat's own, a zone, a mode.
+    /// Anything else: none, the seat's own, a zone, a mode.
     Other,
 }
 
-/// Where `action`'s first target aims, read off the targets it carries.
 fn first_aim(state: &GameState, seat: PlayerId, action: &ActionBody) -> FirstAim {
     let targets = match action {
         ActionBody::Play { targets, .. }
@@ -647,9 +596,8 @@ fn first_aim(state: &GameState, seat: PlayerId, action: &ActionBody) -> FirstAim
     }
 }
 
-/// One source's variants with those aimed at the enemy (the enemy hero's first, then the enemy's
-/// cards') dealt alternately with the rest, enemy first: e0, o0, e1, o1, … (#1062). Each group keeps
-/// legal_actions order, so a source with no variant aimed at the enemy keeps its order exactly.
+/// A source's variants aimed at the enemy (its hero's first) dealt alternately with the rest, enemy first:
+/// e0, o0, e1, o1, …, each group in legal_actions order.
 fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> Vec<ActionBody> {
     let mut at_hero: Vec<ActionBody> = Vec::new();
     let mut at_cards: Vec<ActionBody> = Vec::new();
@@ -673,9 +621,8 @@ fn dealt_in_rounds<'a>(groups: impl Iterator<Item = &'a [ActionBody]> + Clone) -
         .collect()
 }
 
-/// What kind of play or activation a variant represents, so that different ways of being played
-/// (biggest/smallest X, Embiggen, Equip, face-down, Tribute sets) get their first candidate
-/// before any way repeats a second lane or target (#1778).
+/// A variant's way of being played (biggest/smallest X, Embiggen, Equip, face-down, Tribute set): each
+/// way's first candidate comes before any way's second.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 struct WayKey {
     x: Option<i32>,
@@ -721,7 +668,7 @@ fn way_key(action: &ActionBody) -> WayKey {
     }
 }
 
-/// The effective price of a specific play or activation way (#1778).
+/// A way's effective price.
 fn way_price(state: &GameState, action: &ActionBody) -> i32 {
     match action {
         ActionBody::Play {
@@ -753,7 +700,7 @@ fn way_price(state: &GameState, action: &ActionBody) -> i32 {
     }
 }
 
-/// The cost of sacrificed units in a Tribute set: total cost and individual sorted unit costs (#1778).
+/// A Tribute set's units' total cost and their costs sorted.
 fn tribute_set_cost(state: &GameState, tributes: Option<&[String]>) -> (i32, Vec<i32>) {
     let Some(ids) = tributes else {
         return (0, Vec::new());
@@ -776,12 +723,9 @@ struct Way {
     tribute_cost: (i32, Vec<i32>),
 }
 
-/// Tier 2: round-robin across source instances (every source's first variant, then every second, …),
-/// each round by current cost, highest first; a field card with an Activate ability is a source (B3.2).
-/// While a Feng Shui acts, each round takes the plays it rewards first and those it punishes last
-/// (`Auspice`, R3951100), so a level's `branching` cut keeps the play that chains the elements.
-/// A source's variants are interleaved across its ways of being played (#1778), and inside each way
-/// aimed at the enemy first (`enemy_first`, #1062), so the seat's own targets cannot crowd them out.
+/// Tier 2: round-robin across source instances (a field card with an Activate ability is one, B3.2), each
+/// round by `Auspice` (R3951100), then cost, highest first. A source's variants interleave its ways, each
+/// way's aimed at the enemy first (`enemy_first`).
 fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec<ActionBody> {
     let judging = feng_shui_acts(state);
     let mut sources: Vec<Source> = Vec::new();
@@ -807,7 +751,7 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
         }
     }
     for source in &mut sources {
-        // Ways in the order first seen, which the sort below keeps among equals (`sort_by` is stable).
+        // Ways in first-seen order, which the stable sort keeps among equals.
         let mut way_groups: IndexMap<WayKey, Vec<ActionBody>> = IndexMap::new();
         for action in std::mem::take(&mut source.variants) {
             way_groups.entry(way_key(&action)).or_default().push(action);
@@ -855,13 +799,12 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
         });
         source.variants = dealt_in_rounds(ways.iter().map(|way| way.variants.as_slice()));
     }
-    // Equal sources keep the order their first actions came in.
+    // Equal sources keep their first actions' order.
     sources.sort_by(|a, b| a.auspice.cmp(&b.auspice).then(b.cost.cmp(&a.cost)));
     dealt_in_rounds(sources.iter().map(|source| source.variants.as_slice()))
 }
 
-/// R90, R1282: When a card has more tribute sets than AI_SEARCH.tribute_sets, keep the ones
-/// that spend the fewest of seat's own cards. Ties go to the set seen first.
+/// R90, R1282: a card's Tribute sets capped at AI_SEARCH.tribute_sets, fewest of the seat's own cards first.
 fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>) -> Vec<ActionBody> {
     let mut sets_by_instance: IndexMap<String, Vec<Vec<String>>> = IndexMap::new();
     for action in &actions {
@@ -887,7 +830,7 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
         if sets.len() <= limit {
             continue;
         }
-        // Fewest of the seat's own cards first; equal sets keep the order seen (the sort is stable).
+        // Fewest own cards first; the stable sort keeps ties in order.
         let mut scored = sets;
         scored.sort_by_cached_key(|set| {
             set.iter()
@@ -920,29 +863,25 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
         .collect()
 }
 
-/// The candidates' membership, before their order is fixed: legal_actions minus AI_SKIPPED_ACTIONS
-/// (R84), `mulligan` and the plays held back (`hold_back`: R5691020, R4783040, R5691021), the owed sales
-/// alone while there are any (`sell_owed_first`, R5347012), with `play` zone variants collapsed
-/// (`collapse_zones`, R2203001).
-/// `candidate_actions` orders it; a caller that only asks membership is spared the ordering's reads.
+/// The candidates, unordered for a membership check (`candidate_actions` orders them): legal_actions less
+/// AI_SKIPPED_ACTIONS (R84), `mulligan` and `hold_back`'s plays (R5691020, R4783040, R5691021), the owed
+/// sales alone while any (R5347012), `play` zone variants collapsed (R2203001).
 pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     candidate_pool(state, seat, legal_actions(state, seat))
 }
 
-/// `candidate_set` on a legal_actions already in hand.
+/// `candidate_set` on a legal_actions in hand.
 pub fn candidate_pool(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     pool(state, seat, legal, Some(AI_SEARCH.zone_variants.max(1) as usize))
 }
 
-/// `candidate_set` at the search's root (#1635): every distinct placement of a play is kept, so a card
-/// that cares where it lands is tried in every lane.
+/// `candidate_set` at the search's root, every placement of a play kept.
 pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     pool(state, seat, legal_actions(state, seat), None)
 }
 
-/// A play of a card the seat has played `AI_SAME_CARD_PLAYS_PER_TURN` times this turn already
-/// (`turnLog.playedIds`, rebuilt at each start of turn), and R5224001: any play once the seat has played
-/// `AI_PLAYS_PER_TURN` cards this turn (`turnLog.cardsPlayed`).
+/// A play of a card played `AI_SAME_CARD_PLAYS_PER_TURN` times this turn (`turnLog.playedIds`), or
+/// R5224001: any play once `AI_PLAYS_PER_TURN` cards were (`turnLog.cardsPlayed`).
 fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
     let ActionBody::Play { instance_id, .. } = action else {
         return false;
@@ -972,10 +911,8 @@ fn pool(
     collapse_zones(state, seat, &capped, zone_cap)
 }
 
-/// R5347012: whether `action` plays a card of `seat`'s hand that the AI sells as soon as it can: a Created
-/// card (R943, made by an effect during the game, never one dealt in a deck) that pays Credits as a
-/// Resource does when it is played (`pays_credits_like_a_resource`, S #89 Spice, R4410000), the Spices S
-/// #173 Abandoned Spice Tower's Death adds among them.
+/// R5347012: whether `action` plays a sale the AI owes: a Created hand card (R943) that pays Credits as a
+/// Resource does (S #89 Spice, R4410000), such as S #173 Abandoned Spice Tower's Spices.
 fn owed_sale(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
     let ActionBody::Play { instance_id, .. } = action else {
         return false;
@@ -985,11 +922,8 @@ fn owed_sale(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
     })
 }
 
-/// R5347012 (issue #5347: "AI always sells all the spice from abandoned spice tower"): while `legal` sells
-/// a card the AI owes a sale (`owed_sale`), those plays are the only candidates, so the seat sells every
-/// one it can pay for, one after another, before it does anything else; with none, `legal` stays. It reads
-/// the seat's own hand, whose Created marks are public wherever the card may be read (R943), so every
-/// world a determinization samples keeps the same plays (R185).
+/// R5347012: owed sales alone while `legal` holds any, so the seat sells all it can pay for first;
+/// Created marks are public (R943), so every world agrees (R185).
 fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !legal.iter().any(|action| owed_sale(state, seat, action)) {
         return legal;
@@ -1000,8 +934,8 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
         .collect()
 }
 
-/// R5691020, R4783040, R5888008, R5691021: `legal` less the plays the AI holds back, in this order, so each
-/// hold's "other play" counts none a hold before it dropped.
+/// R5691020, R4783040, R5888008, R5691021: `legal` less the held-back plays, in this order, so no hold's
+/// "other play" is one an earlier hold dropped.
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let legal = hold_doomed(state, seat, legal);
     let legal = hold_last_resorts(state, seat, legal);
@@ -1030,8 +964,7 @@ fn hold_traded_unfreed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>
         .collect()
 }
 
-/// R4783040, R5691020, R5691021: the card `action` plays, from the hand or the graveyard, when it is a card
-/// of `held`.
+/// R4783040, R5691020, R5691021: the card `action` plays from hand or graveyard, if one of `held`.
 fn held_play<'a>(state: &'a GameState, action: &ActionBody, held: &[&str]) -> Option<&'a CardInstance> {
     let ActionBody::Play { instance_id, .. } = action else {
         return None;
@@ -1039,8 +972,7 @@ fn held_play<'a>(state: &'a GameState, action: &ActionBody, held: &[&str]) -> Op
     find_instance(state, instance_id).filter(|card| held.contains(&card.def_id.as_str()))
 }
 
-/// R4783040, R5691020, R5691021: whether `seat` has a card of `held` in its hand or graveyard, where a play
-/// comes from. A seat with none is spared the walk over its plays.
+/// R4783040, R5691020, R5691021: whether `seat`'s hand or graveyard holds a card of `held` (else no walk).
 fn holds_any(state: &GameState, seat: PlayerId, held: &[&str]) -> bool {
     let side = &state.players[seat];
     side.hand
@@ -1049,20 +981,15 @@ fn holds_any(state: &GameState, seat: PlayerId, held: &[&str]) -> bool {
         .any(|card| held.contains(&card.def_id.as_str()))
 }
 
-/// R4783040: the card `action` plays, when it plays one the AI keeps for a last resort (`AI_LAST_RESORT`),
-/// from the hand or the graveyard.
+/// R4783040: `held_play` of the cards kept for a last resort (`AI_LAST_RESORT`).
 fn last_resort_played<'a>(state: &'a GameState, action: &ActionBody) -> Option<&'a CardInstance> {
     held_play(state, action, AI_LAST_RESORT)
 }
 
-/// R5691020: `legal` less the plays of the cards that would Tribute themselves at their controller's next
-/// start of turn (`AI_HELD_WHILE_DOOMED`): a play stays only while the card's field glow (R195), read as if
-/// it stood on `seat`'s field now (`condition_active` on `ConditionZone::Field`), is off. For Classic+ #18
-/// Gullible Treatler that is while the seat controls a Field Spell or Trap, on its Radiant face while either
-/// player does. The glow is the card's own script reading its condition, so the AI restates none of it. A
-/// face-down card is a Trap or Field Trap in every world a determinization samples (R33; a card set by
-/// Cloaked counts as one, R783009), and the seat's own backrow is its own, so every world keeps or drops the
-/// same plays (R185). Every other action stays, the card's Trade among them.
+/// R5691020: `legal` less the plays of `AI_HELD_WHILE_DOOMED` cards whose field glow (R195), read as if on
+/// `seat`'s field now, says they would Tribute themselves at its next start of turn (Classic+ #18 Gullible
+/// Treatler: while the seat, or on its Radiant face either player, controls a Field Spell or Trap). A
+/// face-down card is a Trap or Field Trap in every world (R33, R783009), so all agree (R185). Trades stay.
 fn hold_doomed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !holds_any(state, seat, AI_HELD_WHILE_DOOMED) {
         return legal;
@@ -1076,12 +1003,10 @@ fn hold_doomed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec
         .collect()
 }
 
-/// R5691021: `legal` less the plays of the cards the AI holds back while they would stand alone
-/// (`AI_HELD_UNSUPPORTED`, Felinors vs Humans #37 Old Grum), unless a card of `seat`'s hand would give a Unit
-/// Taunt or more stats (`supports_in_hand`), a card of its hand or field frees it (`frees_held`, R5888008) or
-/// `legal` plays no other card, so there is nothing else to spend the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
-/// mana is left. It reads the seat's own hand and its legal actions, so every world a determinization
-/// samples keeps or drops the same plays (R185). Every other action stays.
+/// R5691021: `legal` less the plays of `AI_HELD_UNSUPPORTED` cards (Felinors vs Humans #37 Old Grum)
+/// unless a hand card gives a Unit Taunt or stats, a hand or field card frees it (`frees_held`, R5888008)
+/// or `legal` plays no other card, which holds at every step, so the card takes the mana left last. It
+/// reads only the seat's own cards and legal actions (R185).
 fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !holds_any(state, seat, AI_HELD_UNSUPPORTED) {
         return legal;
@@ -1119,11 +1044,9 @@ pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
         })
 }
 
-/// R5691021: how a card's text names a Unit it gives something to, when the Unit may be any of its
-/// controller's, a tagless one such as Old Grum among them: "Give a Unit …" (Classic+ #57 Book of Stats,
-/// Training Grounds #12 Fortify), "Give a friendly Unit …", "Give your Units …", "Give adjacent Units …"
-/// (Stinkyscape #15), "Your Units have …" (Core #14's aura), "Your Units gain …". A tag's ("one of your other
-/// Humans") and the card's own ("Gain +1/+1") are none of them.
+/// R5691021: lowercase phrases naming a Unit a card gives something to that may be any of its controller's,
+/// tagless Old Grum included (Classic+ #57 Book of Stats, Training Grounds #12 Fortify, Stinkyscape #15,
+/// Core #14's aura), not a tag's ("one of your other Humans") or its own ("Gain +1/+1").
 const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
@@ -1136,9 +1059,8 @@ const SUPPORT_PHRASES: &[&str] = &[
     "your units gain ",
 ];
 
-/// R5691021: whether a card of `seat`'s own hand, other than the held ones, gives a Unit Taunt or more stats
-/// (`gives_taunt_or_stats`). Only the hand counts, the cards the seat may still play around the held one.
-/// The seat's own hand is all cards it can read.
+/// R5691021: whether a card of `seat`'s own hand (what may still be played around the held card) other
+/// than a held one gives a Unit Taunt or stats.
 fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
     state.players[seat]
         .hand
@@ -1146,9 +1068,8 @@ fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
         .any(|card| !AI_HELD_UNSUPPORTED.contains(&card.def_id.as_str()) && gives_taunt_or_stats(state, card))
 }
 
-/// R5691021: whether a sentence of `card`'s running face's text names a Unit by `SUPPORT_PHRASES` and gives
-/// it Taunt or a "+" (more Attack, Health or both, "+2/+2") after the name. No engine query or catalog flag
-/// says what a card gives, so this reads the text, as `shuffles_into_own_deck` does.
+/// R5691021: whether a sentence of `card`'s text names a Unit by `SUPPORT_PHRASES` and then gives it Taunt
+/// or a "+": no engine query or catalog flag says what a card gives.
 fn gives_taunt_or_stats(state: &GameState, card: &CardInstance) -> bool {
     running_text(state, card).split(['.', '\n']).any(|sentence| {
         SUPPORT_PHRASES.iter().any(|phrase| {
@@ -1168,12 +1089,9 @@ fn running_text(state: &GameState, card: &CardInstance) -> String {
     })
 }
 
-/// R4783040: `legal` less the plays of the cards the AI keeps for a last resort (`AI_LAST_RESORT`) while
-/// `seat` may not play them (`last_resort_due`), a card of `AI_LAST_RESORT_REFILLED` kept too while a card of
-/// its own would put cards back into its deck (`refills_own_deck`). Every other action stays, the Trade of a
-/// Tradable last-resort card among them. All of it reads what the seat can see, its own hand, field and turn
-/// and the public board, so every world a determinization samples keeps or drops the same plays (R185). A
-/// seat with no such card in its hand or graveyard, where a play comes from, is spared the walk.
+/// R4783040: `legal` less `AI_LAST_RESORT` plays until `last_resort_due`, but for an
+/// `AI_LAST_RESORT_REFILLED` one while another hand card would refill its deck; Trades stay. It reads only
+/// what the seat can see (R185).
 fn hold_last_resorts(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !holds_any(state, seat, AI_LAST_RESORT) {
         return legal;
@@ -1197,11 +1115,9 @@ fn hold_last_resorts(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) 
         .collect()
 }
 
-/// R4783040: whether `seat` may play a last-resort card now: its times are dire, its life at most
-/// `AI_LAST_RESORT_DIRE_LIFE` or the face damage the enemy's board could deal it next turn (`face_threat`)
-/// reaching it, or it has no other play: it has played no card this turn (`turnLog.playedIds`) and `legal`
-/// plays no card but last-resort ones. A turn that played its other cards first has had its plays, so the
-/// card is not the turn's last action whenever the rest of the hand ran out.
+/// R4783040: whether `seat` may play a last-resort card now: its life is at most `AI_LAST_RESORT_DIRE_LIFE`
+/// or within the enemy board's next-turn `face_threat`, or it has played no card this turn and `legal`
+/// plays only last-resort cards (a turn that played others has had its plays).
 fn last_resort_due(state: &GameState, seat: PlayerId, legal: &[ActionBody]) -> bool {
     let life = effective_life(state, seat);
     if life <= AI_LAST_RESORT_DIRE_LIFE || face_threat(state, seat.opponent()) >= life {
@@ -1213,15 +1129,12 @@ fn last_resort_due(state: &GameState, seat: PlayerId, legal: &[ActionBody]) -> b
         })
 }
 
-/// R4783040: what a card's text says when it puts cards into its owner's own deck: "Shuffle … into your
-/// deck" (Classic #30 Recycle, Stinkyscape+ #24 Forced Propagation, …) and M #54 Money
-/// Machine's "into both decks". An opponent's deck ("into your opponent's deck") is none of them.
+/// R4783040: the phrases of a card's text that put cards into its owner's own deck (Classic #30 Recycle,
+/// Stinkyscape+ #24 Forced Propagation, M #54 Money Machine), not an opponent's.
 const REFILL_PHRASES: &[&str] = &["into your deck", "into both decks"];
 
-/// R4783040: whether a card in `seat`'s own hand other than `except` shuffles cards into its deck by the
-/// text of the face it runs (`REFILL_PHRASES`): a way to put cards back into a deck A Glimpse into the
-/// Endless Sea has emptied. Only the hand counts: the Glimpse exiles every permanent, so a card on the field
-/// would be gone before it could refill anything. The seat's own hand is all cards it can read.
+/// R4783040: whether a card of `seat`'s hand other than `except` would refill a deck A Glimpse into the
+/// Endless Sea emptied; field cards don't count, as the Glimpse exiles every permanent.
 fn refills_own_deck(state: &GameState, seat: PlayerId, except: &str) -> bool {
     state.players[seat]
         .hand
@@ -1235,14 +1148,12 @@ fn shuffles_into_own_deck(state: &GameState, card: &CardInstance) -> bool {
     text.contains("shuffle") && REFILL_PHRASES.iter().any(|phrase| text.contains(phrase))
 }
 
-/// `candidate_set` (R84's concede/offerDraw/answerDraw skipped, `play` zone variants collapsed to at most
-/// AI_SEARCH.zone_variants lanes) in move order. endTurn, when legal, is last.
+/// `candidate_set` (R84) in move order, at most AI_SEARCH.zone_variants lanes per play; endTurn last.
 pub fn candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
     candidate_actions_in(state, seat, legal_actions(state, seat), prices)
 }
 
-/// `candidate_actions` on a legal_actions already in hand (reply.rs asks for both the raw and the
-/// ordered lists of one state).
+/// `candidate_actions` on a legal_actions in hand (reply.rs wants both lists).
 pub fn candidate_actions_in(
     state: &GameState,
     seat: PlayerId,
@@ -1252,16 +1163,15 @@ pub fn candidate_actions_in(
     in_move_order(state, seat, candidate_pool(state, seat, legal), prices)
 }
 
-/// `candidate_actions` at the search's root (#1635): `root_candidate_set` in move order.
+/// `candidate_actions` at the search's root: `root_candidate_set` in move order.
 pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
     in_move_order(state, seat, root_candidate_set(state, seat), prices)
 }
 
-/// The candidates `actions` in move order: hero attacks, winning trades and even trades (each attacker's
-/// best, #1779) ranked together by the opponent model's values, best first (#2825); then the Trades of dead
-/// Tradable cards (R4154400), plays round-robin, answers (a Plague Counter's placement under a Living Bomb
-/// aimed at the enemy first, R4154402), the other Trades of Tradable hand cards (R1838000), buys and sales at
-/// the Marketplace (R1853004), other attacks, position switches, endTurn.
+/// `actions` in move order: hero attacks, winning and even trades (each attacker's best) ranked together,
+/// best first; then dead cards' Trades (R4154400), plays round-robin, answers
+/// (R4154402), other hand Trades (R1838000), Marketplace deals (R1853004), other attacks, position
+/// switches, endTurn.
 fn in_move_order(
     state: &GameState,
     seat: PlayerId,
@@ -1272,13 +1182,11 @@ fn in_move_order(
     let mut good_trades: Vec<ActionBody> = Vec::new();
     let mut plays: Vec<ActionBody> = Vec::new();
     let mut answers: Vec<ActionBody> = Vec::new();
-    // R1838000: a hand card into the deck for a draw. The search tries it on its determinized worlds,
-    // whose libraries are resampled (R185), so the card it would draw never steers it.
+    // R1838000: a hand card into the deck for a draw; resampled libraries (R185) keep the draw unread.
     let mut hand_trades: Vec<ActionBody> = Vec::new();
-    // R4154400: the Trades of dead Tradable cards (`dead_in_hand`), before the plays.
+    // R4154400: dead Tradable cards' Trades, before the plays.
     let mut dead_trades: Vec<ActionBody> = Vec::new();
-    // R1853004: a buy or a sale at the Marketplace, for Credits and no mana. A purchase of the opponent's
-    // is hidden from the seat (`observe::redact`), so it never steers the decision.
+    // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
     // Tier 4, each with `even_trade`'s value.
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
@@ -1291,8 +1199,7 @@ fn in_move_order(
                 attacker_id,
                 target_id,
             } => {
-                // R4792000: a drawn attack whose only target is the hero is a hero attack; one that may
-                // land elsewhere is an even trade at its mean (`Drawn::even`), as each attacker has one.
+                // R4792000: a hero-only drawn attack is a hero attack, any other an even trade at its mean.
                 if let Some(drawn) = find_instance(state, attacker_id)
                     .and_then(|attacker| drawn_attack(state, attacker, target_id, false, prices))
                 {
@@ -1317,7 +1224,7 @@ fn in_move_order(
                 plays.push(action)
             }
             ActionBody::Answer { .. } => answers.push(action),
-            // R4154400: a Trade of a dead card first, ahead of the plays, so a line can play what it draws.
+            // R4154400: ahead of the plays, so a line can play what it draws.
             ActionBody::Trade { instance_id } if trades_dead_card(state, seat, instance_id) => {
                 dead_trades.push(action)
             }
@@ -1328,7 +1235,7 @@ fn in_move_order(
         }
     }
 
-    // #1779: each attacker's best even trade (ties: the first) moves up; the rest stay late.
+    // Each attacker's best even trade (ties: the first) moves up; the rest stay late.
     let mut best: IndexMap<String, (usize, f64)> = IndexMap::new();
     for (at, (action, even)) in late_attacks.iter().enumerate() {
         if let (ActionBody::Attack { attacker_id, .. }, Some(value)) = (action, *even)
@@ -1343,9 +1250,7 @@ fn in_move_order(
         .enumerate()
         .partition(|(at, _)| picked.contains(at));
 
-    // #2825: the hero attacks, winning trades and even trades ranked together by the opponent model's
-    // values, best first, ties in that order; while the ready attacks reach the face together
-    // (`ready_gap`), every hero attack ranks first, so the lethal solver's walk still finds it first.
+    // While the ready attacks reach the face together (`ready_gap`), hero attacks go first: lethal.
     let face_is_lethal = !hero_attacks.is_empty() && ready_gap(state, seat) <= 0.0;
     let mut front: Vec<(ActionBody, f64)> = hero_attacks
         .into_iter()
@@ -1375,8 +1280,7 @@ fn in_move_order(
     out
 }
 
-/// R4154400: whether the hand card `instance_id` a Trade would put back is a dead Tradable card of `seat`'s
-/// (`dead_in_hand`), and the evaluation reads one (`dead_tradable_discount`).
+/// R4154400: whether a Trade puts back a dead Tradable card of `seat`'s while the evaluation reads one.
 fn trades_dead_card(state: &GameState, seat: PlayerId, instance_id: &str) -> bool {
     AI_EVAL.dead_tradable_discount != 0.0
         && state.players[seat]
@@ -1386,8 +1290,8 @@ fn trades_dead_card(state: &GameState, seat: PlayerId, instance_id: &str) -> boo
             .is_some_and(|card| dead_in_hand(state, seat, card))
 }
 
-/// R4154402: whether `answerer`'s open prompt places Plague Counters (`PLAGUE_PLACEMENT_HOOK`) while a Living
-/// Bomb lies on the field (`plague_bomb_on_field`), where a counter is a destroy waiting (`plague_doomed`).
+/// R4154402: whether `answerer`'s open prompt places Plague Counters while a Living Bomb is on the field,
+/// making each a destroy waiting (`plague_doomed`).
 pub(crate) fn plague_placement_open(state: &GameState, answerer: PlayerId) -> bool {
     state
         .pending
@@ -1396,11 +1300,8 @@ pub(crate) fn plague_placement_open(state: &GameState, answerer: PlayerId) -> bo
         && plague_bomb_on_field(state)
 }
 
-/// R4154402: `answers`, the answers of `answerer`'s open prompt, those aimed at a permanent the answerer's
-/// enemy controls first, each group in its own order, while that prompt places a Plague Counter under a
-/// Living Bomb (`plague_placement_open`), so a level's `branching` cut keeps the enemy's permanents; the
-/// answers as they came otherwise. A face-down permanent is named by its id alone (R177), its controller
-/// public.
+/// R4154402: `answers` aimed at the enemy's permanents first while `plague_placement_open`, so a
+/// `branching` cut keeps them; else as they came. A face-down permanent's controller is public (R177).
 pub(crate) fn plague_aims_first(
     state: &GameState,
     answerer: PlayerId,
@@ -1421,9 +1322,8 @@ pub(crate) fn plague_aims_first(
     enemy.into_iter().chain(own).collect()
 }
 
-/// #1759: whether `action` switches a unit in Attack Position to Defense, a stand-down, when a unit of the
-/// opponent's that could attack it on its next turn (`could_attack_next_turn`, R2021000) would kill it and
-/// survive the fight (`kills_and_survives`): a unit that cannot win its next fight.
+/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000) would
+/// kill and survive.
 pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     let ActionBody::SwitchPosition { instance_id } = action else {
         return false;
@@ -1447,13 +1347,9 @@ pub fn wall_switches(state: &GameState, seat: PlayerId, candidates: &[ActionBody
     wall_switches_priced(state, seat, candidates, Prices::NONE)
 }
 
-/// #2976, R2976000: of `candidates`, the switches of a unit from Attack to Defense Position that lower the
-/// face damage the opponent's board could deal `seat` next turn (`face_threat`, which counts the Taunt
-/// Defense Position grants, §4.1, binding the attackers, §4.2 step 3), best first: the least damage left,
-/// ties in `candidates`' order. None unless that damage reaches `seat`'s life (`effective_life`), less
-/// the pool's coming loss in a Duos duel (`Prices::pool_loss_of`, R4188000), the point where the
-/// evaluation's `lethal_threat` applies. Each switch is tried on a copy of the state with the unit's
-/// position set, so no search node is spent.
+/// R2976000: the `candidates` switching a unit to Defense that lower the opponent's next-turn
+/// `face_threat` on `seat` (Defense's Taunt binds attackers, §4.1, §4.2 step 3), least left first; none
+/// unless it reaches `seat`'s life less a Duos pool loss (R4188000). Tried on state copies, no node spent.
 pub fn wall_switches_priced(
     state: &GameState,
     seat: PlayerId,
@@ -1489,14 +1385,11 @@ pub fn wall_switches_priced(
     walls.into_iter().map(|(action, _)| action).collect()
 }
 
-/// R2021000: whether `enemy` could attack `target` on its controller's next turn: it is in Attack
-/// Position, or Defense Position with Deft (R49); it may swing at all (`can_swing`: not Frozen through
-/// that turn, R1174000); its own Brittle tick does not destroy it first (`crumbles_before_swing`,
-/// R3793000, by `AI_EVAL`'s flag: only the search asks), nor the first tick of its own Burn and Toxic
-/// (`afflicted_before_swing`, R4065000, by `AI_EVAL`'s flag too); and no restriction bars it from `target` (a
-/// Dormant card, R1839000, or a Flying unit only a Flying or Ranged unit may attack, R783002). Its own text does
-/// not keep it sick then (`kept_sick_bars`, R5745000, by `AI_EVAL`'s flag): with Rush alone it could attack only
-/// a Unit.
+/// R2021000: whether `enemy` could attack `target` on its controller's next turn: in Attack Position, or
+/// Defense with Deft (R49); not Frozen through that turn (R1174000); not first destroyed by its Brittle tick
+/// (R3793000) or its Burn and Toxic's first (R4065000), each by `AI_EVAL`'s flag; not barred from `target`
+/// (Dormant, R1839000; a Flying target, R783002); and not kept sick by its own text (`kept_sick_bars`,
+/// R5745000, by `AI_EVAL`'s flag): with Rush alone it could attack only a Unit.
 fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &AttackTarget) -> bool {
     let view = unit_view(state, enemy);
     (view.position == Position::Atk || deft_in_defense(&view))
@@ -1535,8 +1428,7 @@ mod tests {
     use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
     use crate::reply::fight;
 
-    /// Classic #73 Nurse Cleaver, with Rush, Cleave and Lifesteal: a 3/4 since issue #3136, set back to the 3/6
-    /// these trades were worked out for (see `facing`).
+    /// Classic #73 Nurse Cleaver (Rush, Cleave, Lifesteal), a 3/4; `facing` sets it to 3/6.
     const CLEAVER: &str = "classic-073";
     /// #67 Zoomerbin Oomen, a 1/2.
     const OOMEN: &str = "core-067";
@@ -1554,8 +1446,7 @@ mod tests {
 
     #[test]
     fn a_cleave_attack_whose_only_kills_are_its_splash_is_an_even_trade() {
-        // The 3 leaves Reno at 3 and its 4 back leaves the Cleaver at 2, but the splash of 3 kills
-        // both Oomens beside it.
+        // Reno and the Cleaver survive, but the splash of 3 kills both Oomens beside Reno.
         let s = facing(json!([
             { "def": OOMEN, "lane": 1 },
             { "def": RENO, "lane": 2 },
@@ -1570,7 +1461,7 @@ mod tests {
         );
     }
 
-    /// M #86 Mayor Medinamogger, a (2) 5/4 whose aura draws every target, an attack's among them (R1200).
+    /// M #86 Mayor Medinamogger, a (2) 5/4 whose aura draws every target, an attack's too (R1200).
     const MAYOR: &str = "meditative-086";
     /// p1's ready Mayor, Mr. Vanilla in hand, facing p2 at `health` with `field`.
     fn mayor_facing(health: i32, field: Value) -> Scenario {
@@ -1589,8 +1480,7 @@ mod tests {
         }
     }
 
-    /// R4792000: with the enemy's side empty the drawn attack can only hit the hero, so it is a hero
-    /// attack, first in the move order, where it used to come after every play.
+    /// R4792000: with the enemy's side empty, it comes first.
     #[test]
     fn r4792000_a_drawn_attack_on_the_hero_alone_is_a_hero_attack() {
         let s = mayor_facing(20, json!([]));
@@ -1601,8 +1491,7 @@ mod tests {
         assert!((value - face).abs() < 1e-9, "{value} vs {face}");
     }
 
-    /// R4792000: beside the hero the draw may take a 1/2 the Mayor kills and survives: the attack is
-    /// worth the mean of the two hits, an even trade or better, so it still comes before the plays.
+    /// R4792000: beside the hero, a 1/2 the Mayor kills and survives: the mean is an even trade or better.
     #[test]
     fn r4792000_a_drawn_attack_is_worth_the_mean_of_its_targets() {
         let s = mayor_facing(20, json!([OOMEN]));
@@ -1617,8 +1506,6 @@ mod tests {
         assert_eq!(candidates.first(), Some(&attack), "{candidates:?}");
     }
 
-    /// R4792000: the Mayor's 5 reach a hero at 5 only while nothing else is there to draw; beside a
-    /// unit the drawn attack is no part of the gap.
     #[test]
     fn r4792000_ready_gap_counts_a_drawn_attack_only_on_a_lone_hero() {
         assert_eq!(ready_gap(mayor_facing(5, json!([])).state(), PlayerId::P1), 0.0);
@@ -1641,7 +1528,6 @@ mod tests {
         units.iter().map(|unit| unit.id.as_str()).collect()
     }
 
-    /// p2's unit in `lane`.
     fn p2_unit(s: &Scenario, lane: i32) -> CardInstance {
         s.unit(PlayerId::P2, lane)
             .unwrap_or_else(|| panic!("no p2 unit in lane {lane}"))
@@ -1741,8 +1627,7 @@ mod tests {
     /// C+ #11 Anime Armor, a 3/3 whose own guard caps each hit on it at 1.
     const ANIME_ARMOR: &str = "classicplus-011";
 
-    /// p1's `attacker`, given `attacker_keywords`, facing p2's `target`, given `target_keywords`: the
-    /// state and the two units' ids.
+    /// p1's `attacker` facing p2's `target`, each given its keywords.
     fn duel(
         attacker: &str,
         attacker_keywords: &[Keyword],
@@ -1762,8 +1647,6 @@ mod tests {
         (state, attacker_id, target_id)
     }
 
-    /// Whether p1's `attacker`, given `attacker_keywords`, kills p2's `target`, given `target_keywords`,
-    /// and survives, by `kills_and_survives`.
     fn kills_and_survives_with(
         attacker: &str,
         attacker_keywords: &[Keyword],
@@ -1776,8 +1659,7 @@ mod tests {
         kills_and_survives(&state, attacker, target)
     }
 
-    /// §4.4 steps 1 and 4: the Archivist's 4 kills a 4/4 and the 4 back leaves it standing, but a
-    /// Divine Shield or Indestructible on the target, either one alone, means no kill.
+    /// §4.4 steps 1 and 4: the Archivist into a 4/4.
     #[test]
     fn a_target_with_divine_shield_or_indestructible_is_no_kill() {
         assert!(kills_and_survives_with(ARCHIVIST, &[], VANILLA, &[]));
@@ -1789,8 +1671,7 @@ mod tests {
         }
     }
 
-    /// §4.3: two 4/4s trade, unless the attacker alone strikes first; when both have First Strike they
-    /// strike together and still trade.
+    /// §4.3: two 4/4s trade unless the attacker alone strikes first; both with First Strike still trade.
     #[test]
     fn only_a_first_strike_the_target_lacks_survives_an_even_fight() {
         assert!(!kills_and_survives_with(VANILLA, &[], VANILLA, &[]));
@@ -1808,8 +1689,7 @@ mod tests {
         ));
     }
 
-    /// §4.4 steps 1 and 4: an attacker with Divine Shield or Indestructible, either one alone, takes
-    /// nothing from the strike back, so it survives the fight two 4/4s would trade in.
+    /// §4.4 steps 1 and 4: two 4/4s.
     #[test]
     fn an_attacker_with_divine_shield_or_indestructible_survives_an_even_fight() {
         for keyword in [Keyword::DivineShield, Keyword::Indestructible] {
@@ -1820,8 +1700,7 @@ mod tests {
         }
     }
 
-    /// §4.4 step 7: Poisonous destroys only when 1 or more was dealt, so a Poisonous hit the Bunker's
-    /// Armor 3 takes whole kills nothing, and one past it kills the 5/10.
+    /// §4.4 step 7: the Bunker's Armor 3 can take it whole.
     #[test]
     fn a_poisonous_blow_kills_only_when_it_deals_damage() {
         jackioh_cards::register_all();
@@ -1835,9 +1714,8 @@ mod tests {
         assert_eq!((dealt.dealt, dealt.kills), (1, true));
     }
 
-    /// R1283: the attacker's strike on the Unit across its own lane is its attack times its lane
-    /// multiplier, as `resolve_combat` reads it in a forced attack (the Bunker's Can't attack is skipped
-    /// there, §4.2), and the strike back is the defender's attack times its own, 1.
+    /// R1283: times the lane multiplier, as in a forced attack (the Bunker's Can't attack skipped, §4.2); the
+    /// strike back times 1.
     #[test]
     fn the_strike_across_a_bunkers_lane_is_multiplied() {
         jackioh_cards::register_all();
@@ -1861,9 +1739,7 @@ mod tests {
     /// S+ #107 Fuse, a 2/5 Ranged Unit with Armor 3 and Pierce whose own attacks weigh 5× in its lane.
     const FUSE: &str = "stinkyscapeplus-107";
 
-    /// R4156000: a Fuse that is attacked strikes back with its plain attack, as `resolve_combat` reads it:
-    /// its sweep's weight is on its own attacks alone (R3554008), so the exchange the AI weighs an attack on
-    /// it by takes 2 back, not 10.
+    /// R4156000: 2 back, not 10: its 5× weighs only its own attacks (R3554008).
     #[test]
     fn r4156000_an_attacked_fuse_strikes_back_with_its_plain_attack() {
         jackioh_cards::register_all();
@@ -1888,8 +1764,7 @@ mod tests {
         assert_eq!((combat.hit, combat.strike_back), (4, 2));
     }
 
-    /// R1120, §4.4 step 10: Economic Anxiety's +3 rides the strike and the Cleave splash alike (a
-    /// Felinor attacking a Human, which shares no tag with it).
+    /// R1120, §4.4 step 10: Economic Anxiety's +3 on a Felinor attacking a Human, which shares no tag.
     #[test]
     fn the_combat_only_bonus_rides_the_strike_and_the_splash() {
         jackioh_cards::register_all();
@@ -1912,7 +1787,7 @@ mod tests {
 
     #[test]
     fn a_cleave_attack_that_kills_nothing_is_no_even_trade() {
-        // The same hit on Reno with no neighbour to splash: a chip worth more than 0, and no kill.
+        // No neighbour to splash: a chip worth more than 0, and no kill.
         let s = facing(json!([{ "def": RENO, "lane": 2 }]));
         let (cleaver, reno) = (s.card(CLEAVER), s.card(RENO));
         let trade = trade_value(s.state(), cleaver, &reno.id, Prices::NONE);
@@ -1920,8 +1795,8 @@ mod tests {
         assert_eq!(even_trade(s.state(), &cleaver.id, &reno.id, Prices::NONE), None);
     }
 
-    /// R2179005, §4.4 step 3: Anime Armor's own guard caps each hit on it at 1 after Armor, a Pierce hit's
-    /// too, and a Poisonous hit of 1 still destroys it (step 7).
+    /// R2179005, §4.4 step 3: a cap of 1 after Armor, a Pierce hit's too; a Poisonous 1 still destroys it
+    /// (step 7).
     #[test]
     fn r2179005_a_hit_on_anime_armor_deals_it_one() {
         jackioh_cards::register_all();
@@ -1937,8 +1812,7 @@ mod tests {
         assert_eq!(blow(&from, 4, false, &to).dealt, 1);
     }
 
-    /// R2179005: a 4/4's 4 deals Anime Armor 1, so the attack is a chip of 1 that kills nothing (its 3
-    /// back leaves the 4/4 standing): no tier 1 attack and no even trade.
+    /// R2179005: Anime Armor takes 1 of the 4: no tier 1 attack, no even trade.
     #[test]
     fn r2179005_a_four_four_into_anime_armor_is_no_free_kill() {
         let (state, vanilla, anime) = duel(VANILLA, &[], ANIME_ARMOR, &[]);
@@ -1954,8 +1828,7 @@ mod tests {
         assert_eq!(even_trade(&state, &vanilla, &anime, Prices::NONE), None);
     }
 
-    /// R2179005: a 4/4's strike back deals the attacking Anime Armor 1, so it survives; a Poisonous Anime
-    /// Armor kills the 4/4 and walks away.
+    /// R2179005: the 4/4's strike back deals it 1; a Poisonous Anime Armor kills the 4/4 and walks away.
     #[test]
     fn r2179005_anime_armor_survives_the_strike_back_of_a_four_four() {
         let (state, anime_id, vanilla_id) = duel(ANIME_ARMOR, &[], VANILLA, &[]);
@@ -1975,8 +1848,7 @@ mod tests {
         ));
     }
 
-    /// The bodies `r2179005_the_trade_reads_agree_with_the_combat_forecast` sets against each other: a
-    /// name, a card and the keywords granted it.
+    /// The bodies `r2179005_the_trade_reads_agree_with_the_combat_forecast` pits: name, card, keywords given.
     fn bodies() -> Vec<(&'static str, &'static str, Vec<Keyword>)> {
         vec![
             ("Mr. Vanilla", VANILLA, vec![]),
@@ -2003,8 +1875,8 @@ mod tests {
         ]
     }
 
-    /// `attacker`'s reads of the fight `entry` forecasts are the forecast's: the static trader's kill and
-    /// death (`trade_value`, `fight`) and the move order's tier 1 read (`kills_and_survives`).
+    /// `attacker`'s static kill and death (`trade_value`, `fight`) and tier 1 read (`kills_and_survives`) are
+    /// the forecast `entry`'s.
     fn reads_as_forecast(
         state: &GameState,
         attacker: &CardInstance,
@@ -2029,10 +1901,8 @@ mod tests {
         );
     }
 
-    /// R2179005, R3100000: on every legal attack of one body on another, the static trader's kill and death
-    /// (`trade_value`, `fight`) and the move order's tier 1 read (`kills_and_survives`) are the engine's
-    /// combat forecast's, Anime Armor's cap among Armor, Divine Shield, Indestructible, Poisonous, Pierce and
-    /// First Strike.
+    /// R2179005, R3100000: `reads_as_forecast` on every legal attack between `bodies` (Anime Armor's cap
+    /// among Armor, Divine Shield, Indestructible, Poisonous, Pierce and First Strike).
     #[test]
     fn r2179005_the_trade_reads_agree_with_the_combat_forecast() {
         let bodies = bodies();
@@ -2057,7 +1927,7 @@ mod tests {
 
     /// Meditative #72 The Banisher, a 2/1 (Radiant 4/2 with Cleave) whose damage exiles the Unit it hits.
     const BANISHER: &str = "meditative-072";
-    /// Classic+ #6 Wrong-House Attacker, whose Radiant face is a 2/2 with Rush, Lifesteal, Poisonous and Reborn.
+    /// Classic+ #6 Wrong-House Attacker, Radiant a 2/2 with Rush, Lifesteal, Poisonous and Reborn.
     const WRONG_HOUSE: &str = "classicplus-006";
 
     /// A 5/5 Mr. Vanilla.
@@ -2065,8 +1935,8 @@ mod tests {
         json!({ "def": VANILLA, "statsOverride": { "attack": 5, "health": 5 } })
     }
 
-    /// R4065001: The Banisher's 2 back exiles the 5/5 that kills it, so the attack is no tier 1 kill, and the
-    /// static trader prices it as losing the whole 5/5, its Reborn body included. A plain 2/1 is the free kill.
+    /// R4065001: the 5/5 its 2 back exiles is no tier 1 kill and costs the whole 5/5, Reborn body included; a
+    /// plain 2/1 is the free kill.
     #[test]
     fn r4065001_a_five_five_into_the_banisher_is_no_free_kill() {
         jackioh_cards::register_all();
@@ -2099,9 +1969,9 @@ mod tests {
         assert!(kills_and_survives(s.state(), s.card(VANILLA), s.card(OOMEN)));
     }
 
-    /// R4065001, §4.4 steps 1 to 4 and 7: The Banisher's blow exiles with any damage dealt, as a Poisonous one
-    /// destroys, and nothing when a Divine Shield, Indestructible or Armor takes it; a cap of 1 lets 1 through.
-    /// A Reborn 4/4 it exiles is priced whole, and the engine exiles it with no body back.
+    /// R4065001, §4.4 steps 1 to 4 and 7: it exiles with any damage, none through Divine Shield,
+    /// Indestructible or Armor, 1 through a cap of 1; a Reborn 4/4 is priced whole, the engine leaving no
+    /// body back.
     #[test]
     fn r4065001_the_banishers_blow_exiles_only_what_it_damages() {
         jackioh_cards::register_all();
@@ -2138,8 +2008,8 @@ mod tests {
         assert!(s.unit(PlayerId::P2, 1).is_none());
     }
 
-    /// R4065001, R63: a Radiant Banisher's Cleave splash exiles each neighbour it damages, so its attack on the
-    /// 4/4 between Reno and the Archivist kills by its splash, and the engine exiles all three.
+    /// R4065001, R63: its attack on the 4/4 between Reno and the Archivist kills by splash; the engine exiles
+    /// all three.
     #[test]
     fn r4065001_a_radiant_banishers_splash_exiles_the_neighbours() {
         jackioh_cards::register_all();
@@ -2161,11 +2031,9 @@ mod tests {
             .expect_in_zone(&archivist, "exile");
     }
 
-    /// R4065000: an enemy 4/4 its Burn 5 destroys at the end of the turn under way (R4154000) could attack
-    /// nothing on its controller's next turn, and the engine destroys it there; Burn 3 leaves it to swing. A
-    /// Radiant Wrong-House Attacker its Toxic 5 destroys at its controller's next start has its Reborn body
-    /// back with Rush (R83), so it could still attack a Unit, never the hero. One its Burn 5 destroys is back
-    /// before that turn starts, so it could attack the hero too.
+    /// R4065000: a 4/4 its Burn 5 destroys at this turn's end (R4154000) attacks nothing; with Burn 3 it
+    /// does. A Radiant Wrong-House Attacker its Toxic 5 destroys at its next start is back with Rush (R83):
+    /// a Unit, not the hero; destroyed by Burn 5 it is back in time for the hero.
     #[test]
     fn r4065000_a_unit_its_burn_destroys_first_could_attack_no_one_next_turn() {
         jackioh_cards::register_all();
@@ -2248,9 +2116,7 @@ mod tests {
     /// The life p1's hero starts `armed` boards at, below its starting life so a heal shows.
     const ARMED_LIFE: i32 = 20;
 
-    /// p1's `attacker`, given `attacker_keywords`, facing p2's `target`, given `target_keywords`, as `duel`
-    /// sets them, with a face-up Force Projector in p1's and p2's backrows as `pools` says and p1's hero at
-    /// `ARMED_LIFE`: the scenario and the two units' ids.
+    /// `duel` with a face-up Force Projector on each side `pools` names and p1's hero at `ARMED_LIFE`.
     fn armed(
         attacker: Value,
         attacker_keywords: &[Keyword],
@@ -2285,8 +2151,7 @@ mod tests {
         json!({ "def": rounds, "statsOverride": { "attack": 6, "health": 2 } })
     }
 
-    /// R4064000, §4.4 step 3b: p2's Force Projector soaks a blow of 4 on its 3/3 whole, and the 1 it would
-    /// have left takes 1 of a blow of 3, which then kills nothing.
+    /// R4064000, §4.4 step 3b: p2's Force Projector soaks a 4 whole, then 1 of a 3, which kills nothing.
     #[test]
     fn r4064000_one_pool_soaks_two_blows_once() {
         let (s, attacker, target) = armed(json!(VANILLA), &[], json!(THREE_THREE), &[], (false, true));
@@ -2300,10 +2165,9 @@ mod tests {
         assert_eq!((second.dealt, second.soaked, second.kills), (2, 1, false));
     }
 
-    /// R4064001, §4.4 step 3a: a 6/2 Noxious Rounds unit's hit on a 3/3 is its Toxic 6, no damage: no kill
-    /// in `blow`, `kills_and_survives` or `trade_value`, whose Lifesteal heals nothing, and the counter is
-    /// worth something. A Divine Shield still takes the hit (step 1), and the engine plays it alike. (S+ #151
-    /// Volcanic Rounds Burned alike until issue #4783 made its hits land and also Burn, R4783001.)
+    /// R4064001, §4.4 step 3a: a 6/2 Noxious Rounds' hit on a 3/3 is Toxic 6, no damage: no kill, no
+    /// Lifesteal heal, a counter worth something; a Divine Shield still takes it (step 1), as in the engine.
+    /// (S+ #151 Volcanic Rounds no longer converts, R4783001.)
     #[test]
     fn r4064001_a_converted_blow_kills_nothing_and_heals_nothing() {
         let rounds = NOXIOUS;
@@ -2372,9 +2236,8 @@ mod tests {
         );
     }
 
-    /// R4064001, R4064000: against a hero at 6, a 6/2 Noxious Rounds unit's hit is no win but is worth the
-    /// life its counter's ticks take; a 6/4 Mr. Vanilla's is the win, and behind p2's Force Projector it deals
-    /// 1, as the engine deals it.
+    /// R4064001, R4064000: on a hero at 6, a 6/2 Noxious Rounds' hit is worth its counter's ticks, a 6/4
+    /// Mr. Vanilla's the win; behind p2's Force Projector it deals 1, as in the engine.
     #[test]
     fn r4064001_r4064000_face_value_reads_the_counter_and_the_pool() {
         const LIFE: i32 = 6;
@@ -2398,7 +2261,7 @@ mod tests {
         assert_eq!(s.state().players[PlayerId::P2].hero.health, LIFE - 1);
     }
 
-    /// S+ #37 Scorch, a 1/5 Ranged Pierce that can only attack the Unit across from it: "Damage also Burns 5."
+    /// S+ #37 Scorch, a 1/5 Ranged Pierce attacking only the Unit across from it: "Damage also Burns 5."
     const SCORCH: &str = "stinkyscapeplus-037";
     /// S+ #111 Mace, a 2/2 Ranged Pierce: "Damage also Burns 1."
     const MACE: &str = "stinkyscapeplus-111";
@@ -2413,8 +2276,7 @@ mod tests {
     /// A 6/6 with no text.
     const SIX_SIX: &str = "stand-in (1) 6/6";
 
-    /// R5229000: what `burn` more Burn and `toxic` more Toxic cost `unit` once a blow has dealt it `dealt`:
-    /// its worth as the blow leaves it, less its worth with the counters on too.
+    /// R5229000: what `burn` more Burn and `toxic` more Toxic cost `unit` after a blow dealt it `dealt`.
     fn rider_cost(state: &GameState, unit: &CardInstance, dealt: i32, burn: i32, toxic: i32) -> f64 {
         let mut struck = unit.clone();
         struck.damage += dealt;
@@ -2429,9 +2291,8 @@ mod tests {
             - unit_worth(state, &afflicted, &AI_EVAL, Prices::NONE)
     }
 
-    /// R5229000, §4.4 step 7: `blow` reads the Burn and the Toxic a hit adds to a target it leaves standing,
-    /// as the engine adds them: Scorch's 1 on Mr. Vanilla Burns 5, a 6/2 Volcanic Rounds' 6 on an 8/8 Burns
-    /// the 6 it dealt, and a 6/2 Venomous Rounds' applies Toxic 2. A body with no rider adds none.
+    /// R5229000, §4.4 step 7, as in the engine: Scorch's 1 on Mr. Vanilla Burns 5, a 6/2 Volcanic Rounds' 6
+    /// on an 8/8 Burns 6, a 6/2 Venomous Rounds' applies Toxic 2, a body with no rider none.
     #[test]
     fn r5229000_blow_reads_the_riders_a_hit_leaves_on_a_survivor() {
         let cases = [
@@ -2474,9 +2335,8 @@ mod tests {
         }
     }
 
-    /// R5229000: no rider follows a blow that kills (a 6/2 Volcanic Rounds on a 6/6, a Poisonous Scorch on
-    /// Mr. Vanilla), meets a Divine Shield or an Indestructible Unit, has nothing to strike with, or is
-    /// soaked whole by a Force Projector, and the engine adds none in each.
+    /// R5229000, as in the engine: kills (a 6/2 Volcanic Rounds on a 6/6, a Poisonous Scorch on Mr. Vanilla),
+    /// a shield, an Indestructible Unit, nothing to strike with, a Force Projector soaking whole.
     #[test]
     fn r5229000_blow_adds_no_rider_on_a_kill_a_shield_an_indestructible_or_a_hit_dealing_nothing() {
         let (mut s, attacker, target) =
@@ -2543,11 +2403,9 @@ mod tests {
         assert_eq!((struck.damage, jackioh_engine::burn_on(struck)), (0, 0));
     }
 
-    /// R5229000: `trade_value` prices a blow's riders on the unit it leaves standing, as the blow leaves it:
-    /// Scorch's chip on Mr. Vanilla is worth its Burn 5 too, which destroys Mr. Vanilla at the turn's end; a
-    /// 6/2 Volcanic Rounds' 6 on an 8/8 its Burn 6 and a 6/2 Venomous Rounds' its Toxic 2, and Volcanic
-    /// Rounds' kill of a 6/6 no Burn. A strike back's riders cost the attacker: Mr. Vanilla's kill of a Mace
-    /// takes its Burn 1.
+    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 5, lethal at the turn's end; a 6/2 Volcanic
+    /// Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 2, Volcanic Rounds' kill of a 6/6 none. Mr.
+    /// Vanilla's kill of a Mace costs its Burn 1.
     #[test]
     fn r5229000_trade_value_prices_a_rider_on_the_survivor_and_the_strike_back() {
         let chip = AI_REPLY.chip_per_damage;
@@ -2611,9 +2469,8 @@ mod tests {
         );
     }
 
-    /// R5229000: a Reign hit on a hero at 30 is worth what a plain 12 is, plus the life its Burn 4's tick
-    /// takes (`hero_ticks_added`); on a hero at 12 it is the win, with no Burn to add. The engine adds the
-    /// Burn 4 to a hero the hit leaves standing.
+    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 4's tick (`hero_ticks_added`), as
+    /// the engine adds it; on a hero at 12 the win alone.
     #[test]
     fn r5229000_face_value_adds_the_ticks_of_a_riders_burn() {
         let at = |attacker: Value, life: i32| {
@@ -2648,15 +2505,14 @@ mod tests {
         assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 4);
     }
 
-    /// R5229000: the read is `AI_EVAL`'s and the greedy yardstick's stays frozen.
+    /// R5229000: the greedy yardstick stays frozen.
     #[test]
     fn r5229000_the_rider_flag_is_on_in_ai_eval_and_off_in_greedy_eval() {
         const { assert!(AI_EVAL.damage_rider_read) };
         const { assert!(!crate::config::GREEDY_EVAL.damage_rider_read) };
     }
 
-    /// R5310000: a 2/2's hit on an enemy hero behind Armor 3 of its own deals nothing and wears 1 off the
-    /// Armor, so the move order ranks it at the wear's worth, above nothing, where it read 0.
+    /// R5310000: a 2/2 into the enemy hero's own Armor 3 deals nothing but wears 1, ranked at its worth.
     #[test]
     fn r5310000_the_move_order_ranks_a_hit_on_an_armored_hero_above_nothing() {
         let two_two = json!({ "def": VANILLA, "statsOverride": { "attack": 2, "health": 2 } });
@@ -2674,8 +2530,7 @@ mod tests {
         );
     }
 
-    /// The bodies `r4064000_r4064001_the_trade_reads_agree_with_the_combat_forecast` sets against each
-    /// other: a name, a card and the keywords granted it.
+    /// As `bodies`, for `r4064000_r4064001_the_trade_reads_agree_with_the_combat_forecast`.
     fn pool_bodies() -> Vec<(&'static str, &'static str, Vec<Keyword>)> {
         vec![
             ("Mr. Vanilla", VANILLA, vec![]),
@@ -2689,10 +2544,8 @@ mod tests {
         ]
     }
 
-    /// R4064000, R4064001: on every legal attack of one body on another, with or without a Force Projector
-    /// on either side, the static trader's kill and death (`trade_value`, `fight`) and the move order's tier
-    /// 1 read (`kills_and_survives`) are the engine's combat forecast's (R4032000), the damage pools and the
-    /// conversions among Divine Shield, Poisonous, First Strike and Indestructible.
+    /// R4064000, R4064001: `reads_as_forecast` on every legal attack between `pool_bodies`, with or without
+    /// a Force Projector either side (R4032000).
     #[test]
     fn r4064000_r4064001_the_trade_reads_agree_with_the_combat_forecast() {
         let bodies = pool_bodies();
@@ -2724,24 +2577,20 @@ mod tests {
         assert_eq!(checked, settings.len() * bodies.len() * bodies.len());
     }
 
-    /// R4171000: the seeded random-policy games the agreement test below plays at least, the most it
-    /// plays while a floor is unmet, and its floors: the Unit-target attacks it judged, the distinct
-    /// cards (`def_id`s) at either end of one, and the attacks a First Strike defender stopped whose
-    /// blow would otherwise deal damage or pop a shield. The floors are what the games happen to deal,
-    /// so it plays on until they are met (#848's search, the pool probe's fix for a test of a roll):
-    /// one more card in a pool deals other decks (R380), and under the pool probe 16 games met one
-    /// stopped blow.
+    /// R4171000: the agreement test's seeded random-policy games, at least and at most, and its floors:
+    /// Unit-target attacks judged, distinct cards (`def_id`s) at either end of one, and attacks a First
+    /// Strike defender stopped that would deal damage or pop a shield. Decks vary (a new pool card deals
+    /// others, R380), so it plays on until the floors are met.
     const FORECAST_AGREEMENT_GAMES: usize = 16;
     const FORECAST_AGREEMENT_MAX_GAMES: usize = 256;
     const FORECAST_AGREEMENT_MIN_ATTACKS: usize = 1000;
     const FORECAST_AGREEMENT_MIN_CARDS: usize = 150;
     const FORECAST_AGREEMENT_MIN_STOPPED: usize = 5;
 
-    /// R4171000, R3100000: on every state of `FORECAST_AGREEMENT_GAMES` games of SPEC §10.7's random
-    /// policy, and as many more as its floors need, decks dealt from every set, every Unit-target entry
-    /// of either seat's combat forecast is the static trader's `fight` (what the attacker deals, up to
-    /// the target's health for a Trample hit, §4.4 step 5; what it takes; the kill; the survival; the
-    /// pop) and the move order's `kills_and_survives`.
+    /// R4171000, R3100000: on every state of `FORECAST_AGREEMENT_GAMES` or more games of SPEC §10.7's random
+    /// policy, decks from every set, each Unit-target forecast entry is the static trader's `fight` (dealt,
+    /// up to the target's health for Trample, §4.4 step 5; taken; kill; survival; pop) and
+    /// `kills_and_survives`.
     #[test]
     fn r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games() {
         jackioh_cards::register_all();
@@ -2791,9 +2640,8 @@ mod tests {
             }
             for (index, state) in states.iter().enumerate() {
                 for seat in [PlayerId::P1, PlayerId::P2] {
-                    // R5238001: the forecast believes what `seat` is shown, a secret grant's disguise (FvH
-                    // #46's Fragile on both its Units), as the AI's copy of the state for the seat does
-                    // (`redact`), so the AI's reads are taken on that belief too.
+                    // R5238001: the forecast believes what `seat` is shown, a secret grant's disguise
+                    // (FvH #46's Fragile on both its Units) included, as the AI's `redact`ed copy does.
                     let mut believed = state.clone();
                     jackioh_engine::effects::secret_grant::believe_secret_grants(&mut believed, seat);
                     let state = &believed;
@@ -2803,8 +2651,8 @@ mod tests {
                         }
                         let attacker = find_instance(state, &entry.attacker_id).expect("the attacker");
                         let target = find_instance(state, &entry.target_id).expect("the target");
-                        // R4379000: the forecast counts the state check's later passes after the
-                        // combat (an aura's source dying first), which the AI's trade reads leave out.
+                        // R4379000: the forecast counts the state check's passes after combat (an
+                        // aura's source dying first); the AI's trade reads don't.
                         let aimed = attack_target_of(state, &entry.target_id).expect("a listed target");
                         if attack_deaths(state, attacker, &aimed)
                             .passes

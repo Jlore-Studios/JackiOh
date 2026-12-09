@@ -1,27 +1,23 @@
 //! What a Radiant face prints that its base face does not (SPEC §10.10, R277).
 //!
-//! The catalog carries each Radiant face's whole text (`radiant.text`, §8's Radiant cell written out);
-//! the face prints it and marks the words and numbers the base text lacks (#44 True Strike marks its 9
-//! alone). The mark is a word-level LCS diff of the two public catalog texts, so it is the same wherever
-//! the face is drawn. Case is ignored (#17's "Bounce" becoming "bounce" marks nothing). The separators
-//! `, ; : . ( )` are tokens of their own, and a marked range never starts or ends on one, so the underline
-//! reads as one phrase.
+//! The catalog carries each Radiant face's whole text (`radiant.text`, §8's Radiant cell written out); the
+//! face prints it and marks the words and numbers the base text lacks (#44 True Strike marks its 9 alone).
+//! The mark is a word-level LCS diff of the two public catalog texts. Case is ignored (#17's "Bounce"
+//! becoming "bounce" marks nothing). The separators `, ; : . ( )` are tokens of their own; a marked range
+//! never starts or ends on one.
 //!
-//! A Chinese face (ME-CN, R1302, MD-B13) is compared character by character: Chinese puts no space
-//! between words, and its punctuation `，；：。（）、` is a separator. The same diff (`word_diff`) marks
-//! what a patch changed (R388), striking through the words the older text loses.
+//! A Chinese face (ME-CN, R1302, MD-B13) is compared character by character: no spaces between words, and
+//! its punctuation `，；：。（）、` is a separator. The same diff (`word_diff`) marks what a patch changed
+//! (R388), striking through the words the older text loses.
 //!
 //! Offsets count characters, not bytes.
 
-/// A stretch of a text, by character offsets: `start` inclusive, `end` exclusive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextRange {
     pub start: usize,
     pub end: usize,
 }
 
-/// Two texts' word diff: the stretches the newer text adds, by its own offsets, and the stretches the
-/// older one loses, by the older one's offsets.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WordDiff {
     pub added: Vec<TextRange>,
@@ -36,8 +32,7 @@ struct Token {
 }
 
 const SEPARATORS: &str = ",;:.()，；：。（）、";
-/// R1302: the CJK ranges whose every character is a token of its own: CJK punctuation, Extension A, the
-/// Unified Ideographs, and the full-width forms.
+/// R1302: CJK ranges whose every character is a token of its own.
 const CJK: [(char, char); 4] = [
     ('\u{3000}', '\u{303F}'),
     ('\u{3400}', '\u{4DBF}'),
@@ -55,7 +50,6 @@ fn is_cjk(c: char) -> bool {
     CJK.iter().any(|(from, to)| (*from..=*to).contains(&c))
 }
 
-/// JavaScript's `\s`.
 pub(super) fn is_space(c: char) -> bool {
     matches!(
         c,
@@ -91,14 +85,12 @@ fn tokens_of(text: &[char], offset: usize) -> Vec<Token> {
     tokens
 }
 
-/// Which tokens of each text are in one longest common subsequence of the two, case aside: `after` for
-/// `after`'s tokens (R277's marks are the rest of them) and `before` for `before`'s (R388's struck-through
-/// words are the rest of those). One alignment, so the two sides always agree.
+/// Which tokens of each text are in one longest common subsequence: `after`'s (the rest are R277's marks) and
+/// `before`'s (the rest are R388's struck words).
 fn common_tokens(before: &[Token], after: &[Token]) -> (Vec<bool>, Vec<bool>) {
     let a: Vec<String> = before.iter().map(|token| token.text.to_lowercase()).collect();
     let b: Vec<String> = after.iter().map(|token| token.text.to_lowercase()).collect();
     let cols = b.len() + 1;
-    // lcs[i * cols + j]: the LCS length of a[i..] and b[j..], filled from the end.
     let mut lcs = vec![0_u32; (a.len() + 1) * cols];
     for i in (0..a.len()).rev() {
         for j in (0..b.len()).rev() {
@@ -119,7 +111,6 @@ fn common_tokens(before: &[Token], after: &[Token]) -> (Vec<bool>, Vec<bool>) {
             i += 1;
             j += 1;
         } else if lcs[(i + 1) * cols + j] == lcs[i * cols + j] {
-            // Passing over a[i] loses none of the subsequence.
             i += 1;
         } else {
             j += 1;
@@ -128,8 +119,7 @@ fn common_tokens(before: &[Token], after: &[Token]) -> (Vec<bool>, Vec<bool>) {
     (kept_before, kept_after)
 }
 
-/// The stretches of `tokens` the alignment did not keep: from the first unkept word to the last of a run,
-/// over the spaces and separators between them, never starting or ending on a separator.
+/// The stretches of `tokens` the alignment did not keep, never starting or ending on a separator.
 fn stretches(tokens: &[Token], kept: &[bool]) -> Vec<TextRange> {
     let mut ranges = Vec::new();
     let mut open: Option<TextRange> = None;
@@ -137,7 +127,6 @@ fn stretches(tokens: &[Token], kept: &[bool]) -> Vec<TextRange> {
         if !token.word {
             continue;
         }
-        // A separator, changed or kept, waits to see what follows it; a kept word closes the stretch.
         if kept[at] {
             if let Some(range) = open.take() {
                 ranges.push(range);
@@ -155,7 +144,6 @@ fn stretches(tokens: &[Token], kept: &[bool]) -> Vec<TextRange> {
     ranges
 }
 
-/// One line of each text against the other: what `after` adds and what `before` loses.
 fn line_diff(before: &[char], after: &[char], before_offset: usize, after_offset: usize) -> WordDiff {
     let before_tokens = tokens_of(before, before_offset);
     let after_tokens = tokens_of(after, after_offset);
@@ -170,9 +158,8 @@ fn lines(text: &[char]) -> Vec<&[char]> {
     text.split(|c| *c == LINE_BREAK).collect()
 }
 
-/// A word-level diff of two texts, by R277's rules, each side's stretches in order and never overlapping.
-/// When both texts have the same number of lines, each line is diffed against the line of the same place (a
-/// fused text's ingredients, R102); one line each is the whole text either way.
+/// A word-level diff by R277's rules. Texts with the same number of lines diff line against same-place line
+/// (a fused text's ingredients, R102).
 pub fn word_diff(before: &[char], after: &[char]) -> WordDiff {
     let before_lines = lines(before);
     let after_lines = lines(after);
@@ -191,7 +178,6 @@ pub fn word_diff(before: &[char], after: &[char]) -> WordDiff {
     line_diff(before, after, 0, 0)
 }
 
-/// R277: the stretches of `radiant` that `base` does not have.
 pub fn radiant_marks(base: &[char], radiant: &[char]) -> Vec<TextRange> {
     word_diff(base, radiant).added
 }
@@ -244,7 +230,6 @@ mod tests {
         assert_eq!(diff.added, vec![TextRange { start: 5, end: 6 }]);
     }
 
-    /// The stretches of `before` that `after` does not keep, as text.
     fn struck(before: &str, after: &str) -> Vec<String> {
         let before = chars(before);
         word_diff(&before, &chars(after))
@@ -254,8 +239,7 @@ mod tests {
             .collect()
     }
 
-    /// R277, R388: both sides keep one longest common subsequence of the words, so the newer text marks the rest
-    /// of its words and the older one strikes the rest of its own, when words trade places too.
+    /// R277, R388: both sides keep one longest common subsequence when words trade places.
     #[test]
     fn r277_r388_both_sides_keep_one_longest_common_subsequence() {
         let (before, after) = (
@@ -271,7 +255,7 @@ mod tests {
         assert_eq!(struck("one one two two", "one two one one two"), vec!["one"]);
     }
 
-    /// R277, R388: a phrase said once more is marked once, where it is new, and one said once less is struck once.
+    /// R277, R388: a phrase said once more is marked once; once less, struck once.
     #[test]
     fn r277_r388_a_phrase_said_once_more_or_once_less_is_marked_or_struck_once() {
         assert_eq!(
@@ -284,9 +268,7 @@ mod tests {
         );
     }
 
-    /// R102: two fused texts of as many lines compare each line with the line in its place, so ingredients that
-    /// trade places mark and strike both, each by its own text's offsets; texts whose lines do not pair up compare
-    /// whole.
+    /// R102: fused texts of as many lines compare line by line; others compare whole.
     #[test]
     fn r102_fused_lines_pair_up_by_place_and_unpaired_lines_compare_whole() {
         let swapped = word_diff(&chars("Taunt\nRush"), &chars("Rush\nTaunt"));

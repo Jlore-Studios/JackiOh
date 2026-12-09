@@ -7,43 +7,22 @@ import type { PlayerId } from "./PlayerId";
 /**
  * A finished game's summary, as the reward hook takes it (SPEC §14.8).
  */
-export type EconomyGameSummary = { mode: EconomyGameMode, 
-/**
- * Whose account is paid.
- */
-profileId: string, player: PlayerId, 
+export type EconomyGameSummary = { mode: EconomyGameMode, profileId: string, player: PlayerId, 
 /**
  * `Some(true)` for a win, `Some(false)` for a loss, `None` for a draw ([[R1302000]]).
  */
 won: boolean | null, 
 /**
- * How many actions the player took: the log's rows of their seat that
- * [`is_player_action`] counts.
+ * How many actions the player took: the log's rows of their seat that [`is_player_action`] counts.
  */
-actions: number, 
-/**
- * The match, for the ledger rows' `reference`.
- */
-matchId: string, 
-/**
- * When the game ended, for the ledger rows' `at`.
- */
-at: number, 
-/**
- * A bot's side: never paid ([[R1454]]).
- */
-bot: boolean, 
-/**
- * What the seat did, as the quests count it (§14.9).
- */
-tally: GameTally, 
+actions: number, matchId: string, at: number, bot: boolean, tally: GameTally, 
 /**
  * [[R3013000]]: the cards the seat played that count toward its proficiency, one id per play
  * (`proficiency::proficiency_plays`); counted only in a mode that counts them.
  */
 proficiency: Array<string>, 
 /**
- * [[R3335001]]: what the seat did that the Fleet track pays for (`fleet::fleet_play`), all zero in a mode
- * that pays none ([`crate::economy::fleet::counts_fleet`]) and in a summary written before #3335.
+ * [[R3335001]]: what the seat did that the Fleet track pays for (`fleet::fleet_play`), all zero in
+ * a mode that pays none ([`crate::economy::fleet::counts_fleet`]) and in a summary written before #3335.
  */
 fleet: FleetPlay, };

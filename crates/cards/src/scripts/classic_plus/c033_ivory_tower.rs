@@ -107,28 +107,19 @@ pub fn script_v0_3_7b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOWER: &str = "classicplus-033";
     const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token (Radiant: 3)
     const RUSH: &str = "core-t-rush";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: Aura: your Traps cost 0.
     const JAY: &str = "classicplus-049"; // Jay Fungus: Taunt, End of turn: a random card in your hand costs 2 less.
     const SHEEPLE: &str = "classic-082"; // Sheeople: Death: draw 2
     const GUY_ATT: &str = "classicplus-005"; // Guy Att: Cry: destroy every backrow card you control
-    const SHEEPISH: &str = "core-041"; // Sheepish: transforms an opponent's played Unit once its Cry resolves.
     const SHEEP: &str = "core-t-sheep";
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone.
     const BIG_SPELL: &str = "core-035"; // Lunar Eclipse: a hand card to discount
     const GOLEM: &str = "core-055"; // Lava Golem: Tribute 3, may tribute enemy Units, handed over if any
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     #[derive(Default)]
@@ -179,8 +170,6 @@ mod tests {
     fn tower_zone() -> ZoneRef {
         ZoneRef { player: P1, row: Row::Backrow, lane: 2 }
     }
-
-    use crate::js;
 
     fn costs_of_hand(s: &Scenario) -> Vec<i32> {
         s.hand(P1).iter().map(|card| effective_cost(s.state(), card, Default::default())).collect()

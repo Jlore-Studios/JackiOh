@@ -9,7 +9,7 @@
 // (animations.ts) hands events back by identity and the sound director matches the runner's entries by it.
 // The root is always a new object when anything was shared, as `Game` compares views by identity.
 
-import { useRef } from "react";
+import { useState } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -80,9 +80,9 @@ export function shareView(prev: PlayerView | null, next: PlayerView): PlayerView
  * per incoming view, however often `Game` renders, so a render that brings no new view changes nothing.
  */
 export function useSharedView(incoming: PlayerView): PlayerView {
-  const kept = useRef<{ incoming: PlayerView; shared: PlayerView } | null>(null);
-  if (kept.current === null || kept.current.incoming !== incoming) {
-    kept.current = { incoming, shared: shareView(kept.current?.shared ?? null, incoming) };
-  }
-  return kept.current.shared;
+  const [kept, setKept] = useState<{ incoming: PlayerView; shared: PlayerView } | null>(null);
+  if (kept !== null && kept.incoming === incoming) return kept.shared;
+  const shared = shareView(kept?.shared ?? null, incoming);
+  setKept({ incoming, shared });
+  return shared;
 }

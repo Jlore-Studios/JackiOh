@@ -1,20 +1,20 @@
 //! The quality gates (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31, SPEC §9.9): three matchups, each a run of seeded
 //! games in which the subject (the AI, or the Hard AI) alternates seats, every game folded back from
-//! its log to prove it replays. The gate tests turn a report into a pass or a fail; this module plays
-//! and measures, and says how many wins a run of a given size needs (`gate_needed`), so a tuner can
-//! rerun one losing seed with `game_config(matchup, n, …)`.
+//! its log to prove it replays. The gate tests turn a report into a pass or a fail; this module plays,
+//! measures and says how many wins a run needs (`gate_needed`). A tuner reruns one losing seed with
+//! `game_config(matchup, n, …)`.
 
 use std::ops::Index;
 
 use jackioh_engine::config::AI_DIFFICULTY;
 use jackioh_engine::{
-    GameOverReason, Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, Winner, fold, hash_state,
+    GameOverReason, Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, Winner, fold, hash_state,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::deck::{AiDeckOptions, build_ai_deck};
 use crate::match_::{MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated};
-use crate::shadow_ban::FIXTURE_BANNED_IDS;
+use crate::shadow_ban::{FIXTURE_BANNED_IDS, fixture_gated_sets};
 use crate::types::SearchBudget;
 
 /// `"ai-vs-random" | "ai-vs-greedy" | "hard-vs-easy"`.
@@ -74,8 +74,8 @@ pub struct AiGate {
     pub smoke_seeds: i32,
     /// What `pnpm ai:gate` (JACKIOH_AI_GATE=full) runs.
     pub full_seeds: ByMatchup<i32>,
-    /// Target win share floors per matchup: the brief's, but Hard against Easy's, which the user
-    /// lowered from the brief's 80% (R4132001).
+    /// Win share floors per matchup: the brief's, but Hard against Easy's, which the user lowered from
+    /// the brief's 80% (R4132001).
     pub brief_rate: ByMatchup<f64>,
     /// Measured win rate on tuning deals; lowering requires user sign-off (SPEC §9.9).
     pub measured_rate: ByMatchup<f64>,
@@ -175,8 +175,7 @@ pub fn gate_needed_with_rate(matchup: Matchup, games: i32, rate: f64) -> i32 {
     k.min((AI_GATE.brief_rate[matchup] * f64::from(games)).ceil() as i32)
 }
 
-/// Wins needed for `matchup`: max k where P(Binomial(games, measured_rate) >= k) >= 1 - false_alarm,
-/// capped at ceil(brief_rate * games) (SPEC §9.9).
+/// Wins needed for `matchup`: `gate_needed_with_rate` at its `measured_rate` (SPEC §9.9).
 pub fn gate_needed(matchup: Matchup, games: i32) -> i32 {
     gate_needed_with_rate(matchup, games, AI_GATE.measured_rate[matchup])
 }
@@ -200,10 +199,10 @@ fn opponent_controller(matchup: Matchup, budget: SearchBudget) -> SeatController
 
 /// Configures game n of a matchup with alternating seats and handicap decks (shadow ban R186).
 pub fn game_config(matchup: Matchup, n: i32, budget: SearchBudget, series: &str) -> MatchConfig {
-    game_config_with_banned(matchup, n, budget, series, None)
+    game_config_with_banned(matchup, n, budget, series, None, None)
 }
 
-/// #1113: deals game n using `FIXTURE_BANNED_IDS` for stable smoke test decks.
+/// #1113, R5678004: game n from the frozen fixture pool (`FIXTURE_BANNED_IDS`, `FIXTURE_SETS`).
 pub fn fixture_game_config(matchup: Matchup, n: i32, budget: SearchBudget, series: &str) -> MatchConfig {
     game_config_with_banned(
         matchup,
@@ -211,16 +210,19 @@ pub fn fixture_game_config(matchup: Matchup, n: i32, budget: SearchBudget, serie
         budget,
         series,
         Some(FIXTURE_BANNED_IDS.iter().map(|id| id.to_string()).collect()),
+        Some(fixture_gated_sets()),
     )
 }
 
-/// `game_config` dealing `banned`: `None` is the live shadow ban (R186), `Some` the list named.
+/// `game_config` dealing `banned` and `gated`: `None` is the live shadow ban (R186) or gate (R1390),
+/// `Some` the list named.
 fn game_config_with_banned(
     matchup: Matchup,
     n: i32,
     budget: SearchBudget,
     series: &str,
     banned: Option<Vec<String>>,
+    gated: Option<Vec<SetName>>,
 ) -> MatchConfig {
     let seed = format!("{series}:{}:{n}", matchup.as_str());
     let subject_seat = subject_seat_of(n);
@@ -240,6 +242,7 @@ fn game_config_with_banned(
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: banned.clone(),
+                gated_sets: gated.clone(),
                 ..AiDeckOptions::default()
             },
         )

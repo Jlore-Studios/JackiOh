@@ -1312,6 +1312,16 @@ async fn serve_api(app: Arc<App>, cors: Arc<CorsOptions>, request: Request) -> R
     .await
 }
 
+/// R6003000: the WebSocket paths `router` serves, in the order it routes them. With `ROUTES`, they are
+/// every path the server answers, which `tests/export_routes.rs` writes to apps/edge/src/serverRoutes.ts
+/// so the site Worker starts the container for no other path.
+pub const SOCKET_PATHS: [&str; 4] = [
+    actor::ws_server::WS_PATH,
+    actor::ws_server::WATCH_PATH,
+    actor::ws_server::SOCIAL_PATH,
+    actor::ws_server::WS_DUOS_PATH,
+];
+
 /// SURFACE §11.2: `/ws/match` (SPEC §9.2: one WebSocket per player, on the API's listener) and a
 /// fallback to `api::http::dispatch`, which decides every answer (its order, its wrong-method 404),
 /// never axum. R190: `serve` attaches the peer address (`ConnectInfo<SocketAddr>`), the key of a
@@ -1385,11 +1395,13 @@ pub fn router(app: Arc<App>) -> Router {
         async move { serve_api(app, cors, request).await }
     };
 
+    // R6003000: every socket route is one of `SOCKET_PATHS`, which the site Worker's list is written from.
+    let [ws_path, watch_path, social_path, duos_path] = SOCKET_PATHS;
     Router::new()
-        .route(actor::ws_server::WS_PATH, axum::routing::any(socket))
-        .route(actor::ws_server::WATCH_PATH, axum::routing::any(watch))
-        .route(actor::ws_server::SOCIAL_PATH, axum::routing::any(social_socket))
-        .route(actor::ws_server::WS_DUOS_PATH, axum::routing::any(duos_socket))
+        .route(ws_path, axum::routing::any(socket))
+        .route(watch_path, axum::routing::any(watch))
+        .route(social_path, axum::routing::any(social_socket))
+        .route(duos_path, axum::routing::any(duos_socket))
         .fallback(fallback)
         .layer(axum::middleware::map_response(with_security_headers))
 }
@@ -1634,7 +1646,8 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         .await
         .map_err(|error| anyhow!("the seat ledger could not boot: {error}"))?;
 
-    // Whether GitHub takes the `bug_reports.rs` token, which `GET /api/catalog` reports.
+    // Whether GitHub takes the `bug_reports.rs` token: the probe logs `bug.reports.ready` or raises the
+    // alert `bug.reports.refused`.
     let probing = Arc::clone(&app);
     tokio::spawn(async move { probing.bug_reports.probe().await });
 

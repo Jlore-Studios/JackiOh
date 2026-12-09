@@ -30,14 +30,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-057";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()

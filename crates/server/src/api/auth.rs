@@ -25,6 +25,7 @@ use crate::api::username::own_username;
 use crate::app::App;
 use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrantOutcome, Session};
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
+use crate::db::store::MeReads;
 use crate::social::no_content;
 use crate::username::sign_in_name;
 
@@ -293,15 +294,16 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     // R259, R264: the profile's own unfinished Conquest series: between games `currentMatchId` is
     // null, and this is how a player who waited (the older ticket, or the room's host) learns there is
     // a deck to pick.
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
-    let series = tx.series_active_for(&profile.id).await?;
-    let consent = tx.consent_get(&profile.id).await?;
     // SPEC §11 R897000: its own open queue ticket, so a client whose ticket expired stops waiting with
-    // a rejoin message.
-    let open = tx.tickets_open_for_profile(&profile.id).await?;
-    // R1566000: its own live co-op match (as `GET /api/duos/live`), which sets no in-match flag, so the
-    // menus' banner offers the way back (§13.8).
-    let duos = tx.duos_matches_live_for(&profile.id).await?;
+    // a rejoin message. R1566000: its own live co-op match (as `GET /api/duos/live`), which sets no
+    // in-match flag, so the menus' banner offers the way back (§13.8). #6128: the four in one statement.
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let MeReads {
+        series,
+        consent,
+        queued,
+        duos_match_id: duos,
+    } = tx.me_reads(&profile.id).await?;
     tx.commit().await?;
     let needs_invite_code = matches!(profile.status, crate::db::store::ProfileStatus::Pending);
     Ok(json(
@@ -318,7 +320,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
             "currentMatchId": profile.in_match_id,
             "currentSeriesId": series.map(|series| series.id),
             "currentDuosMatchId": duos,
-            "queued": open.is_some(),
+            "queued": queued,
             // So a player can see WHICH account they are signed in as. From the auth provider's user
             // (where §9.4 step 1 reads `emailVerified`), never the token's user-editable user_metadata.
             "email": caller.user.email,
