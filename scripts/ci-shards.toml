@@ -25,6 +25,10 @@
 "engine golden" = 1
 "cards lib" = 1
 "cards" = 1
+# rust (test server) ran 11m 35s (#6142, #6145): 1,538 tests, most of the time the compile every
+# shard repeated. #6040 took the compile out of every test job, which leaves about 3 minutes of
+# tests (the server binary's 542 actor, bots and loops tests on four cores; the 839 server_store
+# memory halves in seconds), inside the budget in one job. Raise it on a measured run that passes it.
 "server" = 1
 # `server api` ran 7m 24s in one job (#3580): about 1,200 tests (every tests/api module but practice,
 # plus the lib's api:: tests). At 4 shards (#3585) each shard compiled for 4 to 5 minutes and ran its
