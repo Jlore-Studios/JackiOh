@@ -198,22 +198,14 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });
 
-  // Two tests, not one click loop, and the detail opens from its ?card= link with no
-  // click: each render of the full pool costs ~10 s locally, and the two-click loop ran past
-  // SLOW_GRID's 30 under CI's parallel load (the split-render precedent above, #5535). The
-  // click path itself is the R630 test above's; what is new here is the sidecar's line.
-  it("R660 a card's detail shows its flavour line from the sidecar", () => {
-    at(paths.almanacCard("core-001"));
+  it("R660 a card's detail shows its flavour line from the sidecar, a token's too", () => {
     render(<AlmanacRoute />);
-    const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
-    expect(flavour).toHaveTextContent(flavourNow()?.["core-001"]?.flavour ?? "missing");
-  });
-
-  it("R660 a token's detail shows its flavour line from the sidecar", () => {
-    at(paths.almanacCard("core-t-sheep"));
-    render(<AlmanacRoute />);
-    const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
-    expect(flavour).toHaveTextContent(flavourNow()?.["core-t-sheep"]?.flavour ?? "missing");
+    for (const id of ["core-001", "core-t-sheep"]) {
+      fireEvent.click(screen.getByTestId(poolCardId(id)));
+      const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
+      expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
+      closeInspect();
+    }
   });
 
   it("R630 a token's detail says it is a token and never goes in a deck", () => {
