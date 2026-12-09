@@ -10270,9 +10270,11 @@
         "by": "`claude` (strong)",
         "sha": "0290cdbda729052eb54554c9f0ecf5c4a8fbb439"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T07:06:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T08:05:38Z",
         "family": "claude",
@@ -10282,6 +10284,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -30 .bot-notes.md; grep -n \\\"CLEARED_LABEL\\\\|_ => \\\\\\\"cleared\\\\\\\"\\\\|Pass 2 did not run\\\\|TABLE_HEAD\\\" crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"sed -n 74,82p crates/tools/src/sweep.rs; sed -n 536,575p crates/tools/src/sweep.rs; sed -n 1495,1535p crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\ns=s.replace('''const CLEARED_LABEL: &str = \\\"Cleared ids:\\\";\\n''','''const CLEARED_LABEL: &str = \\\"Cleared ids:\\\";\\n\\n\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6176/4ccb7f49-ab16-4c85-80ba-86a94c60dc6d/tasks/bmsncbexu.output; do sleep 5; done; tail -15 /tmp\u2026\n- Bash: {\"command\": \"until grep -q \\\"^test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6176/4ccb7f49-ab16-4c85-80ba-86a94c60dc6d/tasks/bmsncbexu.output; do sleep 5; done; tail -12 /tmp/claude\u2026\n- Bash: {\"command\": \"grep -E \\\"^test .*(sweep|r1675000|radiant)|test result: .* [1-9][0-9]* passed|FAILED|failed\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6176/4ccb7f49-ab16-4c85-80ba-86a94c60dc6d\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --lib sweep 2>&1 | grep -E \\\"^test |test result\\\" | grep -E \\\"r1675000|radiant|r5248000_a_pass|result\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools sweep 2>&1 | grep -E \\\"r1675000|radiant|r5248000_a_pass|FAILED|panicked|error\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's Pass 2 table marks a card dealt only as filler as not judged, not cleared\"} --> A Pass 2 row for a card the report never judged now reads `not judged` where it read `cleared`. The card has no verdict because it was dealt only as filler. The \u2026"
       },
+      "interruptions": 0,
       "issue": 6176,
       "kind": "review",
       "live": "reviewing",
