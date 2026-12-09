@@ -8960,7 +8960,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-09T00:04:10Z",
-      "run_id": "pending:1ce276b9-1796774684",
+      "run_id": "48192785913",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
