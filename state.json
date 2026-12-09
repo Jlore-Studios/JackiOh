@@ -33518,7 +33518,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6176": {
+        "at": "2026-12-09T06:46:21Z",
+        "why": "Confirmed: verdicts cover only pass-1 ids and forced cards (crates/tools/src/sweep.rs:444-447), so filler with no verdict hits `_ => \"cleared\"` at :568; all 700 rows of the 335 unswept cards in sweep-2026-12-08.md read cleared, e.g. Last Hurrah (line 68), still on SHADOW_WATCH (shadow_ban.rs:186-188)."
+      }
+    },
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
