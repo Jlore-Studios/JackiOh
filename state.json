@@ -13199,7 +13199,8 @@
     "6258": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T20:28:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6259": {
       "owner": "muse-2",
@@ -37256,14 +37257,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:48:11Z",
-        "number": 4977,
-        "reason": "confirmed. `proficiencySync.ts` loads the account's proficiency once (`:67`, `enqueue(reload)`), the shared sync survives the move from a match to the Collection, and the match's paid result calls only `announceWallet()` (`match.tsx:257`). So a card level a ranked, unranked or Conquest game earned still reads as before, and its newly unlocked stamp can't be worn until a reload. It's the same small fix #4780 made for cosmetics, placed so only games that count plays reload.",
-        "title": "Patch: a counted game's result reloads the card proficiency the Collection shows, so a level the game earned and its stamp appear without a reload",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T01:03:15Z",
         "number": 4982,
         "reason": "it finishes the slow-app audit asked for in #4691 on the co-op path. #4711 measured and removed exactly this second transaction from the 1v1 match's end (71 to 65 store calls). The Duos actor still runs `load_jlore_caps` after `pay_coop` has already returned each seat's `jlore_capped`, which is one more transaction and up to six queries per finished co-op match. About 30 lines that mirror the 1v1 code, with the read kept as the fallback.",
@@ -38705,6 +38698,13 @@
         "at": "2026-12-09T19:22:11Z",
         "number": 6254,
         "title": "Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T20:28:43Z",
+        "number": 6258,
+        "title": "Patch: the AI's hand-kept card lists are held to the catalog",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
