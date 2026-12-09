@@ -38,7 +38,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_its_faces_are_9_9_and_18_18_with_starship_piece_alone() {
+    fn its_faces_are_9_9_and_18_18_with_starship_piece_alone() {
         for (radiant, size) in [(false, 9), (true, 18)] {
             let mut s = holding(radiant);
             s.play(ID, json!({ "zone": 1 }));
@@ -49,7 +49,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_it_costs_3_so_less_mana_is_refused() {
+    fn it_costs_3_so_less_mana_is_refused() {
         let mut s = holding(false);
         expect_costs(&mut s, ID, COST, json!({ "zone": 1 }));
         s.state_mut().players[P1].mana.current = COST;
@@ -58,13 +58,13 @@ mod tests {
     }
 
     #[test]
-    fn b43_the_radiant_face_costs_3_too() {
+    fn the_radiant_face_costs_3_too() {
         let mut s = holding(true);
         expect_costs(&mut s, ID, COST, json!({ "zone": 1 }));
     }
 
     #[test]
-    fn b43_played_it_cannot_attack_that_turn() {
+    fn played_it_cannot_attack_that_turn() {
         let mut s = holding(false);
         s.play(ID, json!({ "zone": 1 }));
         let piece = s.unit_at(P1, 1).id;
@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_played_it_does_nothing_but_enter() {
+    fn played_it_does_nothing_but_enter() {
         let mut s = holding(false);
         let hero = s.state().players[P2].hero.health;
         s.play(ID, json!({ "zone": 1 }));
@@ -86,7 +86,7 @@ mod tests {
     }
 
     #[test]
-    fn b43_dying_it_fuses_into_its_owners_dormant_starship() {
+    fn r1852000_dying_it_fuses_into_its_owners_dormant_starship() {
         let mut s = scenario(json!({
             "seed": "evenner-more-padding-fuse",
             "p1": { "field": [ID], "hand": [HIT_JOB, FILLER], "library": filler(4), "mana": 10 },

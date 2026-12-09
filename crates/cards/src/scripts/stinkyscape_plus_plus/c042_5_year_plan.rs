@@ -1,4 +1,5 @@
-//! 5 Year Plan (S++ #42): Overload, then one year at the start of each of the caster's next five turns.
+//! SPEC §8.15 S++ #42 5 Year Plan (R4751000, R126, R102, R5684002, R5560000).
+//! Overload, then one year at the start of each of the caster's next five turns.
 
 use jackioh_engine::prelude::*;
 
@@ -218,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn b27_it_is_a_quickdraw_card() {
+    fn it_is_a_quickdraw_card() {
         assert!(crate::card_def(ID).tags.contains(&Tag::Quickdraw));
     }
 
@@ -226,14 +227,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b27_the_cast_adds_and_summons_nothing_at_once() {
+        fn the_cast_adds_and_summons_nothing_at_once() {
             let s = cast("spp-042-at-once", false);
             assert!(s.hand(P1).is_empty(), "nothing reaches the hand");
             assert!(field_of(&s, P1).is_empty(), "nothing reaches the field");
         }
 
         #[test]
-        fn b27_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
+        fn r4751000_it_overloads_2_so_the_casters_next_turn_has_2_less_mana() {
             let mut s = cast("spp-042-overload", false);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
             crate::next_turn_of(&mut s, P1);
@@ -242,7 +243,7 @@ mod tests {
         }
 
         #[test]
-        fn b27_the_overload_is_the_casters_alone() {
+        fn r4751000_the_overload_is_the_casters_alone() {
             let mut s = cast("spp-042-theirs", false);
             assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
             s.end_turn();
@@ -251,7 +252,7 @@ mod tests {
         }
 
         #[test]
-        fn b27_reads_its_mana_param() {
+        fn reads_its_mana_param() {
             let mut s = plan("spp-042-mana", false);
             set_param(s.card_mut(ID), "mana", 1);
             s.play(ID, json!({}));
@@ -259,7 +260,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_no_year_comes_at_the_start_of_the_opponents_turn() {
+        fn r126_no_year_comes_at_the_start_of_the_opponents_turn() {
             let mut s = cast("spp-042-their-turn", false);
             s.end_turn();
             assert!(s.hand(P1).is_empty());
@@ -267,7 +268,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_year_1_adds_the_coin_at_the_start_of_the_casters_next_turn() {
+        fn r126_year_1_adds_the_coin_at_the_start_of_the_casters_next_turn() {
             let (_, arrived) = walk("spp-042-year-1", false, 1);
             let (hand, field) = &arrived[0];
             assert_eq!(crate::def_ids(hand), [COIN]);
@@ -275,7 +276,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_year_2_adds_three_random_fruit() {
+        fn r126_year_2_adds_three_random_fruit() {
             for n in 0..SEEDS {
                 let (s, arrived) = walk(&format!("spp-042-year-2-{n}"), false, 2);
                 let (hand, field) = &arrived[1];
@@ -289,7 +290,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_year_3_summons_a_mana_well() {
+        fn r126_year_3_summons_a_mana_well() {
             let (_, arrived) = walk("spp-042-year-3", false, 3);
             let (hand, field) = &arrived[2];
             assert!(hand.is_empty());
@@ -297,7 +298,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_year_4_adds_a_radiant_fusion_of_a_1_and_a_2_cost_unit() {
+        fn r102_year_4_adds_a_radiant_fusion_of_a_1_and_a_2_cost_unit() {
             for n in 0..SEEDS {
                 let (s, fusion) = year_4_fusion(&format!("spp-042-year-4-{n}"), false);
                 assert_eq!(fused_costs(&s, &fusion), BASE_FUSION, "seed {n}");
@@ -306,7 +307,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_year_5_summons_a_cn_c35_fighter() {
+        fn r126_year_5_summons_a_cn_c35_fighter() {
             let (_, arrived) = walk("spp-042-year-5", false, YEARS);
             let (hand, field) = &arrived[4];
             assert!(hand.is_empty());
@@ -314,7 +315,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_each_year_comes_once_in_its_turn_and_never_early() {
+        fn r126_each_year_comes_once_in_its_turn_and_never_early() {
             let (s, arrived) = walk("spp-042-order", false, YEARS);
             let brought: Vec<(usize, usize)> = arrived
                 .iter()
@@ -326,7 +327,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_after_year_5_nothing_more_comes() {
+        fn r126_after_year_5_nothing_more_comes() {
             let (mut s, _) = walk("spp-042-after", false, YEARS);
             let (hand, field) = next_year(&mut s);
             assert!(hand.is_empty(), "{:?}", crate::def_ids(&hand));
@@ -334,7 +335,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_the_base_years_cards_are_not_radiant_but_year_4s() {
+        fn the_base_years_cards_are_not_radiant_but_year_4s() {
             let (_, arrived) = walk("spp-042-plain", false, YEARS);
             for (at, (hand, field)) in arrived.iter().enumerate() {
                 let year = at + 1;
@@ -349,7 +350,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_its_summons_land_on_the_casters_side_only() {
+        fn its_summons_land_on_the_casters_side_only() {
             let (s, _) = walk("spp-042-sides", false, YEARS);
             let theirs = crate::def_ids(&field_of(&s, P2));
             assert!(
@@ -361,7 +362,7 @@ mod tests {
         }
 
         #[test]
-        fn b28_reads_its_fruits_param() {
+        fn reads_its_fruits_param() {
             let mut s = plan("spp-042-fruits", false);
             set_param(s.card_mut(ID), "fruits", 2);
             s.play(ID, json!({}));
@@ -376,7 +377,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b29_each_years_card_is_radiant() {
+        fn each_years_card_is_radiant() {
             let (s, arrived) = walk("spp-042-radiant", true, YEARS);
             for (at, (hand, field)) in arrived.iter().enumerate() {
                 let year = at + 1;
@@ -390,7 +391,7 @@ mod tests {
         }
 
         #[test]
-        fn b29_year_4_fuses_a_2_and_a_3_cost_unit() {
+        fn r102_year_4_fuses_a_2_and_a_3_cost_unit() {
             for n in 0..SEEDS {
                 let (s, fusion) = year_4_fusion(&format!("spp-042-radiant-year-4-{n}"), true);
                 assert_eq!(fused_costs(&s, &fusion), RADIANT_FUSION, "seed {n}");

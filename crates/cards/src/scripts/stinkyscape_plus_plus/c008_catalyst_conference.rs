@@ -1,4 +1,5 @@
-//! Catalyst Conference (S++ #8): summons random Catalyst Units one at a time, each triggering its Cry.
+//! SPEC §8.15 S++ #8 Catalyst Conference (R380, R64, R5684000, R129).
+//! Summons random Catalyst Units one at a time, each triggering its Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -143,7 +144,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b22_summons_three_random_catalyst_units_into_your_leftmost_open_zones() {
+        fn r64_summons_three_random_catalyst_units_into_your_leftmost_open_zones() {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-{n}"), false, 0);
                 assert_eq!(summoned(&s).len(), UNITS, "seed {n}");
@@ -155,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_never_a_token_and_never_a_card_without_the_catalyst_tag() {
+        fn r380_never_a_token_and_never_a_card_without_the_catalyst_tag() {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-pool-{n}"), false, 0);
                 for unit in nonempty(summoned(&s), "the summoned Units") {
@@ -169,7 +170,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_each_ones_cry_is_triggered() {
+        fn r5684000_each_ones_cry_is_triggered() {
             let seen: usize = (0..SEEDS)
                 .map(|n| cries_seen(&convened(&format!("spp-008-cry-{n}"), false, 0)))
                 .sum();
@@ -177,7 +178,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_the_base_face_summons_no_radiant_one() {
+        fn the_base_face_summons_no_radiant_one() {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-plain-{n}"), false, 0);
                 for unit in nonempty(summoned(&s), "the summoned Units") {
@@ -188,7 +189,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_none_is_summoned_for_the_opponent() {
+        fn none_is_summoned_for_the_opponent() {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-theirs-{n}"), false, 0);
                 let theirs: Vec<String> = (1..=UNIT_ZONES)
@@ -201,7 +202,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_with_one_open_zone_only_one_is_summoned() {
+        fn r129_with_one_open_zone_only_one_is_summoned() {
             let open = (UNIT_ZONES - 1) as usize;
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-one-{n}"), false, open);
@@ -216,14 +217,14 @@ mod tests {
         }
 
         #[test]
-        fn b22_with_no_open_zone_none_is_summoned_and_the_spell_still_resolves() {
+        fn r129_with_no_open_zone_none_is_summoned_and_the_spell_still_resolves() {
             let mut s = convened("spp-008-full", false, UNIT_ZONES as usize);
             assert!(summoned(&s).is_empty());
             s.expect_in_zone(ID, "graveyard");
         }
 
         #[test]
-        fn b22_reads_its_units_param() {
+        fn reads_its_units_param() {
             let mut s = conference("spp-008-param", false, 0);
             set_param(s.card_mut(ID), "units", 2);
             s.play(ID, json!({}));
@@ -236,7 +237,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b22_summons_three_radiant_catalyst_units() {
+        fn summons_three_radiant_catalyst_units() {
             for n in 0..SEEDS {
                 let s = convened(&format!("spp-008-radiant-{n}"), true, 0);
                 let units = summoned(&s);
@@ -253,7 +254,7 @@ mod tests {
         }
 
         #[test]
-        fn b22_each_radiant_ones_cry_is_triggered() {
+        fn r5684000_each_radiant_ones_cry_is_triggered() {
             let seen: usize = (0..SEEDS)
                 .map(|n| cries_seen(&convened(&format!("spp-008-radiant-cry-{n}"), true, 0)))
                 .sum();

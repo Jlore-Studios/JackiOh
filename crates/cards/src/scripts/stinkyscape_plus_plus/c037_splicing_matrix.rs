@@ -1,4 +1,5 @@
-//! Splicing Matrix (S++ #37): its launch summons more.
+//! SPEC §8.15 S++ #37 Splicing Matrix (R1838000, R1852000, R64).
+//! Its launch summons more.
 
 use jackioh_engine::prelude::*;
 
@@ -65,7 +66,7 @@ mod tests {
     }
 
     #[test]
-    fn b50_its_faces_are_2_2_and_4_4_tradable_starship_piece() {
+    fn its_faces_are_2_2_and_4_4_tradable_starship_piece() {
         for (radiant, size) in [(false, 2), (true, 4)] {
             let mut s = scenario(json!({
                 "seed": "splicing-matrix-faces",
@@ -87,7 +88,7 @@ mod tests {
     }
 
     #[test]
-    fn b50_launched_its_starship_summons_one_fresh_base_splicing_matrix() {
+    fn launched_its_starship_summons_one_fresh_base_splicing_matrix() {
         let (mut s, ship) = fused("splicing-matrix-launch", false);
         launch_starship(&mut s, &ship);
         let made = matrices(&s);
@@ -100,7 +101,7 @@ mod tests {
     }
 
     #[test]
-    fn b50_radiant_launched_its_starship_summons_two_radiant_splicing_matrices() {
+    fn radiant_launched_its_starship_summons_two_radiant_splicing_matrices() {
         let (mut s, ship) = fused("splicing-matrix-launch-radiant", true);
         launch_starship(&mut s, &ship);
         let made = matrices(&s);
@@ -113,7 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn b50_the_fusion_alone_summons_nothing() {
+    fn the_fusion_alone_summons_nothing() {
         let (s, _) = fused("splicing-matrix-dormant", false);
         assert!(dormant_starship_of(s.state(), P1).is_some());
         assert!(matrices(&s).is_empty());
@@ -125,14 +126,14 @@ mod tests {
     }
 
     #[test]
-    fn b50_played_it_summons_nothing() {
+    fn played_it_summons_nothing() {
         let mut s = holding();
         s.play(ID, json!({ "zone": 1 }));
         assert_eq!(matrices(&s).len(), 1, "only itself");
     }
 
     #[test]
-    fn b50_a_matrix_on_the_field_adds_nothing_to_another_starships_launch() {
+    fn a_matrix_on_the_field_adds_nothing_to_another_starships_launch() {
         let (mut s, ship) = built_starship(
             "splicing-matrix-standing",
             json!([{ "def": AP_ROUNDS, "lane": 1 }]),
@@ -149,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn b50_tradable_it_trades_from_hand_into_the_deck() {
+    fn r1838000_tradable_it_trades_from_hand_into_the_deck() {
         let mut s = holding();
         let held = s.hand(P1).len();
         s.trade(ID);

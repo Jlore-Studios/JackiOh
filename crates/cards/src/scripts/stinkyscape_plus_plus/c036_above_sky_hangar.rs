@@ -1,4 +1,5 @@
-//! Above Sky Hangar (S++ #36): Overload on a play only; Activate summons a Radi and triggers its Cry.
+//! SPEC §8.15 S++ #36 Above Sky Hangar (R1852000, R4751000, R4353021, R384, R64, R5687000).
+//! Overload on a play only; Activate summons a Radi and triggers its Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -132,7 +133,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b48_played_it_is_1_6_and_overloads_4() {
+        fn r4751000_played_it_is_1_6_and_overloads_4() {
             let mut s = in_hand(false);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;
@@ -142,7 +143,7 @@ mod tests {
         }
 
         #[test]
-        fn b48_the_turn_after_its_play_has_4_less_mana() {
+        fn r4751000_the_turn_after_its_play_has_4_less_mana() {
             let mut s = in_hand(false);
             s.play(ID, json!({ "zone": 1 }));
             next_turn_of(&mut s, P1);
@@ -152,7 +153,7 @@ mod tests {
         }
 
         #[test]
-        fn b48_the_overload_is_its_declared_mana() {
+        fn the_overload_is_its_declared_mana() {
             let mut s = in_hand(false);
             let mana = upgrade_number(&mut s, ID, "mana");
             assert_eq!(mana, OVERLOAD - 1);
@@ -161,7 +162,7 @@ mod tests {
         }
 
         #[test]
-        fn b48_summoned_it_overloads_nothing() {
+        fn r5687000_summoned_it_overloads_nothing() {
             let mut s = side(json!({}));
             run_as(
                 &mut s,
@@ -173,7 +174,7 @@ mod tests {
         }
 
         #[test]
-        fn b48_a_starship_holding_it_launches_with_no_overload() {
+        fn r5687000_a_starship_holding_it_launches_with_no_overload() {
             let pieces = json!([{ "def": ID, "lane": 1 }]);
             let (mut s, ship) = built_starship("above-sky-hangar-launch", pieces, json!({}), json!({}));
             launch_starship(&mut s, &ship);
@@ -185,7 +186,7 @@ mod tests {
         }
 
         #[test]
-        fn b48_its_activate_pays_no_overload() {
+        fn r5687000_its_activate_pays_no_overload() {
             let mut s = on_field(false);
             s.activate(ID, json!({}));
             answer_radis_cry(&mut s);
@@ -193,7 +194,7 @@ mod tests {
         }
 
         #[test]
-        fn b49_activate_summons_a_base_radi_and_triggers_its_cry() {
+        fn activate_summons_a_base_radi_and_triggers_its_cry() {
             let mut s = on_field(false);
             s.activate(ID, json!({}));
             let summoned = radis(&s);
@@ -203,7 +204,7 @@ mod tests {
         }
 
         #[test]
-        fn b49_it_activates_once_a_turn() {
+        fn r384_it_activates_once_a_turn() {
             let mut s = on_field(false);
             s.activate(ID, json!({}));
             answer_radis_cry(&mut s);
@@ -212,7 +213,7 @@ mod tests {
         }
 
         #[test]
-        fn b49_on_your_next_turn_it_activates_again() {
+        fn r384_on_your_next_turn_it_activates_again() {
             let mut s = on_field(false);
             s.activate(ID, json!({}));
             answer_radis_cry(&mut s);
@@ -227,7 +228,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b48_played_it_is_2_12_and_overloads_4() {
+        fn r4751000_played_it_is_2_12_and_overloads_4() {
             let mut s = in_hand(true);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;
@@ -236,7 +237,7 @@ mod tests {
         }
 
         #[test]
-        fn b49_activate_summons_a_radiant_radi_and_triggers_its_cry() {
+        fn activate_summons_a_radiant_radi_and_triggers_its_cry() {
             let mut s = on_field(true);
             s.activate(ID, json!({}));
             let summoned = radis(&s);

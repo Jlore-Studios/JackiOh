@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #4 Axnit Launcher (R384, R946, R2250001): casts an Axnit at a declared enemy, no Credits.
+//! SPEC §8.15 S++ #4 Axnit Launcher (R1852000, R384, R2250001, R5682001, R946).
+//! Casts an Axnit at a declared enemy, no Credits.
 
 use jackioh_engine::prelude::*;
 
@@ -114,7 +115,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b6_it_casts_an_axnit_at_the_enemy_hero_for_3_with_lifesteal() {
+        fn r946_it_casts_an_axnit_at_the_enemy_hero_for_3_with_lifesteal() {
             let mut s = board(false);
             s.activate(ID, pick::targets(pick::hero(P2)));
             assert!(
@@ -129,7 +130,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_it_casts_an_axnit_at_an_enemy_unit() {
+        fn r946_it_casts_an_axnit_at_an_enemy_unit() {
             let mut s = board(false);
             let target = s.unit_at(P2, 1);
             s.activate(ID, pick::targets(pick::instance(&target)));
@@ -140,7 +141,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_the_cast_pays_no_credits() {
+        fn r2250001_the_cast_pays_no_credits() {
             let mut s = board(false);
             s.activate(ID, pick::targets(pick::hero(P2)));
             assert_eq!(axnits_cast(&s).len(), 1);
@@ -149,7 +150,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_its_own_hero_is_refused() {
+        fn its_own_hero_is_refused() {
             let mut s = board(false);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P1))));
             assert!(axnits_cast(&s).is_empty());
@@ -157,7 +158,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_a_friendly_unit_is_refused() {
+        fn a_friendly_unit_is_refused() {
             let mut s = board(false);
             let launcher = s.unit_at(P1, 1);
             let own = s.unit_at(P1, 2);
@@ -167,7 +168,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_a_second_activate_in_the_turn_is_refused() {
+        fn r384_a_second_activate_in_the_turn_is_refused() {
             let mut s = board(false);
             s.activate(ID, pick::targets(pick::hero(P2)));
             s.expect_refused_with(
@@ -183,7 +184,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b6_it_casts_a_radiant_axnit_at_the_declared_enemy() {
+        fn r946_it_casts_a_radiant_axnit_at_the_declared_enemy() {
             let mut s = board(true);
             s.activate(ID, pick::targets(pick::hero(P2)));
             answer_any_echo(&mut s);
@@ -198,7 +199,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_radiant_the_cast_pays_no_credits() {
+        fn r2250001_radiant_the_cast_pays_no_credits() {
             let mut s = board(true);
             s.activate(ID, pick::targets(pick::hero(P2)));
             answer_any_echo(&mut s);
@@ -207,7 +208,7 @@ mod tests {
         }
 
         #[test]
-        fn b6_radiant_its_own_side_is_refused() {
+        fn radiant_its_own_side_is_refused() {
             let mut s = board(true);
             let own = s.unit_at(P1, 2);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P1))));

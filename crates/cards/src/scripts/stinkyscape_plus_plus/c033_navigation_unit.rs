@@ -41,7 +41,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_its_faces_are_9_5_and_18_10_the_radiant_one_with_pierce() {
+    fn its_faces_are_9_5_and_18_10_the_radiant_one_with_pierce() {
         let mut s = fielded(false, FOE);
         let (nav, _) = sides(&s);
         s.expect_stats(nav.as_str(), json!({ "attack": 9, "health": 5 }));
@@ -56,7 +56,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_rush_played_it_may_attack_a_unit_but_not_the_hero() {
+    fn rush_played_it_may_attack_a_unit_but_not_the_hero() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "seed": "navigation-unit-rush",
@@ -76,7 +76,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_deft_it_attacks_then_switches_position_in_one_turn() {
+    fn r49_deft_it_attacks_then_switches_position_in_one_turn() {
         let mut s = fielded(false, FOE);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());
@@ -85,7 +85,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_deft_gives_one_attack_and_one_switch_not_a_second_switch() {
+    fn r49_deft_gives_one_attack_and_one_switch_not_a_second_switch() {
         let mut s = fielded(false, FOE);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());
@@ -95,7 +95,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_base_without_pierce_armor_takes_5_off_its_hit() {
+    fn r346_base_without_pierce_armor_takes_5_off_its_hit() {
         let mut s = fielded(false, ARMORED);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());
@@ -103,7 +103,7 @@ mod tests {
     }
 
     #[test]
-    fn b45_radiant_pierce_its_hit_ignores_armor() {
+    fn r346_radiant_pierce_its_hit_ignores_armor() {
         let mut s = fielded(true, ARMORED);
         let (nav, foe) = sides(&s);
         s.attack(nav.as_str(), foe.as_str());

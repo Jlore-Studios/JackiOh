@@ -44,7 +44,7 @@ mod tests {
     }
 
     #[test]
-    fn b44_its_faces_are_5_9_and_10_18_the_radiant_one_immune_to_spells() {
+    fn its_faces_are_5_9_and_10_18_the_radiant_one_immune_to_spells() {
         let mut s = mine(false, json!([FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         s.expect_stats(stabilizer.as_str(), json!({ "attack": 5, "health": 9 }));
@@ -62,7 +62,7 @@ mod tests {
     }
 
     #[test]
-    fn b44_taunt_an_enemy_attacker_may_attack_only_it() {
+    fn taunt_an_enemy_attacker_may_attack_only_it() {
         let mut s = scenario(json!({
             "seed": "reality-stabilizer-taunt",
             "active": "p2",
@@ -80,7 +80,7 @@ mod tests {
     }
 
     #[test]
-    fn b44_immutable_another_cards_buff_leaves_it_as_printed() {
+    fn r23_immutable_another_cards_buff_leaves_it_as_printed() {
         let mut s = mine(false, json!([SURGERY, FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         let before = keyword_names(&s, &stabilizer);
@@ -90,7 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn b44_base_a_spell_may_target_it_and_dying_it_fuses_into_the_dormant_starship() {
+    fn r1852000_base_a_spell_may_target_it_and_dying_it_fuses_into_the_dormant_starship() {
         let mut s = mine(false, json!([HIT_JOB, FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         assert!(pick::instance_ids(&s.play_targets(HIT_JOB)).contains(&stabilizer));
@@ -105,7 +105,7 @@ mod tests {
     }
 
     #[test]
-    fn b44_radiant_immune_to_spells_no_spell_may_target_it() {
+    fn radiant_immune_to_spells_no_spell_may_target_it() {
         let s = mine(true, json!([HIT_JOB, SURGERY, FILLER]));
         let stabilizer = s.unit_at(P1, 1).id;
         let body = s.unit_at(P1, 2).id;

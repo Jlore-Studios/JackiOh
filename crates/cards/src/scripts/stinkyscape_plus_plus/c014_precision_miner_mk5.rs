@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #14 Precision Miner mk5 (R5681001, R5680002): Discover a Resource, gained into the hand.
+//! SPEC §8.15 S++ #14 Precision Miner mk5 (R1751000, R1852000, R1840002, R5680002, R5681001).
+//! Discover a Resource, gained into the hand.
 
 use jackioh_engine::effects::{
     DiscoverResourceArgs, GainResourcesArgs, discover_resource, discovered_card, gain_resources,
@@ -113,7 +114,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b10_it_discovers_twice_a_turn_and_gains_each_pick() {
+        fn r1751000_it_discovers_twice_a_turn_and_gains_each_pick() {
             let mut s = board("spp-014-twice", false);
             let picks = discover_twice(&mut s, "spp-014-twice");
             let hand = gained(&s);
@@ -122,7 +123,7 @@ mod tests {
         }
 
         #[test]
-        fn b10_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-014-third", false);
             discover_twice(&mut s, "spp-014-third");
             s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
@@ -131,7 +132,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_it_never_offers_a_water_or_a_heavy_water() {
+        fn r5680002_it_never_offers_a_water_or_a_heavy_water() {
             for n in 0..SEEDS {
                 let seed = format!("spp-014-water-{n}");
                 let mut s = board(&seed, false);
@@ -148,7 +149,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_it_never_offers_the_same_resource_twice() {
+        fn r5681001_it_never_offers_the_same_resource_twice() {
             for n in 0..SEEDS {
                 let seed = format!("spp-014-same-{n}");
                 let mut s = board(&seed, false);
@@ -163,7 +164,7 @@ mod tests {
         }
 
         #[test]
-        fn b16_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
+        fn r5680001_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
             crate::register_all();
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
@@ -175,7 +176,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b10_both_picks_are_radiant() {
+        fn both_picks_are_radiant() {
             let mut s = board("spp-014-radiant", true);
             let picks = discover_twice(&mut s, "spp-014-radiant");
             let hand = gained(&s);
@@ -184,7 +185,7 @@ mod tests {
         }
 
         #[test]
-        fn b10_radiant_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
             let mut s = board("spp-014-radiant-third", true);
             discover_twice(&mut s, "spp-014-radiant-third");
             s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
@@ -192,7 +193,7 @@ mod tests {
         }
 
         #[test]
-        fn b11_radiant_it_never_offers_a_water_or_the_same_resource_twice() {
+        fn r5680002_radiant_it_never_offers_a_water_or_the_same_resource_twice() {
             for n in 0..SEEDS {
                 let seed = format!("spp-014-radiant-offer-{n}");
                 let mut s = board(&seed, true);

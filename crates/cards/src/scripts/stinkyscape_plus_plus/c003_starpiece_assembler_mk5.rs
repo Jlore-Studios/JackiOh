@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R384, R64, R53): a random (2) piece attacks an enemy Unit.
+//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R1852000, R384, R380, R64, R5682000, R688, R53).
+//! A random (2) piece attacks an enemy Unit.
 
 use jackioh_engine::effects::{forced_attacks, summon_random_with};
 use jackioh_engine::prelude::*;
@@ -160,7 +161,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b4_summons_a_2_cost_non_weapon_piece_that_attacks_the_declared_unit_at_once() {
+        fn r53_summons_a_2_cost_non_weapon_piece_that_attacks_the_declared_unit_at_once() {
             for n in 0..SEEDS {
                 let seed = format!("spp-003-summon-{n}");
                 let (mut s, piece, target) = activate_once(&seed, false);
@@ -173,7 +174,7 @@ mod tests {
         }
 
         #[test]
-        fn b4_the_piece_is_given_no_fragile() {
+        fn the_piece_is_given_no_fragile() {
             for n in 0..SEEDS {
                 let seed = format!("spp-003-fragile-{n}");
                 let (s, piece, _) = activate_once(&seed, false);
@@ -182,7 +183,7 @@ mod tests {
         }
 
         #[test]
-        fn b4_the_leftmost_open_zone_may_lie_left_of_the_assembler() {
+        fn r64_the_leftmost_open_zone_may_lie_left_of_the_assembler() {
             let mut s = board(
                 "spp-003-leftmost",
                 json!([{ "def": ID, "lane": 4 }]),
@@ -196,7 +197,7 @@ mod tests {
         }
 
         #[test]
-        fn b4_a_second_activate_in_the_turn_is_refused() {
+        fn r384_a_second_activate_in_the_turn_is_refused() {
             let (mut s, _, target) = activate_once("spp-003-once", false);
             s.expect_refused_with(
                 |s| s.activate(ID, pick::targets(pick::instance(&target))),
@@ -206,7 +207,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_with_no_open_unit_zone_it_cannot_activate() {
+        fn r5682000_with_no_open_unit_zone_it_cannot_activate() {
             let mut s = board(
                 "spp-003-full",
                 json!([assembler(false), BODY, BODY, BODY, BODY]),
@@ -220,7 +221,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_with_no_enemy_unit_it_cannot_activate() {
+        fn r5682000_with_no_enemy_unit_it_cannot_activate() {
             let mut s = board("spp-003-no-enemy", json!([assembler(false)]), json!([]));
             assert!(s.activations_of(ID).is_empty());
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
@@ -228,7 +229,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_a_hero_or_a_friendly_unit_is_refused() {
+        fn r5682000_a_hero_or_a_friendly_unit_is_refused() {
             let mut s = board("spp-003-wrong", json!([assembler(false), BODY]), json!([TOUGH]));
             let own = s.unit_at(P1, 2);
             s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
@@ -238,7 +239,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_it_never_summons_a_weapon_tagged_or_token_piece() {
+        fn r380_it_never_summons_a_weapon_tagged_or_token_piece() {
             let mut seen = IndexSet::new();
             for n in 0..POOL_SEEDS {
                 let seed = format!("spp-003-pool-{n}");
@@ -250,13 +251,27 @@ mod tests {
             }
             assert!(seen.len() > 1, "the piece is random: {seen:?}");
         }
+
+        #[test]
+        fn r5682000_with_only_a_locked_zone_empty_the_piece_lands_there() {
+            let mut s = board("spp-003-locked", json!([assembler(false), BODY, BODY, BODY]), json!([TOUGH]));
+            let locked = ZoneSlot { player: P1, row: Row::Units, lane: 5 };
+            lock_zone(s.state_mut(), locked);
+            assert!(!s.activations_of(ID).is_empty());
+            let target = s.unit_at(P2, 1);
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            let (piece, lane, _) = the_piece(&s, "spp-003-locked");
+            assert_eq!(lane, 5);
+            assert_eq!(s.unit_at(P1, 5).id, piece);
+            assert!(is_locked(s.state(), locked), "the Lock outlasts the summon");
+        }
     }
 
     mod radiant {
         use super::*;
 
         #[test]
-        fn b4_the_piece_is_radiant_and_attacks_at_once() {
+        fn r53_the_piece_is_radiant_and_attacks_at_once() {
             for n in 0..SEEDS {
                 let seed = format!("spp-003-radiant-{n}");
                 let (s, piece, target) = activate_once(&seed, true);
@@ -266,7 +281,7 @@ mod tests {
         }
 
         #[test]
-        fn b4_radiant_the_piece_is_given_no_fragile() {
+        fn radiant_the_piece_is_given_no_fragile() {
             for n in 0..SEEDS {
                 let seed = format!("spp-003-radiant-fragile-{n}");
                 let (s, piece, _) = activate_once(&seed, true);
@@ -275,7 +290,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_radiant_with_no_open_zone_or_no_enemy_unit_it_cannot_activate() {
+        fn r5682000_radiant_with_no_open_zone_or_no_enemy_unit_it_cannot_activate() {
             let full = board(
                 "spp-003-radiant-full",
                 json!([assembler(true), BODY, BODY, BODY, BODY]),
@@ -289,7 +304,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_radiant_it_never_summons_a_weapon_tagged_or_token_piece() {
+        fn r380_radiant_it_never_summons_a_weapon_tagged_or_token_piece() {
             for n in 0..POOL_SEEDS {
                 let seed = format!("spp-003-radiant-pool-{n}");
                 let mut s = board(&seed, json!([assembler(true)]), json!([TOUGH]));
@@ -299,5 +314,22 @@ mod tests {
                 assert!(s.card(piece.as_str()).radiant, "{seed}");
             }
         }
+    }
+
+    #[test]
+    fn r5682000_a_taunt_binds_no_pick_and_only_the_piece_attacks() {
+        let taunt = "stand-in (1) 0/30 Taunt";
+        let mut s = board(
+            "spp-003-r5682000",
+            json!([assembler(false), BODY]),
+            json!([taunt, TOUGH]),
+        );
+        let launcher = s.unit_at(P1, 1).id;
+        let ally = s.unit_at(P1, 2).id;
+        let target = s.unit_at(P2, 2);
+        s.activate(ID, pick::targets(pick::instance(&target)));
+        let (piece, _, _) = the_piece(&s, "spp-003-r5682000");
+        assert_eq!(attacks_by(&s, &piece), vec![(target.id.clone(), true)]);
+        assert!(attacks_by(&s, &launcher).is_empty() && attacks_by(&s, &ally).is_empty());
     }
 }
