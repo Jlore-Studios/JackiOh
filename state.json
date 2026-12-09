@@ -9725,6 +9725,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6273": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T21:57:45Z",
+      "issue": 6259,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
