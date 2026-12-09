@@ -37267,7 +37267,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6260": {
+        "at": "2026-12-09T20:40:18Z",
+        "why": "Confirmed: calibration deals through deal_random_deck (calibrate.rs:71-72), which passes gated_sets: Some(vec![]) (engine.rs:256), and AI_DECK_GATED_SETS is &[] (ai/src/config.rs:1486), so docs/bot-calibration.md:246-247's promised rerun would measure nothing new."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:32:10Z",
       "2026-12-09T00:03:16Z",
