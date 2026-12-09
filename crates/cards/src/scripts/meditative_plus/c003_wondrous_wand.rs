@@ -1,4 +1,4 @@
-//! M+ #3 Wondrous Wand (SPEC §8.9 row 3, BUILD M11 row M+ 3).
+//! Meditative+ #3 Wondrous Wand (SPEC §8.9 row 3, §6.3, §2.4, R58, R386, R1748003, R767000).
 //! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get
 //! costOverride (R766). Declared parameters via param (R386, R1748003). Keeps script_v0_4_4b (R767000).
 
@@ -90,6 +90,9 @@ mod tests {
         collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
 
+    mod base {
+        use super::*;
+
     #[test]
     fn draws_1_and_the_drawn_card_costs_1() {
         let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
@@ -179,13 +182,17 @@ mod tests {
 
     #[test]
     fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_set_cost() {
-        crate::under_kept(WAND, super::script_v0_4_4b(), || {
+        crate::under_kept(WAND, super::super::script_v0_4_4b(), || {
             let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
             crate::degrade_number(&mut s, WAND, "setCost");
             s.play(WAND, json!({}));
             assert_eq!(s.card(FILLER).cost_override, Some(0), "the kept script prints (0)");
         });
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_draws_2_each_costing_0() {
@@ -216,5 +223,6 @@ mod tests {
                 assert_eq!(card.cost_override, Some(0));
             }
         }
+    }
     }
 }

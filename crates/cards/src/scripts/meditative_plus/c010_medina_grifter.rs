@@ -1,4 +1,4 @@
-//! M+ #10 Medina Grifter (SPEC §8.9 row 10, BUILD M11 row M+ 10).
+//! Meditative+ #10 Medina Grifter (SPEC §8.9 row 10, R1179001, R12, R97, R129, R70, R386).
 //! `give_from_hand { from: enemy, cards: random }` (M #21, C #9): distinct random cards (R60, R1179001)
 //! become the stealer's (R12), hidden per zone (R97), overflow burning into the graveyard (§2.4); an empty
 //! hand draws no random number (R129). Radiant `TakenRiders.cost_override` is 0. The Cry runs when played
@@ -42,6 +42,9 @@ mod tests {
 
     const GRIFTER: &str = "meditativeplus-010";
     const VANILLA: &str = "core-008";
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1179001_steals_one_random_card_of_the_opponents_hand_as_yours() {
@@ -166,6 +169,10 @@ mod tests {
         hand.sort_unstable();
         assert_eq!(hand, vec![FILLER, VANILLA, MENACE]);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_the_stolen_card_costs_0() {
@@ -174,8 +181,12 @@ mod tests {
             "p2": { "hand": [MENACE], "library": [VANILLA, VANILLA] },
         }));
         s.play(GRIFTER, json!({ "zone": 1 }));
+        s.expect_in_zone(GRIFTER, "field");
         let taken = s.hand(P1).into_iter().find(|card| card.def_id == MENACE).expect("the stolen card");
+        assert_eq!(taken.owner, P1);
+        assert_eq!(taken.controller, P1);
         assert_eq!(taken.cost_override, Some(0));
         assert_eq!(effective_cost(s.state(), &taken, Default::default()), 0);
+    }
     }
 }

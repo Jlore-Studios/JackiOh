@@ -1,4 +1,4 @@
-//! M+ #6 Bloodbloom (SPEC §8.9 row 6, BUILD M11 row M+ 6).
+//! Meditative+ #6 Bloodbloom (SPEC §8.9 row 6, R1180004, R65, R70, R30, R386).
 //! Health as price via price_next_spell_in_health (R1180004): HealthPrice modifier on caster (R65, R18,
 //! R70). Radiant gives that Spell Echo 1 (R30).
 
@@ -90,6 +90,9 @@ mod tests {
             _ => false,
         })
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1180004_the_next_spell_costs_no_mana_and_three_times_its_cost_in_health() {
@@ -194,7 +197,7 @@ mod tests {
     }
 
     #[test]
-    fn multiple_reads_through_param() {
+    fn r386_multiple_reads_through_param() {
         let mut s = game("m+006-param", json!({ "hand": [ID, injection()] }));
         let bloom = s.card(ID).id.clone();
         set_param(s.card_mut(&bloom), "multiple", 2);
@@ -204,6 +207,18 @@ mod tests {
     }
 
     #[test]
+    fn base_the_spell_it_prices_resolves_once() {
+        let mut s = game("m+006-base-once", json!({ "hand": [ID, injection()] }));
+        s.play(ID, json!({}));
+        s.play(INJECTION, json!({}));
+        assert_eq!(viruses(&s), 1);
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
     fn radiant_the_spell_it_prices_resolves_twice() {
         let mut s = game("m+006-radiant", json!({ "hand": [{ "def": ID, "radiant": true }, injection()] }));
         s.play(ID, json!({}));
@@ -211,12 +226,5 @@ mod tests {
         assert_eq!(health(&s, P1), 24);
         assert_eq!(viruses(&s), 2);
     }
-
-    #[test]
-    fn base_the_spell_it_prices_resolves_once() {
-        let mut s = game("m+006-base-once", json!({ "hand": [ID, injection()] }));
-        s.play(ID, json!({}));
-        s.play(INJECTION, json!({}));
-        assert_eq!(viruses(&s), 1);
     }
 }
