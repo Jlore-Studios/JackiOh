@@ -12919,6 +12919,13 @@
     "6252": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T19:46:13Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one presentation data file (apps/web/src/audio/card-audio.json5), with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
