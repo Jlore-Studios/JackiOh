@@ -12319,7 +12319,16 @@
       "failures": 0,
       "feedback_since": "2026-12-09T13:49:46Z",
       "issue": 6212,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "c7a8ba541de7415fdf60a7933f4db0c8eeccd2e0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "d49b626927df8506",
