@@ -12869,15 +12869,8 @@
       }
     },
     "6250": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48385799776",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-09T19:35:18Z",
-        "until": "2026-12-09T20:05:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T19:35:08Z",
         "difficulty": "medium",
@@ -12896,10 +12889,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard-rule line holds: tooling JSON field plus shell comparison, not engine rules, AI, cross-crate design, migration, or ~40 files\"} -->\n- ## Goal\n- `cargo jackioh fuzz --from <seed> --seeds 1 --json` names each failure's stable `signature`, matching the text report's `--- signature ---` grouping for the same run. `judge()` in `scripts/fuzz-slice.sh` replays each failed seed on the base with `--json`, compares both sides' signatures with `jq`, \u2026\n- ## Files to touch\n- | Path | New / change | What changes |\n- |---|---|---|\n- | `crates/tools/src/fuzz.rs` | change | `Wave::json()` (~line 3655): one field in the `failures` entry; one new test in `mod fuzz_step_trace` (~line 5807) |\n- | `scripts/fuzz-slice.sh` | change | `judge()` (~line 97) signature comparison; header comment (~lines 27-28) known-gap note |\n- Must not touch: `bot/tests/test_fuzz_slice.py` (constraint, stays green unmodified); `.github/`, `.harness/`, `.squishy/`, `bot/` otherwise; no `spec/` note (this is CI tooling, no game rule, no ruling; spec sections and rulings governing the change: none).\n- ## Steps\n- 1. In `crates/tools/src/fuzz.rs`, `Wave::json()` (~line 3660-3676), add one field to the per-failure `json!({...})` object, beside `\"stage\"`: `\"signature\": failure.signature,`. Copy the pattern of the adjacent `\"message\": failure.message,` line. Nothing else in the object changes; `Failure.signatur\u2026\n- 2. In `crates/tools/src/fuzz.rs`, `mod fuzz_step_trace` (~line 5807), after `json_carries_the_trace_beside_the_step_count` (~line 5952), add `#[test] fn json_carries_the_failure_signature_matching_the_text_report_grouping()`. Build the wave exactly as that test does: `let wave = Wave { failures: ve\u2026\n- 3. In `scripts/fuzz-slice.sh`, `judge()` (~line 107-116), replace the single base replay line with a comparing replay, keeping every existing output line byte-identical. Inside the `while read -r wave seed` loop after `wave_args \"$wave\"`: run `if \"$base\" fuzz \"${args[@]}\" --from \"$seed\" --seeds 1 -\u2026\n- 4. In `scripts/fuzz-slice.sh` header comment (~lines 27-28), update the known-gap sentence so it no longer claims a different-reason failure counts as main's: state that `judge()` now compares signatures and fails on a mismatch, and that a missing signature on either side keeps the old pass-as-main\u2026\n- 5. Run the verification in Tests below; fix only the touched files until green.\n- ## Tests\n- - `crates/tools/src/fuzz.rs`, new `fuzz_step_trace::json_carries_the_failure_signature_matching_the_text_report_grouping`: asserts the JSON `signature` equals the `Failure.signature` field and the text report's grouping line for the same failure. Command: `cargo test -p jackioh-tools fuzz_step_trac\u2026\n- - Existing engine-side regression guard `fuzz.rs:4393` `a_failure_signature_blanks_what_varies_between_seeds_and_keeps_spec_and_ruling_references` plus the full tools suite. Command: `cargo test -p jackioh-tools`.\n- - `bot/tests/test_fuzz_slice.py` (unmodified; its fake emits failures with no `signature`, exercising the fallback path, and pins the verdict/tally/replay lines at lines 111-125). Command: `cd bot && python3 -m unittest discover -s tests -t .` (or at least `python3 -m unittest tests.test_fuzz_slice\u2026\n- - Manual shell probes (throwaway, not committed): a three-case run of `judge()` against the Python stand-in pattern from the test file \u2014 same signature both sides passes with the old warning, different signatures fails with both signatures and the replay line named, base crash/missing field keeps t\u2026\n- ## Done when\n- - [ ] `--json` names a `signature` per failure matching the text grouping for the same run (new tools test green).\n- - [ ] Same seed failing on both builds with the same signature still warns and passes the change.\n- - [ ] Same seed failing on both builds with different signatures fails `judge()` with an `::error::` naming the seed, both signatures, and the replay command.\n- - [ ] Base run with no readable report keeps today's verdict instead of erroring.\n- - [ ] `cargo test -p jackioh-tools`, the `bot/tests/test_fuzz_slice.py` suite, `cargo fmt --check`, and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n- ## Risks\n- - Over-blanking: two genuinely different failures share a signature, so a new break passes as main's. This is the safe direction (today's verdict) and is bounded by the existing blanking test at `fuzz.rs:4393`.\n- - Under-blanking: a turn or id leaks into the signature, failing a change for main's failure. Bounded by the same test plus the fallback, which only compares when both sides parsed.\n- - Shell quoting under `set -euo pipefail`: signatures contain brackets and spaces, so they are expanded only inside double quotes in the `::error::` line, and every `jq` call has `|| true` with stderr dropped so a crash cannot abort the loop mid-tally.\n- - Head report lookup: `judge()` reads the exact `$OUT/<wave>.json` path `play()` wrote; a seed listed in `failed.txt` but absent from that file yields an empty head signature and the old verdict, never an error.\n- ## Open questions\n- None. No person-only step: no secret, dashboard, or forbidden-path file is involved.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6250 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6250/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-09T19:20:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -12912,9 +12904,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-09T19:21:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48385799776",
+      "run_id": "pending:c2d81d55-1796844993",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T19:25:49Z",
+      "started_at": "2026-12-09T19:37:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13153,9 +13145,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:27:03Z",
+    "at": "2026-12-09T19:37:00Z",
     "url": "",
-    "what": "plan #6254 on claude-6"
+    "what": "build #6250 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T19:19:22Z",
