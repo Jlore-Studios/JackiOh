@@ -100,6 +100,37 @@ time, for the super run's component jobs. When #3744 measured them, all 78 compo
 super.yml runs them in three shards.
 Electron is no longer run.
 
+Two commands keep the suite honest about time and chance (#6015), both run from `e2e/`:
+
+```
+node scripts/flake-hunt.mjs 54 --runs 50          # one spec fifty times, one Cypress process a run, and its pass rate
+node scripts/flake-hunt.mjs deckbuilder-layout.cy.tsx --stop-at-first   # a component spec, until its first failure
+node scripts/flake-hunt.mjs 54 --before-each 'sh scripts/restart-server.sh'   # a networked spec, on a fresh server each run
+node scripts/refresh-weights.mjs                  # WEIGHTS and COMPONENT_WEIGHTS from the last ten super runs on _staging
+node scripts/refresh-weights.mjs --write          # the same, written into scripts/shard-specs.mjs
+```
+
+`flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
+server for a networked spec, as above. A run passes only when Cypress exits 0 and no test needed its second attempt
+(the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
+Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
+`cypress.log` beside its screenshots, and the command exits 1 when any run failed. A spec that failed a daily run
+by chance is fixed when fifty of fifty pass, and a new spec goes through it before it joins the suite. `--browser`
+takes a name or a binary's path (Chrome for Testing 154 is what CI pins). `--before-each` takes a shell command
+to run before every run, which a networked spec needs: CI boots a server per job, and a server kept through a
+hunt refuses a fixture account its eleventh lobby code of the hour (`CODE_TRIES_PER_ACCOUNT_PER_HOUR`, which no
+reseed clears), so spec 54 fails from then on with a 429. `scripts/restart-server.sh` is that command: it stops
+the release server it started last, starts it again with `E2E=1` and waits for `/healthz`, and fails when a
+server it did not start holds the port.
+
+`refresh-weights.mjs` reads the job logs of the last `--runs` (10) completed super runs on `--branch` (`_staging`)
+through `gh api`, takes each spec's Cypress "Duration" (the median of the runs it passed in) and prints both
+tables as `shard-specs.mjs` writes them, then what the component job's shards would take with those times, for
+super.yml's shard count and one more, against 25 minutes a shard, and each run's slowest shard on its own times.
+That is how a pull request says whether the component job needs another shard; the shard count itself is in
+`.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
+up to date with the runs it read.
+
 Chrome 155 kills its own network service now and then under Cypress 16, whose Chrome runs pause
 every request over the DevTools protocol (crbug.com/559770861, fixed in 156): every fetch in
 flight fails at once and every socket drops, so a lobby shows "Couldn't reach JackiOh" while

@@ -90,18 +90,18 @@ const WEIGHTS = {
 const DEFAULT_WEIGHT = 30;
 
 /**
- * Seconds per component spec over 30 s, by file name: each spec's Cypress "Duration" in the daily super run
- * 43123557600 (all 78 on CI's 4-core runner, Chrome 156, `_staging` at 6cbaca4, #3744). fx-phone-living-game's
- * 120 is an estimate of its every moment played once at three sizes (R3744000), which that run never reached.
- * A spec not listed counts DEFAULT_COMPONENT_WEIGHT.
+ * Seconds per component spec of 30 s or more, by file name: each spec's Cypress "Duration", the median of the
+ * runs it passed in, over the ten super runs on `_staging` from 46357766231 (2026-11-30) to 48093893129
+ * (2026-12-08), as `node scripts/refresh-weights.mjs` prints the table (#6015). card-faces ran from 536 to
+ * 1858 s across them and card-diorama from 476 to 602. A spec not listed counts DEFAULT_COMPONENT_WEIGHT.
  */
 const COMPONENT_WEIGHTS = {
-  "anomaly-moments.cy.tsx": 67, "arena-corners.cy.tsx": 59, "board-layout.cy.tsx": 33, "card-diorama.cy.tsx": 251,
-  "card-faces.cy.tsx": 420, "deck-cosmetics.cy.tsx": 65, "deckbuilder-layout.cy.tsx": 124, "emotes-layout.cy.tsx": 31,
-  "fx-gallery-captures.cy.tsx": 69, "fx-phone-frame.cy.tsx": 78, "fx-phone-living-game.cy.tsx": 120,
-  "fx-signature-classic.cy.tsx": 43, "fx-signature-stinkyscape-1.cy.tsx": 120, "fx-signature-stinkyscape.cy.tsx": 48,
-  "fx-signature.cy.tsx": 299, "fx-terminus.cy.tsx": 99, "meditative-faces.cy.tsx": 55, "mobile-ux.cy.tsx": 34,
-  "practice-table.cy.tsx": 47, "starship-moments.cy.tsx": 179, "stinkyscape-scenes.cy.tsx": 58,
+  "anomaly-moments.cy.tsx": 64, "arena-corners.cy.tsx": 65, "board-layout.cy.tsx": 38, "card-diorama.cy.tsx": 509,
+  "card-faces.cy.tsx": 721, "deck-cosmetics.cy.tsx": 54, "deckbuilder-layout.cy.tsx": 236,
+  "fx-gallery-captures.cy.tsx": 68, "fx-phone-frame.cy.tsx": 75, "fx-phone-living-game.cy.tsx": 95,
+  "fx-signature-classic.cy.tsx": 37, "fx-signature-stinkyscape-1.cy.tsx": 109, "fx-signature-stinkyscape.cy.tsx": 37,
+  "fx-signature.cy.tsx": 266, "fx-terminus.cy.tsx": 97, "meditative-faces.cy.tsx": 41, "starship-moments.cy.tsx": 175,
+  "stinkyscape-scenes.cy.tsx": 50,
 };
 const DEFAULT_COMPONENT_WEIGHT = 10;
 
