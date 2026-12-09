@@ -620,6 +620,12 @@ mod r768_the_list {
         assert_eq!(again["replays"][1]["unavailable"], "rules_changed");
     }
 
+    /// A deterministic match id for the paging tests: real match ids are uuids (`queue::new_uuid`),
+    /// and the route refuses a cursor over anything else (#4838), so the fixtures are uuids too.
+    fn page_match_id(n: u64) -> String {
+        format!("0f1e2d3c-4b5a-4968-8776-{n:012}")
+    }
+
     #[tokio::test]
     async fn r768_pages_the_list_by_cursor() {
         let (app, tokens) = app_with_players().await;
@@ -627,7 +633,7 @@ mod r768_the_list {
         let now = now_ms();
         let count = REPLAY_LIST_PAGE + 1;
         for n in 0..count {
-            let id = format!("m-page-{n:02}");
+            let id = page_match_id(n as u64);
             seed_finished(
                 &app,
                 Finish {
@@ -641,7 +647,7 @@ mod r768_the_list {
         let (status, first) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{first}");
         assert_eq!(first["replays"].as_array().map(Vec::len), Some(REPLAY_LIST_PAGE));
-        assert_eq!(first["replays"][0]["matchId"], "m-page-00");
+        assert_eq!(first["replays"][0]["matchId"], page_match_id(0));
         assert_eq!(first["replays"][0]["unavailable"], "earlier_patch");
         let next_before = first["nextBefore"].as_str().expect("a cursor").to_string();
 
@@ -651,16 +657,22 @@ mod r768_the_list {
             second["replays"]
                 .as_array()
                 .map(|entries| entries.iter().map(|entry| entry["matchId"].clone()).collect::<Vec<_>>()),
-            Some(vec![json!(format!("m-page-{REPLAY_LIST_PAGE:02}"))])
+            Some(vec![json!(page_match_id(REPLAY_LIST_PAGE as u64))])
         );
         assert!(second["nextBefore"].is_null());
         // The same cursor rereads the same rows while nothing changes.
         let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again, second);
-        // `offset` is gone, and a cursor that is not a page's `nextBefore` is refused.
+        // `offset` is gone, and a cursor that is not a page's `nextBefore` is refused: junk, and a
+        // well-formed time over a non-uuid id (which Postgres could not cast, #4838).
         assert_eq!(get(&app, "/api/replays?offset=3", &tokens.a).await.0, 400);
         assert_eq!(get(&app, "/api/replays?before=junk", &tokens.a).await.0, 400);
+        assert_eq!(get(&app, "/api/replays?before=0_junk", &tokens.a).await.0, 400);
+        assert_eq!(
+            get(&app, "/api/replays?before=0_zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz", &tokens.a).await.0,
+            400
+        );
     }
 
     /// A match finishing and another's log purged between two page reads skip and repeat no row: the
@@ -671,11 +683,12 @@ mod r768_the_list {
         let played = played_game("replay-route-12", 2);
         let now = now_ms();
         for n in 0..REPLAY_LIST_PAGE {
-            let id = format!("m-scroll-{n:02}");
+            let id = page_match_id(n as u64);
             seed_finished(&app, Finish::new(&id, &played, now - n as i64), &played).await;
         }
         let long_ago = now - (MATCH_ACTION_RETENTION_DAYS + 1) * DAY_MS;
-        seed_finished(&app, Finish::new("m-scroll-old", &played, long_ago), &played).await;
+        let old_id = page_match_id(100);
+        seed_finished(&app, Finish::new(&old_id, &played, long_ago), &played).await;
 
         let (status, first) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{first}");
@@ -690,7 +703,8 @@ mod r768_the_list {
 
         // One match ends above the cursor, and the old game waiting below it loses its log, before the
         // second read.
-        seed_finished(&app, Finish::new("m-scroll-new", &played, now + 1_000), &played).await;
+        let new_id = page_match_id(101);
+        seed_finished(&app, Finish::new(&new_id, &played, now + 1_000), &played).await;
         let purged = purge_expired(&app).await.expect("the purge runs");
         assert_eq!(purged.match_actions, played.log.len() as i64);
 
@@ -717,7 +731,7 @@ mod r768_the_list {
         // The newer game is listed still, on a fresh first page.
         let (status, fresh) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{fresh}");
-        assert_eq!(fresh["replays"][0]["matchId"], "m-scroll-new");
+        assert_eq!(fresh["replays"][0]["matchId"], new_id);
     }
 
     /// The result a listing gives the caller is the one their record counts (`results_record_for`): a

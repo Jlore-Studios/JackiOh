@@ -264,18 +264,19 @@ fn cursor_text(cursor: &ReplayCursor) -> String {
     format!("{}{CURSOR_SEPARATOR}{}", cursor.ended_at, cursor.id)
 }
 
-/// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..` and a non-empty id), or
-/// `None`. The id stays unvalidated so the stores' key order, not the route, decides it (Postgres compares
-/// uuids, the memory store its fixture ids).
+/// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..` and a lowercase
+/// hyphenated uuid), or `None`. The id is validated here, as chat's cursor is (#4838): match ids are
+/// uuids, and anything else would make Postgres's `m.id < $4::uuid` cast error while the memory store
+/// filters lexically, answering different statuses for the same page.
 fn parse_cursor(text: &str) -> Option<ReplayCursor> {
     let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
     let parsed_time = time.parse::<i64>().ok()?;
-    if parsed_time < 0 || id.is_empty() {
+    if parsed_time < 0 {
         return None;
     }
     let cursor = ReplayCursor {
         ended_at: parsed_time,
-        id: id.to_string(),
+        id: uuid::Uuid::parse_str(id).ok()?.to_string(),
     };
     (cursor_text(&cursor) == text).then_some(cursor)
 }
