@@ -9891,6 +9891,13 @@
     "6274": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T23:43:50Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: two-file lint-config plus fixture change, not engine rules, AI, cross-crate design, migration, or big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
