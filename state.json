@@ -13204,10 +13204,10 @@
     "what": "review #6161 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T20:11:18Z",
+    "at": "2026-12-09T20:19:23Z",
     "notes": [
-      "started suggest on muse-2 (run 48394926169)",
-      "started suggest on claude-6 (run 48395044231)",
+      "could not deliver revise #6161 on claude-1 (run 48383136046), try 1 of 3 (RuntimeError: runtime error: invalid memory address or nil pointer dereference): it is tried again next tick (2 more)",
+      "started review #6161 on claude-3 (run 48396686379)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -13912,7 +13912,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T20:11:18Z",
+  "loop_tick": "2026-12-09T20:19:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
