@@ -9720,16 +9720,9 @@
     "what": "suggestions (server) on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-09T23:05:21Z",
+    "at": "2026-12-09T23:16:41Z",
     "notes": [
-      "delivered review #6271 on claude-1 (run 48424742887): approved",
-      "started suggest on muse-1 (run 48427297486)",
-      "started suggest on muse-2 (run 48427398473)",
-      "started suggest on muse-3 (run 48427504299)",
-      "started suggest on muse-4 (run 48427598787)",
-      "started suggest on claude-7 (run 48427694963)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered suggest on claude-7 (run 48427694963): interrupted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10433,7 +10426,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T23:05:21Z",
+  "loop_tick": "2026-12-09T23:16:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
