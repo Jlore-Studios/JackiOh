@@ -36858,7 +36858,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6252": {
+        "at": "2026-12-09T19:21:42Z",
+        "why": "Verified: no felinorsvshumans entry (card-audio.json5:5385-6365) names hurt/hit/activate/whenever (NGMI Joe :5385, Icecream Vendor :5559), while Grave Horizon (:5313) carries hurt/hit; effect-only hooks render nothing (ADDING_CARDS.md:350) and add ~60B gz, inside budget."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
