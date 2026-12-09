@@ -163,6 +163,30 @@ mod tests {
     }
 
     #[test]
+    fn r3550000_the_forced_attack_names_only_the_arrival() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                &format!("s72-only-{radiant}"),
+                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "field": [WALL], "hand": [VICTIM] }),
+            );
+            let hunter = s.unit_at(P1, 1).id;
+            let bystander = s.unit_at(P2, 1).id;
+            s.end_turn();
+            let victim = s.hand(P2).iter().find(|card| card.def_id == VICTIM).unwrap().id.clone();
+            s.play(victim.as_str(), json!({ "zone": 2 }));
+            let forced: Vec<(String, String)> = collect_events!(
+                s.events(),
+                GameEvent::AttackDeclared { attacker_id, target_id, forced: true, .. } =>
+                    (attacker_id.clone(), target_id.clone())
+            );
+            assert_eq!(forced, vec![(hunter.clone(), victim.clone())], "radiant {radiant}");
+            s.expect_stats(bystander.as_str(), json!({ "health": 30 }));
+        }
+    }
+
+    #[test]
     fn r783005_an_enemy_unit_set_face_down_by_its_cloaked_is_not_attacked_and_costs_no_mana() {
         let mut s = weapon_board(
             "s72-cloaked",

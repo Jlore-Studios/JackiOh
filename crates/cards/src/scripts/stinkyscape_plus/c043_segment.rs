@@ -133,5 +133,20 @@ mod tests {
             }
             s.expect_health(P1, HERO_HEALTH);
         }
+
+        #[test]
+        fn r3550005_radiant_never_its_controllers_own() {
+            crate::register_all();
+            let mut s = segmented(true, "s43-own-radiant", json!([STRATOS, STRATOS]), json!([]));
+            for lane in 1..=2 {
+                let stratos = s.unit(P1, lane).expect("a stratos there").id;
+                s.attack(stratos.as_str(), "hero");
+                assert!(
+                    !s.last_events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })),
+                    "its controller's own Ranged attack {lane} is never countered"
+                );
+            }
+            s.expect_health(P2, HERO_HEALTH - 6);
+        }
     }
 }

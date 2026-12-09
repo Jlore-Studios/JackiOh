@@ -1,6 +1,7 @@
 //! SPEC §8.12 S+ #12 Shield Booster (R1420, R3535000).
 //! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
-//! fuses into it (R1086), which gains the Divine Shield (R1852000, §6.1). It prints Armor 1, Radiant Armor 2.
+//! fuses into it (R1086), which gains the Divine Shield (§6.1), the host a Starship Piece only if it was one
+//! (R1852001). It prints Armor 1, Radiant Armor 2.
 
 use jackioh_engine::prelude::*;
 
