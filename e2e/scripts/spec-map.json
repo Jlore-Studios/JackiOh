@@ -1096,6 +1096,7 @@
       "apps/web/src/cards/"
     ],
     "shop-screen.cy.tsx": [
+      "apps/web/src/economy/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/packs/",
       "apps/web/src/routes/",

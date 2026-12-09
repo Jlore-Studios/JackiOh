@@ -26,23 +26,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* R1580000: the page never scrolls; the board shrinks and the body scrolls inside it (as R1579000). */
-.tavern.app-shell.shop-screen {
-  height: 100vh;
-  height: var(--shell-screen-h, 100dvh);
-  padding-bottom: 14px;
-}
-
 /* R1953000: while a cosmetic pack's token bars are pinned at the top (economy/OpeningBars.tsx), the
    page starts below them, as the card pack's scene does (packs.css), by the room economy.css sets
-   aside for them (#1999: less on a phone). */
-.tavern.app-shell.shop-screen:has(.cosmetic-packs-panel .opening-hud) {
+   aside for them (#1999: less on a phone). The bars sit in the Cosmetics panel, which the tabs keep in
+   the page, `hidden`, on every other tab (tabs/Tabs.tsx), so only a panel on screen asks for the
+   room (#6203). */
+.shop-storefront:has([role="tabpanel"]:not([hidden]) .cosmetic-packs-panel .opening-hud) {
   padding-top: var(--opening-hud-clearance, 10rem);
-}
-
-.tavern.app-shell.shop-screen .panel--auth {
-  flex: 0 1 auto;
-  min-height: 0;
 }
 
 /* #1999: it scrolls up and down only: a full Chase Shard bar's burst, which rides past the bar's

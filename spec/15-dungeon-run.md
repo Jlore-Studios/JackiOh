@@ -15,6 +15,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_SEED_LENGTH` | The letters of a seed | [[§15.2]] |
 | `RUN_ACTS` | The map's acts, each ending at its boss's row: a mini-boss's, then the final boss's for the last | [[§15.5]] |
 | `RUN_ACT_ROWS` | The rows of nodes in each act before its boss's row; a strawman | [[§15.5]] |
+| `RUN_MAP_ROWS` | The map's rows, `RUN_ACTS` × (`RUN_ACT_ROWS` + 1): the highest floor a finished run reports to the server's count | [[§15.5]], [[R6027000]] |
 | `RUN_MAP_COLUMNS` | The columns of the grid the map's rows lie on; a strawman | [[§15.5]] |
 | `RUN_MAP_PATHS` | The seeded walks up each act, each from its own column of the act's first row; a strawman | [[§15.5]] |
 | `RUN_ROUTE_FIGHTS_MIN` | The fewest fights on any route from a start to the final boss, the bosses counted | [[§15.5]] |
@@ -73,7 +74,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 
 ### 15.1 Sandbox and Campaign
 
-**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
+**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server, but for one count when a signed-in tab finishes a run while the server is awake for it: the floor reached and whether it was won, no account kept ([[R6027000]]). It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
 
 **Campaign:** signed in. The account holds the unlocks, Embers and levels. The server folds a finished run's file ([[§15.2]]) before it pays, as with practice claims ([[§14.8]], [[R1303000]]). Stats feed the leaderboards. The server acts at a run's start, at its end and for ghosts, never during.
 

@@ -692,9 +692,7 @@ function RolledTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRolledRow}>
-                <th scope="row" title={named && row.group !== undefined && row.group !== "unique" ? row.label : undefined}>
-                  {named ? chaosEntryName(row) : row.label}
-                </th>
+                <th scope="row">{named ? chaosEntryName(row) : row.label}</th>
                 <td>{rolledShareText(row.expected)}</td>
                 <td>{rolledShareText(row.share)}</td>
                 <td>{formatNumber(row.games)}</td>
@@ -719,15 +717,18 @@ function RolledTable({
 /** R5698000: the order Relevant only lists a Call to Chaos's own entries in, so every edition lines up row for row. */
 const CHAOS_GROUP_ORDER: readonly ChaosGroup[] = ["golem", "more", "other", "unique"];
 
-/** R5698000: a Call to Chaos entry's name under Relevant only, by its group, a Unique one's with its number and words. */
+/**
+ * R5698000, R6215000: a Call to Chaos entry's name under Relevant only: its group and its words, a Unique one's with its
+ * number ("Other Call to Chaos — Cast a random Call to Chaos", "Unique 2 — Heal your hero 30").
+ */
 function chaosEntryName(row: PublicRolledRow): string {
   switch (row.group) {
     case "golem":
-      return t("Golem");
+      return t("{group} — {words}", { group: t("Golem"), words: row.label });
     case "more":
-      return t("More Call to Chaos");
+      return t("{group} — {words}", { group: t("More Call to Chaos"), words: row.label });
     case "other":
-      return t("Other Call to Chaos");
+      return t("{group} — {words}", { group: t("Other Call to Chaos"), words: row.label });
     case "unique":
       return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: row.label });
     case undefined:
