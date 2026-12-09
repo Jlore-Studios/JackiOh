@@ -29,8 +29,9 @@ gate-shard = 4
 # 47846944190 and 48093893129).
 e2e = 8
 # `e2e component (k/K)`: the component specs by COMPONENT_WEIGHTS. One job took 45 of its 60 minutes
-# (run 43123557600, #3744); at 3, 18 to 22 minutes a shard.
-component = 3
+# (run 43123557600, #3744); at 3, four of the last ten super runs had a shard past 25 minutes, at 4
+# one, its slowest shard's median 17m58s (#6015, e2e/scripts/refresh-weights.mjs).
+component = 4
 
 # Each job's `timeout-minutes`, by its id in super.yml.
 [minutes]

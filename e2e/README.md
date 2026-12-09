@@ -97,7 +97,8 @@ Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each o
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.
 `node scripts/shard-specs.mjs --component <k> <K>` splits the component specs the same way, by measured
 time, for the super run's component jobs. When #3744 measured them, all 78 component specs then in the tree took 45 of one job's 60 minutes in the daily super run, so
-super.yml runs them in three shards.
+super.yml runs them in shards, four since #6015 measured the last ten runs (`shards.component` in
+`scripts/super-limits.toml`).
 Electron is no longer run.
 
 Two commands keep the suite honest about time and chance (#6015), both run from `e2e/`:
