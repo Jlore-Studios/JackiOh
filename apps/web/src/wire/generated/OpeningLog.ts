@@ -4,18 +4,13 @@ import type { PityCounters } from "./PityCounters";
 import type { Slot } from "./Slot";
 
 /**
- * What every economy row of an opening logs in its `ref` (R1301003, §14.11): everything the roll
- * read but the holdings before it, and its result. [`roll_opening`] over that catalog's pool, the
- * holdings before it and `cosmetics`, with `seed`, replays it however the live catalog or registry
- * has moved since.
+ * What every economy row of an opening logs in its `ref` (R1301003, §14.11): everything the roll read but
+ * the holdings before it, and its result. [`roll_opening`] over that catalog's pool, the holdings before it
+ * and `cosmetics`, with `seed`, replays it however the live catalog or registry has moved since.
  */
-export type OpeningLog = { pack: string, 
+export type OpeningLog = { pack: string, catalog: string, seed: string, 
 /**
- * The catalog version the pool was built from (`jackioh_cards::catalog_defs_at` holds every older one).
- */
-catalog: string, seed: string, 
-/**
- * The registry's droppable entries the roll picked from, whole: [`pack_cosmetics`], then the
- * global roll's ([`global_cosmetics`], R1661001), each in registry order.
+ * The registry's droppable entries the roll picked from, whole: [`pack_cosmetics`], then
+ * [`global_cosmetics`] (R1661001), each in registry order.
  */
 cosmetics: Array<Cosmetic>, slots: Array<Slot>, pity: PityCounters, draws: number, };

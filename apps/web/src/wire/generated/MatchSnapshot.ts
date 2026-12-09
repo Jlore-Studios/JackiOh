@@ -16,19 +16,18 @@ turn: number, active: PlayerId,
  */
 pendingFor: PlayerId | null, 
 /**
- * R4848000: the open prompt's id, or null; the prompt clock keys on it. Host bookkeeping: a seat's view
- * shows the other seat only who holds a prompt (§10.6).
+ * R4848000: the open prompt's id, or null; the prompt clock keys on it. Host bookkeeping: a seat's
+ * view shows the other seat only who holds a prompt (§10.6).
  */
 pendingId: string | null, 
 /**
- * R265: while both mulligans are open (phase `mulligan`, `pending_for` null), the seats that
- * still owe theirs, in seat order; empty otherwise. Public (R266: that a seat is ready is
- * public, what it kept is not), and the mulligan clock (R268) and its expiry read nothing else.
+ * R265: while both mulligans are open (phase `mulligan`, `pending_for` null), the seats still owing
+ * theirs, in seat order; else empty. Public (R266: that a seat is ready is public, what it kept is
+ * not); the mulligan clock (R268) and its expiry read nothing else.
  */
 mulliganOwed: Array<PlayerId>, phase: Phase, result: GameResult | null, 
 /**
- * R677: whether a Glitch has left the accounts holding each other's seat (an odd number of
- * swaps, the engine's `seats_swapped`). Public: the `glitched` event announced every swap. The
- * account that began the match in p1 plays p2 while this is true, and the other way round.
+ * R677: whether a Glitch has left the accounts holding each other's seat (an odd number of swaps).
+ * Public: the `glitched` event announced every swap. The account that began in p1 plays p2 meanwhile.
  */
 seatsSwapped: boolean, };

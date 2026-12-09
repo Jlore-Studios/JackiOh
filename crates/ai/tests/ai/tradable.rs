@@ -1,8 +1,7 @@
 //! The Trade in the AI's search (R1838003): `legal_actions` lists it, the move order tries it after the plays
 //! and answers and before the other attacks, and the AI may trade or not. Every line runs on a determinized
 //! copy whose deck order is resampled (R185), so the card a Trade would draw never steers the decision. The
-//! cards: Meditative #98 Showdown, Tradable, which the AI cannot play at 0 mana; Mr. Vanilla and Stockpile in
-//! the decks.
+//! cards: Meditative #98 Showdown, Tradable, which the AI cannot play at 0 mana; Mr. Vanilla and Stockpile.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -14,8 +13,6 @@ const LIBRARY: &[&str] = &[
     "core-008", "core-005", "core-011", "core-019", "core-025", "core-020",
 ];
 
-/// The AI's turn with no mana, holding Showdown and a Stockpile over `LIBRARY`; the human's Mr.
-/// Vanilla on the field, so the turn has a board to weigh.
 fn board(seed: &str) -> GameState {
     register_cards();
     scenario(json!({
@@ -72,7 +69,6 @@ fn r1838003_the_ai_answers_a_turn_with_a_trade_on_offer_with_a_legal_action() {
 #[test]
 fn r1838003_the_card_a_trade_would_draw_never_changes_the_decision() {
     let a = board("ai-trade-hidden");
-    // The same position but for the AI's own deck order, which it cannot see (R185).
     let mut b = a.clone();
     b.players[AI].library.reverse();
     assert_ne!(
@@ -89,12 +85,10 @@ fn r1838003_the_card_a_trade_would_draw_never_changes_the_decision() {
     }
 }
 
-/// Meditative #11 Double Header: a (4) Field Spell, Tradable.
 const DOUBLE_HEADER: &str = "meditative-011";
 
-/// The AI's turn holding Double Header and a Mr. Vanilla with 1 mana, at `max` crystals, its started turns
-/// set to match; the human's Mr. Vanilla on the field. At 1 crystal neither this turn's nor the next
-/// refresh's pay for Double Header.
+/// The AI's turn holding Double Header and a Mr. Vanilla with 1 mana, at `max` crystals; the human's Mr.
+/// Vanilla on the field. At 1 crystal neither this turn's nor the next refresh's pay for Double Header.
 fn dead_board(seed: &str, max: i32) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -104,8 +98,7 @@ fn dead_board(seed: &str, max: i32) -> GameState {
     }))
     .state()
     .clone();
-    // The crystal count the refreshes set the maximum from (R1854003) moves with it, so the next refresh
-    // brings `max` + 1 and not the scenario's 4 back.
+    // The refreshes set the maximum from the crystal count (R1854003): the next refresh brings `max` + 1.
     let side = &mut state.players[AI];
     side.turns_started += max - jackioh_engine::mana_crystal_count(side);
     side.mana.max = max;
@@ -140,7 +133,6 @@ fn r4154400_a_tradable_card_no_coming_crystals_pay_for_counts_at_a_discount() {
         "{lost} vs {}",
         AI_EVAL.dead_tradable_discount * price
     );
-    // At 3 crystals the next refresh brings 4, which pays for it: no discount.
     let live = dead_board("ai-trade-dead-eval", 3);
     assert!(!dead_in_hand(&live, AI, &double_header_of(&live)));
     assert_eq!(score(&live, &blind), score(&live, &AI_EVAL));
@@ -191,7 +183,7 @@ fn lowered(state: &GameState, crystals: i32, perm_mod: i32, stolen: i32, cost_mo
     raised(state, crystals, perm_mod, stolen, cost_mod, 0)
 }
 
-/// R5223000: `lowered` with the AI's cap raised by `raise` for the rest of the game (R5237003, FvH #18).
+/// R5223000: `lowered` with the AI's cap raised by `raise` (R5237003, FvH #18).
 fn raised(
     state: &GameState,
     crystals: i32,
@@ -216,7 +208,6 @@ fn raised(
     state
 }
 
-/// What the engine's next refresh brings the AI of `state`: its maximum once one more turn has started.
 fn next_refresh(state: &GameState) -> i32 {
     let mut next = state.players[AI].clone();
     next.turns_started += 1;
@@ -244,7 +235,6 @@ fn r4812000_a_maximum_lowered_for_the_rest_of_the_game_at_the_cap_never_pays_for
 
 #[test]
 fn r4812000_crystals_stolen_past_the_cap_leave_the_next_refresh_growing() {
-    // 2 crystals of its own and 2 stolen past the cap: the maximum is 4 and the next refresh brings 5.
     let state = lowered(&dead_board("ai-trade-stolen", 1), 2, 0, 2, 1);
     let header = double_header_of(&state);
     assert_eq!(state.players[AI].mana.max, 4);
@@ -256,7 +246,6 @@ fn r4812000_crystals_stolen_past_the_cap_leave_the_next_refresh_growing() {
     );
 }
 
-/// R5223000: the grid also raises the cap for the rest of the game, as FvH #18 does.
 #[test]
 fn r4812000_the_dead_reading_agrees_with_the_engines_next_refresh() {
     let base = dead_board("ai-trade-grid", 1);
@@ -265,7 +254,7 @@ fn r4812000_the_dead_reading_agrees_with_the_engines_next_refresh() {
             for stolen in [0, 1, 2] {
                 for cost_mod in [-2, -1, 0, 1, 2] {
                     for raise in [0, 1, 2] {
-                        // A maximum §2.3 floors at 0 is left unmodelled (R4812000).
+                        // §2.3 floors a negative maximum at 0: unmodelled (R4812000).
                         if crystals.min(jackioh_engine::config::MAX_MANA + raise) + stolen + perm_mod < 0 {
                             continue;
                         }
@@ -285,9 +274,8 @@ fn r4812000_the_dead_reading_agrees_with_the_engines_next_refresh() {
     }
 }
 
-/// R5223000: FvH #18 raised the AI's cap by 2, and 5 crystals of its own stand under the raised cap of 6: the
-/// next refresh brings 6, which pays for a (6) Double Header. Read against the unraised `MAX_MANA`, the
-/// count of 5 had stopped growing and the card was dead.
+/// R5223000: FvH #18 raised the AI's cap by 2, so 5 crystals of its own stand under the raised cap of 6 and
+/// the next refresh brings 6, which pays for a (6) Double Header (unraised, the card was dead).
 #[test]
 fn r5223000_a_cap_raised_for_the_rest_of_the_game_keeps_the_next_refresh_growing() {
     let state = raised(&dead_board("ai-trade-raised", 1), 5, 0, 0, 2, 2);

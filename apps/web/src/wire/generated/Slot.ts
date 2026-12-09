@@ -3,7 +3,6 @@ import type { PrintedRarity } from "./PrintedRarity";
 import type { SlotGrant } from "./SlotGrant";
 
 /**
- * One slot of an opened pack: the rarity it rolled, pity's force included, which the pity counters
- * read (§14.4), the card it drew and what that granted.
+ * One slot of an opened pack: the rarity it rolled, pity's force included (§14.4), its card and grant.
  */
 export type Slot = { rarity: PrintedRarity, cardId: string, grant: SlotGrant, };

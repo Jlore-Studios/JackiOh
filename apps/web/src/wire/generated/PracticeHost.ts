@@ -8,32 +8,21 @@ import type { MatchClock } from "./MatchClock";
 import type { PlayerId } from "./PlayerId";
 import type { PracticeConfig } from "./PracticeConfig";
 
-/**
- * The practice session's state: the checkpoint. Serializable, with the `GameState` inside it.
- */
 export type PracticeHost = { 
 /**
- * The config the game is played under (a run fight's seed replaces the asked one, R2706000).
+ * The config played under (a run fight's seed replaces the asked one, R2706000).
  */
-config: PracticeConfig, 
+config: PracticeConfig, options: CreateGameOptions, 
 /**
- * The game as `create_game` had it: decks, handicaps, last boards, dealt seats, deck marks.
- */
-options: CreateGameOptions, 
-/**
- * The catalog version the game is played on (R767000), named in its save and its kept game.
+ * The catalog version played on (R767000), named in its save and kept game.
  */
 catalog: string, 
 /**
- * The seat the AI began in; after a Glitch swap it plays the other one (R677).
+ * The seat the AI began in; after a Glitch swap it plays the other (R677).
  */
-aiSeat: PlayerId, game: GameState, log: Array<Action>, aiCursor: number, humanCount: number, aiCount: number, 
+aiSeat: PlayerId, game: GameState, log: Array<Action>, aiCursor: number, humanCount: number, aiCount: number, error: string | null, 
 /**
- * The engine's refusal of the human's last action, until the board moves on.
- */
-error: string | null, 
-/**
- * R768: its end has been dealt with (kept, or passed over), so it is dealt with once.
+ * R768: its end has been dealt with, so only once.
  */
 ended: boolean, 
 /**
@@ -41,10 +30,10 @@ ended: boolean,
  */
 keptGames: Array<number> | null, 
 /**
- * R768000: the number and step count it was kept under, once kept.
+ * R768000: the number and step count it was kept under.
  */
 keptAs: KeptAs | null, 
 /**
- * R1563006: the match clock, of which only the question sequence's window runs here, and its timers.
+ * R1563006: the match clock (only the question sequence's window runs here) and its timers.
  */
 clock: MatchClock, fx: Fx, };

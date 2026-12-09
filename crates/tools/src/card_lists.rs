@@ -1,9 +1,8 @@
 //! R2173000, R2173001 (R1846003's obligation): the BUSTED and complicated lists (R1846000) read off a
 //! tree's card scripts by `jackioh_cards::code_lines`, the counter `build.rs` compiles the build's lists
 //! with. `patches ship` keeps each version's in `card_metrics/<version>.json`, and `classify` counts a
-//! card moved across a threshold as a change to how those cards play. R5558000: and the complexity
-//! levels' Involved and Standard lists and the simple list (R5239009), each where the tree's
-//! `config.rs` states its bounds.
+//! card moved across a threshold as a change to how those cards play. R5558000: and the Involved and
+//! Standard level lists and the simple list (R5239009), by the bounds `config.rs` states.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -18,15 +17,14 @@ use serde::{Deserialize, Serialize};
 use crate::classify::script_id;
 use crate::patches::patches_io::{Catalog, table_path};
 
-/// The folder beside the snapshots that holds each version's lists, as `win_rates/` holds its table.
 pub(crate) const LISTS_DIR: &str = "card_metrics";
 
 const SCRIPTS_REL: &str = "crates/cards/src/scripts";
 const CONFIG_REL: &str = "crates/engine/src/config.rs";
 
 /// A version's `card_metrics/<version>.json`: its BUSTED and complicated catalog ids, each sorted.
-/// R5558000: and its Involved, Standard and simple ids where it kept them; a file without them reads
-/// and writes as the two lists alone, byte for byte.
+/// R5558000: and its Involved, Standard and simple ids where kept; without them it reads and writes as
+/// before, byte for byte.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CardLists {
     pub busted: Vec<String>,
@@ -40,7 +38,7 @@ pub(crate) struct CardLists {
 }
 
 impl CardLists {
-    /// R5558000: each list, `None` where it is not kept (the two are always kept).
+    /// R5558000: each list, `None` where not kept (the two are always kept).
     fn each(&self) -> [Option<&Vec<String>>; 5] {
         [
             Some(&self.busted),
@@ -61,15 +59,14 @@ impl CardLists {
         ]
     }
 
-    /// R2173001: these lists with only the ids `keep` keeps, in every list kept.
+    /// R2173001: only the ids `keep` keeps, in every list kept.
     pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
         for list in self.each_mut().into_iter().flatten() {
             list.retain(|id| keep(id));
         }
     }
 
-    /// R2173001, R5558000: whether a card moved between `before` and these lists: a list both kept
-    /// differs. A list one side does not keep (a bound its `config.rs` lacks) is not compared.
+    /// R2173001, R5558000: whether a card moved: a list both sides keep differs.
     pub fn moved_from(&self, before: &CardLists) -> bool {
         self.each()
             .into_iter()
@@ -78,10 +75,9 @@ impl CardLists {
     }
 }
 
-/// One tree's card scripts as the lists see them: each catalog entry's code lines, the cards whose
-/// script reads the lists, and the engine's two thresholds as that tree states them. R3882000: and
-/// the cards whose script reads the win rates of record. R5558000: and the level and simple bounds, each
-/// `None` for a tree whose `config.rs` does not state it.
+/// One tree's card scripts as the lists see them: each entry's code lines, the cards whose script reads
+/// the lists (and, R3882000, the win rates of record), and the thresholds as that tree states them
+/// (R5558000: `None` where `config.rs` does not).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Scripts {
     pub counts: BTreeMap<String, usize>,
@@ -89,16 +85,15 @@ pub(crate) struct Scripts {
     pub record_readers: BTreeSet<String>,
     pub busted_over: usize,
     pub complicated_over: usize,
-    /// R5239009: `SIMPLE_CODE_LINES`, the most a simple card's script has.
+    /// R5239009: `SIMPLE_CODE_LINES`.
     pub simple_at_most: Option<usize>,
-    /// R5558000: `SIMPLE_LEVEL_CODE_LINES`, the most a Simple card's script has.
+    /// R5558000: `SIMPLE_LEVEL_CODE_LINES`.
     pub simple_level_at_most: Option<usize>,
-    /// R5558000: `STANDARD_LEVEL_CODE_LINES`, the most a Standard card's script has.
+    /// R5558000: `STANDARD_LEVEL_CODE_LINES`.
     pub standard_at_most: Option<usize>,
 }
 
 impl Scripts {
-    /// The scripts among `sources` whose `ID` the catalog holds, with `config`'s thresholds.
     pub fn read(sources: &[String], catalog: &Catalog, config: &str) -> Result<Scripts> {
         let mut scripts = Scripts {
             busted_over: threshold(config, "BUSTED_CODE_LINES")?,
@@ -123,9 +118,8 @@ impl Scripts {
         Ok(scripts)
     }
 
-    /// The lists these counts make: more code lines than each threshold (R1846000), sorted by id.
-    /// R5558000: and, where the tree states their bounds, the Involved and Standard levels (over the
-    /// level below's bound, at most their own) and the simple cards (at most `SIMPLE_CODE_LINES`).
+    /// The lists these counts make: more code lines than each threshold (R1846000). R5558000: and, where
+    /// stated, the Involved and Standard levels and the simple cards (at most `SIMPLE_CODE_LINES`).
     pub fn lists(&self) -> CardLists {
         let between = |over: usize, at_most: usize| -> Vec<String> {
             self.counts
@@ -144,7 +138,6 @@ impl Scripts {
         }
     }
 
-    /// R5558000: the ids whose script has at most `lines` code lines, sorted by id.
     pub fn at_most(&self, lines: usize) -> Vec<String> {
         self.counts
             .iter()
@@ -155,12 +148,11 @@ impl Scripts {
 }
 
 /// R5558000: the first version whose lists keep the simple list (R5239009): the first holding FvH #114
-/// Kethspiracy, which reads it. `patches backfill-simple` writes it for every version from here on.
+/// Kethspiracy, which reads it.
 pub(crate) const SIMPLE_LISTS_FROM: &str = "v0.7.0";
 
-/// R5558000, R646, R5289000: a lists file's text as it shipped: its BUSTED and complicated lists alone,
-/// laid out as the file is, which the blob `shipped.json` holds hashes (in either of R5289000's forms)
-/// once `patches backfill-simple` has added the simple list a version's folds read.
+/// R5558000, R646, R5289000: a lists file's text as it shipped, the BUSTED and complicated lists alone,
+/// which the blob `shipped.json` holds hashes (either of R5289000's forms) once the simple list is added.
 #[cfg(test)]
 pub(crate) fn shipped_form(text: &str) -> Result<String> {
     let lists: CardLists = serde_json::from_str(text).context("a lists file is { busted, complicated }")?;
@@ -174,7 +166,7 @@ pub(crate) fn shipped_form(text: &str) -> Result<String> {
     ))
 }
 
-/// One of the engine's `pub const NAME: usize = N;` lines in a `config.rs` (CLAUDE.md rule 9).
+/// One of the engine's `pub const NAME: usize = N;` lines in a `config.rs`.
 fn threshold(config: &str, name: &str) -> Result<usize> {
     let head = format!("pub const {name}: usize =");
     config
@@ -191,13 +183,11 @@ fn threshold(config: &str, name: &str) -> Result<usize> {
         .with_context(|| format!("{CONFIG_REL} has no `pub const {name}: usize = N;` line"))
 }
 
-/// The file under `dir` holding the lists `version` shipped with, through `card_metrics/versions.json`
-/// (R5268001); a version that shipped none names a file that is not there.
+/// The file holding the lists `version` shipped with, through `card_metrics/versions.json` (R5268001).
 pub(crate) fn lists_path(version: &str, dir: &Path) -> Result<PathBuf> {
     table_path(version, &dir.join(LISTS_DIR))
 }
 
-/// The lists a version's file holds, or `None` with no file.
 pub(crate) fn read_lists(path: &Path) -> Result<Option<CardLists>> {
     let Ok(text) = fs::read_to_string(path) else {
         return Ok(None);
@@ -207,8 +197,7 @@ pub(crate) fn read_lists(path: &Path) -> Result<Option<CardLists>> {
         .with_context(|| format!("{} is not {{ busted, complicated }}", path.display()))
 }
 
-/// The working tree's scripts under `repo_root`, against `catalog` (`catalog.json` as it stands). A
-/// tree with no scripts folder (a fixture repository's) has none, and so no reader.
+/// The working tree's scripts under `repo_root`; a tree with no scripts folder has no reader.
 pub(crate) fn working(repo_root: &Path, catalog: &Catalog) -> Result<Scripts> {
     let dir = repo_root.join(SCRIPTS_REL);
     if !dir.is_dir() {
@@ -236,8 +225,7 @@ pub(crate) fn working(repo_root: &Path, catalog: &Catalog) -> Result<Scripts> {
     Scripts::read(&sources, catalog, &config)
 }
 
-/// R5558000: the working tree's `SIMPLE_CODE_LINES` (R5239009), which a backfill counts a version's
-/// simple cards against when the commit that shipped it states none.
+/// R5558000: the working tree's `SIMPLE_CODE_LINES` (R5239009), for a backfill when a commit states none.
 pub(crate) fn working_simple_at_most(repo_root: &Path) -> Result<usize> {
     let config_path = repo_root.join(CONFIG_REL);
     let config = fs::read_to_string(&config_path)
@@ -245,8 +233,6 @@ pub(crate) fn working_simple_at_most(repo_root: &Path) -> Result<usize> {
     threshold(&config, "SIMPLE_CODE_LINES")
 }
 
-/// The scripts at commit `rev`, against that commit's `catalog`, read in one `git cat-file --batch`;
-/// none for a commit with no scripts folder.
 pub(crate) fn at_rev(root: &Path, rev: &str, catalog: &Catalog) -> Result<Scripts> {
     let names = crate::patches::git(
         root,
@@ -258,7 +244,6 @@ pub(crate) fn at_rev(root: &Path, rev: &str, catalog: &Catalog) -> Result<Script
         .filter(|path| path.ends_with(".rs"))
         .map(|path| format!("{rev}:{path}"))
         .collect();
-    // A tree with no card scripts (a fixture repository's) has none, and so no reader.
     if wanted.is_empty() {
         return Ok(Scripts::default());
     }
@@ -270,7 +255,6 @@ pub(crate) fn at_rev(root: &Path, rev: &str, catalog: &Catalog) -> Result<Script
     Scripts::read(&texts, catalog, &config)
 }
 
-/// Each object's text, in order, by `git cat-file --batch`; a missing one fails.
 fn batch(root: &Path, objects: &[String]) -> Result<Vec<String>> {
     let mut child = Command::new("git")
         .args(["cat-file", "--batch"])
@@ -321,7 +305,6 @@ fn batch(root: &Path, objects: &[String]) -> Result<Vec<String>> {
 pub(crate) mod tests {
     use super::*;
 
-    /// A card script of `id` with `lines` code lines, reading the lists when `reads`.
     pub(crate) fn script(id: &str, lines: usize, reads: bool) -> String {
         let mut text = format!("//! A fixture.\n\npub const ID: &str = \"{id}\";\n");
         let body = if reads {
@@ -366,9 +349,8 @@ pub(crate) mod tests {
         );
     }
 
-    /// R5558000: a tree that states the level and simple bounds lists each level's cards between its
-    /// bounds, a card on a bound on the lower level, and its simple cards; a tree that states none (an
-    /// older `config.rs`) lists the two alone, and so writes the bytes it wrote before.
+    /// R5558000: a tree stating the level and simple bounds lists each level between its bounds; one
+    /// stating none lists the two alone.
     #[test]
     fn r5558000_counts_each_level_and_the_simple_list() {
         let lines = [10, 11, 20, 21, 40, 41, 60, 61, 100, 101];
@@ -414,8 +396,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// R5558000, R646: the blob a backfilled file keeps is the one its two lists alone were shipped as:
-    /// the shipped form takes the simple list back out, and changes nothing in a file that has none.
+    /// R5558000, R646: a backfilled file's blob is its two lists alone as shipped.
     #[test]
     fn r5558000_the_shipped_form_blob_is_the_two_lists_alone() {
         let two = CardLists {
@@ -450,8 +431,8 @@ pub(crate) mod tests {
         let root = crate::patches::repo_root();
         let catalog: Catalog = serde_json::from_str(jackioh_cards::catalog_json()).expect("the catalog");
         let scripts = working(&root, &catalog).expect("the working scripts");
-        // R5558000: FvH #114 Kethspiracy reads the simple cards (`is_simple`). R5560000: the eight random
-        // fuses that draw their pools' simplest cards read the levels too (M+ #2 NA Tech sets it off).
+        // R5558000: FvH #114 Kethspiracy reads the simple cards. R5560000: the eight random fuses that
+        // draw the simplest cards read the levels too (M+ #2 NA Tech).
         assert_eq!(
             scripts.readers,
             BTreeSet::from(
@@ -472,18 +453,15 @@ pub(crate) mod tests {
                 .map(String::from)
             )
         );
-        // The build finds the same readers (the golden replay's list test reads them, R1846003).
         let built: BTreeSet<String> = jackioh_cards::LIST_READERS
             .iter()
             .map(|id| id.to_string())
             .collect();
         assert_eq!(scripts.readers, built);
-        // The tools count as the build does, and the lists they make are the build's.
         let counted: Vec<(&str, usize)> = scripts.counts.iter().map(|(id, n)| (id.as_str(), *n)).collect();
         assert_eq!(counted, jackioh_cards::CODE_LINES);
         assert_eq!(scripts.lists().busted, jackioh_cards::BUSTED);
         assert_eq!(scripts.lists().complicated, jackioh_cards::COMPLICATED);
-        // R5558000: and each level and the simple cards are the engine's.
         let level_of = |level: jackioh_engine::Complexity| -> Vec<String> {
             jackioh_cards::CODE_LINES
                 .iter()
@@ -508,8 +486,7 @@ pub(crate) mod tests {
         assert_eq!(lists.simple, Some(simple));
     }
 
-    /// R3882000: the shipped scripts that read the win rates of record are the four tier pools
-    /// (R3538001) and KPIs (R3538007), the cards a refresh of the record claims.
+    /// R3882000: the win-rate readers are the four tier pools (R3538001) and KPIs (R3538007).
     #[test]
     fn r3882000_the_shipped_record_readers_are_the_tier_pools_and_kpis() {
         let root = crate::patches::repo_root();

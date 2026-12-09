@@ -1,26 +1,20 @@
-//! `names`: each card's name, written beside its id from `catalog.json` (#3111).
+//! `names`: each card's name, written beside its id from `catalog.json` (#3111). `names --check` fails,
+//! writing nothing, when a name comment is not the catalog's.
 //!
-//! Four files hold a card's name for people to read: a comment on the line of its id in
-//! `apps/web/src/audio/card-audio.json5` and `crates/cards/card-text.yaml` and in each
-//! `apps/web/src/fx/cards/*.json5`, and the `Card` cell of the id-keyed rows at the end of
-//! `docs/radiant-audit.md`. `voice-lines.test.ts`, `export_card_text.rs`, `tables.test.ts` and
-//! `radiant_standard.rs` hold each to the catalog, so a renamed card used to fail them until a person
-//! edited the lines. This rewrites them, so a rename is one command.
-//!
-//! It only ever rewrites the name on a line that is already an entry. It never adds, removes or reorders
-//! one, because an entry carries a person's judgment (a voice, a motif, a verdict) and a generated stub
-//! would pass the gate that asks for it.
+//! Four files hold a card's name for people: a comment on the id's line in
+//! `apps/web/src/audio/card-audio.json5`, `crates/cards/card-text.yaml` and each
+//! `apps/web/src/fx/cards/*.json5`, and the `Card` cell of the id-keyed rows of `docs/radiant-audit.md`
+//! (held to the catalog by `voice-lines.test.ts`, `export_card_text.rs`, `tables.test.ts` and
+//! `radiant_standard.rs`). Only the name on an existing entry's line is rewritten; entries are never
+//! added, removed or reordered.
 //!
 //! The card tests (#3486, every `.rs` file under `crates/cards/src` and `crates/cards/tests`, a script's
-//! own file from its `#[cfg(test)]` on): a helper line, `const <NAME>: &str = "<id>"; // <comment>` with a
-//! catalog id, keeps the card's name in its comment, and nothing beside a catalog id gives a cost or
-//! stats, since a balance patch would make them stale: those are refused rather than checked, so there
-//! is nothing to keep in sync (a test that wants only numbers names a stand-in, `stand-in (1) 4/4`,
-//! `crates/engine/src/testkit/stand_in.rs`). A helper's comment that is its name, or starts with
-//! `<name>: `, is kept; one whose text before a `: ` is a card's name (another card's, written beside
-//! the wrong id) has that name put back; any other gets the name in front, `<name>: <comment>`, so a
-//! comment's own words (`Cry: …`, `Radiant: …`) are never lost. A helper line with no comment is left,
-//! and so is an id the catalog does not hold (a stand-in, a fixture, a fused id).
+//! own file from its `#[cfg(test)]` on): a helper line `const <NAME>: &str = "<id>"; // <comment>` with a
+//! catalog id keeps the card's name in its comment, and nothing beside a catalog id may give a cost or
+//! stats (a balance patch makes them stale; name a stand-in, `stand-in (1) 4/4`,
+//! `crates/engine/src/testkit/stand_in.rs`). A comment that is the name or starts `<name>: ` is kept; one
+//! starting with another card's name has it put back; any other gets `<name>: ` in front. A line with no
+//! comment, or an id the catalog does not hold (a stand-in, a fixture, a fused id), is left.
 
 use std::{
     collections::BTreeMap,
@@ -32,13 +26,10 @@ use anyhow::{Result, bail};
 
 use crate::patches::repo_root;
 
-/// A card's id and its name, as `catalog.json` has them.
 type Names = BTreeMap<String, String>;
 
-/// A file's rewriter: its new text, and the problems it found (a line it would not rewrite).
 type Rewriter = fn(&str, &Names) -> (String, Vec<String>);
 
-/// What `plan` finds: each file to change as `(path, new text)`, and the problems.
 type Plan = (Vec<(String, String)>, Vec<String>);
 
 const AUDIO: &str = "apps/web/src/audio/card-audio.json5";
@@ -46,25 +37,16 @@ const YAML: &str = "crates/cards/card-text.yaml";
 const AUDIT: &str = "docs/radiant-audit.md";
 const FX_DIR: &str = "apps/web/src/fx/cards";
 
-/// The line that opens the audio file's cards section, and the prefix of the line that closes it.
 const AUDIO_CARDS_OPEN: &str = "  cards: {";
 const AUDIO_CARDS_CLOSE: &str = "  }";
-/// The YAML's last section, which is no card.
 const YAML_EMOTES_ID: &str = "emotes";
-/// The header of the audit's id-keyed table (`radiant_standard.rs` reads the same line).
 const AUDIT_HEADER: &str = "| Id | Card | Verdict | Reasoning |";
-/// Where an fx entry's comment starts (`tables.test.ts`'s `ENTRY_LINE`).
 const FX_COMMENT: &str = ", // ";
 
-/// Where the card tests are (#3486): every `.rs` file under these.
 const CARD_TEST_DIRS: [&str; 2] = ["crates/cards/src", "crates/cards/tests"];
-/// The card scripts' files, whose card tests start at their `TESTS_OPEN` line; the script above it is
-/// left alone.
 const SCRIPTS_DIR: &str = "crates/cards/src/scripts/";
 const TESTS_OPEN: &str = "#[cfg(test)]";
-/// What a cost or stats beside a catalog id in a card test is told.
 const NUMBERS_PROBLEM: &str = "the comment gives a cost or stats, which a balance patch makes stale: write `// <Name>` or `// <Name>: <role>`, or name a stand-in such as \"stand-in (1) 4/4 R12/12\" (crates/engine/src/testkit/stand_in.rs)";
-/// The visibilities a helper line's `const` may carry.
 const HELPER_VISIBILITIES: [&str; 3] = ["pub ", "pub(crate) ", "pub(super) "];
 
 /// Fail, writing nothing, when a name comment is not the catalog's.
@@ -81,8 +63,7 @@ fn catalog_names() -> Names {
         .collect()
 }
 
-/// Rewrite each line of `text` with `entry`, which answers the new line, `Ok(None)` for a line that is no
-/// entry (copied as is) or the problem with an entry it will not rewrite (its line copied as is).
+/// Rewrite each line of `text` with `entry`: the new line, `Ok(None)` for a non-entry, or the problem.
 fn rewrite_lines(
     text: &str,
     mut entry: impl FnMut(&str) -> Result<Option<String>, String>,
@@ -102,7 +83,7 @@ fn rewrite_lines(
     (lines.join("\n"), problems)
 }
 
-/// `    "<id>": {` plus nothing or ` // …`, within `cards: { … }` in `card-audio.json5`, with `// <name>`.
+/// `    "<id>": {` plus nothing or ` // …` in `card-audio.json5`'s `cards`, with `// <name>`.
 fn rewrite_audio(text: &str, names: &Names) -> (String, Vec<String>) {
     let mut inside = false;
     rewrite_lines(text, |line| {
@@ -128,7 +109,7 @@ fn rewrite_audio(text: &str, names: &Names) -> (String, Vec<String>) {
     })
 }
 
-/// `<id>:` plus nothing or ` # …`, at the margin of `card-text.yaml`, with `# <name>`.
+/// `<id>:` plus nothing or ` # …` at the margin of `card-text.yaml`, with `# <name>`.
 fn rewrite_yaml(text: &str, names: &Names) -> (String, Vec<String>) {
     rewrite_lines(text, |line| {
         if line.is_empty() || line.starts_with([' ', '#', '\t']) {
@@ -145,7 +126,7 @@ fn rewrite_yaml(text: &str, names: &Names) -> (String, Vec<String>) {
     })
 }
 
-/// `  "<id>": <entry>,` plus nothing or ` // …`, in an fx table, with `// <name>`.
+/// `  "<id>": <entry>,` plus nothing or ` // …` in an fx table, with `// <name>`.
 fn rewrite_fx(text: &str, names: &Names) -> (String, Vec<String>) {
     rewrite_lines(text, |line| {
         let Some(rest) = line.strip_prefix("  \"") else {
@@ -166,8 +147,7 @@ fn rewrite_fx(text: &str, names: &Names) -> (String, Vec<String>) {
     })
 }
 
-/// The cells of one audit row, trimmed, the last holding any `|` the reasoning has; `None` for a row of
-/// fewer than four.
+/// An audit row's cells, trimmed, the last holding any `|`; `None` for fewer than four.
 fn audit_cells(line: &str) -> Option<Vec<&str>> {
     let inner = line.trim().strip_prefix('|')?;
     let inner = inner.strip_suffix('|').unwrap_or(inner);
@@ -175,9 +155,7 @@ fn audit_cells(line: &str) -> Option<Vec<&str>> {
     (cells.len() == 4).then_some(cells)
 }
 
-/// The id-keyed table's rows, `| <id> | <name> | <verdict> | <reasoning> |`, with the name written.
 fn rewrite_audit(text: &str, names: &Names) -> (String, Vec<String>) {
-    // The rows follow the header and its separator, and run while a line starts with `| `.
     let mut seen_header = false;
     let mut separators_left = 0;
     rewrite_lines(text, |line| {
@@ -204,8 +182,6 @@ fn rewrite_audit(text: &str, names: &Names) -> (String, Vec<String>) {
     })
 }
 
-/// The files whose text differs from what is written for the catalog, as `(path, new text)`, and the
-/// problems the rewriters found.
 fn plan(root: &Path, names: &Names) -> Result<Plan> {
     let mut files: Vec<(String, Rewriter)> = vec![
         (AUDIO.to_string(), rewrite_audio),
@@ -228,7 +204,6 @@ fn plan(root: &Path, names: &Names) -> Result<Plan> {
     apply(root, files, names)
 }
 
-/// Each file's rewrite, as `(path, new text)` where it changes, and the problems, by path.
 fn apply(root: &Path, files: Vec<(String, Rewriter)>, names: &Names) -> Result<Plan> {
     let mut changed = Vec::new();
     let mut problems = Vec::new();
@@ -244,7 +219,6 @@ fn apply(root: &Path, files: Vec<(String, Rewriter)>, names: &Names) -> Result<P
     Ok((changed, problems))
 }
 
-/// Each card test file with its rewriter: a script's own file from its tests on, any other whole.
 fn card_test_rewriters(root: &Path) -> Result<Vec<(String, Rewriter)>> {
     Ok(card_test_files(root)?
         .into_iter()
@@ -259,7 +233,6 @@ fn card_test_rewriters(root: &Path) -> Result<Vec<(String, Rewriter)>> {
         .collect())
 }
 
-/// Every `.rs` file under `CARD_TEST_DIRS`, as sorted paths from the repository's root.
 fn card_test_files(root: &Path) -> Result<Vec<String>> {
     let mut pending: Vec<PathBuf> = CARD_TEST_DIRS.iter().map(|dir| root.join(dir)).collect();
     let mut files = Vec::new();
@@ -282,17 +255,14 @@ fn card_test_files(root: &Path) -> Result<Vec<String>> {
     Ok(files)
 }
 
-/// A card test file other than a script's: every line.
 fn rewrite_card_test(text: &str, names: &Names) -> (String, Vec<String>) {
     rewrite_helpers(text, names, true)
 }
 
-/// A card script's own file: the lines after its first `TESTS_OPEN`.
 fn rewrite_card_script(text: &str, names: &Names) -> (String, Vec<String>) {
     rewrite_helpers(text, names, false)
 }
 
-/// The card tests' lines, from the first or from the line after `TESTS_OPEN`, each problem with its line.
 fn rewrite_helpers(text: &str, names: &Names, from_start: bool) -> (String, Vec<String>) {
     let mut in_tests = from_start;
     let mut number = 0;
@@ -306,8 +276,7 @@ fn rewrite_helpers(text: &str, names: &Names, from_start: bool) -> (String, Vec<
     })
 }
 
-/// One card test line: a helper's comment with its card's name, a cost or stats beside a catalog id
-/// refused, any other line left.
+/// One card test line: a helper's comment named, a cost or stats beside a catalog id refused.
 fn card_test_line(line: &str, names: &Names) -> Result<Option<String>, String> {
     let Some(at) = comment_at(line) else {
         return Ok(None);
@@ -343,9 +312,8 @@ fn card_test_line(line: &str, names: &Names) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-/// A helper's comment with the card's name: kept when it is the name or starts `<name>: `; when its text
-/// before a `: ` is a card's name (the longest such, for a name like "Legacy: Mr. Vanilla" holds one),
-/// that name is put back; the name put in front of any other, so none of the comment's own words is lost.
+/// A helper's comment with the card's name: kept when it is the name or starts `<name>: `; when it
+/// starts with a card's name (the longest, "Legacy: Mr. Vanilla"), that name is put back; else prefixed.
 fn named_comment(comment: &str, name: &str, names: &Names) -> String {
     if comment == name || comment.starts_with(&format!("{name}: ")) {
         return comment.to_string();
@@ -361,7 +329,7 @@ fn named_comment(comment: &str, name: &str, names: &Names) -> String {
     }
 }
 
-/// `[pub ]const <NAME>: &str = "<id>";`, the code of a helper line, as its id.
+/// `[pub ]const <NAME>: &str = "<id>";`'s id.
 fn helper_id(code: &str) -> Option<&str> {
     let code = code.trim();
     let code = HELPER_VISIBILITIES
@@ -380,7 +348,6 @@ fn helper_id(code: &str) -> Option<&str> {
     (tail == ";").then_some(id)
 }
 
-/// Where a line's `//` comment starts, outside any string literal.
 fn comment_at(line: &str) -> Option<usize> {
     let bytes = line.as_bytes();
     let mut in_string = false;
@@ -397,7 +364,6 @@ fn comment_at(line: &str) -> Option<usize> {
     None
 }
 
-/// The string literals in a line's code, in order.
 fn quoted(code: &str) -> Vec<&str> {
     let bytes = code.as_bytes();
     let mut found = Vec::new();
@@ -418,8 +384,6 @@ fn quoted(code: &str) -> Vec<&str> {
     found
 }
 
-/// Whether a text gives a cost, `(<digits>)` or `(X)`, or stats, a `/` with a digit or `X` before it and
-/// one after it (past a `+` or `-`): `4/4`, `+2/+2`, `3X/3X`, `R12/12`.
 fn gives_numbers(text: &str) -> bool {
     let number = |byte: u8| byte.is_ascii_digit() || byte == b'X';
     let cost = text.match_indices('(').any(|(at, _)| {
@@ -724,13 +688,10 @@ mod tests {
         );
     }
 
-    /// #3486: what `plan` finds in the card tests alone.
     fn card_test_plan(root: &Path, names: &Names) -> Result<Plan> {
         apply(root, card_test_rewriters(root)?, names)
     }
 
-    /// #3486: the card tests as they are pass `names --check`: no helper's comment lacks its card's
-    /// name and none beside a catalog id gives a cost or stats.
     #[test]
     fn card_tests_pass_names_check() {
         let root = repo_root();

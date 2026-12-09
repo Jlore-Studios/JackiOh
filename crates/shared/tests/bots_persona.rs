@@ -17,7 +17,6 @@ use serde_json::{Value, json};
 
 type Rng = Box<dyn FnMut() -> f64 + Send>;
 
-/// Every draw is 0.
 fn low() -> Rng {
     Box::new(|| 0.0)
 }
@@ -36,7 +35,6 @@ fn seq(draws: &[f64]) -> Rng {
     })
 }
 
-/// Draws in order, panics if past script.
 fn exact(draws: &[f64]) -> Rng {
     let draws = draws.to_vec();
     let mut next = 0;
@@ -52,12 +50,10 @@ fn exact(draws: &[f64]) -> Rng {
 
 // Minimal watching-client views
 
-/// The bot.
 const SEAT: PlayerId = PlayerId::P1;
 /// The human, `opponent_of(SEAT)`: the view's own seat.
 const FOE: PlayerId = PlayerId::P2;
 
-/// `over`'s keys replace `base`'s.
 fn merged(mut base: Value, over: Value) -> Value {
     if let (Some(fields), Value::Object(over)) = (base.as_object_mut(), over) {
         for (key, value) in over {
@@ -114,7 +110,6 @@ fn side(player: PlayerId, over: Value) -> Value {
     )
 }
 
-/// The human's view of an unremarkable main phase; `over` moves whatever the test moves.
 fn view(over: Value) -> PlayerView {
     let base = json!({
         "viewer": FOE,
@@ -134,7 +129,6 @@ fn view(over: Value) -> PlayerView {
     }
 }
 
-/// The two heroes' healths a turnStartAhead check reads: the bot's, then the human's.
 fn hero_sides(ai_health: i32, human_health: i32) -> Value {
     json!({
         "you": side(FOE, json!({ "hero": hero(human_health) })),
@@ -142,17 +136,14 @@ fn hero_sides(ai_health: i32, human_health: i32) -> Value {
     })
 }
 
-/// The view of the human's or the bot's turn `turn`, nothing else moved.
 fn turn_view(active: PlayerId, turn: i32) -> PlayerView {
     view(json!({ "active": active, "turn": turn }))
 }
 
-/// A view whose mulligan window is open, both seats ready.
 fn mulligan_view() -> PlayerView {
     view(json!({ "phase": "mulligan", "mulligan": { "youReady": true, "opponentReady": true } }))
 }
 
-/// A finished game's view.
 fn over_view(winner: &str) -> PlayerView {
     view(json!({ "phase": "over", "result": { "winner": winner, "reason": "concede" } }))
 }
@@ -178,7 +169,6 @@ fn hero_hit(player: PlayerId, amount: i32) -> GameEvent {
     }))
 }
 
-/// Hit of exactly `bigHit`.
 fn big_hit(player: PlayerId) -> GameEvent {
     hero_hit(player, AI_EMOTE.big_hit)
 }
@@ -196,7 +186,6 @@ fn unit_died_by(controller: PlayerId, attack: i32, killer_id: Option<&str>) -> G
     }))
 }
 
-/// Killed by a unit.
 fn unit_died(controller: PlayerId, attack: i32) -> GameEvent {
     unit_died_by(controller, attack, Some("u-killer"))
 }
@@ -222,8 +211,8 @@ fn emote_for_key(key: EmoteReplyKey) -> EmoteId {
     }
 }
 
-/// A persona with the scripted draws it rolls on: the persona keeps no generator (the machine rolls it
-/// on its own stream), so a test holds the script beside it.
+/// A persona with the scripted draws it rolls on: the persona keeps no generator (the machine rolls it on its
+/// own stream).
 struct Session {
     persona: EmotePersona,
     rng: Rng,
@@ -267,7 +256,6 @@ fn session(persona: PersonaName, rng: Rng) -> Session {
     Session::new(persona, SEAT, rng, None)
 }
 
-/// `emote` after the shortest delay.
 fn at_min(emote: EmoteId) -> AiEmote {
     AiEmote {
         emote,
@@ -275,7 +263,6 @@ fn at_min(emote: EmoteId) -> AiEmote {
     }
 }
 
-/// Greeting after shortest delay.
 fn min_delay() -> AiEmote {
     at_min(EmoteId::Greetings)
 }
@@ -331,7 +318,6 @@ fn r645_each_persona_s_name_is_the_text_ts_and_its_json_spell() {
 
 // Trigger table
 
-/// Every persona × trigger pair, with its row when the table gives it one.
 fn trigger_cells() -> Vec<(PersonaName, EmoteTrigger, Option<&'static PersonaRow>)> {
     let mut cells = Vec::new();
     for persona in PERSONA_NAMES {
@@ -490,7 +476,6 @@ fn r645_r1344_each_emote_of_the_pool_lands_on_its_reply_row_a_yawn_a_shrug_a_thi
     }
 }
 
-/// Every persona × reply row pair, with its row when the persona has one.
 fn reply_cells() -> Vec<(PersonaName, EmoteReplyKey, Option<&'static PersonaRow>)> {
     let mut cells = Vec::new();
     for persona in PERSONA_NAMES {
@@ -1109,9 +1094,8 @@ fn r645_the_shared_rate_limit_judges_the_send_instant_a_fast_follow_up_is_droppe
     );
 }
 
-/// R643: an emote goes out its delay after the moment it rolled, and the rate limit judges that
-/// instant. At one delay, a second emote rolled just under the cooldown after the first goes out just
-/// under the cooldown after it and is dropped; one rolled the cooldown after lands.
+/// R643: an emote goes out its delay after it rolled, and the rate limit judges that instant: at one delay,
+/// a second emote rolled just under the cooldown after the first is dropped; a later one lands.
 #[test]
 fn r643_an_emote_goes_out_its_delay_after_the_moment_it_rolled() {
     let ai_turn = turn_view(SEAT, 5);
@@ -1153,7 +1137,6 @@ fn r677_a_seat_swap_makes_the_persona_the_other_seats() {
 
 // R1344: dealt-hand choices
 
-/// One persona's §6 rows: each row's name as the wire spells it, and its pool.
 type Section6Rows = Vec<(&'static str, Vec<EmoteId>)>;
 
 /// §6's own pools, before R1344's emoji, by persona and row (TS `SECTION_6_POOLS`).
@@ -1214,7 +1197,6 @@ fn section_6_pools() -> Vec<(PersonaName, Section6Rows)> {
     ]
 }
 
-/// A row key as the wire spells it (`mulliganEnd`, `greetings`).
 fn wire_name(key: impl serde::Serialize) -> String {
     match serde_json::to_value(key) {
         Ok(Value::String(name)) => name,
@@ -1372,14 +1354,12 @@ fn r645_a_persona_is_data_the_machines_checkpoint_holds() {
         rng: low(),
     };
     assert_eq!(resumed.persona, s.persona);
-    // What it had already answered, it answers no second time; what it had not, it still does.
     assert_eq!(resumed.on_player_emote(EmoteId::Greetings, 21_000), vec![]);
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 21_000), vec![]);
 }
 
 // R639000: a ladder bot's refit rows
 
-/// Two refit windows, apart from the practice AI's and from each other.
 const TRIGGER_WINDOW: EmoteDelayFit = EmoteDelayFit {
     samples: 40,
     min_ms: 1_200.0,
@@ -1397,7 +1377,6 @@ fn ladder_session(persona: PersonaName, rng: Rng) -> Session {
 
 #[test]
 fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
-    // Each delay is the window's floor plus the draw's share of its span, for each window.
     for window in [
         TRIGGER_WINDOW,
         REPLY_WINDOW,
@@ -1411,7 +1390,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
             );
         }
     }
-    // Until a fit lands, the ladder's rows are the practice AI's.
     for window in [BOT_EMOTE_DELAY_FIT, BOT_EMOTE_REPLY_DELAY_FIT] {
         if window.samples == 0 {
             assert_eq!(
@@ -1426,7 +1404,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
             PERSONA_NAMES.map(|persona| persona_spec(persona).weight)
         );
     }
-    // A new bot is dealt by the ladder's weights, on the deal's whole thousandths.
     let mut steps = 0.0;
     for (name, weight) in PERSONA_NAMES.iter().zip(BOT_PERSONA_WEIGHTS.weights) {
         if weight > 0.0 {
@@ -1439,7 +1416,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
         steps += (weight * PERSONA_DEAL_STEPS).round();
     }
 
-    // A triggered emote waits inside the trigger window: the chance, the pool, then the delay.
     let ai_turn = turn_view(SEAT, 5);
     let mut triggered = ladder_session(PersonaName::Bm, seq(&[0.0, 0.0, 0.25]));
     assert_eq!(
@@ -1449,7 +1425,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
             delay_ms: 1_200.0 + 0.25 * 2_800.0,
         }]
     );
-    // A reply waits inside the reply window.
     let mut replying = ladder_session(PersonaName::Balanced, seq(&[0.0, 0.0, 0.75]));
     replying.on_events(&[turn_started(FOE, 3)], None, &turn_view(FOE, 3), 1_000);
     assert_eq!(
@@ -1460,7 +1435,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
         }]
     );
 
-    // The caps hold: Balanced's one emote on its own turn, and nothing more that turn.
     let mut capped = ladder_session(PersonaName::Balanced, low());
     assert_eq!(
         capped.on_events(&[turn_started(SEAT, 5), big_hit(FOE)], None, &ai_turn, 1_000),
@@ -1473,7 +1447,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
         capped.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000),
         vec![]
     );
-    // And R643's rate limit: two of BM's at one instant, the second dropped.
     let mut fast = ladder_session(PersonaName::Bm, low());
     assert_eq!(
         fast.on_events(&[big_hit(FOE), big_hit(FOE)], None, &ai_turn, 1_000),
@@ -1486,7 +1459,6 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
 
 // The practice page's persona, through the module (R5269000)
 
-/// The persona and the emotes a persona call answers.
 fn persona_answer(call: BotCall) -> (Box<PersonaStream>, Vec<AiEmote>) {
     match apply(call) {
         BotAnswer::Persona { persona, emotes } => (persona, emotes),

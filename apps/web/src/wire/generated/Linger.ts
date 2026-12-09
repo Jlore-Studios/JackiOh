@@ -2,10 +2,6 @@
 import type { RematchPlan } from "./RematchPlan";
 
 /**
- * A bot's plan for the end of a ranked match and when its linger on the match ends (R639000).
+ * A bot's plan for the end of a ranked match and when its linger ends (R639000).
  */
-export type Linger = { plan: RematchPlan, 
-/**
- * Epoch ms.
- */
-until: number, };
+export type Linger = { plan: RematchPlan, until: number, };

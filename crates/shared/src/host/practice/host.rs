@@ -1,28 +1,22 @@
 //! The practice session as one pure state machine (#3099, #2956 Part B; SPEC §9.9, §9.10): a game against
 //! the AI seat, with practice's own setup (`deal`) and rules.
 //!
-//! [`PracticeHost`] is the state a host holds: the `GameState`, the log of accepted actions and what the
-//! session decides around them. [`step`] takes it, a [`PracticeEvent`] and the time, and hands back the
-//! state and the [`PracticeOutput`]s the host carries out, in order: the snapshot the page is told
-//! (rule 7), the save and the kept game to write, the AI's move to decide, the game's end to record.
-//! Nothing here does I/O, reads a clock or draws a random number the state does not hold: a host that
-//! restarts resumes from its state as JSON (`crates/shared/README.md`, the host contract).
+//! [`PracticeHost`] is the state a host holds. [`step`] takes it, a [`PracticeEvent`] and the time, and
+//! returns the state and the [`PracticeOutput`]s to carry out, in order: the snapshot the page is told
+//! (rule 7), the save and the kept game to write, the AI's move to decide, the game's end to record. No I/O,
+//! clock or random number the state does not hold: a restarted host resumes from the state as JSON
+//! (`crates/shared/README.md`, host contract).
 //!
-//! What the machine decides, and what stays the host's:
+//! The machine decides: nonces (`h<n>` the human's, `a<n>` the AI's, each counting only accepted actions,
+//! so a refused action spends nothing and the log folds exactly: R187, R508, R433), each action's seat (a
+//! Glitch swap moves both players, R677), what the AI may never take and its fallback (R188, R923000), the
+//! snapshot (R508, R3100000), the save and resume (R668), the kept game and its number (R768), the end
+//! (R679) and the claim of a game on a server seed (R1303000). The host holds the store, the AI's search
+//! (`Decide`) and the lethal check (`Lethal`) under their clocks, and the pacing of the AI's turn.
 //!
-//!  - nonces (`h<n>` the human's, `a<n>` the AI's, each counting only accepted actions, so a refused
-//!    action spends nothing and the log folds exactly: R187, R508, R433), the seat each action is sent
-//!    from (a Glitch swap moves both players, R677), what the AI may never take and what it falls back on
-//!    (R188, R923000), the snapshot (R508, R3100000), the save and its resume (R668), the kept game and
-//!    its number (R768), the game's end (R679) and the claim of a game on a server seed (R1303000);
-//!  - the host holds the store the saves and the kept games go to, the AI's search (`Decide`) and the
-//!    lethal check (`Lethal`) under their clocks, and the pacing of the AI's turn.
-//!
-//! The AI's draws come from its own stream, `"{seed}:ai"`, never the match's: the host answers `Decide`
-//! with the cursor the search stopped at.
-//!
-//! The machine reduces under whatever catalog the host has set (R388, R767000): it calls the engine as
-//! the engine is called, and a host with a pinned catalog runs `step` inside it.
+//! The AI draws from its own stream, `"{seed}:ai"`, never the match's: the host answers `Decide` with the
+//! cursor the search stopped at. The machine reduces under the catalog the host has set (R388, R767000): a
+//! host with a pinned catalog runs `step` inside it.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -45,12 +39,9 @@ use super::types::{
 };
 use crate::config::{PRACTICE_AI_CLOCK_MS, PRACTICE_LETHAL_HINT_CLOCK_MS, PRACTICE_REPLAYS_KEPT};
 
-/// The first letter of a nonce the human's action is logged under, `h<n>`.
 const HUMAN_NONCE: char = 'h';
-/// The first letter of a nonce the AI's action is logged under, `a<n>`.
 const AI_NONCE: char = 'a';
 
-/// What the host feeds the machine.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -59,34 +50,30 @@ const AI_NONCE: char = 'a';
 )]
 #[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PracticeEvent {
-    /// The human's action, minted `h<n>` and sent from the seat the human plays now (R677).
+    /// The human's action, minted `h<n>`, from the seat it plays now (R677).
     Act { body: ActionBody },
-    /// The AI's turn to move, when the host's pacing says so: it owes a move (`Decide`) or nothing.
+    /// The AI's turn, when the host's pacing says so: it owes a move (`Decide`) or nothing.
     AiTurn,
-    /// The AI's move, as `Decide` asked for it (R188: a move it never takes falls back, R923000).
+    /// The AI's move as `Decide` asked (R188: a move it never takes falls back, R923000).
     Decided { moved: AiMove },
-    /// An action of a game already played, applied under its own nonce and seat: a save resumed
-    /// (R668), a claim checked (R2560000). Refused if its nonce is not the next of its player or its
-    /// seat is not the one that player plays now.
+    /// An action of a game already played, under its own nonce and seat (a save resumed, R668; a claim
+    /// checked, R2560000). Refused if its nonce is not its player's next or its seat not the one played now.
     Fold { action: Action },
-    /// R768: the host is about to list or open the games it keeps (the stateless calls of `replays.rs`).
-    /// Refused while this game is in progress, whose fold would stall the host; a game that is over
-    /// lets it.
+    /// R768: the host is about to list or open the kept games (`replays.rs`). Refused while this game is
+    /// in progress, whose fold would stall the host.
     Replays,
-    /// A timer the machine set came due (`Timer` output): R1563006's sequence window. A stale one, taken
-    /// back or replaced since, does nothing.
+    /// R1563006: a timer the machine set came due (the sequence window). A stale one does nothing.
     TimerFired { key: TimerKey, id: u32 },
     /// R1303000: the finished game's claim. Refused before the end (CLAUDE.md rule 7: the log names the
-    /// AI's hidden cards while the game runs) and for a game not on a server seed.
+    /// AI's hidden cards while it runs) and for a game not on a server seed.
     Claim,
     /// DR14, R2706000: a finished fight as the run reads it. Refused before the end and for a game that
-    /// is no fight. Only the run's action crosses, never the log.
+    /// is no fight; only the run's action crosses, never the log.
     RunReport,
     /// Dev builds only: the raw game, for the e2e replay check.
     Debug,
 }
 
-/// What the host carries out, in the order given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -97,8 +84,8 @@ pub enum PracticeEvent {
 pub enum PracticeOutput {
     /// The game is on (made, or resumed): the seat the AI plays; it began there.
     Began { ai_seat: PlayerId },
-    /// R668: write this save, or clear it (`None`). R3476000: a run fight's save goes in its own
-    /// slot, filed by the driver, never touching the free game's.
+    /// R668: write this save, or clear it (`None`). R3476000: a run fight's goes in its own slot, filed by
+    /// the driver, never touching the free game's.
     Save { save: Option<Box<PracticeSave>> },
     /// R768: append this game to the ones kept and keep only the newest `keep`.
     Keep { replay: Box<PracticeReplay>, keep: u32 },
@@ -109,13 +96,13 @@ pub enum PracticeOutput {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
     },
-    /// R1563006: set or take back a timer; its firing comes back as `timerFired` with the same key and id.
+    /// R1563006: set or take back a timer; its firing returns as `timerFired` with the same key and id.
     /// Only the human's question sequence has one (practice keeps no turn clock, SPEC §9.9).
     Timer { command: TimerCommand },
     /// What the page is told (rule 7).
     Snapshot { snapshot: Box<PracticeSnapshot> },
-    /// R2102000: ask the lethal check for `seat` under a clock; when it says yes, the snapshot above
-    /// says `lethal`. A host that has no such check leaves it out.
+    /// R2102000: ask the lethal check for `seat` under a clock; on yes the snapshot says `lethal`. A host
+    /// with no such check leaves it out.
     Lethal { ask: LethalAsk },
     /// The AI owes a move: decide it under the clock, and feed `Decided`.
     Decide { ask: AiAsk },
@@ -129,7 +116,6 @@ pub enum PracticeOutput {
     Failed { message: String },
 }
 
-/// The practice session's state: the checkpoint. Serializable, with the `GameState` inside it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -138,28 +124,26 @@ pub enum PracticeOutput {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeHost {
-    /// The config the game is played under (a run fight's seed replaces the asked one, R2706000).
+    /// The config played under (a run fight's seed replaces the asked one, R2706000).
     config: PracticeConfig,
-    /// The game as `create_game` had it: decks, handicaps, last boards, dealt seats, deck marks.
     options: CreateGameOptions,
-    /// The catalog version the game is played on (R767000), named in its save and its kept game.
+    /// The catalog version played on (R767000), named in its save and kept game.
     catalog: String,
-    /// The seat the AI began in; after a Glitch swap it plays the other one (R677).
+    /// The seat the AI began in; after a Glitch swap it plays the other (R677).
     ai_seat: PlayerId,
     game: GameState,
     log: Vec<Action>,
     ai_cursor: u32,
     human_count: u32,
     ai_count: u32,
-    /// The engine's refusal of the human's last action, until the board moves on.
     error: Option<String>,
-    /// R768: its end has been dealt with (kept, or passed over), so it is dealt with once.
+    /// R768: its end has been dealt with, so only once.
     ended: bool,
     /// R768: the numbers of the games kept on the device, or `None` when the host keeps none.
     kept_games: Option<Vec<u32>>,
-    /// R768000: the number and step count it was kept under, once kept.
+    /// R768000: the number and step count it was kept under.
     kept_as: Option<KeptAs>,
-    /// R1563006: the match clock, of which only the question sequence's window runs here, and its timers.
+    /// R1563006: the match clock (only the question sequence's window runs here) and its timers.
     clock: MatchClock,
     fx: Fx,
     #[serde(skip)]
@@ -167,27 +151,24 @@ pub struct PracticeHost {
     out: Vec<PracticeOutput>,
 }
 
-/// The machine's one function: `host` and `event` in, the next `host` and its outputs out.
 pub fn step(mut host: PracticeHost, event: PracticeEvent, now: i64) -> (PracticeHost, Vec<PracticeOutput>) {
     let outputs = host.step(event, now);
     (host, outputs)
 }
 
-/// R188: the actions the AI never takes on its own, even as a fallback. MD-D29, R1127: the persona's
-/// emote is no AI decision; it arrives on its own request. R923000: the sandbox's tools are the human's
-/// alone (`legal_actions` never lists one; this gate holds it twice).
+/// R188: the actions the AI never takes, even as a fallback. MD-D29, R1127: the persona's emote comes on
+/// its own request. R923000: the sandbox's tools are the human's alone (`legal_actions` never lists one;
+/// this gate holds it twice).
 pub fn ai_never_takes(body: &ActionBody) -> bool {
     super::super::bot::r188_forbidden(body) || matches!(body, ActionBody::Sandbox { .. })
 }
 
-/// R1371000: the catalog a kept game or save was played on, as it is named now: one kept before the
-/// version retcon carries no `versions` marker, and one of an older marker names a v0.5 version as it
-/// was (R2532000).
+/// R1371000: the catalog a kept game or save was played on, as named now: one with no `versions` marker
+/// predates the version retcon, and an older marker names a v0.5 version as it was (R2532000).
 pub fn catalog_of(catalog: &str, versions: Option<u32>) -> String {
     jackioh_cards::versions::versions_now_in(versions.unwrap_or(1), catalog)
 }
 
-/// `body` and `action_type` for the engine's own panic text.
 fn panic_text(body: &ActionBody, payload: &(dyn std::any::Any + Send)) -> String {
     format!(
         "the engine failed on {}: {}",
@@ -197,9 +178,8 @@ fn panic_text(body: &ActionBody, payload: &(dyn std::any::Any + Send)) -> String
 }
 
 impl PracticeHost {
-    /// A game for `config` on `catalog`, dealt and begun, and what the host does first. `kept` is the
-    /// numbers of the games the host keeps on its device (`None`: it keeps none). `Err` is why there is
-    /// no game: the engine's reason for a deck or a setup it refuses.
+    /// A game for `config` on `catalog`, dealt and begun. `kept`: the numbers of the games kept on the
+    /// device (`None`: none). `Err` is the engine's reason for a refused deck or setup.
     pub fn start(
         config: &PracticeConfig,
         catalog: &str,
@@ -212,9 +192,8 @@ impl PracticeHost {
         Ok((host, outputs))
     }
 
-    /// R668: the game `save` left, folded again through the same nonces to the same hash. `asked` is
-    /// the game the page remembers: a save of any other game is not the one it asked for. `build` is the
-    /// catalog version this build plays on: a save from another catalog is refused.
+    /// R668: the game `save` left, folded again through the same nonces to the same hash. `asked` is the
+    /// game the page remembers; a save of another game, or another catalog than `build`, is refused.
     pub fn resume(
         asked: &PracticeConfig,
         save: Option<&PracticeSave>,
@@ -225,7 +204,7 @@ impl PracticeHost {
         let Some(save) = save else {
             return Err("no practice game is saved on this device".to_string());
         };
-        // R923000: a sandbox game is the page's only when it remembers a sandbox, whose panel it then shows.
+        // R923000: a sandbox game is the page's only when it remembers one, whose panel it shows.
         let kept_config = &save.config;
         if kept_config.seed != asked.seed
             || kept_config.human_seat != asked.human_seat
@@ -234,11 +213,9 @@ impl PracticeHost {
         {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }
-        // R3476000: a free game never resumes a run fight's save, nor a run fight a free game's.
-        // Two run fights then rest on the seed, which names the fight (the run's seed, row and
-        // column).
-        // R4582001: nor does either resume an Assault fight's, nor an Assault fight theirs; two Assault
-        // fights rest on the seed, which names the day, the level and the attempt.
+        // R3476000: a free game never resumes a run fight's save, nor a run fight a free game's; two run
+        // fights rest on the seed (the run's seed, row and column). R4582001: likewise for Assault, whose
+        // seed names the day, level and attempt.
         if kept_config.is_run() != asked.is_run() || kept_config.is_assault() != asked.is_assault() {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }
@@ -262,12 +239,11 @@ impl PracticeHost {
         Ok((host, outputs))
     }
 
-    /// The game dealt and begun, before the host is told anything.
     fn open(config: &PracticeConfig, catalog: &str, kept: Option<Vec<u32>>) -> Result<PracticeHost, String> {
         let opening = deal(config)?;
         let created = catch_unwind(AssertUnwindSafe(|| jackioh_engine::create_game(&opening.options)))
             .map_err(|payload| jackioh_ai::panic_message(&*payload))?;
-        // `create_game` throws on an illegal deck and `begin_game` reports a refusal: no game.
+        // `create_game` throws on an illegal deck; `begin_game` reports a refusal: no game.
         let begun = jackioh_engine::begin_game(&created);
         if let Some(error) = begun.error {
             return Err(format!("the engine refused to begin the game: {error}"));
@@ -292,7 +268,6 @@ impl PracticeHost {
         })
     }
 
-    /// One event in, its outputs out.
     pub fn step(&mut self, event: PracticeEvent, now: i64) -> Vec<PracticeOutput> {
         match event {
             PracticeEvent::Act { body } => {
@@ -323,46 +298,38 @@ impl PracticeHost {
         self.take_out()
     }
 
-    // Reads
-
-    /// The config the game is played under.
     pub fn config(&self) -> &PracticeConfig {
         &self.config
     }
 
-    /// The game as it stands (never sent to the page: its window onto it is [`PracticeSnapshot`]).
+    /// The game as it stands (never sent to the page: see [`PracticeSnapshot`]).
     pub fn game(&self) -> &GameState {
         &self.game
     }
 
-    /// Every accepted action, in order, under its `h<n>` or `a<n>` nonce.
     pub fn log(&self) -> &[Action] {
         &self.log
     }
 
-    /// The setup `create_game` had, plus the log: what the game folds from.
     pub fn fold_args(&self) -> ReplayInput {
         replay_input(&self.options, self.log.clone())
     }
 
-    /// R677: the seat the human plays now: the one it began in, or the AI's after an odd number of
-    /// Glitch swaps.
+    /// R677: the seat the human plays now: its first, or the AI's after an odd number of swaps.
     pub fn human_seat(&self) -> PlayerId {
         jackioh_engine::seat_played_by(&self.game, self.config.human_seat)
     }
 
-    /// R677: the seat the AI plays now.
     pub fn ai_seat(&self) -> PlayerId {
         jackioh_engine::seat_played_by(&self.game, self.ai_seat)
     }
 
-    /// Whether the game has a result (voided or not).
     pub fn is_over(&self) -> bool {
         self.game.result.is_some()
     }
 
-    /// The AI's move for `ask` on this game, for a host in the same process with no clock (a test, the
-    /// server): the search ends at `budget`. One that panics gives no move, as `Decide` allows.
+    /// The AI's move for `ask`, for a host in the same process with no clock: the search ends at `budget`.
+    /// One that panics gives no move, as `Decide` allows.
     pub fn decide(&self, ask: &AiAsk, budget: SearchBudget) -> AiMove {
         let mut options = AiOptions {
             rng: Rng::new(&ask.rng_seed, ask.rng_cursor),
@@ -385,8 +352,6 @@ impl PracticeHost {
         }
     }
 
-    // Output
-
     fn emit(&mut self, output: PracticeOutput) {
         self.out.push(output);
     }
@@ -395,10 +360,8 @@ impl PracticeHost {
         std::mem::take(&mut self.out)
     }
 
-    // Applying an action
-
-    /// R677: in the seat the player plays now; `Ok` when accepted, else the engine's reason. The nonce
-    /// counts by player, not by seat, so a swap leaves both streams unbroken.
+    /// R677: in the seat the player plays now; `Ok` when accepted, else the engine's reason. Nonces count
+    /// by player, not seat, so a swap leaves both streams unbroken.
     fn apply(&mut self, body: ActionBody, human: bool) -> Result<(), String> {
         let seat = if human { self.human_seat() } else { self.ai_seat() };
         let nonce = if human {
@@ -422,8 +385,8 @@ impl PracticeHost {
         Ok(())
     }
 
-    /// An action already played, applied under its own nonce and seat (R2560000: an AI action is held to
-    /// its nonce and seat and reduced like any other, never re-decided). `Err` is why it does not fold.
+    /// An action already played, under its own nonce and seat (R2560000: an AI action is held to its nonce
+    /// and seat and reduced like any other, never re-decided). `Err` is why it does not fold.
     fn fold(&mut self, action: &Action) -> Result<(), String> {
         if self.is_over() {
             return Err("an action after the end of the game".to_string());
@@ -442,9 +405,7 @@ impl PracticeHost {
         self.apply(action.body.clone(), human)
     }
 
-    // What follows a change
-
-    /// The answer to a human action or an AI move: the save, the end of the game if it came, the snapshot.
+    /// The answer to a human action or AI move: the save, the game's end if it came, the snapshot.
     fn answered(&mut self, now: i64) {
         self.save();
         self.end_of_game(now, true);
@@ -452,7 +413,6 @@ impl PracticeHost {
         self.snapshot();
     }
 
-    /// The game is on: its first answer.
     fn began(&mut self, now: i64) {
         let ai_seat = self.ai_seat;
         self.emit(PracticeOutput::Began { ai_seat });
@@ -461,10 +421,9 @@ impl PracticeHost {
         self.snapshot();
     }
 
-    /// R668: the save a game in progress leaves after each answer (R3476000: a run fight's too,
-    /// filed by the driver in its own slot, never touching the free game's); none for a lesson (its
-    /// coach reads the game from its first snapshot on, so a lesson restarts instead) or a finished
-    /// game, which clears the slot.
+    /// R668: the save a game in progress leaves after each answer (R3476000: a run fight's too, in its
+    /// own slot); none for a lesson (its coach reads the game from its first snapshot, so it restarts) and
+    /// a finished game clears the slot.
     fn save(&mut self) {
         let save = (!self.config.is_lesson() && !self.is_over()).then(|| {
             Box::new(PracticeSave {
@@ -479,9 +438,9 @@ impl PracticeHost {
         self.emit(PracticeOutput::Save { save });
     }
 
-    /// R768: a free game that has just ended is kept, and so is R5125000's Assault fight; a lesson, or a
-    /// game Glitch voided (R679), is not, nor is R2706000's run fight, which the run records itself. `keep`
-    /// is false for a game being folded (a claim, a resume), which keeps nothing.
+    /// R768: a free game that has just ended is kept, as is R5125000's Assault fight; not a lesson, a
+    /// game Glitch voided (R679) or R2706000's run fight (the run records it). `keep` is false for a game
+    /// being folded (a claim, a resume).
     fn end_of_game(&mut self, now: i64, keep: bool) {
         let Some(result) = self.game.result else {
             return;
@@ -523,7 +482,7 @@ impl PracticeHost {
         });
     }
 
-    /// R768: the finished game as the host keeps it, numbered after the newest it holds.
+    /// R768: the finished game as kept, numbered after the newest held.
     fn keep(&mut self, now: i64) {
         let Some(kept) = &mut self.kept_games else {
             return;
@@ -587,14 +546,13 @@ impl PracticeHost {
         });
     }
 
-    /// The page's window onto the game as it stands now (rule 7): what a snapshot output holds, for a
-    /// host that is asked for it again (a page that reloads).
+    /// The page's window onto the game as it stands now (rule 7): what a snapshot output holds, for a host
+    /// that is asked for it again (a page that reloads).
     pub fn snapshot_now(&self) -> PracticeSnapshot {
-        // R677: the human sees, and acts from, the seat it plays now; the result reads from it too.
+        // R677: the human sees, and acts from, the seat it plays now.
         let human = self.human_seat();
-        // R508: the board the human takes away, once a free game is over; R679: a voided game leaves
-        // none, and R923000: a sandbox game, whose board its tools built, leaves none either, nor does
-        // R2706000's run fight or R4582000's Assault fight.
+        // R508: the board the human takes away once a free game is over; none for R679's voided game,
+        // R923000's sandbox, R2706000's run fight or R4582000's Assault fight.
         let keeps_board = self
             .game
             .result
@@ -610,8 +568,7 @@ impl PracticeHost {
             last_board: keeps_board.then(|| jackioh_engine::last_board_for(&self.game, human)),
             replay: self.kept_as,
             lethal: None,
-            // R3100000, R3477000: every snapshot; a lesson's coach names its attacks by it, and the
-            // page decides where to draw it.
+            // R3100000, R3477000: every snapshot; a lesson's coach names its attacks by it.
             forecast: Some(jackioh_engine::combat_forecast(&self.game, human)),
         }
     }
@@ -619,9 +576,9 @@ impl PracticeHost {
     // The sequence clock (R1563006)
 
     /// R1563006: a sequence's first question for the human (Meditative+ #20 KY's Competition) arms the
-    /// window `KY_COMPETITION_SECONDS` long, a later question keeps it, none open clears it. What the 1v1
-    /// match clock decides (`host::clock`, `sync_sequence`) is read here as it is there; only the human's
-    /// own questions run it, as the AI answers its own without a clock. The page is told as a `timer` output.
+    /// window `KY_COMPETITION_SECONDS` long, a later one keeps it, none open clears it. Read as the 1v1
+    /// clock reads it (`host::clock`, `sync_sequence`); only the human's questions run it, as the AI
+    /// answers its own without a clock.
     fn sync_clock(&mut self, now: i64) {
         if self.clock.is_stopped() {
             return;
@@ -639,9 +596,8 @@ impl PracticeHost {
         }
     }
 
-    /// R1563006: the window lapsed with a question of its sequence still open for the human: it is
-    /// answered Stop (R1184001's answer, as a timeout gives), like the 1v1 machine's clock action, and
-    /// logged as the human's action, `h<n>`, so a claim's log still folds under the nonces it knows.
+    /// R1563006: the window lapsed with a question of its sequence still open for the human: answered Stop
+    /// (R1184001), as a timeout gives, and logged as the human's `h<n>` so a claim's log still folds.
     fn on_timer(&mut self, key: TimerKey, id: u32, now: i64) {
         if let Some(ClockExpiry::Sequence { player }) = self.clock.fire(key, id) {
             let open = match_snapshot(&self.game)
@@ -653,8 +609,6 @@ impl PracticeHost {
         }
         self.answered(now);
     }
-
-    // The AI's turn
 
     fn on_ai_turn(&mut self, now: i64) {
         let seat = self.ai_seat();
@@ -671,9 +625,8 @@ impl PracticeHost {
         self.emit(PracticeOutput::Decide { ask });
     }
 
-    /// One AI action. R188: a move it never takes, or one the engine refuses, falls back on `endTurn`
-    /// first and then the rest of what is legal, never one R188 forbids; it fails only when no action is
-    /// possible.
+    /// One AI action. R188: a move it never takes, or the engine refuses, falls back on `endTurn` and then
+    /// the rest of what is legal, never one R188 forbids; it fails only when no action is possible.
     fn on_decided(&mut self, moved: AiMove, now: i64) {
         if !ai_to_act(&self.game, self.ai_seat()) {
             self.answered(now);
@@ -717,9 +670,6 @@ impl PracticeHost {
         end_turn.into_iter().chain(rest).collect()
     }
 
-    // Claims, reports and the debug answer
-
-    /// R1303000: a finished game on a server seed, as the server checks it.
     fn on_claim(&mut self) {
         if !self.config.is_earning() {
             return self.emit(PracticeOutput::Failed {
@@ -743,8 +693,8 @@ impl PracticeHost {
         });
     }
 
-    /// DR14, R2706000: `run_fight_report` over the game's setup and log for the seat the human ended in
-    /// (R677). The log never crosses: the page gets the run's action, or its refusal.
+    /// DR14, R2706000: `run_fight_report` over the game's setup and log, for the seat the human ended in
+    /// (R677). The log never crosses.
     fn on_run_report(&mut self) {
         if !self.config.is_run() {
             return self.emit(PracticeOutput::Failed {
@@ -791,7 +741,6 @@ fn default_portraits() -> jackioh_engine::PerPlayer<jackioh_engine::PortraitId> 
     jackioh_engine::PerPlayer::new(jackioh_engine::DEFAULT_PORTRAIT, jackioh_engine::DEFAULT_PORTRAIT)
 }
 
-/// The fold input of a setup and a log: `create_game`'s options and the log.
 pub(super) fn replay_input(options: &CreateGameOptions, log: Vec<Action>) -> ReplayInput {
     ReplayInput {
         seed: options.seed.clone(),

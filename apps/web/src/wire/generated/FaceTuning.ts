@@ -8,32 +8,8 @@ import type { Way } from "./Way";
 /**
  * B3.4, R386: what changed on a card, from its view's `tuning` and `params` against its printed face.
  */
-export type FaceTuning = { verdict: TuneVerdict, 
-/**
- * The glyph the verdict is drawn with ("▲", "▼", "◆"), so a mark never rests on color alone.
- */
-glyph: string, 
-/**
- * The word the verdict is printed with, in the reader's language ("Buffed").
- */
-word: string, changes: Array<TuneChange>, 
-/**
- * Each change in words ("+2 Attack", "Gained Rush"), parallel to `changes`.
- */
-changeWords: Array<string>, 
-/**
- * All of it in one sentence: "Buffed: +2 Attack; Gained Rush".
- */
-summary: string, 
+export type FaceTuning = { verdict: TuneVerdict, glyph: string, word: string, changes: Array<TuneChange>, changeWords: Array<string>, summary: string, 
 /**
  * The stat pips: which way each stat was tuned; absent for a stat no change moved.
  */
-attack?: Way, health?: Way, 
-/**
- * Keywords a Buff added, which the face prints as "+" chips.
- */
-added: Array<Keyword>, 
-/**
- * Keyword kinds a Nerf removed, which the face prints as struck chips.
- */
-removed: Array<KeywordKind>, };
+attack?: Way, health?: Way, added: Array<Keyword>, removed: Array<KeywordKind>, };

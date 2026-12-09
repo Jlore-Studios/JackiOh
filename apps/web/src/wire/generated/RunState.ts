@@ -7,20 +7,12 @@ import type { RunStats } from "./RunStats";
 
 export type RunState = { seed: string, rngCursor: number, 
 /**
- * Rows of nodes, the first the bottom; `Go` steps onto a node the one stood on leads to, or any of
+ * Rows of nodes, the first the bottom; `Go` steps onto a node the one stood on leads to, or any node of
  * the first row before the first step (R3583000).
  */
-map: Array<Array<RunNode>>, 
+map: Array<Array<RunNode>>, row: number | null, col: number, hp: number, 
 /**
- * The row stood on; none before the first step.
+ * The run's permanent max-HP changes (each win's `RUN_WIN_MAX_HP`, campfire's `RUN_CAMPFIRE_MAX_HP`,
+ * event option's `max_hp`), so `run_fold` replays them.
  */
-row: number | null, col: number, hp: number, 
-/**
- * The run's own permanent max-HP changes: each won fight's `RUN_WIN_MAX_HP`, each campfire's
- * `RUN_CAMPFIRE_MAX_HP` and each event option's `max_hp`, so `run_fold` replays them.
- */
-maxHpBonus: number, deck: Array<RunCard>, artifacts: Array<RunArtifact>, blessings: Array<string>, curses: Array<string>, coins: number, tickets: number, 
-/**
- * What this run extracted, for the caller to add to the unlocks.
- */
-extractedCards: Array<string>, extractedArtifacts: Array<string>, phase: RunPhase, stats: RunStats, };
+maxHpBonus: number, deck: Array<RunCard>, artifacts: Array<RunArtifact>, blessings: Array<string>, curses: Array<string>, coins: number, tickets: number, extractedCards: Array<string>, extractedArtifacts: Array<string>, phase: RunPhase, stats: RunStats, };
