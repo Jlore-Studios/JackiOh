@@ -10939,6 +10939,9 @@
         "sha": "b11e2cbb09cadd96195d94ab6570fee32752baad",
         "tiers": {}
       }
+    },
+    "6198": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34798,13 +34801,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:20Z",
-        "number": 4766,
-        "title": "Patch: the e2e replay hash is computed by the engine, not a TypeScript copy",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T18:43:00Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -36256,6 +36252,13 @@
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T10:37:10Z",
+        "number": 6198,
+        "title": "Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
