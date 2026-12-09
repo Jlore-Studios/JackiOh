@@ -11227,6 +11227,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6203": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35088,14 +35091,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "reason": "the blur is cosmetic (R3548001), hides one field of a card in its owner's view alone, and the card's other fields usually still name it, so a player who knows the cards reads through it as the AI does. No player can see the AI read past its own blur, and the issue says self-play can't measure any gain. That leaves a hard change to `redact` and `determinize`, with new sampling in every decision, for nothing anyone would notice.",
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T18:58:00Z",
         "number": 4770,
         "reason": "confirmed. Edwin Van'Spacechief's script declares `condition_met` and `cry` but no `preview`, though its Cry computes its gain from the cards played earlier this turn, and \u00a710.8 has every card whose text computes a number from the board carry it as `preview` (R280). Quickstriker counts the same thing and already previews it, so this is a small fix that copies an existing hook, and players stop counting their earlier plays by hand.",
@@ -36544,6 +36539,13 @@
         "at": "2026-12-09T10:48:44Z",
         "number": 6200,
         "title": "Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T11:39:37Z",
+        "number": 6203,
+        "title": "Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
