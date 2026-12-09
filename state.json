@@ -9579,11 +9579,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-09T05:57:44Z",
+        "at": "2026-12-09T06:36:08Z",
         "difficulty": "hard",
         "provider": "claude-4",
-        "tier": "medium",
-        "why": "Rule 5: adding the missing face tests across 232 scripts will change about 40 files or more, and the issue itself says hard. Any behavior fix also needs a kept script, a pending fragment and a ruling."
+        "tier": "strong",
+        "why": "Big: the audit edits well over 40 files (most of the 232 card scripts' tests, two behavior fixes with kept scripts, history.rs, a fragment and spec rows)"
       },
       "failures": 0,
       "forced": false,
