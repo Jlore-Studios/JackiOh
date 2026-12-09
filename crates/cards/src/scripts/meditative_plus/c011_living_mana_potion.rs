@@ -1,4 +1,4 @@
-//! M+ #11 Living Mana Potion (SPEC §8.9 row 11, BUILD M11 row M+ 11, R384).
+//! Meditative+ #11 Living Mana Potion (SPEC §8.9 row 11, R384, R1180001, §4.4).
 //! Activate in main phase (§6.2, R384): base tributes self (C #84, M #54); Radiant stays on field. Grants
 //! SpellDamage player modifier this turn (R1180001, §4.4 step 0, M+ #9); via param (R386).
 
@@ -74,6 +74,9 @@ mod tests {
         s.state().players[player].hero.health
     }
 
+    mod base {
+        use super::*;
+
     #[test]
     fn it_activates_the_turn_it_lands_no_sickness_and_is_tributed() {
         let mut s = game("m+011-lands", json!({ "hand": [ID, TRUE_STRIKE] }), json!({}));
@@ -126,7 +129,7 @@ mod tests {
     }
 
     #[test]
-    fn spell_damage_reads_through_param() {
+    fn r386_spell_damage_reads_through_param() {
         // A card in hand, so the turn does not end with the potion gone (§2.5).
         let mut s = game("m+011-param", json!({ "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
@@ -134,6 +137,10 @@ mod tests {
         s.activate(potion.as_str(), json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 3);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_it_stays_once_a_turn_and_again_next_turn() {
@@ -151,5 +158,6 @@ mod tests {
         assert_eq!(spell_damage_of(s.state(), P1), 0);
         s.activate(ID, json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 5);
+    }
     }
 }

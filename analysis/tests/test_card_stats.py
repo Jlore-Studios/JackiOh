@@ -458,8 +458,10 @@ def pass2_entry(card, **fields):
     return entry
 
 
-def pass2_line(forced, tier, *entries):
-    return {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+def pass2_line(forced, tier, *entries, **fields):
+    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+    line.update(fields)
+    return line
 
 
 def test_load_sweep_pass2_reads_the_fixtures_pass_2_lines():
@@ -524,12 +526,48 @@ def test_load_sweep_pass2_sums_a_card_over_every_game_it_was_dealt_in_forced_or_
         "card", "tier", "face", "forced", "games", "drawn_games", "affordable_turns", "playable_turns", "plays",
         "errors", "timeouts", "raw_timeouts", "eval_delta_sum", "eval_delta_count", "eval_delta_mean",
         "losing_plays", "flags", "half_flags", "status",
+        "first_failure_seed", "first_failure_seat", "first_failure_message",
     ]  # fmt: skip
     for name in ("games", "drawn_games", "affordable_turns", "playable_turns", "plays", "errors", "timeouts"):
         assert table[name].dtype == "int64"
     assert table["raw_timeouts"].dtype == "int64"
     assert table["eval_delta_sum"].dtype == "float64" and table["eval_delta_mean"].dtype == "float64"
     assert table["forced"].dtype == "bool"
+
+
+def test_load_sweep_pass2_carries_the_first_failing_game_of_a_forced_card_for_display_only(tmp_path):
+    erred = {"seed": "sweep2:easy:a:5", "error": {"seat": "p1", "message": "controller ai threw: boom"}}
+    slow = {"seed": "sweep2:hard:a:2"}
+
+    def lines(with_failures):
+        failure = (lambda value: {"firstFailure": value}) if with_failures else (lambda value: {})
+        return [
+            pass2_line("a", "easy", pass2_entry("a", errors=1), pass2_entry("b"), **failure(erred)),
+            pass2_line("a", "hard", pass2_entry("a", timeouts=1), **failure(slow)),
+            pass2_line("c", "easy", pass2_entry("c")),
+        ]
+
+    table = load_sweep_pass2(write_records(tmp_path / "with.jsonl", lines(True)))
+    plain = load_sweep_pass2(write_records(tmp_path / "without.jsonl", lines(False)))
+    by_key = table.set_index(["card", "tier", "face"])
+    shown = ["first_failure_seed", "first_failure_seat", "first_failure_message"]
+    assert list(by_key.loc[("a", "easy", "base"), shown]) == ["sweep2:easy:a:5", "p1", "controller ai threw: boom"]
+    assert list(by_key.loc[("a", "hard", "base"), shown]) == ["sweep2:hard:a:2", "", ""]
+    # A filler-only row, a line with no failed game and a line from an older slice read "".
+    assert list(by_key.loc[("b", "easy", "base"), shown]) == ["", "", ""]
+    assert list(by_key.loc[("c", "easy", "base"), shown]) == ["", "", ""]
+    assert (plain[shown] == "").all().all()
+    # Display only: no flag and no status reads them.
+    assert table["flags"].tolist() == plain["flags"].tolist()
+    assert table["status"].tolist() == plain["status"].tolist()
+    assert list(table.columns[-3:]) == shown
+
+
+@pytest.mark.parametrize("failure", ["boom", {"error": {"seat": "p1", "message": "x"}}, {"seed": "s", "error": "x"}])
+def test_load_sweep_pass2_names_the_line_of_a_malformed_first_failure(tmp_path, failure):
+    path = write_records(tmp_path / "bad.jsonl", [pass2_line("a", "easy", pass2_entry("a"), firstFailure=failure)])
+    with pytest.raises(ValueError, match="line 1: not a sweep result"):
+        load_sweep_pass2(path)
 
 
 def test_load_sweep_pass2_flags_at_the_sweeps_thresholds_and_names_the_status(tmp_path):

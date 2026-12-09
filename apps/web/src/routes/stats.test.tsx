@@ -5782,7 +5782,7 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const rowKeys = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.getAttribute("data-key"));
   const rowNames = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.querySelector("th")!.textContent);
 
-  it("R5698000 Relevant only lists a Call to Chaos's own entries as Golem, More Call to Chaos, Other Call to Chaos and Unique 1 to N, hiding its chain's, and All shows every row as sent", async () => {
+  it("R5698000 R6215000 Relevant only lists a Call to Chaos's own entries as Golem, More Call to Chaos, Other Call to Chaos and Unique 1 to N, each with its words, hiding its chain's, and All shows every row as sent", async () => {
     serve();
     at("/stats?card=classicplus-073&extended=outcomes");
     render(<StatsRoute />);
@@ -5797,14 +5797,14 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
       "classicplus-073:2",
     ]);
     expect(rowNames(effects!)).toEqual([
-      "Golem",
-      "More Call to Chaos",
-      "Other Call to Chaos",
+      "Golem — Summon a Classic Golem",
+      "More Call to Chaos — Replace your deck with random Call to Chaos cards, which cost (0)",
+      "Other Call to Chaos — Cast a random Call to Chaos",
       "Unique 1 — Add 5 random Fruits to your hand, which cost (0)",
       "Unique 3 — Destroy all enemy permanents",
     ]);
-    // A group's own words stay on hand.
-    expect(rolledRows(effects!)[0]!.querySelector("th")).toHaveAttribute("title", "Summon a Classic Golem");
+    // R6215000: a group's words are on the row, not only in a hover title a phone has none of.
+    expect(rolledRows(effects!)[0]!.querySelector("th")).not.toHaveAttribute("title");
     expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("2 outcomes from other editions hidden");
 
     fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));

@@ -79,5 +79,5 @@ export const SHEET_DISMISS_DISTANCE = 0.25;
 export const SHEET_DISMISS_VELOCITY = 0.5;
 /** A touch on a sheet moving further than this is a drag, a scroll or nothing; until then, a tap. */
 export const SHEET_DRAG_SLOP_PX = 10;
-/** A lift this long after the last move is a finger that stopped, not a flick. */
+/** A lift longer than this after the last move is a finger that stopped, not a flick. */
 export const SHEET_FLICK_WINDOW_MS = 100;

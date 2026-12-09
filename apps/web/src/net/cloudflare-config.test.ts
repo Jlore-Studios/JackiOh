@@ -100,8 +100,16 @@ function csp(): string {
 }
 
 describe("public/_headers", () => {
-  it("has five blocks: every path, the fonts, the bundle, the audio and the build's version", () => {
-    expect(blocks().map((block) => block.path)).toEqual(["/*", "/fonts/*", "/assets/*", "/audio/*", "/version.json"]);
+  it("has seven blocks: every path, the fonts, the bundle, the audio, the brand marks, the cursors and the build's version", () => {
+    expect(blocks().map((block) => block.path)).toEqual([
+      "/*",
+      "/fonts/*",
+      "/assets/*",
+      "/audio/*",
+      "/brand/*",
+      "/cursors/*",
+      "/version.json",
+    ]);
   });
 
   it("sends the security headers on every path, with an enforced CSP", () => {
@@ -209,6 +217,29 @@ describe("public/_headers", () => {
 
   it("lets a browser keep voice lines and music a year (#4393): every audio fetch carries its manifest's hash (?v=)", () => {
     expect(blocks().find((block) => block.path === "/audio/*")?.headers).toEqual(IMMUTABLE);
+  });
+
+  it("#6059 lets a browser keep the brand marks and the cursors a day, and draw its copy for a week while it fetches the new one", () => {
+    // A day, not a year: these names carry no hash, so a changed file must reach a returning visitor.
+    const kept: Header[] = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    for (const folder of ["brand", "cursors"]) {
+      expect(blocks().find((block) => block.path === `/${folder}/*`)?.headers, folder).toEqual(kept);
+      // Only pictures live there: nothing that must be fresh on every load (`sw.js`, the manifest and
+      // `version.json` are at the root, under no rule but `/*` and the last block).
+      const files = readdirSync(join(PUBLIC, folder));
+      expect(files.length, folder).toBeGreaterThan(0);
+      for (const file of files) expect(file, folder).toMatch(/\.svg$/u);
+    }
+  });
+
+  it("#6059 leaves the service worker, the manifest and the favicon to Cloudflare's default: each is asked for again every time", () => {
+    const ruled = blocks()
+      .map((block) => block.path)
+      .filter((path) => path !== "/*");
+    for (const file of ["sw.js", "manifest.webmanifest", "favicon.svg", "robots.txt"]) {
+      expect(readdirSync(PUBLIC), file).toContain(file);
+      for (const path of ruled) expect(`/${file}`.startsWith(path.replace(/\*$/u, "")), `${path} holds /${file}`).toBe(false);
+    }
   });
 
   it("R4605000 sends /version.json with no-cache so a stale tab sees the next build", () => {

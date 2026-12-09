@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("R4037000 /ai is removed", () => {
-  it("R4037000 removes /ai, amending R2631000: no footer link, sitemap or static page, and the path draws NotFound like any unknown path", () => {
+  it("R4037000 removes /ai, amending R2631000: no footer link, sitemap or static page, and the path draws NotFound like any unknown path", async () => {
     expect(PUBLIC_PAGES.map((page) => page.path)).not.toContain("/ai");
     expect(PAGE_TEXT["/ai"]).toBeUndefined();
     expect(sitemapXml(PUBLIC_PAGES)).not.toContain("/ai");
@@ -41,6 +41,7 @@ describe("R4037000 /ai is removed", () => {
 
     at("/ai");
     render(<App />);
-    expect(screen.getByTestId(shellTestid.notFound)).toBeInTheDocument();
+    // #6061: the 404 screen arrives in its own chunk.
+    expect(await screen.findByTestId(shellTestid.notFound)).toBeInTheDocument();
   });
 });
