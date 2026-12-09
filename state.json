@@ -33313,16 +33313,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6167": {
-        "at": "2026-12-09T05:31:19Z",
-        "why": "Sibling audits each found real row-vs-code bugs (82442ffbb6, 3f40e301b4, c93e98c91f) and Meditative+ is Shipped at crates/engine/src/wire/catalog_types.rs:448 with 33 files and 33 \u00a78.9 rows and no covering issue, so the same walk is due."
-      },
-      "6168": {
-        "at": "2026-12-09T05:31:24Z",
-        "why": "Sibling audits each found real row-vs-code bugs (82442ffbb6, 3f40e301b4, c93e98c91f) and Felinors vs Humans is Shipped at crates/engine/src/wire/catalog_types.rs:455 with 232 files and 232 \u00a78.14 rows and no covering issue, so the same walk is due."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
@@ -33336,7 +33327,9 @@
       "2026-12-09T02:22:55Z",
       "2026-12-09T02:23:42Z",
       "2026-12-09T02:23:42Z",
-      "2026-12-09T05:30:12Z"
+      "2026-12-09T05:30:12Z",
+      "2026-12-09T05:31:26Z",
+      "2026-12-09T05:31:26Z"
     ],
     "decided": [
       {
