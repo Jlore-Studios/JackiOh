@@ -32,6 +32,7 @@ interface Sample {
 interface Refresh {
   COMPONENT_LISTED_FROM_S: number;
   shardCount: (workflow: string, job: string) => number;
+  limitsShards: (limits: string, name: string) => number;
   parseDuration: (text: string) => number | undefined;
   specDurations: (log: string) => Sample[];
   measure: (samples: Sample[]) => Map<string, number>;
@@ -262,12 +263,15 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     expect(refresh.shardLoads(every, 3, weight, seconds, 60)).toEqual([365, 265, 165]);
   });
 
-  it("the shard count it starts from is super.yml's component matrix, which ci.yml's e2e-component matches", () => {
+  it("the shard count it starts from is scripts/super-limits.toml's, which super.yml's component matrix reads and ci.yml's e2e-component matches", () => {
     const workflow = (name: string): string => readFileSync(join(E2E, "../.github/workflows", name), "utf8");
-    const daily = refresh.shardCount(workflow("super.yml"), "component");
+    const daily = refresh.limitsShards(readFileSync(join(E2E, "../scripts/super-limits.toml"), "utf8"), "component");
+    expect(workflow("super.yml")).toContain("shard: ${{ fromJSON(needs.limits.outputs.component_shards) }}");
+    expect(refresh.limitsShards("[shards]\nfuzz = 4\ncomponent = 5\n\n[minutes]\ncomponent = 40\n", "component")).toBe(5);
+    expect(() => refresh.limitsShards("[minutes]\ncomponent = 40\n", "component")).toThrow(/no component under \[shards\]/);
     expect(daily).toBeGreaterThanOrEqual(3);
     expect(refresh.shardCount(workflow("ci.yml"), "e2e-component"), "ci.yml's comment says the two must match").toBe(daily);
     expect(refresh.shardCount("jobs:\n  component:\n    strategy:\n      matrix:\n        shard: [1, 2, 3, 4]\n", "component")).toBe(4);
-    expect(() => refresh.shardCount(workflow("super.yml"), "no-such-job")).toThrow(/no shard matrix under the job no-such-job/);
+    expect(() => refresh.shardCount(workflow("ci.yml"), "no-such-job")).toThrow(/no shard matrix under the job no-such-job/);
   });
 });

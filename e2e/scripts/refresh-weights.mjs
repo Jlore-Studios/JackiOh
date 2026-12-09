@@ -4,7 +4,7 @@
 // completed super.yml runs on `--branch` (BRANCH), takes each spec's Cypress "Duration" from its "(Results)" box
 // and prints both tables, the median of the runs in which the spec passed (a failing run's time is its timeouts
 // and its retry, not the spec's), rounded up to whole seconds. It also prints what the component job's shards
-// would take with those times for `--shards` (super.yml's count today) and one shard more, against COMPONENT_SHARD_LIMIT_S, and the slowest
+// would take with those times for `--shards` (scripts/super-limits.toml's count today) and one shard more, against COMPONENT_SHARD_LIMIT_S, and the slowest
 // shard of each run read had its specs been dealt this way (a run's own times, which spread wider than their
 // median): how a pull request says whether the job needs another shard. `--write` puts the two tables into
 // shard-specs.mjs; their comments, which say where the numbers came from, are a person's to bring up to date with
@@ -29,8 +29,8 @@ export const BRANCH = "_staging";
 export const COMPONENT_LISTED_FROM_S = 30;
 /** #6015: seconds a component shard may take, its job's setup and the dev server's first compile included. */
 export const COMPONENT_SHARD_LIMIT_S = 25 * 60;
-/** The workflow whose `component` job the daily run deals the component specs over, from e2e/. */
-const SUPER_WORKFLOW = "../.github/workflows/super.yml";
+/** The super run's limits, whose `shards.component` is how many jobs its `component` job deals the specs over (#6079), from e2e/. */
+const SUPER_LIMITS = "../scripts/super-limits.toml";
 /** Columns a table's line may fill. */
 const TABLE_WIDTH = 118;
 const GH_MAX_BUFFER = 256 * 1024 * 1024;
@@ -139,6 +139,14 @@ export function replaceTable(source, name, table) {
   return source.replace(pattern, () => table);
 }
 
+/** The super run's component shards: `component` under `[shards]` in scripts/super-limits.toml's text. */
+export function limitsShards(limits, name) {
+  const table = /^\[shards\]$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(limits);
+  const count = table === null ? null : new RegExp(`^${name} = (\\d+)$`, "m").exec(table[1]);
+  if (count === null) throw new Error(`no ${name} under [shards]`);
+  return Number(count[1]);
+}
+
 /** How many shards the job `job` of a workflow's text runs: the length of its matrix's `shard` list. */
 export function shardCount(workflow, job) {
   const from = workflow.search(new RegExp(`^  ${job}:$`, "m"));
@@ -176,7 +184,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const runsWanted = Number(option(args, "--runs", String(RUNS)));
   const branch = option(args, "--branch", BRANCH);
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const shards = Number(option(args, "--shards", String(shardCount(readFileSync(join(root, SUPER_WORKFLOW), "utf8"), "component"))));
+  const shards = Number(option(args, "--shards", String(limitsShards(readFileSync(join(root, SUPER_LIMITS), "utf8"), "component"))));
   const known = ["--runs", "--branch", "--shards", "--write"];
   const stray = args.filter((arg, at) => !known.includes(arg) && !known.slice(0, 3).includes(args[at - 1]));
   if (stray.length > 0 || !Number.isInteger(runsWanted) || runsWanted < 1 || !Number.isInteger(shards) || shards < 1 || branch === undefined) {
