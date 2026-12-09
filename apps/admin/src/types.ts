@@ -84,3 +84,17 @@ export type QuestView = { questId: string; title: string; progress: number; targ
 export type QuestsResponse = { quests: QuestView[] };
 
 export type WalletResponse = { jlore: number };
+
+/** #6022: a start or stop (epoch ms). */
+export type Wake = { kind: "start" | "stop"; at: number };
+
+/** #6022: apps/edge/src/routing.ts `AwakeReport`. */
+export type AwakeReport = {
+  running: boolean;
+  startedAt: number | null;
+  lastRequestAt: number | null;
+  sleepsAt: number | null;
+  inFlight: number | null;
+  deployedCommit: string | null;
+  wakes: Wake[];
+};

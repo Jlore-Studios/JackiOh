@@ -23,6 +23,17 @@ Each is enough on its own to keep a player out; the last is the one that decides
 3. **The server's own checks on every route**: the bearer token, the account in `DEV_PROFILE_IDS`, and on
    a strict server the session's `aal2`. A 403 here shows the server's message and Sign out, nothing else.
 
+**The one exception** (#6022): `GET /api/admin/awake` never reaches the server, since asking a sleeping
+server whether it is awake must not wake it; the site Worker's `Server` object answers it
+(`apps/edge/README.md`). The third lock cannot run on it, so this dashboard's Worker checks the first
+itself before it forwards that route (`worker/access.ts`): the `Cf-Access-Jwt-Assertion` token's RS256
+signature against the team's keys (`https://jackioh.cloudflareaccess.com/cdn-cgi/access/certs`, read on
+each check), its issuer, its audience (the Access application's AUD tag, the `ACCESS_AUD` secret) and its
+expiry. Anything else, an unset `ACCESS_AUD` included, is a 403 before any forward. The site's Worker
+answers the route only on its `Admin` entrypoint, which only this Worker's binding reaches, and 404 on its
+public hostnames. What it exposes: whether the server runs, its last starts and stops, its last request,
+when it sleeps, how many requests are in flight and the deployed commit. No player data.
+
 ## The one rule
 
 CLAUDE.md rule 7: **the dashboard sends intent and shows the server's answers.** Every button sends what
@@ -49,7 +60,7 @@ keeps it; an unknown hash opens Overview.
   whether two-step sign-in is on, from `GET /api/admin/me`'s answer, so Overview alone reads nothing.
 - **The other tabs**: each is one file in `src/tabs/` exporting `tab` (`Tab` in `src/tabs.ts`: its hash
   `id`, `label`, `order`, `View` and an optional Overview `Tile`), found by `tabs.ts`'s glob. A new view adds
-  its file and edits no other. `order` places it: the views to come take 1 to 49, before Account (50),
+  its file and edits no other. `order` places it: the views to come take 1 to 49 (Server is 10), before Account (50),
   Leaderboard (60), News (70) and Audit (80).
 - **Refreshing by itself**: only through `usePoll(read, everyMs)` (`src/poll.tsx`). It reads at once and
   every `everyMs`, and skips a tick while its read is out, so never two reads of its route at once. Hidden,
@@ -63,6 +74,11 @@ keeps it; an unknown hash opens Overview.
 
 The tabs after Overview:
 
+- **Server** (`src/tabs/server.tsx`, `src/Awake.tsx`, #6022): Awake since its last start, or Asleep since
+  its last stop, its last request, when it sleeps, what is in flight, the deployed commit, and the last
+  starts and stops, newest first (`GET /api/admin/awake`, above). That route is its only read, so while it
+  is open the dashboard asks the server nothing; the e2e server has no such route (the Worker answers it),
+  so there it shows the 404's message.
 - **Account** (`src/tabs/account.tsx`): the username and profile id, whether the server is strict,
   whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
   `scope=local`); then Holdings and Dev tools, then Rating, below.
@@ -121,13 +137,15 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 `env.SITE.fetch(request)` only these (`worker/routes.ts`, `forwards(method, pathname)`):
 
 - `GET /api/auth/me`
+- `GET /api/admin/awake`, only once Access's token checks out (Three locks, the one exception)
 - any method under `/api/admin/`
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
 
 and answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
-forwarding it. The site's Worker then hands the request to the game server as it does the site's own, so
-the page and its API share one origin and need no CORS.
+forwarding it. `SITE` binds the site Worker's `Admin` entrypoint (`entrypoint: "Admin"`), which hands the
+request to the game server as the site's own entrypoint does, and answers the awake route itself, so the
+page and its API share one origin and need no CORS.
 
 `public/_headers` sets a strict CSP (`connect-src` is `'self'` and the build's own Supabase origin, which
 `headers.ts`, a small Vite plugin, writes in at build time from `VITE_SUPABASE_URL`), `frame-ancestors
@@ -167,7 +185,9 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   the read on input or Paused's click.
 - `src/Chart.test.tsx`: a row set drawn, the values under the pointer, and the same rows as a table.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
-- `worker/index.test.ts`: the allow-list, and that a refused path is never forwarded.
+- `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
+  is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
+  expired or unsigned token, no token, no `ACCESS_AUD` or unreadable keys: a 403 and no forward).
 - `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP, and real production and
   e2e builds.
 
@@ -192,7 +212,8 @@ drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `me
 `admin-sign-out`, `admin-status` (with `data-state`), `admin-tab-<id>` (a tab's link, the open one
 `aria-current="page"`), `admin-tab-panel` (with `data-tab`), `admin-overview`, `admin-tile` (with
 `data-tab`), `admin-poll-paused`, `admin-chart` and its `admin-chart-{bar,line,value,table-toggle,table}`, and
-per section `admin-account-*`, `admin-xp-*`,
+per section `admin-account-*`, `admin-awake-*`
+(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
@@ -207,3 +228,8 @@ and `admin-audit-older`.
 - Each dev account's profile id in the server's `DEV_PROFILE_IDS` secret (`apps/edge/README.md`), and
   two-step sign-in turned on for it at `/account` before it uses production's dashboard.
 - The first deploys above, and promoting the dashboard to production with the rest of a release.
+- #6022: each environment's `ACCESS_AUD` secret, the Application Audience (AUD) tag of its Access
+  application (Zero Trust, Access, Applications, "JackiOh dev dashboard" or its staging twin, Overview):
+  `pnpm --dir apps/edge exec wrangler secret put ACCESS_AUD --config ../admin/wrangler.jsonc --env=""`,
+  and the same with `--env staging`. Until it is set the Server tab shows the Worker's 403 and the
+  rest of the dashboard works as before.

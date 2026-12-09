@@ -10,7 +10,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { TABS } from "./tabs.ts";
-import { AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -48,6 +48,13 @@ const TAB_READS: Readonly<Record<string, { reads: string[]; loaded: () => Promis
   leaderboard: {
     reads: ["/api/admin/leaderboard?ladder=constructed"],
     loaded: () => screen.findAllByTestId(testids.leaderboardRow),
+  },
+  server: {
+    reads: ["/api/admin/awake"],
+    loaded: () =>
+      waitFor(() => {
+        expect(screen.queryByTestId(testids.awakeState) ?? screen.queryByTestId(testids.loadError)).not.toBeNull();
+      }),
   },
   news: { reads: ["/api/admin/news"], loaded: () => screen.findAllByTestId(testids.newsRow) },
   audit: { reads: ["/api/admin/audit"], loaded: () => screen.findAllByTestId(testids.auditRow) },
@@ -132,6 +139,46 @@ describe("Account", () => {
     await loaded();
     expect(fake.calls.length).toBeGreaterThan(0);
     for (const call of fake.calls) expect(call.headers["authorization"]).toBe("Bearer dev-token");
+  });
+});
+
+describe("#6022 Server", () => {
+  onTab("server");
+
+  it("shows asleep since its last stop, and every start and stop newest first", async () => {
+    open();
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Asleep since ${when(AT + 4000)}`);
+    expect(state).toHaveAttribute("data-running", "false");
+    const rows = screen.getAllByTestId(testids.awakeWake);
+    expect(rows.map((row) => row.dataset["kind"])).toEqual(["stop", "start", "stop", "start"]);
+    expect(rows[0]).toHaveTextContent(`Stopped ${when(AT + 4000)}`);
+    expect(rows[1]).toHaveTextContent(`Started ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeCommit)).toHaveTextContent("abc1234");
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("None");
+  });
+
+  it("shows awake since its last start, its last request, when it sleeps and what is in flight", async () => {
+    open({
+      "GET /api/admin/awake": {
+        body: { ...ASLEEP, running: true, startedAt: AT + 3000, lastRequestAt: AT + 5000, sleepsAt: AT + 9000, inFlight: 0 },
+      },
+    });
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Awake since ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeLastRequest)).toHaveTextContent(when(AT + 5000));
+    expect(screen.getByTestId(testids.awakeSleepsAt)).toHaveTextContent(when(AT + 9000));
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("0");
+  });
+
+  it("shows the Worker's refusal word for word", async () => {
+    open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    await loaded();
+    expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
+      "Access said no.",
+    );
   });
 });
 
