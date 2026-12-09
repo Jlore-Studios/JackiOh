@@ -9,7 +9,4 @@ import type { PoolChange } from "./PoolChange";
 import type { SeriesRefusal } from "./SeriesRefusal";
 import type { SeriesRow } from "./SeriesRow";
 
-/**
- * What a [`BotCall`] answers.
- */
 export type BotAnswer = { "answer": "count", count: number, } | { "answer": "change", change: PoolChange, } | { "answer": "ids", ids: Array<string>, } | { "answer": "bot", bot: NewBot, } | { "answer": "share", share: number, } | { "answer": "decks", decks: Array<BotDeck>, } | { "answer": "trio", trio: FrozenTrio | null, } | { "answer": "seconds", seconds: number, } | { "answer": "due", due: boolean, } | { "answer": "hour", hour: number, } | { "answer": "chosen", bot: string | null, } | { "answer": "pair", pair: [string, string] | null, } | { "answer": "passed", passed: boolean, } | { "answer": "at", at: number | null, } | { "answer": "slot", slot: number | null, } | { "answer": "row", row: SeriesRow, } | { "answer": "refused", refused: SeriesRefusal, } | { "answer": "holdings", holdings: Array<[string, string | null]>, } | { "answer": "dressed", draw: BotDraw | null, } | { "answer": "persona", persona: PersonaStream, emotes: Array<AiEmote>, };

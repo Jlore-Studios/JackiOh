@@ -1,4 +1,4 @@
-//! R5246000 (issue #5246): the AI counts each open Nerf on an enemy hand card and each misfire waiting on a
+//! R5246000 (#5246): the AI counts each open Nerf on an enemy hand card and each misfire waiting on a
 //! side's next Spell.
 
 use jackioh_ai::*;
@@ -21,7 +21,7 @@ fn eval(state: &GameState, seat: PlayerId) -> f64 {
     evaluate(state, seat, NextSwing::Enemy, &AI_EVAL)
 }
 
-/// The enemy's hand: 0 Mr. Vanilla ((1) 4/4), 1 Tempo Timmy (Rush, First Strike), 2 Stockpile (`draw` and
+/// The enemy's hand: 0 Mr. Vanilla ((1) 4/4), 1 Tempo Timmy (Rush, First Strike), 2 Stockpile (`draw`,
 /// `heal`, better up), 3 Speciesist (`mana`, better down).
 fn plain() -> GameState {
     board(json!({
@@ -60,7 +60,6 @@ fn steps(pairs: &[(&str, i32)]) -> Option<IndexMap<String, i32>> {
     Some(pairs.iter().map(|(key, step)| (key.to_string(), *step)).collect())
 }
 
-/// The enemy-side delta `k` Nerfs make, seen from the AI's seat.
 fn counts(plain: &GameState, changed: &GameState, k: i32) {
     close(
         eval(changed, AI) - eval(plain, AI),
@@ -134,12 +133,9 @@ fn r5246000_a_number_moved_the_worse_way_counts_a_step() {
             })
         })
     };
-    // Stockpile's numbers are better up, so a step down is a Nerf.
     counts(&plain, &numbers(2, &[("draw", -1)]), 1);
     counts(&plain, &numbers(2, &[("draw", -1), ("heal", -2)]), 3);
-    // Speciesist's Overload is better down, so a step up is one.
     counts(&plain, &numbers(3, &[("mana", 1)]), 1);
-    // More is better for every X but Tribute.
     let x = |pairs: &'static [(&'static str, i32)]| {
         nerfed(&plain, move |hand| {
             hand[0].tuning = Some(Tuning {
@@ -200,7 +196,6 @@ fn r5246000_a_secret_nerf_or_an_upgrade_changes_nothing() {
     });
     assert_eq!(eval(&upgraded, AI), eval(&plain, AI));
 
-    // An Upgrade and a Nerf of the stats that cancel leave nothing below the face.
     let even = nerfed(&plain, |hand| hand[1].tuning = stats(3, -3));
     assert_eq!(eval(&even, AI), eval(&plain, AI));
 }
@@ -213,7 +208,6 @@ fn r5246000_a_live_misfire_lowers_its_side() {
         let delta = AI_EVAL.random_targets * n as f64;
         close(eval(&marked, AI) - eval(&plain, AI), delta);
         close(eval(&plain, HUMAN) - eval(&marked, HUMAN), delta);
-        // Outside the coming refreshes, so `replied_score` gives no credit back for one a reply spends.
         assert_eq!(
             coming_mana(&marked, AI, &AI_EVAL),
             coming_mana(&plain, AI, &AI_EVAL)

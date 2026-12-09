@@ -1,12 +1,9 @@
-//! `redact` of two worlds that differ only in a card the seat cannot see (R185, R4804000). Each test
-//! builds both worlds through `reduce`, checks that the seat's view of them is one view, and lists
-//! every JSON path at which their redactions differ: README, "`decide` reads only `redact`", has "two
-//! states that differ only in hidden cards give the same decision under the same rng".
-//!
-//! The play counts (R451) are written as a card is played, a face-down Trap's by the card's tags, its
-//! single-player set and the type it was played as, while the other seat saw only a Trap being set
-//! (R33, R448). An interrupted trap firing (R113) parks its event on `state.work` under
-//! `data.firing.event`, a hidden card's id and definition among what it names.
+//! `redact` of two worlds that differ only in a card the seat cannot see (R185, R4804000; observe.rs owns
+//! the proofs): each test builds both through `reduce`, checks the seat's view of them is one view, and
+//! lists every JSON path where their redactions differ (README, "`decide` reads only `redact`"). Play
+//! counts (R451) are written as a card is played, a face-down Trap's by the card's tags, single-player set
+//! and played type, while the other seat saw only a Trap being set (R33, R448). An interrupted trap
+//! firing (R113) parks its event on `state.work` under `data.firing.event`.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -21,7 +18,6 @@ const PESTILENT_SLIME: &str = "classic-027";
 const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
 
-/// Every path at which two JSON values differ.
 fn diff_paths(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
     match (a, b) {
         (Value::Object(x), Value::Object(y)) => {
@@ -52,14 +48,12 @@ fn diff_paths(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
     }
 }
 
-/// Where the AI's redactions of two worlds differ.
 fn differences(a: &GameState, b: &GameState) -> Vec<String> {
     let mut out = Vec::new();
     diff_paths(&js(redact(a, AI)), &js(redact(b, AI)), "", &mut out);
     out
 }
 
-/// The AI's view of a world, without its events and the definitions they name.
 fn shown(state: &GameState) -> Value {
     let mut view = js(view_for(state, AI));
     if let Some(map) = view.as_object_mut() {
@@ -69,7 +63,6 @@ fn shown(state: &GameState) -> Value {
     view
 }
 
-/// The first legal play of `player`'s hand card of `def_id`.
 fn play_of(state: &GameState, player: PlayerId, def_id: &str) -> ActionBody {
     let id = state.players[player]
         .hand
@@ -83,8 +76,8 @@ fn play_of(state: &GameState, player: PlayerId, def_id: &str) -> ActionBody {
         .expect("the card can be played")
 }
 
-/// On turn 8, p2 holds `hand` and plays each of `plays` in order; with `end`, p2 then ends its turn
-/// (unless R82 ended it), and the AI (p1) is to act.
+/// On turn 8, p2 holds `hand`, plays each of `plays` in order, then (with `end`) ends its turn (unless
+/// R82 did); the AI (p1) is to act.
 fn p2_plays(hand: &[&str], plays: &[&str], end: bool) -> GameState {
     jackioh_cards::register_all();
     let mut state = scenario(json!({
@@ -107,8 +100,8 @@ fn p2_plays(hand: &[&str], plays: &[&str], end: bool) -> GameState {
     state
 }
 
-/// The opponent set a (1) Trap face-down: Sheepish (no tag) in one world, Crop Dusting (Plague) in the
-/// other. The true count says Plague; the redaction says nothing, and redacting it again changes nothing.
+/// A (1) Trap set face-down: Sheepish (no tag) in one world, Crop Dusting (Plague) in the other. The
+/// true count says Plague; the redaction says nothing, and redacting again changes nothing.
 #[test]
 fn r4804000_redact_hides_the_tags_of_the_opponents_face_down_trap() {
     let sheepish = p2_plays(&[SHEEPISH], &[SHEEPISH], true);
@@ -142,8 +135,8 @@ fn r4804000_redact_hides_the_tags_of_the_opponents_face_down_trap() {
     );
 }
 
-/// The opponent set a (1) Trap this turn: Sheepish, a Trap, in one world, Bread and Butter, a Field Trap,
-/// in the other. This turn's plays by type count it as a Trap, as the seat saw it set.
+/// A (1) Trap set this turn: Sheepish, a Trap, or Bread and Butter, a Field Trap. This turn's plays by
+/// type count a Trap, as the seat saw it set.
 #[test]
 fn r4804000_redact_counts_the_opponents_face_down_play_this_turn_as_a_trap() {
     let trap = p2_plays(&[SHEEPISH, VANILLA], &[SHEEPISH], false);
@@ -171,8 +164,8 @@ fn r4804000_redact_counts_the_opponents_face_down_play_this_turn_as_a_trap() {
     );
 }
 
-/// The opponent set a (1) Trap face-down: Overflow Error, an Infinite Assault AI card (R4593000), in one
-/// world, Sheepish in the other. Neither its set nor its tag is the seat's to count.
+/// A (1) Trap set face-down: Overflow Error, an Infinite Assault AI card (R4593000), or Sheepish.
+/// Neither its set nor its tag is the seat's to count.
 #[test]
 fn r4804000_redact_hides_the_set_of_the_opponents_face_down_trap() {
     let overflow = p2_plays(&[OVERFLOW_ERROR], &[OVERFLOW_ERROR], true);
@@ -208,9 +201,8 @@ fn r4804000_redact_hides_the_set_of_the_opponents_face_down_trap() {
     );
 }
 
-/// The opponent played Pestilent Slime face-up, then set a Trap: Sheepish in one world, Crop Dusting in
-/// the other. The Slime's Plague and its Unit stay, as the seat watched it played, and the seat's own
-/// counts are its own.
+/// Pestilent Slime played face-up, then a Trap set (Sheepish or Crop Dusting). The Slime's Plague and
+/// Unit stay, as the seat watched it played.
 #[test]
 fn r4804000_redact_keeps_the_opponents_face_up_plays_and_the_seats_own_counts() {
     let own = GameLog {
@@ -257,10 +249,9 @@ fn r4804000_redact_keeps_the_opponents_face_up_plays_and_the_seats_own_counts() 
 
 /// README, "`decide` reads only `redact`": `redact` "strips from the events its queues keep what
 /// `view_for` strips of a hidden card". The AI's face-down C #9 Income Tax fires on the opponent's
-/// second draw of a turn, and the opponent's keep prompt interrupts the firing, so `traps::owe_firing`
-/// parks the rest of it on `state.work` as `@trapFiring` with the whole `drawn` event under
-/// `resume.data.firing.event`: the drawn card's id and definition, a card in the opponent's hand. The
-/// two worlds differ in the card p2 drew second.
+/// second draw, whose keep prompt interrupts it, so `traps::owe_firing` parks the rest on `state.work`
+/// as `@trapFiring` with the whole `drawn` event under `resume.data.firing.event`: the drawn card's
+/// id and definition. The worlds differ in p2's second draw.
 #[test]
 fn r185_redact_scrubs_the_event_an_interrupted_trap_firing_keeps() {
     jackioh_cards::register_all();
@@ -315,9 +306,8 @@ fn r185_redact_scrubs_the_event_an_interrupted_trap_firing_keeps() {
     );
 }
 
-/// B5 E21: a face-down Trap the opponent set lies beneath another in a backrow pile, Sheepish in one world
-/// and Crop Dusting in the other, after a face-up Plague play both seats watched. Only the hidden card's
-/// Plague comes off the opponent's count; the watched one stays.
+/// B5 E21: a face-down Trap lies beneath another in a backrow pile (Sheepish or Crop Dusting) after a
+/// face-up Plague play both seats watched. Only the hidden card's Plague comes off the opponent's count.
 #[test]
 fn r4804000_redact_hides_the_tags_of_the_opponents_face_down_trap_beneath_a_pile() {
     jackioh_cards::register_all();

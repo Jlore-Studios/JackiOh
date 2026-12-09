@@ -1,8 +1,8 @@
-//! R686: a revealed backrow Trap or Field Trap reads face-up to both players while it stays armed, so
-//! the AI reads it as the person across from it does (R185 bars hidden cards, and this one is public).
-//! `redact` keeps its face, a determinization leaves it where it is (B10), `evaluate` scores it from
-//! its definition, and the search's signature tells it from a face-down card and a face-up one. The
-//! same card unrevealed stays hidden, as `redact_live_face_down.rs` and `observe.rs` prove.
+//! R686: a revealed backrow Trap or Field Trap reads face-up to both players while armed, so the AI reads
+//! it as its opponent does (R185 bars hidden cards; this one is public). `redact` keeps its face, a
+//! determinization leaves it (B10), `evaluate` scores it from its definition, and the search's signature
+//! tells it from a face-down card and a face-up one. Unrevealed, the same card stays hidden, as
+//! `redact_live_face_down.rs` and `observe.rs` prove.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -12,7 +12,6 @@ use super::support::{AI, HUMAN, card_by_id, det, register_cards};
 /// C #88 Siphon Squad, (3) Field Trap: "Start of Turn: Reveal."
 const SIPHON: &str = "classic-088";
 
-/// viewFor without its event tail, which B10 exempts.
 fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     let mut view = serde_json::to_value(view_for(state, seat)).expect("a view serializes");
     if let Some(map) = view.as_object_mut() {
@@ -21,7 +20,6 @@ fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     view
 }
 
-/// p2's Siphon Squad.
 fn siphon(state: &GameState) -> &CardInstance {
     state.players[HUMAN]
         .backrow
@@ -31,8 +29,8 @@ fn siphon(state: &GameState) -> &CardInstance {
         .expect("p2's Siphon Squad is set")
 }
 
-/// p1 (the AI) with Midrange Menace on the field against p2's set Siphon Squad. p2's start of turn
-/// reveals it, and p1 is to act again with it still armed: revealed, not face-up.
+/// p1 (the AI) with Midrange Menace against p2's set Siphon Squad. p2's start of turn reveals it, and p1
+/// acts again with it still armed: revealed, not face-up.
 fn revealed_siphon() -> GameState {
     register_cards();
     let mut s = scenario(json!({
@@ -55,7 +53,6 @@ fn revealed_siphon() -> GameState {
     state
 }
 
-/// `state` with only the Siphon Squad edited.
 fn with_siphon(state: &GameState, edit: impl FnOnce(&mut CardInstance)) -> GameState {
     let mut next = state.clone();
     let id = siphon(state).id.clone();
@@ -63,12 +60,10 @@ fn with_siphon(state: &GameState, edit: impl FnOnce(&mut CardInstance)) -> GameS
     next
 }
 
-/// The same board, the card never revealed: face-down, as p2 set it.
 fn unrevealed(state: &GameState) -> GameState {
     with_siphon(state, |card| card.revealed = None)
 }
 
-/// The same board, the card flipped face-up instead.
 fn flipped(state: &GameState) -> GameState {
     with_siphon(state, |card| {
         card.revealed = None;

@@ -1,11 +1,11 @@
 //! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B24, B25).
 //!
-//! B24: the table itself. Every entry names a real non-token card of any set and a reason that starts
-//! with the sweep flags that put it there; the AI never deals itself a banned card; and enough
-//! cards stay unbanned to build a 30-card Hard deck. A banned card stays legal for every player.
+//! B24: the table itself. Every entry names a real non-token card and a reason starting with the sweep
+//! flags that put it there; the AI never deals itself a banned card; enough cards stay unbanned for a
+//! 30-card Hard deck; a banned card stays legal for every player.
 //!
-//! B25: `sweepFlags` raises each flag exactly at its AI_SWEEP threshold, tested on both sides of
-//! every bound with synthetic stats, and one real `sweepCard` run on a plain card flags no error.
+//! B25: `sweepFlags` raises each flag exactly at its AI_SWEEP threshold (both sides of every bound,
+//! synthetic stats); one real `sweepCard` run on a plain card flags no error.
 
 use std::cell::Cell;
 
@@ -16,8 +16,7 @@ use super::support::{AI, ai_pool, js};
 
 const FLAGS: &[&str] = &["error", "timeout", "neverPlayed", "selfHarm", "selfKill"];
 
-/// A reason is sweep flags (`FLAGS`) joined by ", ", then ": " and a non-space, checked by hand (no
-/// regex crate in a pure crate).
+/// A reason is sweep flags (`FLAGS`) joined by ", ", then ": " and a non-space (no regex in a pure crate).
 fn matches_reason(reason: &str) -> bool {
     let Some((head, rest)) = reason.split_once(": ") else {
         return false;
@@ -26,7 +25,7 @@ fn matches_reason(reason: &str) -> bool {
         && rest.chars().next().is_some_and(|c| !c.is_whitespace())
 }
 
-/// Every JSON number as a float, so an `f64` field written `0.0` equals the literal `0`.
+/// Every JSON number as a float, so an `f64` field written `0.0` equals `0`.
 fn normalized(value: Value) -> Value {
     match value {
         Value::Number(n) => Value::from(n.as_f64().unwrap_or(f64::NAN)),
@@ -36,7 +35,6 @@ fn normalized(value: Value) -> Value {
     }
 }
 
-/// `base` with the keys of `over` laid over it, two JSON objects (an absent `over` changes nothing).
 fn spread(base: Value, over: Option<&Value>) -> Value {
     let mut out = base;
     if let (Some(target), Some(Value::Object(extra))) = (out.as_object_mut(), over) {
@@ -47,7 +45,6 @@ fn spread(base: Value, over: Option<&Value>) -> Value {
     out
 }
 
-/// Every key `expected` names holds an equal value in `actual` (objects recursively).
 fn assert_match_object(actual: &Value, expected: &Value) {
     match (actual, expected) {
         (Value::Object(have), Value::Object(want)) => {
@@ -60,7 +57,6 @@ fn assert_match_object(actual: &Value, expected: &Value) {
     }
 }
 
-/// The ids of a shadow-ban-shaped table, in table order.
 fn ids_of(table: &[(&str, &str)]) -> Vec<String> {
     table.iter().map(|(id, _)| id.to_string()).collect()
 }
@@ -68,8 +64,6 @@ fn ids_of(table: &[(&str, &str)]) -> Vec<String> {
 fn banned_ids() -> Vec<String> {
     SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect()
 }
-
-// B24
 
 mod the_shadow_ban_b24 {
     use super::*;
@@ -154,10 +148,8 @@ mod the_shadow_ban_b24 {
     }
 }
 
-// B25
-
-/// A clean `SweepStats` over seedsPerCard games, as JSON.
-/// R2425000: a turn the overrides call affordable is playable too, unless they give `playableTurns`.
+/// A clean `SweepStats` over seedsPerCard games, as JSON. R2425000: a turn the overrides call affordable
+/// is playable too unless they give `playableTurns`.
 fn stats(overrides: Value) -> Value {
     let playable = overrides
         .get("affordableTurns")
@@ -184,12 +176,10 @@ fn stats(overrides: Value) -> Value {
     )
 }
 
-/// `sweepFlags` of a stats literal, as its JSON (`["error", …]`).
 fn flags_of(stats: &Value) -> Value {
     js(sweep_flags(&json_as::<SweepStats>(stats.clone())))
 }
 
-/// `halfFlags` of a stats literal, as its JSON.
 fn half_of(stats: &Value) -> Value {
     js(half_flags(&json_as::<SweepStats>(stats.clone())))
 }
@@ -250,7 +240,6 @@ mod sweep_flags_b25 {
     #[test]
     fn b25_self_harm_needs_a_mean_evaluation_delta_strictly_below_self_harm_delta_over_at_least_min_harm_plays_plays()
      {
-        // Counts stay integers (the fields are whole numbers); sums are floats.
         let bound = AI_SWEEP.self_harm_delta;
         let plays = AI_SWEEP.min_harm_plays as i64;
         let base = |extra: Value| {
@@ -271,7 +260,6 @@ mod sweep_flags_b25 {
             )),
             json!(["selfHarm"])
         );
-        // One play fewer than minHarmPlays is not enough, however bad the plays were.
         let fewer = plays - 1;
         assert_eq!(
             flags_of(&base(
@@ -337,10 +325,8 @@ mod sweep_flags_b25 {
     }
 }
 
-// every tier: a ban holds at every difficulty, so a card is judged at the fewest resources and
-// the most, and a card no tier could afford is reported rather than passed
+// every tier: a ban holds at every difficulty, so a card is judged at the fewest resources and the most
 
-/// A pass-1 `SweepResult` at Easy, its flags and `unswept` from its stats.
 fn result(overrides: Value) -> Value {
     let base = stats(overrides.clone());
     let unswept = base["affordableTurns"].as_f64() == Some(0.0);
@@ -348,8 +334,8 @@ fn result(overrides: Value) -> Value {
     spread(spread(base, Some(&derived)), Some(&overrides))
 }
 
-/// A pass-2 result of `forced` at `tier` (fixture numbers, no game played): `cards[0]` is the forced
-/// card's entry unless it names another defId; each entry defaults to seedsPerCardAtRisk games.
+/// A pass-2 result of `forced` at `tier` (fixture numbers): `cards[0]` is the forced card's entry unless
+/// it names another defId; entries default to seedsPerCardAtRisk games.
 fn pass2_of(forced: &str, tier: &str, cards: Vec<Value>, suspects: Value) -> Value {
     let cards: Vec<Value> = cards
         .into_iter()
@@ -371,7 +357,6 @@ fn passes(values: &[Value]) -> Vec<SweepPass2> {
     values.iter().map(|value| json_as(value.clone())).collect()
 }
 
-/// `sweepVerdict(pass1, pass2)`, as its JSON.
 fn verdict(pass1: &[Value], pass2: &[Value]) -> Value {
     js(sweep_verdict(&results(pass1), &passes(pass2)))
 }
@@ -380,7 +365,7 @@ fn reason_of(verdict: &Value) -> Option<String> {
     verdict["reason"].as_str().map(String::from)
 }
 
-/// A game in progress, the AI's seat in p1 (R390's plays are counted on a state before and after).
+/// A game in progress, the AI's seat in p1.
 fn running() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -392,7 +377,6 @@ fn running() -> GameState {
     .clone()
 }
 
-/// `state` with the game over, as `evaluate`'s own tests end one.
 fn finished(state: &GameState, winner: Winner) -> GameState {
     let mut out = state.clone();
     out.result = Some(GameResult {
@@ -510,17 +494,13 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         assert_eq!(affordable_only_at_hard["unswept"], json!(false));
     }
 
-    // One test per tier, each with its own 300 s. Both deal from the frozen fixture pool (issue #1113), so
-    // neither a shadow-ban change nor a card joining a pool (the pool probe's rotation, #3117) re-deals
-    // them; each plays the games its card needs.
+    // One test per tier, 300 s each, dealing from the frozen fixture pool (#1113) so no shadow-ban change
+    // or pool rotation (#3117) re-deals them.
     //
-    // Easy's check judges the first game that draws Ceaseless Void (100), never at four crystals: as built,
-    // game 1, though a pool's rotation changes how the game goes (#848). A card a discount brings to four
-    // crystals will not do: GIGA Glowy Jelly Bean with the Floats of R1563000,
-    // nor Pile On (5) once another card's discount reaches it. Since issue #4285 changed eight cards of
-    // that deal, game 1 runs past turn 25, where the Void's own "Costs (1) less for each card drawn,
-    // played, destroyed or exiled this game" reaches four crystals, so the game plays it at its printed
-    // (100) with that discount taken off its script (`cost`), the same deal and every other card as built.
+    // Easy judges the first game that draws Ceaseless Void (100), never at four crystals (#848); a card a
+    // discount brings to four will not do (GIGA Glowy Jelly Bean with R1563000's Floats, Pile On (5)).
+    // Since #4285 game 1 runs past turn 25, where the Void's own discount reaches four crystals, so the
+    // game plays it at its printed (100) with that discount taken off its script (`cost`).
 
     /// `run` with Ceaseless Void's own discount taken off, its printed (100) standing (R767000's fold).
     fn void_at_its_printed_100<T>(run: impl FnOnce() -> T) -> T {
@@ -540,16 +520,13 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         jackioh_engine::with_shipped(Some(shipped), run)
     }
 
-    /// The most games Easy's check reads, one at a time, for one that draws Ceaseless Void with no
-    /// discount reaching it.
+    /// The most games Easy's check reads for one that draws the Void undiscounted.
     const VOID_GAMES_BOUND: i32 = 8;
 
     #[test]
     fn r186_ceaseless_void_100_mana_is_unswept_at_easys_four_crystals() {
-        // The deal is frozen, but the game is not: a card joining a pool its cards draw from can end a game
-        // before it draws the Void, or bring another card's discount to it (the pool probe's do, #848), so
-        // the check reads games 1, 2, … one at a time and judges the first that draws it with nothing
-        // bringing it to four crystals.
+        // The deal is frozen, the game is not (#848): read games 1, 2, … and judge the first that draws the
+        // Void undiscounted.
         let easy = (1..=VOID_GAMES_BOUND)
             .map(|game| {
                 js(void_at_its_printed_100(|| {
@@ -584,8 +561,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         jackioh_cards::register_all();
         let hard = js(sweep_card(
             "core-029",
-            // Re-pinned for the Stinkyscape+ release (#3573): the bigger pool deals the card to Hard's seven
-            // crystals later, so the sweep reads sixteen games, where eight were enough.
+            // Re-pinned for Stinkyscape+ (#3573): the bigger pool deals the card to Hard later.
             &SweepOptions {
                 seeds: Some(16),
                 now: None,
@@ -603,19 +579,16 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
     }
 }
 
-// #4466: every card is swept on both faces, its ordinary one and its Radiant one (dealt through a deck
-// mark, R2702000), and each face is judged over its own games, so a card the AI mishandles only once it
-// is Radiant is banned for that face and the reason names it.
+// #4466: every card is swept on both faces, ordinary and Radiant (dealt through a deck mark, R2702000),
+// each judged over its own games, so a card mishandled only when Radiant is banned for that face.
 
 mod both_faces_r186 {
     use super::*;
 
-    /// Pass-1 numbers that raise no flag of their own, at full or half strength.
     fn quiet() -> Value {
         json!({ "affordableTurns": 4, "plays": 2, "evalDeltaCount": 2 })
     }
 
-    /// `quiet()` with the keys of `over` laid over it.
     fn quiet_with(over: Value) -> Value {
         spread(quiet(), Some(&over))
     }
@@ -753,9 +726,8 @@ mod both_faces_r186 {
         );
     }
 
-    /// One real pass-2 game on the Radiant face, every card of the pool at risk so each card the AI is
-    /// dealt is counted: the deck mark is accepted (a refused one would panic, an error), the forced card
-    /// is counted for its Radiant face and every filler card for its base face.
+    /// One real pass-2 game on the Radiant face, every pool card at risk: the deck mark is accepted (a
+    /// refused one would panic), the forced card counts for its Radiant face, fillers for their base face.
     #[test]
     fn r186_a_real_radiant_pass_2_game_errs_nowhere_and_counts_filler_for_its_base_face() {
         let pool = ai_pool();
@@ -797,7 +769,7 @@ mod both_faces_r186 {
             face: Some(SweepFace::Radiant),
             first: None,
         };
-        // build_ai_deck refuses an id that is no card, so no game is played: each one is an error.
+        // build_ai_deck refuses a non-card id, so no game is played: each is an error.
         let first = sweep_card("nonesuch-001", &options);
         assert_eq!(first.face, SweepFace::Radiant);
         assert_eq!((first.games, first.errors), (2, 2));
@@ -815,9 +787,8 @@ mod both_faces_r186 {
     }
 }
 
-// R390: two passes. Pass 1 finds the cards at risk, pass 2 sweeps them again with more games and
-// deals them more often as filler, and a judgement ban needs pass 2's numbers. Fixture results
-// throughout, so no rule here waits on a whole sweep; one real pass-2 game at the end.
+// R390: two passes. Pass 1 finds the cards at risk, pass 2 sweeps them again with more games and deals
+// them more often as filler; a judgement ban needs pass 2's numbers. Fixtures, plus one real pass-2 game.
 
 mod the_two_pass_sweep_r390 {
     use super::*;
@@ -871,7 +842,6 @@ mod the_two_pass_sweep_r390 {
             )),
             json!([])
         );
-        // One play is enough to put a card at risk (to ban it takes banHarmPlays).
         assert_eq!(
             half_of(&stats(
                 json!({ "affordableTurns": 9, "plays": 1, "evalDeltaSum": half - 1.0, "evalDeltaCount": 1 })
@@ -915,7 +885,6 @@ mod the_two_pass_sweep_r390 {
             at_risk_ids(&results(&pass1), ban, watch)
         );
         assert_eq!(at_risk_ids(&[], &[], &[]), Vec::<String>::new());
-        // By default today's tables count: every banned or watched card is at risk from the start.
         let at_risk = at_risk_ids(&[], SHADOW_BAN, SHADOW_WATCH);
         for id in banned_ids().into_iter().chain(ids_of(SHADOW_WATCH)) {
             assert!(at_risk.contains(&id), "{id}");
@@ -982,7 +951,8 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R601 neverPlayed needs 6 affordable turns and no play over pass 2's games at that tier, forced and filler games summed
+    /// R390 R601 neverPlayed needs 6 affordable turns and no play over pass 2's games at that tier,
+    /// forced and filler summed.
     #[test]
     fn r390_r601_never_played_needs_6_affordable_turns_and_no_play_over_pass_2s_games_at_that_tier_forced_and_filler_games_summed()
      {
@@ -1016,7 +986,6 @@ mod the_two_pass_sweep_r390 {
             )]),
             None
         );
-        // Its own pass 2 saw it affordable on 3 turns; another card's pass 2 dealt it as filler for 3 more.
         let own = pass2_of(
             "core-078",
             "easy",
@@ -1039,7 +1008,6 @@ mod the_two_pass_sweep_r390 {
                 "neverPlayed: easy: affordable in hand on {at} turns and playable on {at} over 29 pass-2 games, never played"
             ))
         );
-        // A play in any pass-2 game at that tier clears it, a forced one or a filler one.
         let played = pass2_of(
             "core-030",
             "easy",
@@ -1050,7 +1018,6 @@ mod the_two_pass_sweep_r390 {
             json!([]),
         );
         assert_eq!(reason(vec![own, filler, played]), None);
-        // Pass 2 at the other tier is no evidence for this one.
         assert_eq!(
             reason(vec![
                 pass2_of(
@@ -1155,11 +1122,10 @@ mod the_two_pass_sweep_r390 {
         );
     }
 
-    /// R390 R600 the watch list holds the cards at risk by their own numbers that were not banned, with those numbers
+    /// R390 R600 the watch list holds the cards at risk by their own numbers that were not banned.
     #[test]
     fn r390_r600_the_watch_list_holds_the_cards_at_risk_by_their_own_numbers_that_were_not_banned_with_those_numbers()
      {
-        // At risk by pass 1, cleared in pass 2: watched, its numbers named.
         let p1 = vec![result(
             json!({ "defId": "core-078", "affordableTurns": 4, "plays": 1, "evalDeltaCount": 1 }),
         )];
@@ -1179,7 +1145,6 @@ mod the_two_pass_sweep_r390 {
                 "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.0"
             )
         );
-        // At risk only because it was banned or watched before, and clean in both passes now: off the list.
         let clean = verdict(
             &[result(
                 json!({ "defId": "core-099", "affordableTurns": 6, "plays": 4, "evalDeltaCount": 4 }),
@@ -1192,7 +1157,6 @@ mod the_two_pass_sweep_r390 {
             )],
         );
         assert_match_object(&clean, &json!({ "reason": null, "watch": null }));
-        // At risk by pass 2's own numbers: watched.
         let second = verdict(
             &[result(
                 json!({ "defId": "core-099", "affordableTurns": 6, "plays": 4, "evalDeltaCount": 4 }),
@@ -1209,7 +1173,6 @@ mod the_two_pass_sweep_r390 {
             watch.starts_with("at risk: easy: pass 2 affordable on 5 turns and playable on 5 over 24 games, played 1 time(s)"),
             "{watch}"
         );
-        // Banned: never watched.
         assert_match_object(
             &verdict(
                 &p1,
@@ -1232,7 +1195,6 @@ mod the_two_pass_sweep_r390 {
             vec![json!({ "affordableTurns": 3 })],
             json!([{ "defId": "core-030", "seed": "sweep2:easy:core-078:1", "forced": "core-078", "errors": 0, "timeouts": 1 }]),
         );
-        // The fixture through the Rust type the report reads it into.
         let typed: SweepPass2 = json_as(fixture.clone());
         let text = serde_json::to_string(&typed).expect("serializable");
         let back: Value = serde_json::from_str(&text).expect("parses");
@@ -1242,18 +1204,15 @@ mod the_two_pass_sweep_r390 {
     #[test]
     fn r390_a_real_pass_2_game_named_seed_boosted_at_risk_filler_the_ban_lifted_for_judgement_bans_and_kept_for_bugs_timeouts_charged_to_the_forced_card_and_listed_against_the_filler()
      {
-        // Today's ban is empty, so the fixture names its own: `lifted` plays the judgement bans —
-        // at risk, lifted, dealt as filler — and `keep_out` the bug bans, never dealt. A fake clock
-        // makes every AI decision 2.5 s long.
+        // `lifted` plays the judgement bans (at risk, lifted, dealt as filler), `keep_out` the bug bans,
+        // never dealt. A fake clock makes every decision 2.5 s long.
         jackioh_cards::register_all();
         let keep_out: Vec<String> = ai_pool()
             .into_iter()
             .filter(|id| id != "classic-013")
             .take(10)
             .collect();
-        // Every other card of the pool is a judgement ban, so the filler the deal takes is a lifted one
-        // whatever the pool's order: eight named ones leaned on the roll, and the pool probe's rotation
-        // dealt none of them (#4375).
+        // Every other pool card is a judgement ban, so the filler dealt is a lifted one (#4375).
         let lifted: Vec<String> = ai_pool()
             .into_iter()
             .filter(|id| id != "classic-013" && !keep_out.contains(id))
@@ -1321,7 +1280,7 @@ mod the_two_pass_sweep_r390 {
             );
         }
 
-        // The same game without a clock: the clock only measures, so the deal and the play are the same.
+        // Without a clock the deal and play are the same: the clock only measures.
         let plain = js(sweep_at_risk(
             "classic-013",
             &at_risk,
@@ -1350,15 +1309,14 @@ mod the_two_pass_sweep_r390 {
     }
 }
 
-/// R977000: a decision the sweep's clock finds slow is timed again by the caller's `retime`, and only one
+/// R977000: a decision the sweep's clock finds slow is timed again by the caller's `retime`; only one
 /// still slow is a timeout; `rawTimeouts` keeps the clock's count.
 mod a_slow_decision_timed_again_r977000 {
     use super::*;
 
-    /// `sweep` run with a clock that makes the AI's first decision, and no other, slower than decisionMs,
-    /// and a re-timer answering `still_slow`: the answer, the decisions handed out, the last budget.
-    /// The re-timer only records: a panic in it would be swallowed as a controller error, so the
-    /// callers assert afterwards, with `errors` 0.
+    /// `sweep` run with a clock making the AI's first decision, and no other, slower than decisionMs, and a
+    /// re-timer answering `still_slow`: the answer, decisions handed out, last budget. The re-timer only
+    /// records (a panic in it would count as a controller error); callers assert after, with `errors` 0.
     fn with_one_slow_decision<T>(
         still_slow: bool,
         sweep: impl FnOnce(&SweepOptions<'_>) -> T,
@@ -1366,7 +1324,7 @@ mod a_slow_decision_timed_again_r977000 {
         let clock = Cell::new(0.0_f64);
         let handed = Cell::new(0);
         let budget = Cell::new(None);
-        // Each call moves past decisionMs until the re-timer is first handed a decision; then it stands still.
+        // Each call moves past decisionMs until the re-timer first gets a decision, then stands still.
         let now = || {
             if handed.get() == 0 {
                 clock.set(clock.get() + f64::from(AI_SWEEP.decision_ms) + 1.0);
@@ -1477,8 +1435,8 @@ mod a_slow_decision_timed_again_r977000 {
     }
 }
 
-/// R5248000: a re-timed decision counts only over `decision_ms` × `retime_margin`, and a game past
-/// maxActions is counted apart, named in the reason, and cleared on a tier that raised nothing.
+/// R5248000: a re-timed decision counts only over `decision_ms` × `retime_margin`; a game past maxActions
+/// is counted apart, named in the reason, and cleared on a tier that raised nothing.
 mod the_retime_margin_and_capped_games_r5248000 {
     use super::*;
 
@@ -1770,7 +1728,6 @@ mod the_retime_margin_and_capped_games_r5248000 {
     }
 }
 
-/// R390: a play that ends the game is counted as a win or a loss and left out of the mean (#623).
 mod a_game_ending_play_r390 {
     use super::*;
 
@@ -1782,12 +1739,10 @@ mod a_game_ending_play_r390 {
         evaluate(state, AI, NextSwing::Enemy, &AI_EVAL)
     }
 
-    /// A pass-1 result of `def_id` that raises no flag of its own.
     fn quiet_pass_1(def_id: &str) -> Value {
         result(json!({ "defId": def_id, "affordableTurns": 4, "plays": 2, "evalDeltaCount": 2 }))
     }
 
-    /// The numbers of ten plays that averaged -50 and ended no game.
     fn ten_at_minus_50() -> Value {
         json!({ "affordableTurns": 20, "plays": 10, "evalDeltaSum": -500, "evalDeltaCount": 10 })
     }
@@ -1796,7 +1751,6 @@ mod a_game_ending_play_r390 {
     fn r390_ninety_plays_at_plus_5_and_one_that_loses_the_game_raise_no_self_harm_at_full_or_half_strength() {
         let before = running();
         let lost = finished(&before, Winner::P2);
-        // The one play's evaluation change would decide a mean on its own.
         assert!(ev(&lost) - ev(&before) < -AI_EVAL.win / 2.0);
 
         let mut s =
@@ -1943,14 +1897,12 @@ mod a_game_ending_play_r390 {
         assert!(matches_reason(&reason));
         assert_eq!(killed(bans - 1), None);
 
-        // Pass 1 alone never bans for it, however many games the card lost.
         let doomed = result(json!({
             "defId": "core-078", "affordableTurns": 9, "plays": 20, "evalDeltaSum": 40, "evalDeltaCount": 10, "losingPlays": 10,
         }));
         assert_eq!(doomed["flags"], json!(["selfKill"]));
         assert_match_object(&verdict(&[doomed], &[]), &json!({ "flags": [], "reason": null }));
 
-        // The flags come out in order, selfKill last.
         let all = stats(json!({
             "errors": 1,
             "timeouts": 1,
@@ -1965,7 +1917,7 @@ mod a_game_ending_play_r390 {
             json!(["error", "timeout", "neverPlayed", "selfHarm", "selfKill"])
         );
 
-        // A selfKill ban reads back as one, and pass 2's filler lifts it as it does a judgement ban.
+        // A selfKill ban reads back as one; pass 2's filler lifts it as a judgement ban.
         assert_eq!(js(ban_flags(&reason)), json!(["selfKill"]));
         assert_eq!(
             pass2_keep_out(&[], &[("core-042", reason.as_str())]),
@@ -1996,21 +1948,17 @@ mod a_game_ending_play_r390 {
     }
 }
 
-/// R2425000: the sweep counts a turn playable only when the rules let the AI play the card.
 mod playable_turns_r2425000 {
     use super::*;
-    /// TG #25 Trigor: (3) Unit, Tribute 3.
     const TRIGOR: &str = "traininggrounds-025";
-    /// #8 Mr. Vanilla: (1) 4/4 Unit, no text.
     const VANILLA: &str = "core-008";
-    /// p1's main phase with 3 mana, Trigor in hand and `units` Mr. Vanillas on its field.
     fn trigor_turn(units: usize) -> GameState {
         jackioh_cards::register_all();
         scenario(json!({ "seed": "r2425000-trigor", "p1": { "hand": [TRIGOR], "field": vec![VANILLA; units], "mana": 3 } }))
             .state()
             .clone()
     }
-    /// (affordable, playable) of Trigor and of Tempo Timmy (not in hand) after one turn start.
+    /// (affordable, playable) of Trigor and Tempo Timmy after one turn start.
     fn counted(state: &GameState) -> Vec<(i32, i32)> {
         let mut cards = vec![
             json_as::<SweepStats>(stats(json!({ "defId": TRIGOR }))),
@@ -2098,10 +2046,8 @@ mod playable_turns_r2425000 {
 
 // V12 (docs/v0.3.0/README.md §6): the table at cutover
 
-/// `crates/ai/generation.json`: the AI generation this tree holds (training/README.md).
 const GENERATION_JSON: &str = include_str!("../../generation.json");
 
-/// The table's eleven entries at generation 0 (`generation.json`), in its order.
 const TS_SHADOW_BAN: &[(&str, &str)] = &[
     (
         "core-042",
@@ -2152,11 +2098,10 @@ const TS_SHADOW_BAN: &[(&str, &str)] = &[
 mod v12 {
     use super::*;
 
-    /// R1678000: a sweep of record writes every entry, since the sweep after each AI promotion and each
-    /// set that ships (`.github/workflows/sweep.yml`) may ban a card again. `cargo jackioh sweep --check`
-    /// (the `jackioh-tools` test `shadow_ban_rs_is_what_its_reports_of_record_dictate`) holds every row
-    /// to the reports of record; this keeps only that none is one of generation 0's eleven, which
-    /// generations 1 to 8 removed.
+    /// R1678000: a sweep of record writes every entry, as each sweep after an AI promotion or a shipped
+    /// set (`.github/workflows/sweep.yml`) may ban a card again. `cargo jackioh sweep --check` (the
+    /// `jackioh-tools` test `shadow_ban_rs_is_what_its_reports_of_record_dictate`) holds each row to the
+    /// reports of record; this keeps only that none is one of generation 0's eleven (removed by 1 to 8).
     #[test]
     fn v12_r1678000_no_entry_is_typescripts_and_the_reports_of_record_hold_the_rest() {
         for entry in SHADOW_BAN {
@@ -2173,14 +2118,12 @@ mod v12 {
     }
 }
 
-// R732000: the shadow ban holds no card of a set before Meditative, and at most half of the
-// Meditative set (issue #732)
+// R732000: the shadow ban holds no card of a set before Meditative and at most half of Meditative (#732)
 
 mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     use super::*;
     use jackioh_engine::{SET_TABLE, set_row, shadow_ban_ceiling};
 
-    /// The Meditative set's non-token cards.
     const MEDITATIVE_CARDS: usize = 102;
 
     /// The Meditative+ set's non-token cards (R1186000).
@@ -2214,7 +2157,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// A set's non-token cards in the catalog, as `cargo jackioh sweep --write` counts them.
     fn non_token_cards(set: SetName) -> usize {
         jackioh_cards::CATALOG
             .values()
@@ -2222,7 +2164,6 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
             .count()
     }
 
-    /// The cards of `set` the shadow ban holds.
     fn banned_in(set: SetName) -> usize {
         SHADOW_BAN
             .iter()
@@ -2243,8 +2184,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// R3574000: the Stinkyscape+ set's sweep of record (fullsend 2) writes its bans as Stinkyscape's
-    /// did, at most a fifth of its non-token cards, 33 of its 166, and R1390's gate holds none of it.
+    /// R3574000: the Stinkyscape+ sweep of record (fullsend 2) bans at most a fifth of its non-token cards
+    /// (33 of 166) and R1390's gate holds none of it.
     #[test]
     fn r3574000_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_plus_cards() {
         jackioh_cards::register_all();
@@ -2260,9 +2201,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlus));
     }
 
-    /// R5223002: the Felinors vs Humans set's sweep of record (wave 2, #5223) writes its bans as
-    /// Stinkyscape+'s did, at most a fifth of its non-token cards, 39 of its 197, and R1390's gate holds
-    /// none of it.
+    /// R5223002: the Felinors vs Humans sweep of record (wave 2, #5223) bans at most a fifth of its
+    /// non-token cards (39 of 197) and R1390's gate holds none of it.
     #[test]
     fn r5223002_the_shadow_ban_holds_at_most_a_fifth_of_the_felinors_vs_humans_cards() {
         jackioh_cards::register_all();
@@ -2279,8 +2219,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::FelinorsVsHumans));
     }
 
-    // R3114001: each set the shadow ban takes holds at most its share of its non-token cards, and a
-    // set without a share holds none.
+    // R3114001: each set the shadow ban takes holds at most its share of its non-token cards.
     #[test]
     fn r3114001_each_ban_set_holds_at_most_its_share_of_its_cards() {
         jackioh_cards::register_all();
@@ -2316,8 +2255,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         );
     }
 
-    /// R2521010: the sets whose cards the shadow ban may hold (each with a shadow-ban share in the set
-    /// table, R3114001), so the unban lane may lift a card of any of them.
+    /// R2521010: the sets whose cards the shadow ban may hold (R3114001), so the unban lane may lift any.
     fn ban_sets() -> Vec<SetName> {
         SET_TABLE
             .iter()
@@ -2345,8 +2283,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R3575000: fullsend 3 lifts S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane:
-    /// after its fixes they are `neverPlayed` at Hard alone, and the owner chose to deal them anyway.
+    /// R3575000: fullsend 3 lifts S+ #81 Doomsayer and S+ #157 Phantom Shipyard through the unban lane
+    /// (`neverPlayed` at Hard alone after their fixes; the owner chose to deal them anyway).
     #[test]
     fn r3575000_the_unban_lane_lifts_doomsayer_and_phantom_shipyard() {
         jackioh_cards::register_all();
@@ -2360,8 +2298,7 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
-    /// R5678002: wave 2's sweep of record banned 6 of the Stinkyscape++ set's 43 cards, within its fifth,
-    /// and the gate holds none of it.
+    /// R5678002: wave 2's sweep banned 6 of the set's 43 cards, within its fifth; the gate holds none of it.
     #[test]
     fn r5678002_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_plus_plus_cards() {
         jackioh_cards::register_all();
@@ -2378,8 +2315,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
     }
 
-    /// R5679005: wave 3 lifts S++ #5, #16, #18 and #37 through the unban lane, each `neverPlayed` at Hard
-    /// on one face alone in the sweep of record of 2026-12-08, so the shadow ban holds no Stinkyscape++ card.
+    /// R5679005: wave 3's unban lane lifts S++ #5, #16, #18 and #37 (`neverPlayed` at Hard on one face
+    /// alone), so the shadow ban holds no Stinkyscape++ card.
     #[test]
     fn r5679005_the_unban_lane_lifts_the_four_stinkyscape_plus_plus_cards_never_played_at_hard() {
         jackioh_cards::register_all();
@@ -2401,11 +2338,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
 
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
-        // Generation 9 lifted R1390's gate on the table (#1884, #1885); the Stinkyscape+ release (#3573)
-        // gated that set alone until fullsend 2's sweep lifted it (#3574, R3574000), the Felinors vs
-        // Humans release (#5222, R5222000) that set alone until wave 2's sweep lifted it (#5223, R5223002),
-        // and the Stinkyscape++ release (#5677, R5677000) that set alone until wave 2's sweep lifted it
-        // (#5678, R5678002).
+        // Generation 9 lifted R1390's gate (#1884, #1885); each later set's lifted with its sweep (R3574000,
+        // R5223002, R5678002).
         assert!(AI_DECK_GATED_SETS.is_empty());
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));

@@ -2,26 +2,15 @@
 import type { ActionBody } from "./ActionBody";
 import type { Aim } from "./Aim";
 
-/**
- * What a decision came back with: the move, and what the machine paces it by.
- */
 export type BotChoice = { 
 /**
  * The move, or none when the AI found none (the machine then falls back, R188).
  */
-body: ActionBody | null, 
+body: ActionBody | null, aiCursor: number, 
 /**
- * Where the AI's stream stands after it.
+ * How many actions the bot could take (R1442): the board's complexity, which think time grows with.
  */
-aiCursor: number, 
-/**
- * How many actions the bot could take (R1442): the board's complexity, which a think time grows with.
- */
-legalCount: number, 
-/**
- * Whether the move wins this turn, which a think time grows with (R639000).
- */
-lethal: boolean, 
+legalCount: number, lethal: boolean, 
 /**
  * R738: the aim a person's client would show before this move.
  */

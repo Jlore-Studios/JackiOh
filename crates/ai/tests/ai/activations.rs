@@ -1,18 +1,17 @@
 //! A unit's Activate in the AI's evaluation (R2564000): the decision's root tries each visible unit's
 //! Activate at the start of its controller's next turn (`activation_prices`), and `unit_worth` adds
-//! `AI_EVAL.activation` of the best use's price, for either side's units. A face-down or hand card is
-//! never probed, so hidden cards change no decision (R185), the frozen baseline reads no price, and a
-//! call not passed a decision's prices reads none. R3575400 has since priced the seat's own hand cards,
-//! so the boards here keep no Activate in the AI's hand unless they mean to price one
-//! (`crates/ai/tests/ai/starship_equip.rs` is that ruling's own file). R2603000 prices a face-up backrow card's Activate, a
-//! Field Spell's, the same way.
+//! `AI_EVAL.activation` of the best use's price, for either side's units. A face-down or hand card is never
+//! probed, so hidden cards change no decision (R185); the frozen baseline and a call not passed a decision's
+//! prices read none. R3575400 has since priced the seat's own hand cards, so the boards here keep no
+//! Activate in the AI's hand unless they mean to price one (`crates/ai/tests/ai/starship_equip.rs` is its
+//! file). R2603000 prices a face-up backrow card's Activate, a Field Spell's, the same way.
 //!
 //! The Cannons are Starship Pieces: when one dies, a copy of it fuses into its owner's Dormant Starship
 //! (R1852000), which can fire it again. A board whose Cannon must destroy a Twisted Sorcerer (5/5) holds a
-//! Cannon mk4, whose 6 damage does, since issue #4783 took Cannon mk3's to 4. So the removal below is a transform, which is no death. The
-//! tribute is made beside a Voidwalker, whose aura exiles the tributed card; a tributed Cannon has still
-//! died, so it fuses all the same (R4207000), into a Dormant Starship the probes never try, and the AI
-//! keeps the Cannon for its Activate (at `AI_EVAL.activation` 0 it gives the Cannon up).
+//! Cannon mk4, whose 6 damage does. So the removal below is a transform, which is no death. The tribute is
+//! made beside a Voidwalker, whose aura exiles the tributed card; a tributed Cannon has still died, so it
+//! fuses all the same (R4207000), into a Dormant Starship the probes never try, and the AI keeps the Cannon
+//! for its Activate (at `AI_EVAL.activation` 0 it gives the Cannon up).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -34,7 +33,6 @@ const MY_PAWN: &str = "core-096";
 const PUNISH: &str = "classic-020";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// The AI's turn with the AI's side `p1` and the human's `p2`, each with `LIBRARY` added.
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
     register_cards();
     p1["library"] = json!(LIBRARY);
@@ -44,14 +42,12 @@ fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
         .clone()
 }
 
-/// The AI's activation prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<ActivationPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = activation_prices(state, AI, &counter);
     (prices, counter.used())
 }
 
-/// `activations` as a decision passes them, with no Death or turn-hook price.
 fn prices_of(activations: Vec<ActivationPrice>) -> Prices {
     Prices {
         activations,
@@ -59,7 +55,6 @@ fn prices_of(activations: Vec<ActivationPrice>) -> Prices {
     }
 }
 
-/// The price of `controller`'s `def_id`, which must be priced.
 fn price_of(prices: &[ActivationPrice], def_id: &str, controller: PlayerId) -> f64 {
     prices
         .iter()
@@ -68,13 +63,12 @@ fn price_of(prices: &[ActivationPrice], def_id: &str, controller: PlayerId) -> f
         .unwrap_or_else(|| panic!("{controller}'s {def_id}'s Activate is priced: {prices:?}"))
 }
 
-/// A Mr. Vanilla cut to 3/3. Cannon mk4 is a 0/3: unpriced it is the smaller kill (3 against 6.6), with
-/// its shot, which destroys the 5/5, the bigger one, which the printed 4/4's 8.8 could outweigh.
+/// A Mr. Vanilla cut to 3/3. Cannon mk4 is a 0/3: unpriced it is the smaller kill (3 against 6.6), with its
+/// shot, which destroys the 5/5, the bigger one, which the printed 4/4's 8.8 could outweigh.
 fn smaller_vanilla() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 3, "health": 3 } })
 }
 
-/// The AI's Sorcerer and `hand` against the human's Cannon mk4, a 3/3 Vanilla and `backrow`.
 fn cannon_against_vanilla(seed: &str, hand: Value, backrow: Value) -> GameState {
     board(
         seed,
@@ -83,13 +77,12 @@ fn cannon_against_vanilla(seed: &str, hand: Value, backrow: Value) -> GameState 
     )
 }
 
-/// The Postdoc as a 1/2, a vanilla on the field (its Cry fires only as it is played). Beside a Cannon's
-/// body and its shot the printed 2/4 (6.4) is no longer the plain loss the AI tributes first.
+/// The Postdoc as a 1/2, a vanilla on the field (its Cry fires only as it is played), so the printed 2/4
+/// (6.4) is not the plain loss the AI tributes first beside a Cannon's body and shot.
 fn lesser_postdoc() -> Value {
     json!({ "def": POSTDOC, "statsOverride": { "attack": 1, "health": 2 } })
 }
 
-/// `state` with the AI's Sorcerer just summoned, so it cannot attack this turn.
 fn sorcerer_resting(mut state: GameState) -> GameState {
     let sorcerer = unit(&state, AI, SORCERER).id.clone();
     let turn = state.turn;
@@ -401,8 +394,7 @@ fn r2603000_an_enemy_face_down_card_is_never_probed_and_changes_no_price() {
 }
 
 /// R4515000: a card with two Activates has both tried at the root, each at the enemy's most valuable Unit
-/// first, so it is priced at the better: the 7-damage gun's kill of the lane-5 Greaser. Before it, the
-/// four tries were the 1-damage gun's at lanes 1 to 4.
+/// first, so it is priced at the better: the 7-damage gun's kill of the lane-5 Greaser.
 #[test]
 fn r4515000_a_card_with_two_activates_is_priced_at_the_better_of_the_two() {
     install_two_guns();

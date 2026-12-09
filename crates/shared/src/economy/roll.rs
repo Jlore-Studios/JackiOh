@@ -1,8 +1,8 @@
-//! The card pack roll (SPEC §14.3, §14.4; #1301, #1339): pure, from a pack's pool, the account's
-//! holdings and a seed to what each slot grants and the next pity counters. No store, no clock,
-//! no I/O: `economy::open::open_card_pack` decides an opening over the holdings the store read and the
-//! host's seed, and a replay is [`roll_opening`] over the same holdings and seed (R1301003, R1339002).
-//! Every list it walks is a `Vec` or an `IndexMap` in catalog or registry order, so the same inputs draw the same.
+//! The card pack roll (SPEC §14.3, §14.4; #1301, #1339): pure, from a pack's pool, the account's holdings and
+//! a seed to what each slot grants and the next pity counters. `economy::open::open_card_pack` decides an
+//! opening over the holdings the store read and the host's seed, and a replay is [`roll_opening`] over the
+//! same holdings and seed (R1301003, R1339002). Every list it walks is a `Vec` or an `IndexMap` in catalog or
+//! registry order, so the same inputs draw the same.
 
 use indexmap::IndexMap;
 use jackioh_engine::config::MAX_COPIES;
@@ -23,8 +23,7 @@ use crate::economy::ledger::InventoryItem;
 use crate::economy::math::{PityCounters, apply_pity};
 use crate::economy::tiers::{card_tier, cosmetic_tier, tier_draw};
 
-/// Which card pack (§14.3): a set's, or the global one, whose pool is every set that ships. It crosses a
-/// boundary as the name a request gives it ([`PackKind::name`]).
+/// Which card pack (§14.3): a set's, or the global one, whose pool is every set that ships.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PackKind {
     Set(SetName),
@@ -32,7 +31,6 @@ pub enum PackKind {
 }
 
 impl PackKind {
-    /// The pack a request names: `GLOBAL_PACK_NAME`, or a set that ships by its name (R1420).
     pub fn parse(text: &str) -> Option<PackKind> {
         if text == GLOBAL_PACK_NAME {
             return Some(PackKind::Global);
@@ -43,7 +41,6 @@ impl PackKind {
             .map(PackKind::Set)
     }
 
-    /// The name a request gives the pack.
     pub fn name(self) -> &'static str {
         match self {
             PackKind::Set(set) => set.as_str(),
@@ -51,8 +48,8 @@ impl PackKind {
         }
     }
 
-    /// The inventory row a pack is counted in (§14.3): a set's under its set's name, the global
-    /// pack's under no key.
+    /// The inventory row a pack is counted in (§14.3): a set's under its set's name, the global's under no
+    /// key.
     pub fn inventory(self) -> (InventoryItem, String) {
         match self {
             PackKind::Set(set) => (InventoryItem::SetPack, set.as_str().to_string()),
@@ -75,7 +72,6 @@ impl<'de> Deserialize<'de> for PackKind {
     }
 }
 
-/// One card of a pack's pool (§14.3): its catalog id and the rarity it prints.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -87,8 +83,8 @@ pub struct PoolCard {
     pub rarity: PrintedRarity,
 }
 
-/// A pack's pool, in catalog order (§14.3): the non-token cards of its set or, for the global
-/// pack, of every set that ships, never a card of a set that has not shipped (§14, R1420).
+/// A pack's pool, in catalog order (§14.3): the non-token cards of its set or, for the global pack, of every
+/// set that ships, never a card of a set that has not shipped (§14, R1420).
 pub fn pack_pool(defs: &CardDefs, pack: PackKind) -> Vec<PoolCard> {
     defs.iter()
         .filter(|(_, def)| !def.is_token() && set_ships(def.set))
@@ -105,8 +101,7 @@ pub fn pack_pool(defs: &CardDefs, pack: PackKind) -> Vec<PoolCard> {
         .collect()
 }
 
-/// What the account holds as the pack opens: its cards, per-card and account cosmetics (R1661001) and
-/// pity counters (R1298000).
+/// What the account holds as the pack opens: cards, cosmetics (R1661001) and pity counters (R1298000).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Holdings {
     pub owned: IndexMap<String, i64>,
@@ -115,7 +110,6 @@ pub struct Holdings {
     pub pity: PityCounters,
 }
 
-/// What one slot grants (§14.3's dupe chain, R1301002).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -126,22 +120,21 @@ pub struct Holdings {
 pub enum SlotGrant {
     /// A new card: a copy of it.
     Card,
-    /// A duplicate: a per-card cosmetic of the rarity it rolled, or an account cosmetic of the global
-    /// roll, on no card (R1661001). R3015003: `below`, the levels an out-of-order pull grants with its
-    /// level, lowest first; empty, and left out, for every other grant.
+    /// A duplicate: a per-card cosmetic of the rarity it rolled, or an account cosmetic of the global roll,
+    /// on no card (R1661001). R3015003: `below`, the levels an out-of-order pull grants with its level,
+    /// lowest first; empty, and left out, for every other grant.
     Cosmetic {
         cosmetic_id: String,
         cosmetic_rarity: CosmeticRarity,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         below: Vec<String>,
     },
-    /// A spent duplicate: nothing of the rarity it rolled was left to own. Like every slot, its points
-    /// go to both token bars (§14.5, R1999000).
+    /// A spent duplicate: nothing of the rarity it rolled was left to own. Its points go to both token bars
+    /// (§14.5, R1999000).
     Bars { cosmetic_rarity: CosmeticRarity },
 }
 
-/// One slot of an opened pack: the rarity it rolled, pity's force included, which the pity counters
-/// read (§14.4), the card it drew and what that granted.
+/// One slot of an opened pack: the rarity it rolled, pity's force included (§14.4), its card and grant.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -162,10 +155,9 @@ pub struct Opening {
     pub draws: u32,
 }
 
-/// What every economy row of an opening logs in its `ref` (R1301003, §14.11): everything the roll
-/// read but the holdings before it, and its result. [`roll_opening`] over that catalog's pool, the
-/// holdings before it and `cosmetics`, with `seed`, replays it however the live catalog or registry
-/// has moved since.
+/// What every economy row of an opening logs in its `ref` (R1301003, §14.11): everything the roll read but
+/// the holdings before it, and its result. [`roll_opening`] over that catalog's pool, the holdings before it
+/// and `cosmetics`, with `seed`, replays it however the live catalog or registry has moved since.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -175,11 +167,10 @@ pub struct Opening {
 #[serde(rename_all = "camelCase")]
 pub struct OpeningLog {
     pub pack: String,
-    /// The catalog version the pool was built from (`jackioh_cards::catalog_defs_at` holds every older one).
     pub catalog: String,
     pub seed: String,
-    /// The registry's droppable entries the roll picked from, whole: [`pack_cosmetics`], then the
-    /// global roll's ([`global_cosmetics`], R1661001), each in registry order.
+    /// The registry's droppable entries the roll picked from, whole: [`pack_cosmetics`], then
+    /// [`global_cosmetics`] (R1661001), each in registry order.
     pub cosmetics: Vec<Cosmetic>,
     pub slots: Vec<Slot>,
     pub pity: PityCounters,
@@ -206,18 +197,18 @@ impl OpeningLog {
     }
 }
 
-/// Each slot's card rarity (R1339000): a tiered roll on `CARD_TIER_WEIGHTS`, one draw each in slot
-/// order, the slot at `PACK_FLOORED_SLOT` floored at `PACK_FLOOR_RARITY` so every pack holds a Rare
-/// or better. Pity forces on top (`math::apply_pity`, R1339001).
+/// Each slot's card rarity (R1339000): a tiered roll on `CARD_TIER_WEIGHTS`, one draw each in slot order, the
+/// slot at `PACK_FLOORED_SLOT` floored at `PACK_FLOOR_RARITY`. Pity forces on top (`math::apply_pity`,
+/// R1339001).
 pub fn slot_tiers(rng: &mut Rng) -> Vec<PrintedRarity> {
     (0..PACK_SLOTS)
         .map(|at| card_tier((at == PACK_FLOORED_SLOT).then_some(PACK_FLOOR_RARITY), rng))
         .collect()
 }
 
-/// The rarities a slot of `rolled` takes its card from, in order (R1301001): its own, then each
-/// lower one from the nearest down, then each higher one from the nearest up, with every rarity at
-/// or above `floor` ahead of those below it. A slot with no floor passes `Common`.
+/// The rarities a slot of `rolled` takes its card from, in order (R1301001): its own, then each lower one
+/// from the nearest down, then each higher one from the nearest up, with every rarity at or above `floor`
+/// ahead of those below it. A slot with no floor passes `Common`.
 pub fn fallback_order(rolled: PrintedRarity, floor: PrintedRarity) -> Vec<PrintedRarity> {
     let mut order = vec![rolled];
     order.extend(
@@ -233,7 +224,6 @@ pub fn fallback_order(rolled: PrintedRarity, floor: PrintedRarity) -> Vec<Printe
             .copied()
             .filter(|rarity| *rarity > rolled),
     );
-    // Stable, so each side keeps its order.
     order.sort_by_key(|step| *step < floor);
     order
 }
@@ -246,8 +236,8 @@ fn weight(owned: &IndexMap<String, i64>, card_id: &str) -> f64 {
     }
 }
 
-/// A slot's card (§14.3, R1301001): one of the pool's cards of the first rarity in
-/// `fallback_order(rarity, floor)` it holds, by weight. One draw; an empty pool draws nothing.
+/// A slot's card (§14.3, R1301001): one of the pool's cards of the first rarity in `fallback_order(rarity,
+/// floor)` it holds, by weight. One draw; an empty pool draws nothing.
 pub fn draw_card<'p>(
     pool: &'p [PoolCard],
     rarity: PrintedRarity,
@@ -267,23 +257,22 @@ pub fn draw_card<'p>(
             return Some(card);
         }
     }
-    // Rounding can leave the point a hair past the last edge.
     candidates.last().copied()
 }
 
-/// What a duplicate of `card_id` grants once its cosmetic rarity is rolled (R1301002), a tiered roll
-/// on `COSMETIC_TIER_WEIGHTS` on its own scale, whatever the card's rarity (R1339000, R1333000): one
-/// of `droppable` of that rarity unowned on that card, picked uniformly (one draw), else the bars (no
-/// draw), never another tier. A version drops only on a card it is offered, and not where a retired entry
-/// already owns it (R2725001, R2725002).
+/// What a duplicate of `card_id` grants once its cosmetic rarity is rolled (R1301002), a tiered roll on
+/// `COSMETIC_TIER_WEIGHTS` on its own scale, whatever the card's rarity (R1339000, R1333000): one of
+/// `droppable` of that rarity unowned on that card, picked uniformly (one draw), else the bars (no draw),
+/// never another tier. A version drops only on a card it is offered, and not where a retired entry already
+/// owns it (R2725001, R2725002).
 ///
-/// R3015003: a level drops in order, the next of its variant, every level below it owned. Where a level past the
-/// next is open at the tier, one draw below `TIER_WEIGHT_TOTAL` comes first: below `LEVEL_SKIP_WEIGHT` the pick is
-/// among those, uniform (one draw), and grants it and every unowned level below it (`below`); at or past it, and
-/// with none open, the pick is among the in-order ones.
+/// R3015003: a level drops in order, the next of its variant, every level below it owned. Where a level past
+/// the next is open at the tier, one draw below `TIER_WEIGHT_TOTAL` comes first: below `LEVEL_SKIP_WEIGHT`
+/// the pick is among those, uniform (one draw), and grants it and every unowned level below it (`below`); at
+/// or past it, and with none open, the pick is among the in-order ones.
 ///
-/// R3343000: the card's default look is held with no row, so it is never open nor among `below`, and the level above
-/// it drops in order.
+/// R3343000: the card's default look is held with no row, so it is never open nor among `below`, and the
+/// level above it drops in order.
 pub fn duplicate_grant(
     card_id: &str,
     cosmetic_rarity: CosmeticRarity,
@@ -326,11 +315,11 @@ pub fn duplicate_grant(
     }
 }
 
-/// A duplicate's global roll (R1661001), taken before its per-card one. `None`, with no draw, when none
-/// of `global` at or above `GLOBAL_COSMETIC_FLOOR_RARITY` is unowned. Else one draw below
-/// `TIER_WEIGHT_TOTAL`, a miss (`None`) at or past `GLOBAL_COSMETIC_ROLL_WEIGHT`. A hit is a tier
-/// floored there (one draw), falling as `CosmeticRarity::floored_fallback_order` does (R1306001) to the
-/// first tier with one unowned, then a uniform pick in registry order (one draw).
+/// A duplicate's global roll (R1661001), taken before its per-card one. `None`, with no draw, when none of
+/// `global` at or above `GLOBAL_COSMETIC_FLOOR_RARITY` is unowned. Else one draw below `TIER_WEIGHT_TOTAL`,
+/// a miss (`None`) at or past `GLOBAL_COSMETIC_ROLL_WEIGHT`. A hit is a tier floored there (one draw),
+/// falling as `CosmeticRarity::floored_fallback_order` does (R1306001) to the first tier with one unowned,
+/// then a uniform pick in registry order (one draw).
 pub fn global_grant(global: &[Cosmetic], owned: &[String], rng: &mut Rng) -> Option<SlotGrant> {
     let unowned: Vec<&Cosmetic> = global
         .iter()
@@ -340,7 +329,6 @@ pub fn global_grant(global: &[Cosmetic], owned: &[String], rng: &mut Rng) -> Opt
     if unowned.is_empty() || tier_draw(rng) >= GLOBAL_COSMETIC_ROLL_WEIGHT {
         return None;
     }
-    // Every one unowned is at the floor or above it, so a tier there always holds one.
     let order = cosmetic_tier(Some(GLOBAL_COSMETIC_FLOOR_RARITY), rng)
         .floored_fallback_order(GLOBAL_COSMETIC_FLOOR_RARITY);
     order.into_iter().find_map(|tier| {
@@ -357,13 +345,13 @@ pub fn global_grant(global: &[Cosmetic], owned: &[String], rng: &mut Rng) -> Opt
     })
 }
 
-/// The whole opening (R1301003, R1339002). Its draws, in this order and no other: [`slot_tiers`]' one
-/// per slot (pity adds none), then slot by slot the card's one and, for a duplicate, the global roll's
-/// when an account cosmetic is left unowned ([`global_grant`], R1661001), its tier's and pick's on a
-/// hit, else its cosmetic tier's, then the skip's when a level past the next is open at that tier (R3015003),
-/// and, when there is something to pick, the pick's. Ownership is read slot by slot (R1301002, R1661001),
-/// an out-of-order pull's levels below it owned from the next slot on. A slot keeps its rarity when its card comes from another
-/// (R1301001). `None` for an empty pool.
+/// The whole opening (R1301003, R1339002). Its draws, in this order and no other: [`slot_tiers`]' one per
+/// slot (pity adds none), then slot by slot the card's one and, for a duplicate, the global roll's when an
+/// account cosmetic is left unowned ([`global_grant`], R1661001), its tier's and pick's on a hit, else its
+/// cosmetic tier's, then the skip's when a level past the next is open at that tier (R3015003), and, when
+/// there is something to pick, the pick's. Ownership is read slot by slot (R1301002, R1661001), an
+/// out-of-order pull's levels below it owned from the next slot on. A slot keeps its rarity when its card
+/// comes from another (R1301001). `None` for an empty pool.
 pub fn roll_opening(
     pool: &[PoolCard],
     holdings: &Holdings,
@@ -432,7 +420,6 @@ mod tests {
     use crate::economy::tiers::{RATE_TOLERANCE, TierOdds, card_odds, cosmetic_odds};
     use jackioh_engine::wire::PrintedRarity::{Common, Epic, Legendary, Mythic, Rare};
 
-    /// Draws enough for a rate to settle inside `RATE_TOLERANCE`.
     const DRAWS: usize = 20_000;
 
     fn card(id: &str, rarity: PrintedRarity) -> PoolCard {
@@ -442,7 +429,6 @@ mod tests {
         }
     }
 
-    /// An account cosmetic the global roll may drop: a playmat (R1661001).
     fn table(id: &str, rarity: CosmeticRarity) -> Cosmetic {
         Cosmetic {
             kind: CosmeticKind::Table,
@@ -450,8 +436,6 @@ mod tests {
         }
     }
 
-    /// `PACK_SLOTS` playmats of each tier at the floor or above, so no tier runs out inside one
-    /// pack and a hit's cosmetic is of the tier it rolled.
     fn tables() -> Vec<Cosmetic> {
         [
             CosmeticRarity::Epic,
@@ -466,7 +450,6 @@ mod tests {
         .collect()
     }
 
-    /// The one of `tables` that `grant` drops, an account cosmetic of the global roll, if any.
     fn global_drop<'c>(grant: &SlotGrant, tables: &'c [Cosmetic]) -> Option<&'c Cosmetic> {
         match grant {
             SlotGrant::Cosmetic { cosmetic_id, .. } => tables.iter().find(|table| table.id == *cosmetic_id),
@@ -498,12 +481,10 @@ mod tests {
             .collect()
     }
 
-    /// `odds` commonest first.
     fn chances(odds: TierOdds) -> [f64; 5] {
         [odds.common, odds.rare, odds.epic, odds.legendary, odds.mythic]
     }
 
-    /// Each share of `counts` out of `draws` lands within `RATE_TOLERANCE` of `odds`.
     fn assert_lands_on(counts: [usize; 5], draws: usize, odds: TierOdds, what: &str) {
         for (tier, (count, chance)) in counts.into_iter().zip(chances(odds)).enumerate() {
             let share = count as f64 / draws as f64;
@@ -561,7 +542,6 @@ mod tests {
                 .find(|card| card.id == slot.card_id)
                 .unwrap_or_else(|| panic!("{} is in the pool", slot.card_id));
             assert_eq!(drawn.rarity, slot.rarity, "{seed}: the pool holds every rarity");
-            // The counters run on from pack to pack, so pity forces some of them.
             holdings.pity = opening.pity;
         }
     }
@@ -580,8 +560,8 @@ mod tests {
             fallback_order(Mythic, PACK_FLOOR_RARITY),
             [Mythic, Legendary, Epic, Rare, Common]
         );
-        // A pool with no Rare or Epic: the floored slot's Epic takes the Legendary, an unfloored
-        // slot's the Common.
+        // No Rare or Epic in the pool: the floored slot's Epic takes the Legendary, an unfloored slot's the
+        // Common.
         let pool = [card("c", Common), card("l", Legendary)];
         let owned = IndexMap::new();
         let mut rng = Rng::new("r1339000", 0);
@@ -598,8 +578,6 @@ mod tests {
 
     #[test]
     fn r1339000_r1301002_a_duplicate_rolls_the_cosmetic_table() {
-        // One card, owned: every slot is a duplicate, and with nothing to drop each is spent at
-        // the cosmetic rarity it rolled.
         let pool = [card("m", Mythic)];
         let holdings = Holdings {
             owned: owning(&["m"]),
@@ -660,8 +638,6 @@ mod tests {
             );
             assert_eq!(opening.pity, after, "{seed}");
         }
-        // Every card owned and nothing to drop: each slot's tier, its card and its duplicate's
-        // cosmetic tier, three draws a slot and no pick.
         let owned = Holdings {
             owned: owning(&ids),
             ..Holdings::default()
@@ -714,8 +690,7 @@ mod tests {
         };
         let opening =
             roll_opening(&pool, &holdings, &[], "r1301001").unwrap_or_else(|| panic!("the pool holds cards"));
-        // Pity forces the Mythic, or the slots rolled one: the pool has none, so its slot draws the
-        // Legendary and stays Mythic for the counter.
+        // The pool has no Mythic: a Mythic slot draws the Legendary and stays Mythic for the counter.
         let mythic = opening
             .slots
             .iter()
@@ -758,8 +733,6 @@ mod tests {
             );
         }
 
-        // A Mythic card the account owns: its duplicates' cosmetics roll on their own scale, and
-        // every one granted is of the rarity rolled.
         let pool = [card("m", Mythic)];
         let holdings = Holdings {
             owned: owning(&["m"]),
@@ -801,7 +774,6 @@ mod tests {
             }
         );
         assert_eq!(rng.cursor(), 0);
-        // Owned on another card is not owned on this one.
         assert_eq!(
             duplicate_grant("c", CosmeticRarity::Legendary, &foils, &owned, &mut rng),
             SlotGrant::Cosmetic {
@@ -816,7 +788,6 @@ mod tests {
                 cosmetic_rarity: CosmeticRarity::Mythic
             }
         );
-        // A starter is owned by everyone already, so the pack leaves it out.
         let starter = Cosmetic {
             starter: true,
             ..foil("foil-starter", CosmeticRarity::Legendary)
@@ -875,7 +846,6 @@ mod tests {
         );
     }
 
-    /// The rows of every cosmetic of `droppable` at `rarity` but `except`, held on `card`.
     fn holding_all_but(
         droppable: &[Cosmetic],
         rarity: CosmeticRarity,
@@ -893,11 +863,10 @@ mod tests {
     fn r2655000_r2725001_a_duplicate_drops_a_version_only_on_an_offered_card_not_owned() {
         use crate::cosmetics::{VERSION_FULL_ART_ID, VERSION_FULL_ART_SIGNED_ID, registry};
         let droppable = pack_cosmetics(registry());
-        // R2725000: the retired full arts drop nowhere, nor (R3015000) the retired augments.
+        // R2725000, R3015000: the retired full arts and augments drop nowhere.
         assert!(droppable.iter().all(|cosmetic| !cosmetic.is_retired()));
-        // League of Losers with every other Mythic per-card cosmetic held on it, and Full art's first level: its
-        // Mythic duplicate drops Full art's signed level, the next of its ladder (R3015003), a chase no account is
-        // granted.
+        // League of Losers with every other Mythic cosmetic held and Full art's first level: its Mythic
+        // duplicate drops Full art's signed level, the next of its ladder (R3015003).
         let card = "classicplus-019";
         let mut held_mythics = holding_all_but(
             &droppable,
@@ -915,7 +884,7 @@ mod tests {
                 below: Vec::new(),
             }
         );
-        // R2725002, R3015006: its retired signed full art owns that level there, so that roll goes to the bars.
+        // R2725002, R3015006: its retired signed full art owns that level, so that roll goes to the bars.
         let mut signed = held_mythics.clone();
         signed.push(held(card, "full-art-league-of-losers-signed"));
         assert_eq!(
@@ -924,7 +893,6 @@ mod tests {
                 cosmetic_rarity: CosmeticRarity::Mythic
             }
         );
-        // Its Legendary roll drops the Full art version, unless its retired animated full art owns it.
         let held_legendaries =
             holding_all_but(&droppable, CosmeticRarity::Legendary, VERSION_FULL_ART_ID, card);
         assert_eq!(
@@ -949,7 +917,6 @@ mod tests {
                 cosmetic_rarity: CosmeticRarity::Legendary
             }
         );
-        // A card no Mythic level is offered on (Speciesist, a Common Unit) never drops one.
         let other: Vec<CardCosmetic> = held_mythics
             .iter()
             .filter(|row| row.cosmetic_id != VERSION_FULL_ART_ID)
@@ -967,9 +934,8 @@ mod tests {
     fn r2715000_r2725002_a_duplicate_s_epic_roll_drops_animated_unless_the_retired_animated_art_owns_it() {
         use crate::cosmetics::{VERSION_ANIMATED_ID, registry};
         let droppable = pack_cosmetics(registry());
-        // League of Losers with every other Epic per-card cosmetic held on it: its Epic duplicate drops the Default
-        // variant's animated level (R3015000), once the Animated augment, which no account is granted. Its retired
-        // Animated art no longer drops (R2725000).
+        // League of Losers with every other Epic cosmetic held: its Epic duplicate drops the Default
+        // variant's animated level (R3015000). Its retired Animated art no longer drops (R2725000).
         let card = "classicplus-019";
         let held_epics = holding_all_but(&droppable, CosmeticRarity::Epic, VERSION_ANIMATED_ID, card);
         assert!(
@@ -987,8 +953,7 @@ mod tests {
             duplicate_grant(card, CosmeticRarity::Epic, &droppable, &held_epics, &mut rng),
             animated()
         );
-        // R2725002, R3015006: a held retired Animated art owns that level there, so the Epic roll has nothing left
-        // and goes to the bars.
+        // R2725002, R3015006: a held retired Animated art owns that level, so the Epic roll goes to the bars.
         let mut every = held_epics.clone();
         every.push(held(card, "animated-league-of-losers"));
         assert_eq!(
@@ -997,8 +962,8 @@ mod tests {
                 cosmetic_rarity: CosmeticRarity::Epic
             }
         );
-        // R3015000: another card holding the same rows drops it too, every card having the Default ladder, but a
-        // Legacy card, whose ladders stop before animated (R2724000), is offered no animated level.
+        // R3015000: another card with the same rows drops it too, but a Legacy card, whose ladders stop
+        // before animated (R2724000), is offered no animated level.
         let on = |other: &str| -> Vec<CardCosmetic> {
             held_epics
                 .iter()
@@ -1045,13 +1010,11 @@ mod tests {
             legendary: 7,
             mythic: 11,
         };
-        // Every slot a duplicate, rolling its cosmetic: with cosmetics to drop or none.
         let owned = Holdings {
             owned: owning(&ids),
             pity,
             ..Holdings::default()
         };
-        // No slot a duplicate, so nothing rolls a cosmetic.
         let unowned = Holdings {
             pity,
             ..Holdings::default()
@@ -1070,7 +1033,6 @@ mod tests {
                 assert_eq!(other.pity, dropping.pity, "{seed}");
                 assert_eq!(rarities(&other), rarities(&dropping), "{seed}");
             }
-            // The slots' tiers, the opening's first draws, set the counters alone.
             assert_eq!(
                 dropping.pity,
                 apply_pity(pity, slot_tiers(&mut Rng::new(&seed, 0))).1,
@@ -1163,13 +1125,12 @@ mod tests {
         assert_eq!(log.pack, "Core");
         assert_eq!(log.catalog, "catalog-v1");
         assert_eq!(log.seed, "r1301003");
-        // The result itself is logged, and only the droppable entries are.
         assert_eq!(log.slots, opening.slots);
         assert_eq!(log.pity, opening.pity);
         assert_eq!(log.draws, opening.draws);
         assert_eq!(log.cosmetics, four_foils());
-        // The live registry moves on: its foils become starters, so a roll over it now drops
-        // nothing. The logged entries still replay the opening exactly.
+        // The live registry moves on (its foils become starters): the logged entries still replay the
+        // opening.
         let moved: Vec<Cosmetic> = registry
             .iter()
             .map(|cosmetic| Cosmetic {
@@ -1189,8 +1150,6 @@ mod tests {
 
     #[test]
     fn r1661001_a_duplicate_drops_an_account_cosmetic_at_the_global_weight_epic_or_better() {
-        // One card, owned: every slot is a duplicate, and an account cosmetic is left unowned for
-        // each, so every one takes the global draw.
         let pool = [card("m", Mythic)];
         let holdings = Holdings {
             owned: owning(&["m"]),
@@ -1219,12 +1178,10 @@ mod tests {
                 };
                 assert!(cosmetic_rarity >= GLOBAL_COSMETIC_FLOOR_RARITY, "{slot:?}");
                 assert_eq!(table.rarity, cosmetic_rarity);
-                // Owned once dropped, for the rest of the pack.
                 assert!(!dropped.contains(&table.id), "{seed}: {:?}", opening.slots);
                 dropped.push(table.id.clone());
                 hits[usize::from(cosmetic_rarity.tier())] += 1;
             }
-            // The pity counters come from the slots' tiers alone.
             assert_eq!(
                 opening.pity,
                 apply_pity(holdings.pity, slot_tiers(&mut Rng::new(&seed, 0))).1,
@@ -1239,7 +1196,6 @@ mod tests {
             (share - chance).abs() <= RATE_TOLERANCE,
             "the global share {share} outside tolerance of {chance}"
         );
-        // A hit's tier is the floored table's: never below Epic.
         assert_eq!(
             hits[..usize::from(GLOBAL_COSMETIC_FLOOR_RARITY.tier())]
                 .iter()
@@ -1256,8 +1212,6 @@ mod tests {
 
     #[test]
     fn r1661001_the_global_draw_follows_the_card_s_and_takes_two_more_on_a_hit() {
-        // Every slot a duplicate, and no per-card cosmetic to drop: a slot draws its card and the
-        // global roll, then a hit its tier and its pick, and a miss its cosmetic tier alone.
         let pool = [card("m", Mythic)];
         let holdings = Holdings {
             owned: owning(&["m"]),
@@ -1274,7 +1228,6 @@ mod tests {
                 .filter(|slot| global_drop(&slot.grant, &tables).is_some())
                 .count();
             assert_eq!(opening.draws as usize, 4 * PACK_SLOTS + hits, "{seed}");
-            // The first slot's global draw is the one after the slots' tiers and its card's.
             let mut rng = Rng::new(&seed, 0);
             let rarities = slot_tiers(&mut rng);
             draw_card(&pool, rarities[0], PACK_FLOOR_RARITY, &holdings.owned, &mut rng);
@@ -1300,8 +1253,7 @@ mod tests {
         };
         let tables = tables();
         let with = |tables: Vec<Cosmetic>| [four_foils(), tables].concat();
-        // Every account cosmetic owned, every one a starter, or every one below the floor (a
-        // registry the check refuses, R1661000): none can drop.
+        // Every account cosmetic owned, a starter, or below the floor (R1661000): none can drop.
         let owning_all = Holdings {
             account_cosmetics: tables.iter().map(|table| table.id.clone()).collect(),
             ..holdings.clone()
@@ -1326,10 +1278,8 @@ mod tests {
             assert_eq!(roll_opening(&pool, &holdings, &starters, &seed), today);
             assert_eq!(roll_opening(&pool, &holdings, &below_floor, &seed), today);
         }
-        // On the shipped registry, an account owning every account cosmetic (R1827000, R1833000)
-        // has none left to drop: on a pool with no full art's card, every slot a duplicate takes its
-        // tier's, its card's, its cosmetic tier's and its pick's four draws, and no global one, since
-        // #1833's per-card cosmetics hold an unowned one of every tier for every card.
+        // On the shipped registry an account owning every account cosmetic (R1827000, R1833000) has none left
+        // to drop: a duplicate takes four draws and no global one.
         let shipped = crate::cosmetics::shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let all = Holdings {
             owned: owning(&ids),
@@ -1354,19 +1304,16 @@ mod tests {
         let mut rng = Rng::new("r1661001-fall", 0);
         let mut hits = (0, 0);
         for _ in 0..DRAWS {
-            // The Epic owned: every hit, an Epic roll's included, takes the Legendary.
             if let Some(grant) = global_grant(&global, std::slice::from_ref(&epic.id), &mut rng) {
                 assert_eq!(global_drop(&grant, &global), Some(&legendary));
                 hits.0 += 1;
             }
-            // The Legendary owned: a Legendary or Mythic roll falls to the Epic.
             if let Some(grant) = global_grant(&global, std::slice::from_ref(&legendary.id), &mut rng) {
                 assert_eq!(global_drop(&grant, &global), Some(&epic));
                 hits.1 += 1;
             }
         }
         assert!(hits.0 > 0 && hits.1 > 0, "{hits:?}");
-        // Nothing unowned, or nothing at or above the floor: no grant and no draw.
         let cursor = rng.cursor();
         assert_eq!(
             global_grant(&global, &[epic.id.clone(), legendary.id.clone()], &mut rng),
@@ -1411,7 +1358,6 @@ mod tests {
             &seed,
             &opening,
         );
-        // The per-card ones, then the account ones.
         assert_eq!(log.cosmetics, registry);
         let replayed = roll_opening(&pool, &holdings, &log.cosmetics, &log.seed).expect("the replay");
         assert_eq!(replayed, opening);
@@ -1455,8 +1401,7 @@ mod tests {
         assert_eq!(per_set, global.len());
     }
 
-    /// R3015003: a ladder of four levels, art (Rare), full art (Epic), animated (Legendary) and signed (Mythic), each
-    /// offered on every non-token card.
+    /// R3015003: a ladder of four levels, Rare, Epic, Legendary and Mythic, offered on every non-token card.
     fn ladder_a() -> Vec<Cosmetic> {
         use crate::cosmetics::LevelAdds;
         use crate::economy::test_support::level;
@@ -1496,8 +1441,6 @@ mod tests {
             "version-a-animated",
             "version-a-signed",
         ];
-        // With every level below one owned, its tier's roll grants exactly it, alone, on every seed: no level past it
-        // is open at that tier, so no skip is drawn.
         for (at, (id, cosmetic)) in ids.iter().zip(&droppable).enumerate() {
             let owned: Vec<CardCosmetic> = ids[..at].iter().map(|below| held(card, below)).collect();
             for seed in 0..50 {
@@ -1513,7 +1456,6 @@ mod tests {
                 );
             }
         }
-        // A level already owned, and every level below it, leaves its tier nothing: the bars.
         let owned: Vec<CardCosmetic> = ids.iter().map(|id| held(card, id)).collect();
         let mut rng = Rng::new("r3015003-in-order", 0);
         assert_eq!(
@@ -1528,9 +1470,8 @@ mod tests {
     fn r3015003_an_out_of_order_pull_grants_its_level_and_every_level_below() {
         let droppable = ladder_a();
         let card = "core-022";
-        // Nothing owned: a Mythic roll finds the signed level open only out of order. Its skip draw, below
-        // `LEVEL_SKIP_WEIGHT` of `TIER_WEIGHT_TOTAL`, grants it and the three below it, lowest first; at or past it,
-        // with no level next at that tier, the roll goes to the bars.
+        // Nothing owned: a Mythic roll finds the signed level open only out of order; its skip draw below
+        // `LEVEL_SKIP_WEIGHT` grants it and the three below it, otherwise the bars.
         let draws = 4000;
         let mut skips = 0;
         for seed in 0..draws {
@@ -1554,8 +1495,6 @@ mod tests {
         let rate = f64::from(skips) / f64::from(draws);
         let expected = f64::from(LEVEL_SKIP_WEIGHT) / f64::from(TIER_WEIGHT_TOTAL);
         assert!((rate - expected).abs() < 0.015, "{rate} against {expected}");
-        // With the first level owned it grants only the levels below it that are not, and the opening owns them
-        // all from the next slot on.
         let owned = vec![held(card, "version-a")];
         let grant = (0..draws)
             .map(|seed| {
@@ -1571,7 +1510,6 @@ mod tests {
                 below: vec!["version-a-full-art".to_owned(), "version-a-animated".to_owned()],
             })
         );
-        // With the art owned, the full art is the next level, so an Epic roll grants it in order on every seed.
         for seed in 0..200 {
             let mut rng = Rng::new("r3015003-skip", seed);
             assert_eq!(
@@ -1590,8 +1528,6 @@ mod tests {
         use crate::config::LEVEL_SKIP_MAX_PERCENT_OF_IN_ORDER;
         use crate::cosmetics::registry;
         use crate::economy::tiers::cosmetic_tier;
-        // The Mother Pancake, a full-art card offered many ladders, owning nothing: each seed one duplicate, its tier
-        // rolled as a duplicate's is, counting every in-order cosmetic and every out-of-order pull.
         let droppable = pack_cosmetics(registry());
         let card = "classicplus-012";
         let (mut in_order, mut out_of_order) = (0_u32, 0_u32);
@@ -1619,7 +1555,6 @@ mod tests {
     fn r3343000_a_duplicate_never_grants_a_default_look_and_grants_the_level_above_it_in_order() {
         use crate::cosmetics::{VERSION_FULL_ART_ANIMATED_ID, VERSION_FULL_ART_ID, registry};
         let droppable = pack_cosmetics(registry());
-        // Ceaseless Void, a Mythic whose Default draws Full art, owning nothing on it.
         let card = "core-100";
         let mut animated = 0;
         for seed in 0..400 {
@@ -1634,7 +1569,6 @@ mod tests {
                             !below.iter().any(|id| id == VERSION_FULL_ART_ID),
                             "seed {seed}: {below:?}"
                         );
-                        // Full art's animated level is next with nothing owned, so it drops in order.
                         if cosmetic_id == VERSION_FULL_ART_ANIMATED_ID {
                             assert!(below.is_empty(), "seed {seed}: {below:?}");
                             animated += 1;
@@ -1648,8 +1582,7 @@ mod tests {
         assert!(animated > 0);
     }
 
-    /// §14, R1420: a pack's pool is the catalog's cards of the sets that ship, never a token, in catalog
-    /// order.
+    /// §14, R1420: a pack's pool is the catalog's cards of the shipped sets, never a token, in catalog order.
     #[test]
     fn r1420_a_packs_pool_is_the_shipped_sets_cards_and_never_a_token() {
         jackioh_cards::register_all();
@@ -1668,9 +1601,8 @@ mod tests {
         assert_eq!(ids, shipped);
     }
 
-    /// R1420: a card of a set that has not shipped is in no pack's pool, the global pack's or its own set's.
-    /// Every set the catalog holds ships, so the test adds one: core-008 copied into the Boss set, which is
-    /// for single-player modes and never ships (R1846001).
+    /// R1420: a card of a set that has not shipped is in no pack's pool. Every set the catalog holds ships,
+    /// so the test adds one: core-008 copied into the Boss set, which never ships (R1846001).
     #[test]
     fn r1420_a_card_of_a_set_that_has_not_shipped_is_in_no_pack_pool() {
         jackioh_cards::register_all();
@@ -1685,10 +1617,8 @@ mod tests {
         }
     }
 
-    /// R3015003: a duplicate's skip draw is one integer below TIER_WEIGHT_TOTAL, and it pulls a level out of
-    /// order below LEVEL_SKIP_WEIGHT, never at it. A Mythic duplicate with only the signed level open, past its
-    /// next, pulls it on a first draw one under the weight; on a first draw of the weight it finds nothing in
-    /// order and is spent.
+    /// R3015003: a duplicate's skip draw is one integer below TIER_WEIGHT_TOTAL and pulls a level out of
+    /// order below LEVEL_SKIP_WEIGHT, never at it.
     #[test]
     fn r3015003_a_duplicate_skips_below_the_skip_weight_and_not_at_it() {
         use crate::cosmetics::LevelAdds;

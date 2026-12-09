@@ -3,8 +3,7 @@ import type { GlossaryEntry } from "./GlossaryEntry";
 import type { Way } from "./Way";
 
 /**
- * A stretch of a face's text, final and in the reader's words. A client maps each kind to its own
- * markup (the web to elements, Roblox to RichText) and decides nothing: a span that wraps others
- * (`card`, `mark`) holds them in `children`, already nested.
+ * A stretch of a face's text, final and in the reader's words. A client maps each kind to its own markup and
+ * decides nothing; a span that wraps others (`card`, `mark`) holds them in `children`, already nested.
  */
 export type Span = { "kind": "text", text: string, } | { "kind": "keyword", entry: GlossaryEntry, children: Array<Span>, } | { "kind": "number", text: string, key: string, printed: number, way: Way, title: string, } | { "kind": "card", defId: string, radiant: boolean, children: Array<Span>, } | { "kind": "mark", children: Array<Span>, } | { "kind": "value", text: string, value: string, label: string, title: string, };

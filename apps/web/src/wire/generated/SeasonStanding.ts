@@ -2,39 +2,24 @@
 import type { Ladder } from "./Ladder";
 
 /**
- * One player's season row with their current hidden rating: what percentiles and Jlorious read.
+ * A season row with the hidden rating: what percentiles and Jlorious read.
  */
 export type SeasonStanding = { rating: number, 
 /**
- * R640000: a ladder bot's row; never serialized when false. Jlorious and the percentiles read
- * the rows without it.
+ * R640000: a ladder bot's row; never serialized when false. Jlorious and percentiles skip it.
  */
 bot?: boolean, 
 /**
- * R3074001: the player holds a hand-set rating on this ladder (migration 0080's
- * `hand_set_ratings`); never serialized when false. On a strict server (`DEV_STRICT`) the public
- * ladder, the percentiles and Jlorious read the rows without it.
+ * R3074001: a hand-set rating on this ladder (migration 0080's `hand_set_ratings`); never serialized
+ * when false. A strict server (`DEV_STRICT`) skips it everywhere.
  */
 handSet?: boolean, 
 /**
- * R3290000: the account's `profiles.status` is banned; never serialized when false. A server-side
- * mark the standings reads set, no client read carries it. On every server the public ladder, the
- * percentiles and Jlorious read the rows without it, until the ban is lifted.
+ * R3290000: the account is banned (`profiles.status`); never serialized when false. A server-side mark,
+ * on no client read; every server skips it until the ban lifts.
  */
-banned?: boolean, seasonId: string, profileId: string, 
+banned?: boolean, seasonId: string, profileId: string, format: Ladder, games: number, wins: number, losses: number, draws: number, ladder: number | null, floor: number, 
 /**
- * R2778000: the ladder the row is on; a player holds one row per ladder per season.
+ * Consecutive wins, ended by a loss; a draw neither extends nor ends it (R606).
  */
-format: Ladder, 
-/**
- * Rated games played this season, placements included.
- */
-games: number, wins: number, losses: number, draws: number, ladder: number | null, floor: number, 
-/**
- * Consecutive wins, ended by a loss. A draw neither extends nor ends it (R606).
- */
-streak: number, peakLadder: number | null, 
-/**
- * The best (lowest) Jlorious position held this season, or null.
- */
-peakJlorious: number | null, updatedAt: number, };
+streak: number, peakLadder: number | null, peakJlorious: number | null, updatedAt: number, };

@@ -1,12 +1,11 @@
-//! R185, B5 E21 (R447): card dormant under backrow pile is hidden from other seat; `redact` makes it
-//! a placeholder, `determinize` fills from pool, and carrier's Unit (R446) stays public.
+//! R185, B5 E21 (R447): a card dormant under a backrow pile is hidden from the other seat; `redact` makes
+//! it a placeholder, `determinize` fills it from the pool, and the carrier's Unit (R446) stays public.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{dealt_game, det, face_down_pool, trap_pool};
 
-/// TS's module constant `FIELD_SPELL`: the first Core Field Spell, in `query`'s order.
 fn field_spell() -> String {
     jackioh_cards::register_all();
     query(&json_as(json!({ "set": "Core", "type": ["Field Spell"] })))
@@ -15,7 +14,6 @@ fn field_spell() -> String {
         .unwrap_or_default()
 }
 
-/// The defId of the first card dormant under `player`'s first backrow pile.
 fn buried_def(state: &GameState, player: PlayerId) -> Option<String> {
     state.players[player]
         .backrow_piles
@@ -25,7 +23,6 @@ fn buried_def(state: &GameState, player: PlayerId) -> Option<String> {
         .map(|card| card.def_id.clone())
 }
 
-/// p2 sets `trap_def` in backrow lane 1 and tops it with a public Field Spell (a Stack card would).
 fn pile_game(seed: &str, trap_def: &str) -> (GameState, String, String) {
     let mut state = dealt_game(seed);
     let slot = ZoneSlot {
@@ -62,7 +59,7 @@ fn pile_game(seed: &str, trap_def: &str) -> (GameState, String, String) {
 mod r447_the_ais_seat_and_a_backrow_pile {
     use super::*;
 
-    /// R447 a face-down trap under the opponent's pile is hidden, placeholdered and resampled from the face-down pool
+    /// R447 a face-down trap under the opponent's pile is hidden, placeholdered and resampled
     #[test]
     fn r447_a_face_down_trap_under_the_opponents_pile_is_hidden_placeholdered_and_resampled_from_the_face_down_pool()
      {
@@ -84,7 +81,6 @@ mod r447_the_ais_seat_and_a_backrow_pile {
             Some(field_spell())
         );
 
-        // Two true states that differ only in the buried trap look the same to the seat.
         let (other, _, _) = pile_game("ai-backrow-pile", traps.get(1).unwrap_or(&first));
         assert_eq!(hash_state(&redact(&other, PlayerId::P1)), hash_state(&seen));
 
