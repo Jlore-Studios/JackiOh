@@ -33,7 +33,7 @@
 #   - Anything else (a failed build, bundle check, deploy or page check): `none`, a red run as before.
 #
 # `report` opens SITE_NAME's issue, or comments on the one open: labelled HUMAN_LABEL and TYPE_LABEL,
-# assigned to ASSIGNEES, and `priority:high` when PRIORITY is true (production's, not staging's). After
+# assigned to each login ASSIGNEES lists (HUMAN_ALERT_ASSIGNEES; none when it is empty), and `priority:high` when PRIORITY is true (production's, not staging's). After
 # a rollback its title is ROLLBACK_TITLE, which holds the site's next promotion until a person closes
 # it (scripts/promote-production.sh's and scripts/promote-staging.sh's HOLD_TITLE): BRANCH is not moved
 # back, so the branch and the site now differ. Otherwise CHECK_TITLE, which holds nothing. With
@@ -142,8 +142,10 @@ decide() {
 }
 
 report() {
-  : "${NEW:?}" "${ACTION:?}" "${BRANCH:?}" "${RUN_URL:?}" "${ASSIGNEES:?}"
-  local title open f url number held labels=()
+  : "${NEW:?}" "${ACTION:?}" "${BRANCH:?}" "${RUN_URL:?}"
+  # HUMAN_ALERT_ASSIGNEES may be unset (#6078, #6164): the issue then opens unassigned, with a warning.
+  : "${ASSIGNEES:=}"
+  local title open f url number held who labels=()
   case $SITE_NAME in
     production) held="production's next promotion (scripts/promote-production.sh) is held" ;;
     *) held="\`$BRANCH\` does not move by itself (scripts/promote-staging.sh)" ;;
@@ -187,9 +189,14 @@ report() {
   else
     labels=(--label "$HUMAN_LABEL" --label "$TYPE_LABEL")
     [ "$PRIORITY" != true ] || labels+=(--label "priority:high")
-    url=$(gh issue create --title "$title" "${labels[@]}" --assignee "$ASSIGNEES" --body-file "$f")
+    url=$(gh issue create --title "$title" "${labels[@]}" --body-file "$f")
     number=${url##*/}
     say "opened #$number: $title"
+    # One login at a time, as the other alerts do: a refused one leaves the issue and the others'.
+    for who in ${ASSIGNEES//,/ }; do
+      gh issue edit "$number" --add-assignee "$who" >/dev/null || echo "::warning::could not assign $who to #$number"
+    done
+    [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so #$number waits on a person and names none (#6078)"
   fi
   rm -f "$f"
   echo "### $title" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
