@@ -9576,6 +9576,13 @@
     "6167": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T05:42:34Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: it touches no engine loop, no AI, no cross-crate design, no migration, and at most 35 files, under the about-40-files bar, so it is medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
