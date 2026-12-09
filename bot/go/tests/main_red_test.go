@@ -1,10 +1,11 @@
 package tests
 
 // No model run for a CI failure that `main` has too (#6048): a bot pull request red on a job that is
-// red on `main` at the same step queues no CI fix and is held (`bot:waiting`, `main_red`); one red on
-// a job green on `main` gets its fix as before. The sweep lifts the hold once the job is green on
-// `main`, running the pull request's failed jobs again once before any fix; the status issue lists
-// what is held; and the fix for `main` itself is never held.
+// red on `main` at the same step queues no CI fix and is held (`bot:main-red`, a label of its own,
+// and `main_red`); one red on a job green on `main` gets its fix as before. The sweep lifts the hold
+// once the job is green on `main`, running the pull request again with no commit once before any fix
+// (its failed jobs, or its place in the merge queue), a run that is not one of `ci_reruns`; the
+// status issue lists what is held; and the fix for `main` itself is never held.
 
 import (
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/status"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sweep"
 )
@@ -52,7 +54,10 @@ func TestMainRed_APullRequestRedOnAJobRedOnMainQueuesNoFixAndIsHeld(t *testing.T
 	assertEqual(t, w.ci(1, "s1"), []string{"#9: held, not fixed: `main` is red on rust too"})
 	labels := w.gh.LabelNames(9)
 	assertNotIn(t, config.LabelRevise, labels)
-	assertIn(t, config.LabelWaiting, labels)
+	// A label of its own: `bot:waiting` is an item held for the subscription that owns it.
+	assertIn(t, config.LabelMainRed, labels)
+	assertNotIn(t, config.LabelWaiting, labels)
+	assertEqual(t, config.LabelMainRed, "bot:main-red")
 	record := dig(t, w.ctx.Store.Load(), "items", "9")
 	assertEqual(t, []any{dig(t, record, "main_red", "jobs"), dig(t, record, "main_red", "main_run"),
 		dig(t, record, "main_red", "pr_run"), record.(*pyjson.Object).Has("ci_fixes")},
@@ -64,7 +69,7 @@ func TestMainRed_APullRequestRedOnAJobRedOnMainQueuesNoFixAndIsHeld(t *testing.T
 	// The sweep's replay of the same red run reads nothing and says nothing again.
 	assertEqual(t, w.ci(1, "s1"), []string{"#9: held while `main` is red on rust"})
 	assertEqual(t, len(w.gh.BotComments(9)), comments)
-	assertIn(t, "- **`main` is red: 1 pull request waits** (`bot:waiting`", status.Report(w.ctx))
+	assertIn(t, "- **`main` is red: 1 pull request waits** (`bot:main-red`", status.Report(w.ctx))
 	assertNotIn(t, "Waiting for their owners", status.Report(w.ctx))
 }
 
@@ -74,7 +79,7 @@ func TestMainRed_APullRequestRedOnAJobGreenOnMainQueuesItsFixAsToday(t *testing.
 		mainRedJob("rust", "success", "cargo test"), mainRedJob("web", "failure", "vitest"))
 	assertEqual(t, w.ci(1, "s1"), []string{"#9: queued a CI fix"})
 	assertIn(t, config.LabelRevise, w.gh.LabelNames(9))
-	assertNotIn(t, config.LabelWaiting, w.gh.LabelNames(9))
+	assertNotIn(t, config.LabelMainRed, w.gh.LabelNames(9))
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 1)
 }
 
@@ -112,12 +117,17 @@ func TestMainRed_TheHoldLiftsWhenMainGoesGreenWithOneRerunFirst(t *testing.T) {
 	mainRedRun(w.gh, 500, "main", "push", "2026-09-30T08:00:00Z", "failure", mainRedJob("rust", "failure", "cargo test"))
 	w.ci(1, "s1")
 	assertEqual(t, events.LiftMainHolds(w.ctx), []string(nil)) // still red on `main`
-	assertIn(t, config.LabelWaiting, w.gh.LabelNames(9))
+	assertIn(t, config.LabelMainRed, w.gh.LabelNames(9))
 	mainRedRun(w.gh, 502, "main", "push", "2026-09-30T09:00:00Z", "success", mainRedJob("rust", "success", "cargo test"))
 	assertEqual(t, events.LiftMainHolds(w.ctx), []string{"#9: `main` is green again, so it re-ran its failed jobs"})
 	assertEqual(t, w.gh.Reruns, []any{99})
-	assertNotIn(t, config.LabelWaiting, w.gh.LabelNames(9))
+	assertNotIn(t, config.LabelMainRed, w.gh.LabelNames(9))
 	assertNotIn(t, config.LabelRevise, w.gh.LabelNames(9))
+	// The lift's run again is its own count (`main_red_rerun`), not one of `ci_reruns`: the CI fix
+	// that may follow still has its re-run of a check that passes locally.
+	lifted := w.ctx.Store.Load().Obj("items").Obj("9")
+	assertEqual(t, lifted.Has("ci_reruns"), false)
+	assertEqual(t, dig(t, lifted, "main_red_rerun", "sha"), "s1")
 	assertIn(t, "No longer held", lastOf(t, w.gh.BotComments(9)))
 	assertEqual(t, w.ctx.Store.Load().Obj("items").Obj("9").Has("main_red"), false)
 	assertNotIn(t, "`main` is red", status.Report(w.ctx))
@@ -127,6 +137,87 @@ func TestMainRed_TheHoldLiftsWhenMainGoesGreenWithOneRerunFirst(t *testing.T) {
 	// The re-run red too: its fix is queued as any.
 	assertEqual(t, w.ci(2, "s1"), []string{"#9: queued a CI fix"})
 	assertEqual(t, w.gh.Reruns, []any{99})
+	record := w.ctx.Store.Load().Obj("items").Obj("9")
+	assertEqual(t, queue.CIRerunsLeft(record, w.ctx.Cfg.CIReruns), w.ctx.Cfg.CIReruns)
+}
+
+// mainRedQueueBuild is a failed merge queue build `id` of pull request #9 ending, as `OnQueueCI` hears it.
+func mainRedQueueBuild(w *eventsQueueWorld, id int) []string {
+	w.gh.Jobs[strconv.Itoa(id)] = []*pyjson.Object{eventsQueueJob("rust (test engine)", "failure"),
+		eventsQueueJob("rust", "failure"), eventsQueueJob("web", "cancelled")}
+	run := pyjson.New("name", "CI", "conclusion", "cancelled", "head_branch", eventsQueueBranch, "head_sha", "mg",
+		"id", id, "html_url", "q", "pull_requests", []any{}, "event", "merge_group", "status", "completed",
+		"created_at", "2026-09-30T07:00:00Z")
+	w.gh.Runs.Set(strconv.Itoa(id), run)
+	return events.Handle(w.ctx, "workflow_run", pyjson.New("action", "completed", "sender", fakes.Bot, "workflow_run", run))
+}
+
+// A hold on a merge queue build lifts as one on the head's own CI does, with a run with no commit
+// before any fix: a queue build cannot be run again, so the pull request goes back in the merge
+// queue, once a head, and a fix is queued only when its build there is red too.
+func TestMainRed_AHoldOnAMergeQueueBuildGoesBackInTheQueueBeforeAnyFix(t *testing.T) {
+	w := newEventsQueueWorld()
+	red := []*pyjson.Object{eventsQueueJob("rust (test engine)", "failure"), eventsQueueJob("rust", "failure")}
+	green := []*pyjson.Object{eventsQueueJob("rust (test engine)", "success"), eventsQueueJob("rust", "success")}
+	mainRedRun(w.gh, 500, "main", "push", "2026-09-30T08:00:00Z", "failure", red...)
+	assertEqual(t, mainRedQueueBuild(w, 77), []string{"#9: held, not fixed: `main` is red on rust (test engine), rust too"})
+	assertIn(t, config.LabelMainRed, w.gh.LabelNames(9))
+	assertNotIn(t, config.LabelRevise, w.gh.LabelNames(9))
+	assertIn(t, "I put this pull request back in the merge queue once", lastOf(t, w.gh.BotComments(9)))
+	assertEqual(t, events.LiftMainHolds(w.ctx), []string(nil)) // still red on `main`
+	assertEqual(t, w.gh.AutoMerge, map[string]string{})
+
+	mainRedRun(w.gh, 502, "main", "push", "2026-09-30T09:00:00Z", "success", green...)
+	assertEqual(t, events.LiftMainHolds(w.ctx), []string{"#9: `main` is green again, so it went back in the merge queue"})
+	assertEqual(t, []any{len(w.gh.AutoMerge), w.gh.AutoMergeHeads["PR_9"], w.gh.Reruns}, []any{1, "s1", []any{}})
+	labels := w.gh.LabelNames(9)
+	assertNotIn(t, config.LabelMainRed, labels)
+	assertNotIn(t, config.LabelRevise, labels) // no fix, no model run
+	assertIn(t, config.LabelMerging, labels)
+	record := w.ctx.Store.Load().Obj("items").Obj("9")
+	assertEqual(t, []any{record.Has("main_red"), record.Has("ci_fixes"), record.Has("ci_reruns"),
+		dig(t, record, "main_red_rerun", "requeued")}, []any{false, false, false, true})
+	assertIn(t, "back in the merge queue, which builds it on `main` as it is now", lastOf(t, w.gh.BotComments(9)))
+	// The build that was red, read again, is no reason for a fix.
+	assertEqual(t, mainRedQueueBuild(w, 77), []string{"#9: back in the merge queue now that `main` is green"})
+	assertNotIn(t, config.LabelRevise, w.gh.LabelNames(9))
+
+	// Its new build is red while `main` is red again: held again, and this time the lift queues
+	// the fix, since the head went back in once already.
+	w.gh.DisableAutoMerge("PR_9") // the queue took it out
+	mainRedRun(w.gh, 503, "main", "push", "2026-09-30T10:00:00Z", "failure", red...)
+	assertEqual(t, mainRedQueueBuild(w, 78), []string{"#9: held, not fixed: `main` is red on rust (test engine), rust too"})
+	mainRedRun(w.gh, 504, "main", "push", "2026-09-30T11:00:00Z", "success", green...)
+	assertEqual(t, events.LiftMainHolds(w.ctx), []string{"#9: queued a CI fix"})
+	assertIn(t, config.LabelRevise, w.gh.LabelNames(9))
+	assertEqual(t, len(w.gh.AutoMerge), 0)
+}
+
+// A new build that is red with `main` green gets its fix at once, as any build the queue took out.
+func TestMainRed_ARequeuedBuildRedOnAGreenMainIsFixed(t *testing.T) {
+	w := newEventsQueueWorld()
+	red := []*pyjson.Object{eventsQueueJob("rust (test engine)", "failure"), eventsQueueJob("rust", "failure")}
+	mainRedRun(w.gh, 500, "main", "push", "2026-09-30T08:00:00Z", "failure", red...)
+	mainRedQueueBuild(w, 77)
+	mainRedRun(w.gh, 502, "main", "push", "2026-09-30T09:00:00Z", "success",
+		eventsQueueJob("rust (test engine)", "success"), eventsQueueJob("rust", "success"))
+	events.LiftMainHolds(w.ctx)
+	w.gh.DisableAutoMerge("PR_9")
+	assertEqual(t, mainRedQueueBuild(w, 78), []string{"#9: queued a CI fix"})
+	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_run_id"), 78)
+}
+
+// A held head that cannot go back in (it no longer merges cleanly) gets its fix when `main` is green.
+func TestMainRed_AHeldQueueBuildThatCannotGoBackInIsFixed(t *testing.T) {
+	w := newEventsQueueWorld()
+	mainRedRun(w.gh, 500, "main", "push", "2026-09-30T08:00:00Z", "failure",
+		eventsQueueJob("rust (test engine)", "failure"), eventsQueueJob("rust", "failure"))
+	mainRedQueueBuild(w, 77)
+	w.gh.Threads.Item(9).Set("mergeable_state", "dirty")
+	mainRedRun(w.gh, 502, "main", "push", "2026-09-30T09:00:00Z", "success",
+		eventsQueueJob("rust (test engine)", "success"), eventsQueueJob("rust", "success"))
+	assertEqual(t, events.LiftMainHolds(w.ctx), []string{"#9: queued a CI fix"})
+	assertEqual(t, w.gh.AutoMerge, map[string]string{})
 }
 
 // A hold whose pull request moved to a new head is dropped: that head's CI speaks for itself. The
@@ -139,10 +230,10 @@ func TestMainRed_ANewHeadDropsTheHold(t *testing.T) {
 	run := pyjson.New("name", "CI", "conclusion", "failure", "head_branch", "bot/issue-5", "head_sha", "s1",
 		"id", 99, "run_attempt", 1, "html_url", "u", "pull_requests", []any{pyjson.New("number", 9)})
 	events.Handle(w.ctx, "workflow_run", pyjson.New("action", "completed", "sender", fakes.Bot, "workflow_run", run))
-	assertIn(t, config.LabelWaiting, w.gh.LabelNames(9))
+	assertIn(t, config.LabelMainRed, w.gh.LabelNames(9))
 	pull.Obj("head").Set("sha", "s2")
 	notes := strings.Join(sweep.Sweep(w.ctx), "\n")
 	assertIn(t, "#9: closed or at a new head, so no longer held for a red `main`", notes)
-	assertNotIn(t, config.LabelWaiting, w.gh.LabelNames(9))
+	assertNotIn(t, config.LabelMainRed, w.gh.LabelNames(9))
 	assertEqual(t, w.gh.Reruns, []any{})
 }

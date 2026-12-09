@@ -2,17 +2,18 @@ package gates
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// scopeWorld is the workspace as `cargo metadata` gave it (testdata/metadata.json, rooted at /repo)
-// and the committed rust-test.toml's groups.
-func scopeWorld(t *testing.T) ([]Member, map[string][]string) {
+// fixtureMembers is the workspace as `cargo metadata` gave it (testdata/metadata.json, rooted at /repo).
+func fixtureMembers(t *testing.T) []Member {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "metadata.json"))
 	if err != nil {
@@ -22,16 +23,7 @@ func scopeWorld(t *testing.T) ([]Member, map[string][]string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	toml, err := os.ReadFile(filepath.Join(config.RepoRoot, ".github", "ci", "rust-test.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return members, ParseGroups(string(toml), members)
-}
-
-// docsOnly is ci-scope.sh's output for a diff of skip-list files: every line false.
-func docsOnly() map[string]bool {
-	return ParseLines("full=false\ndb=false\nclippy=false\nrust_engine=false\nrust_cards=false\nweb=false\ne2e=false\n")
+	return members
 }
 
 func committedGates(t *testing.T) []*config.Gate {
@@ -50,8 +42,87 @@ func gateNamed(t *testing.T, gs []*config.Gate, name string) *config.Gate {
 	return nil
 }
 
+func partNames(g *config.Gate) []string {
+	names := make([]string, len(g.Parts))
+	for i, p := range g.Parts {
+		names[i] = p.Name
+	}
+	return names
+}
+
+// scopeRepo is a git repository holding the committed scripts/ci-scope.sh, .github/ci/matrix.py and
+// the files matrix.py reads (rust-test.toml, ci-shards.toml, the crates' manifests), with one commit
+// that changes `files` on top of its base. Returns its directory and the base's commit.
+func scopeRepo(t *testing.T, files ...string) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	read := []string{"scripts/ci-scope.sh", "scripts/ci-shards.toml", ".github/ci/matrix.py", ".github/ci/rust-test.toml"}
+	manifests, err := filepath.Glob(filepath.Join(config.RepoRoot, "crates", "*", "Cargo.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range manifests {
+		rel, _ := filepath.Rel(config.RepoRoot, m)
+		read = append(read, filepath.ToSlash(rel))
+	}
+	write := func(name string, body []byte) {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, body, 0o666); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range read {
+		body, err := os.ReadFile(filepath.Join(config.RepoRoot, filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(name, body)
+	}
+	git := func(args ...string) string {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.invalid",
+			"-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q", "-b", "main")
+	git("add", "-A")
+	git("commit", "-q", "-m", "base")
+	base := git("rev-parse", "HEAD")
+	for _, name := range files {
+		write(name, []byte("changed\n"))
+	}
+	git("add", "-A")
+	git("commit", "-q", "-m", "change")
+	return dir, base
+}
+
+// readChange is ReadChange in `scopeRepo`, with the fixture's crates for `cargo metadata`'s.
+func readChange(t *testing.T, files ...string) (*Change, string) {
+	t.Helper()
+	saved := ReadMembers
+	t.Cleanup(func() { ReadMembers = saved })
+	members := fixtureMembers(t)
+	ReadMembers = func(string, map[string]string) []Member { return members }
+	dir, base := scopeRepo(t, files...)
+	c := ReadChange(dir, base, map[string]string{"PATH": os.Getenv("PATH"), "HOME": t.TempDir()})
+	if c.Lines == nil {
+		t.Fatal("scripts/ci-scope.sh did not run")
+	}
+	if c.Unread {
+		t.Fatal(".github/ci/matrix.py did not print the groups")
+	}
+	return c, dir
+}
+
 func TestTheMetadataFixtureIsTheWorkspace(t *testing.T) {
-	members, _ := scopeWorld(t)
+	members := fixtureMembers(t)
 	if len(members) < 8 {
 		t.Fatalf("members: %v", members)
 	}
@@ -62,128 +133,209 @@ func TestTheMetadataFixtureIsTheWorkspace(t *testing.T) {
 	}
 }
 
-func TestADocsOnlyChangeRunsNoCargoGate(t *testing.T) {
-	members, groups := scopeWorld(t)
-	files := []string{"docs/architecture.md", "spec/01-overview.md", "README.md"}
-	lines := docsOnly()
-	c := &Change{Lines: lines, Crates: Crates(files, lines, members, groups)}
-	if len(c.Crates) != 0 {
-		t.Fatalf("crates: %v", c.Crates)
-	}
-	for _, g := range ForChange(committedGates(t), c) {
-		runsCargoBuild := strings.Contains(g.Run, "cargo fmt") || strings.Contains(g.Run, "cargo clippy") ||
-			strings.Contains(g.Run, "cargo test") || strings.Contains(g.Run, "vitest")
-		if runsCargoBuild && g.Skip == "" {
-			t.Errorf("%s runs on a docs-only change", g.Name)
-		}
-		if g.Name == "rulings" && g.Skip != "" {
-			t.Error("spec check runs on every change")
-		}
-	}
-}
-
-func TestACardScriptRunsTheCardsAlone(t *testing.T) {
-	members, groups := scopeWorld(t)
-	files := []string{"crates/cards/src/scripts/set1/c002_speciesist.rs"}
-	lines := ParseLines("full=true\nclippy=true\nrust_engine=true\nrust_cards=true\nrust_ai=true\nweb=true\n")
-	crates := Crates(files, lines, members, groups)
-	if !slices.Equal(crates, []string{"jackioh-cards"}) {
-		t.Fatalf("crates: %v", crates)
-	}
-	gs := ForChange(committedGates(t), &Change{Lines: lines, Crates: crates})
-	tests := gateNamed(t, gs, "cargo tests")
-	if !strings.HasPrefix(tests.Run, "cargo test -p jackioh-cards --features jackioh-engine/testkit") || tests.Skip != "" {
-		t.Errorf("cargo tests: %q (skip %q)", tests.Run, tests.Skip)
-	}
-	if clippy := gateNamed(t, gs, "clippy"); clippy.Run != "cargo clippy -p jackioh-cards --all-targets -- -D warnings" {
-		t.Errorf("clippy: %q", clippy.Run)
-	}
-}
-
-func TestAnEngineChangeRunsTheEngineAndEveryCrateOnIt(t *testing.T) {
-	members, groups := scopeWorld(t)
-	crates := Crates([]string{"crates/engine/src/combat.rs"}, nil, members, groups)
-	for _, want := range []string{"jackioh-engine", "jackioh-cards", "jackioh-ai", "jackioh-server", "jackioh-tools",
-		"jackioh-wasm-core"} {
-		if !slices.Contains(crates, want) {
-			t.Errorf("%s missing from %v", want, crates)
+// #6045, part 4: a change for which ci-scope.sh turns every Rust line off runs no cargo gate.
+func TestAChangeThatTurnsEveryRustLineOffRunsNoCargoGate(t *testing.T) {
+	for _, files := range [][]string{
+		{"bot/README.md", "CLAUDE.md"}, // the skip list: every line false
+		{"docs/architecture.md"},       // not on it, and no Rust group reads it
+	} {
+		c, _ := readChange(t, files...)
+		for _, g := range ForChange(committedGates(t), c) {
+			cargo := strings.Contains(g.Run, "cargo fmt") || strings.Contains(g.Run, "cargo clippy") ||
+				strings.Contains(g.Run, "cargo test")
+			if cargo && (g.Skip == "" || len(g.Parts) != 0) {
+				t.Errorf("%v: %s runs (parts %v)", files, g.Name, partNames(g))
+			}
+			if g.Name == "rulings" && g.Skip != "" {
+				t.Errorf("%v: spec check runs on every change", files)
+			}
 		}
 	}
-	// Every crate builds on the engine, so the gate runs as committed, over the workspace.
-	c := &Change{Crates: crates, All: len(crates) == len(members)}
-	if !c.All {
-		t.Fatalf("crates: %v of %d", crates, len(members))
-	}
-	tests := gateNamed(t, ForChange(committedGates(t), c), "cargo tests")
-	if !strings.HasPrefix(tests.Run, "cargo test --workspace ") {
-		t.Errorf("cargo tests: %q", tests.Run)
-	}
 }
 
-func TestALeafCrateRunsItselfAndWhatBuildsOnIt(t *testing.T) {
-	members, groups := scopeWorld(t)
-	server := Crates([]string{"crates/server/src/api/catalog.rs"}, nil, members, groups)
-	if !slices.Equal(server, []string{"jackioh-server"}) {
-		t.Errorf("server: %v", server)
-	}
-	// crates/wasm/core is its own crate, not crates/wasm's.
-	core := Crates([]string{"crates/wasm/core/src/lib.rs"}, nil, members, groups)
-	if slices.Contains(core, "jackioh-engine") || !slices.Contains(core, "jackioh-wasm-core") ||
-		!slices.Contains(core, "jackioh-tools") {
-		t.Errorf("wasm core: %v", core)
-	}
-}
-
+// "Docs" is not what the script turns off: spec/07-tokens.md is read by the cards' catalog test, so
+// its line's group runs, and nothing else does.
 func TestAFileOutsideTheCratesRunsTheGroupsCiScopeTurnsOn(t *testing.T) {
-	members, groups := scopeWorld(t)
-	// spec/07-tokens.md is read by the cards' catalog test (ci-scope.sh: rust_cards).
-	lines := ParseLines("full=true\nclippy=false\nrust_cards=true\nrust_engine=false\nweb=false\n")
-	crates := Crates([]string{"spec/07-tokens.md"}, lines, members, groups)
-	if !slices.Equal(crates, []string{"jackioh-cards"}) {
-		t.Fatalf("crates: %v", crates)
+	c, _ := readChange(t, "spec/07-tokens.md")
+	gs := ForChange(committedGates(t), c)
+	tests := gateNamed(t, gs, "cargo tests")
+	if !slices.Equal(partNames(tests), []string{"cards"}) || tests.Skip != "" {
+		t.Fatalf("cargo tests: %v (skip %q)", partNames(tests), tests.Skip)
 	}
-	gs := ForChange(committedGates(t), &Change{Lines: lines, Crates: crates})
-	if gateNamed(t, gs, "cargo tests").Skip != "" {
-		t.Error("the cards' tests read spec/07-tokens.md")
+	if want := "cargo test -p jackioh-cards --test cards && "; !strings.HasPrefix(tests.Parts[0].Run, want) {
+		t.Errorf("the group's command: %q", tests.Parts[0].Run)
 	}
 	if gateNamed(t, gs, "clippy").Skip == "" || gateNamed(t, gs, "rustfmt").Skip == "" {
 		t.Error("no Rust source changed, so neither clippy nor rustfmt runs")
 	}
-	if gateNamed(t, gs, "web tests").Skip == "" {
-		t.Error("ci-scope.sh says web=false")
+}
+
+// #6045, part 4: a card script runs the cards' groups, first; the script turns every Rust line on
+// for crates/cards/, so the other groups follow while the time lasts.
+func TestACardScriptRunsTheCardsGroupsFirst(t *testing.T) {
+	c, _ := readChange(t, "crates/cards/src/scripts/set1/c002_speciesist.rs")
+	gs := ForChange(committedGates(t), c)
+	tests := gateNamed(t, gs, "cargo tests")
+	names := partNames(tests)
+	if len(names) < 3 || !slices.Equal(names[:2], []string{"cards lib", "cards"}) {
+		t.Fatalf("groups: %v", names)
+	}
+	if !slices.Contains(names, "engine") || !slices.Contains(names, "server") {
+		t.Errorf("ci-scope.sh turns every Rust group on for a card: %v", names)
+	}
+	for _, p := range tests.Parts {
+		if strings.Contains(p.Run, GroupSlot) || strings.Contains(p.Run, "{test}") || !strings.HasPrefix(p.Run, "cargo test ") {
+			t.Errorf("%s: %q", p.Name, p.Run)
+		}
+	}
+	// Clippy follows its own line, as committed: the whole workspace, never one `-p` a crate.
+	if clippy := gateNamed(t, gs, "clippy"); clippy.Skip != "" || clippy.Run != "cargo clippy --workspace --all-targets -- -D warnings" {
+		t.Errorf("clippy: %q (skip %q)", clippy.Run, clippy.Skip)
 	}
 }
 
-func TestWhatTheScopeCannotReadRunsEverything(t *testing.T) {
-	c := &Change{All: true}
-	for _, g := range ForChange(committedGates(t), c) {
-		if g.Skip != "" || strings.Contains(g.Run, " -p ") {
-			t.Errorf("%s: %q (skip %q)", g.Name, g.Run, g.Skip)
+// #6045, parts 3 and 4: an engine change runs the engine's groups first and stops at the budget; what
+// did not fit is named, and the gate is inconclusive, not red.
+func TestAnEngineChangeRunsTheEnginesGroupsFirstAndStopsAtTheBudget(t *testing.T) {
+	c, dir := readChange(t, "crates/engine/src/combat.rs")
+	committed := gateNamed(t, ForChange(committedGates(t), c), "cargo tests")
+	names := partNames(committed)
+	engine := []string{"engine rules", "engine rules 2", "engine rules 3", "engine", "engine golden"}
+	if len(names) <= len(engine) || !slices.Equal(names[:len(engine)], engine) {
+		t.Fatalf("groups: %v", names)
+	}
+	// A stand-in for cargo: the first group passes at once and the second never ends.
+	fake := "#!/bin/sh\ncase \"$*\" in *'--test rules_2 '*) exec sleep 60 ;; esac\necho \"ran $*\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "fake-cargo.sh"), []byte(fake), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	gate := &config.Gate{Name: "cargo tests", Run: "sh fake-cargo.sh " + GroupSlot, TimeoutMinutes: 15, Scope: ScopeRust}
+	scoped := ForChange([]*config.Gate{gate}, c)
+	// The gate's budget, cut to two seconds for the test.
+	savedMin, savedRun := MinSeconds, RunGate
+	MinSeconds = 2
+	RunGate = func(g *config.Gate, cwd string, env map[string]string, _ *int) *GateResult {
+		second := 1
+		return runGate(g, cwd, env, &second)
+	}
+	t.Cleanup(func() { MinSeconds, RunGate = savedMin, savedRun })
+	results := RunAll(scoped, dir, map[string]string{"PATH": os.Getenv("PATH")}, nil)
+	r := results[0]
+	if !r.Inconclusive || r.OK || r.ExitCode != TimedOut || !Green(results) || FailuresText(results) != "" {
+		t.Fatalf("result: %+v", r)
+	}
+	if !slices.Equal(r.Unfit, names[1:]) {
+		t.Errorf("did not fit: %v, want %v", r.Unfit, names[1:])
+	}
+	if !strings.Contains(r.Tail, "ran -p jackioh-engine --features jackioh-engine/testkit --test rules ") {
+		t.Errorf("the first group ran: %q", r.Tail)
+	}
+	table := Table(results)
+	if !strings.Contains(table, "timed out: inconclusive, left to CI (did not fit: engine rules 2, engine rules 3, engine, engine golden,") {
+		t.Errorf("table:\n%s", table)
+	}
+	// The result file keeps what did not fit, for the pull request's summary.
+	if back := FromDict(r.ToDict()); !slices.Equal(back.Unfit, r.Unfit) || !back.Inconclusive {
+		t.Errorf("round trip: %+v", back)
+	}
+}
+
+// A group that fails ends the gate red with its exit code: the groups after it are not run.
+func TestAFailingGroupEndsTheGateRed(t *testing.T) {
+	gate := &config.Gate{Name: "cargo tests", TimeoutMinutes: 1, Parts: []config.GatePart{
+		{Name: "a", Run: "echo a-ran"}, {Name: "b", Run: "echo b-ran; exit 101"}, {Name: "c", Run: "echo c-ran"}}}
+	results := RunAll([]*config.Gate{gate}, t.TempDir(), map[string]string{"PATH": os.Getenv("PATH")}, nil)
+	r := results[0]
+	if r.OK || r.ExitCode != 101 || r.Inconclusive || len(r.Unfit) != 0 || Green(results) {
+		t.Fatalf("result: %+v", r)
+	}
+	if !strings.Contains(r.Tail, "a-ran") || !strings.Contains(r.Tail, "== b: echo b-ran; exit 101") || strings.Contains(r.Tail, "c-ran") {
+		t.Errorf("tail: %q", r.Tail)
+	}
+}
+
+func TestOrderPutsTheTouchedCratesGroupsFirst(t *testing.T) {
+	members := fixtureMembers(t)
+	groups := []Group{
+		{Name: "engine", Line: "rust_engine", Test: "-p jackioh-engine --lib"},
+		{Name: "cards", Line: "rust_cards", Test: "-p jackioh-cards --test cards"},
+		{Name: "server", Line: "rust_server", Test: "-p jackioh-server -- --skip api::"},
+		{Name: "tools, wasm", Line: "rust_tools_wasm", Test: "--workspace --exclude jackioh-engine --exclude jackioh-server -- --skip fuzz::"},
+	}
+	names := func(gs []Group) string {
+		out := make([]string, len(gs))
+		for i, g := range gs {
+			out[i] = g.Name
 		}
+		return strings.Join(out, "; ")
+	}
+	every := map[string]bool{"rust_engine": true, "rust_cards": true, "rust_server": true, "rust_tools_wasm": true}
+	for _, c := range []struct {
+		files []string
+		lines map[string]bool
+		want  string
+	}{
+		{[]string{"crates/server/src/app.rs"}, every, "server; engine; cards; tools, wasm"},
+		// crates/wasm/core is its own crate, which only the workspace group tests.
+		{[]string{"crates/wasm/core/src/lib.rs"}, every, "tools, wasm; engine; cards; server"},
+		// A line that is off leaves its group out; with no line read, every group runs.
+		{[]string{"crates/cards/src/lib.rs"}, map[string]bool{"rust_cards": true, "rust_server": true}, "cards; server"},
+		{[]string{"README.md"}, nil, "engine; cards; server; tools, wasm"},
+	} {
+		if got := names(Order(groups, c.lines, c.files, members)); got != c.want {
+			t.Errorf("%v: %s, want %s", c.files, got, c.want)
+		}
+	}
+	// With no crates read (`cargo metadata` failed), the groups keep the file's order.
+	if got := names(Order(groups, every, []string{"crates/server/src/app.rs"}, nil)); got != "engine; cards; server; tools, wasm" {
+		t.Errorf("no members: %s", got)
+	}
+}
+
+// Whatever the scope cannot read runs everything: with no lines every scoped gate runs, and with no
+// groups the Rust gate runs every crate as one command, inside the same time.
+func TestWhatTheScopeCannotReadRunsEverything(t *testing.T) {
+	gs := ForChange(committedGates(t), &Change{Unread: true})
+	for _, g := range gs {
+		if g.Skip != "" {
+			t.Errorf("%s is skipped (%q)", g.Name, g.Skip)
+		}
+	}
+	tests := gateNamed(t, gs, "cargo tests")
+	if len(tests.Parts) != 1 || tests.Parts[0].Name != EverythingName || !strings.HasPrefix(tests.Parts[0].Run, "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && ") {
+		t.Errorf("cargo tests: %+v", tests.Parts)
+	}
+	if _, err := ParseMatrix("web_unit_shards=[1,2]\n"); err == nil {
+		t.Error("an output with no groups is unread")
 	}
 }
 
 func TestTheCommittedGatesAreScoped(t *testing.T) {
 	for _, root := range []string{".harness", ".squishy"} {
-		cfg, err := os.ReadFile(filepath.Join(config.RepoRoot, root, "config.json"))
+		data, err := os.ReadFile(filepath.Join(config.RepoRoot, root, "config.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{`"scope": "clippy"`, `"scope": "rust"`, `"scope": "web"`} {
-			if !strings.Contains(string(cfg), want) {
-				t.Errorf("%s/config.json has no %s", root, want)
+		raw, err := pyjson.Loads(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		committed := map[string]*pyjson.Object{}
+		for _, g := range pyjson.Objs(raw.(*pyjson.Object).Get("gates")) {
+			committed[g.Str("name")] = g
+		}
+		want := map[string]string{"rustfmt": "clippy", "catalog": "", "patches": "", "rulings": "",
+			"clippy": "clippy", "cargo tests": ScopeRust, "web tests": "web"}
+		for name, scope := range want {
+			if got := committed[name].Str("scope"); got != scope {
+				t.Errorf("%s: %s: scope %q, want %q", root, name, got, scope)
 			}
 		}
-	}
-	scopes := map[string]string{}
-	for _, g := range committedGates(t) {
-		scopes[g.Name] = g.Scope
-	}
-	want := map[string]string{"rustfmt": "clippy", "catalog": "", "patches": "", "rulings": "",
-		"clippy": "clippy", "cargo tests": ScopeRust, "web tests": "web"}
-	for name, scope := range want {
-		if scopes[name] != scope {
-			t.Errorf("%s: scope %q, want %q", name, scopes[name], scope)
+		// The Rust gate runs the groups inside one budget, a named number in the config (#6045).
+		tests := committed["cargo tests"]
+		if run := tests.Str("run"); !strings.HasPrefix(run, "cargo test "+GroupSlot+" ") || strings.Contains(run, Workspace) ||
+			tests.Int("timeout_minutes") != 15 {
+			t.Errorf("%s: cargo tests: %q in %d minutes", root, run, tests.Int("timeout_minutes"))
 		}
 	}
 }

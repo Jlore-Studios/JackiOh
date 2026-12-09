@@ -1,55 +1,88 @@
 package gates
 
-// Scoped gates (#6045). A gate with a `scope` in `.harness/config.json` runs only when the change
-// touches what it reads, and a `--workspace` in its command becomes one `-p` per crate it touches.
-// The workspace-wide `cargo test` ran past its 30 minutes on GitHub's runners in 188 of 211 builds,
-// deciding nothing; CI on the pull request still runs everything before anything merges.
+// Scoped gates (#6045). A gate with a `scope` in `.harness/config.json` runs what CI would run for
+// the change, and nothing CI would leave out. The workspace-wide `cargo test` ran past its 30
+// minutes on GitHub's runners in 200 of 231 builds, deciding nothing; CI does not run the workspace
+// as one command either.
 //
-// What a change touches is read, not restated: `scripts/ci-scope.sh` (the path-to-job map CI uses)
-// says which of its lines a diff turns on, `cargo metadata` gives the crates and their edges, and
-// `.github/ci/rust-test.toml` gives the crates each `rust_<group>` line tests.
+// What a change turns on is read, never restated: `scripts/ci-scope.sh` (the path-to-job map CI
+// uses) prints the lines a diff turns on, and `.github/ci/matrix.py matrix` prints
+// `.github/ci/rust-test.toml`'s groups as CI's jobs run them (a `tests` pattern expanded to one
+// part a test binary). A gate scoped to a line (`clippy`, `web`) runs when the line is on. The
+// `rust` gate runs its command once for each group whose `rust_<group>` line is on, `{group}` being
+// the group's `test`, all inside the gate's `timeout_minutes`: the groups of the crates the diff
+// touches first (`cargo metadata` says which crate holds a file), then the rest in the file's order,
+// until the time runs out. What did not fit is named in the run's summary and left to CI.
 
 import (
 	"encoding/json"
-	"os"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 )
 
-// ScopeRust is the `scope` of a gate that runs when the change touches a Rust crate: its own code,
-// or a file outside the crates that ci-scope.sh maps to a Rust test group. Any other scope names a
-// line of ci-scope.sh's output (`clippy`, `web`), and the gate runs when that line is true.
+// ScopeRust is the `scope` of the gate that runs .github/ci/rust-test.toml's groups. Any other
+// scope names a line of ci-scope.sh's output (`clippy`, `web`), and the gate runs when it is on.
 const ScopeRust = "rust"
 
-// CardScripts holds one file per card (CLAUDE.md rule 6), each reached by the other crates only
-// through the registry: a change confined to them tests the cards alone, not every crate that
-// builds on the cards (which is every crate).
-const CardScripts = "crates/cards/src/scripts/"
+// RustLine starts the name of a group's line in ci-scope.sh's output: `rust_<scope>`.
+const RustLine = "rust_"
 
-// ScopeSeconds bounds each command the scope reads (ci-scope.sh, `cargo metadata`).
+// GroupSlot is where a `rust` gate's `run` takes a group's `test`.
+const GroupSlot = "{group}"
+
+// Workspace is cargo's flag for every crate; a group whose `test` holds it tests each one it does not exclude.
+const Workspace = "--workspace"
+
+// Everything is what GroupSlot takes when the groups cannot be read: every crate as one command, with the
+// engine's testkit (its tests need it) and its `ts` (the gate then checks apps/web/src/wire is unchanged).
+// bot-cache.yml builds this command's tests, which a test in bot/go/tests holds it to.
+const Everything = Workspace + " --features jackioh-engine/testkit,jackioh-engine/ts"
+
+// EverythingName names that one command in the run's summary.
+const EverythingName = "every crate"
+
+// ScopeSeconds bounds each command the scope reads (ci-scope.sh, matrix.py, `cargo metadata`).
 const ScopeSeconds = 120
 
-// Member is one crate of the workspace: its package name, its directory relative to the repository
-// root, and the workspace crates it builds on (normal, build and dev dependencies alike).
+// MatrixOutput is the line of `matrix.py matrix` that holds the groups, build by build.
+const MatrixOutput = "rust_test_build="
+
+// ScopeNote tells a builder how the scoped gates run, under the list of them (`work.GateList`).
+const ScopeNote = "A check with a scope runs only what `scripts/ci-scope.sh` turns on for the change: " +
+	"one scoped to a line (`clippy`, `web`) when that line is on, and the one with `" + GroupSlot + "` once " +
+	"for each group of `.github/ci/rust-test.toml` whose `rust_<group>` line is on, `" + GroupSlot + "` " +
+	"being the group's `test`, the groups of the crates the change touches first. A check that runs out " +
+	"of time is inconclusive and left to CI."
+
+// Member is one crate of the workspace: its package name and its directory relative to the
+// repository root.
 type Member struct {
 	Name string
 	Dir  string
-	Deps []string
 }
 
-// Change is what a diff touches.
+// Group is one part of a group of rust-test.toml as CI runs it: its name (`engine rules 2`), its
+// line in ci-scope.sh's output (`rust_engine_rules`) and what its `cargo test` takes.
+type Group struct {
+	Name string
+	Line string
+	Test string
+}
+
+// Change is what a diff turns on.
 type Change struct {
 	// Lines is ci-scope.sh's output; nil when it could not run, which turns every line on.
 	Lines map[string]bool
-	// Crates are the workspace crates to test and lint, sorted; All when that is every one.
-	Crates []string
-	All    bool
+	// Groups are the groups the `rust` gate runs, in order.
+	Groups []Group
+	// Unread: the groups could not be read, so the `rust` gate runs every crate as one command.
+	Unread bool
 }
 
 // On is ci-scope.sh's line `name`; true when the script could not run.
@@ -58,6 +91,19 @@ func (c *Change) On(name string) bool {
 		return true
 	}
 	return c.Lines[name]
+}
+
+// anyRust is whether any group's line is on.
+func (c *Change) anyRust() bool {
+	if c.Lines == nil {
+		return true
+	}
+	for name, on := range c.Lines {
+		if on && strings.HasPrefix(name, RustLine) {
+			return true
+		}
+	}
+	return false
 }
 
 // ParseLines reads ci-scope.sh's `<name>=true|false` lines.
@@ -78,10 +124,6 @@ func ParseMetadata(out []byte, root string) ([]Member, error) {
 		Packages []struct {
 			Name         string `json:"name"`
 			ManifestPath string `json:"manifest_path"`
-			Dependencies []struct {
-				Name string `json:"name"`
-				Path string `json:"path"`
-			} `json:"dependencies"`
 		} `json:"packages"`
 	}
 	if err := json.Unmarshal(out, &meta); err != nil {
@@ -93,56 +135,63 @@ func ParseMetadata(out []byte, root string) ([]Member, error) {
 		if err != nil {
 			return nil, err
 		}
-		m := Member{Name: p.Name, Dir: filepath.ToSlash(dir)}
-		for _, d := range p.Dependencies {
-			if d.Path != "" && !slices.Contains(m.Deps, d.Name) {
-				m.Deps = append(m.Deps, d.Name)
-			}
-		}
-		members = append(members, m)
+		members = append(members, Member{Name: p.Name, Dir: filepath.ToSlash(dir)})
 	}
 	return members, nil
 }
 
-var (
-	groupStart = regexp.MustCompile(`(?m)^\[\[group\]\]`)
-	groupScope = regexp.MustCompile(`(?m)^scope\s*=\s*"([^"]*)"`)
-	groupTest  = regexp.MustCompile(`(?m)^test\s*=\s*"([^"]*)"`)
-	packageArg = regexp.MustCompile(`(?:^|\s)(-p|--exclude)\s+(\S+)`)
-)
-
-// ParseGroups reads rust-test.toml into the crates each ci-scope.sh line `rust_<scope>` tests: the
-// `-p` of its groups' `test`, or every member but the `--exclude`d ones for a `--workspace` group.
-func ParseGroups(toml string, members []Member) map[string][]string {
-	groups := map[string][]string{}
-	for _, block := range groupStart.Split(toml, -1)[1:] {
-		scope, test := groupScope.FindStringSubmatch(block), groupTest.FindStringSubmatch(block)
-		if scope == nil || test == nil {
+// ParseMatrix reads `matrix.py matrix`'s output into the groups, in the order CI's builds hold
+// them: the groups that share a build's compile stay side by side.
+func ParseMatrix(out string) ([]Group, error) {
+	for _, line := range strings.Split(out, "\n") {
+		raw, ok := strings.CutPrefix(line, MatrixOutput)
+		if !ok {
 			continue
 		}
-		line := "rust_" + scope[1]
-		var picked, excluded []string
-		for _, arg := range packageArg.FindAllStringSubmatch(test[1], -1) {
-			if arg[1] == "-p" {
-				picked = append(picked, arg[2])
-			} else {
-				excluded = append(excluded, arg[2])
-			}
+		var builds []struct {
+			Parts []struct {
+				Name  string `json:"name"`
+				Scope string `json:"scope"`
+				Test  string `json:"test"`
+			} `json:"parts"`
 		}
-		if strings.Contains(test[1], "--workspace") {
-			for _, m := range members {
-				if !slices.Contains(excluded, m.Name) {
-					picked = append(picked, m.Name)
+		if err := json.Unmarshal([]byte(raw), &builds); err != nil {
+			return nil, err
+		}
+		groups := []Group{}
+		for _, build := range builds {
+			for _, part := range build.Parts {
+				if part.Name == "" || part.Scope == "" || part.Test == "" {
+					return nil, fmt.Errorf("a group with no name, scope or test: %+v", part)
 				}
+				groups = append(groups, Group{Name: part.Name, Line: RustLine + part.Scope, Test: part.Test})
 			}
 		}
-		for _, name := range picked {
-			if !slices.Contains(groups[line], name) {
-				groups[line] = append(groups[line], name)
-			}
+		if len(groups) == 0 {
+			return nil, fmt.Errorf("%s holds no group", MatrixOutput)
 		}
+		return groups, nil
 	}
-	return groups
+	return nil, fmt.Errorf("no %s line", MatrixOutput)
+}
+
+var packageArg = regexp.MustCompile(`(?:^|\s)(-p|--exclude)\s+(\S+)`)
+
+// Tests is whether the group's `cargo test` builds `crate`'s tests: its `test` names it with `-p`,
+// or takes the workspace without excluding it. Only what comes before ` -- ` is cargo's.
+func (g Group) Tests(crate string) bool {
+	cargo, _, _ := strings.Cut(" "+g.Test+" ", " -- ")
+	named := false
+	for _, arg := range packageArg.FindAllStringSubmatch(cargo, -1) {
+		if arg[2] != crate {
+			continue
+		}
+		if arg[1] == "--exclude" {
+			return false
+		}
+		named = true
+	}
+	return named || slices.Contains(strings.Fields(cargo), Workspace)
 }
 
 // owner is the member whose directory holds `path` (the deepest, so crates/wasm/core is not
@@ -158,87 +207,75 @@ func owner(path string, members []Member) *Member {
 	return best
 }
 
-// Crates maps a diff's paths to the crates to test. A file in a crate tests that crate and every
-// crate that builds on it, but a card script tests the cards alone (CardScripts). A diff with no file
-// in any crate tests the crates of the `rust_<group>` lines ci-scope.sh turned on (a file a crate's
-// tests read from outside it, such as spec/08-catalog/); a mixed diff tests its crates' closure only,
-// and leaves the outside files' readers to CI.
-func Crates(files []string, lines map[string]bool, members []Member, groups map[string][]string) []string {
-	picked := map[string]bool{}
-	inCrate := false
-	var closure func(name string)
-	closure = func(name string) {
-		if picked[name] {
-			return
-		}
-		picked[name] = true
-		for _, m := range members {
-			if slices.Contains(m.Deps, name) {
-				closure(m.Name)
-			}
+// Order is the groups a diff runs: those whose line is on (`lines`; nil turns every line on), the
+// groups that test a crate holding one of `files` first, each half in the order given. So a card
+// script's own tests run before the engine's, and an engine change's before the server's: when the
+// time runs out, what ran is what the change is most likely to have broken.
+func Order(groups []Group, lines map[string]bool, files []string, members []Member) []Group {
+	touched := []string{}
+	for _, f := range files {
+		if m := owner(f, members); m != nil && !slices.Contains(touched, m.Name) {
+			touched = append(touched, m.Name)
 		}
 	}
-	for _, f := range files {
-		m := owner(f, members)
-		if m == nil {
+	var first, rest []Group
+	for _, g := range groups {
+		if lines != nil && !lines[g.Line] {
 			continue
 		}
-		inCrate = true
-		if strings.HasPrefix(f, CardScripts) {
-			picked[m.Name] = true
+		if slices.ContainsFunc(touched, g.Tests) {
+			first = append(first, g)
 		} else {
-			closure(m.Name)
+			rest = append(rest, g)
 		}
 	}
-	if !inCrate {
-		for line, on := range lines {
-			if on && strings.HasPrefix(line, "rust_") {
-				for _, name := range groups[line] {
-					picked[name] = true
-				}
-			}
-		}
-	}
-	out := []string{}
-	for name := range picked {
-		out = append(out, name)
-	}
-	sort.Strings(out)
-	return out
+	return append(first, rest...)
 }
 
-// ReadChange reads what the diff from `base` to HEAD in `cwd` touches. Whatever it cannot read runs
-// everything: ci-scope.sh failing turns every line on, `cargo metadata` failing tests every crate.
-func ReadChange(cwd, base string, env map[string]string) *Change {
-	c := &Change{All: true}
-	limit := ScopeSeconds * time.Second
-	if out := run([]string{"sh", "scripts/ci-scope.sh", base, "HEAD"}, cwd, env, limit); !out.timedOut && out.code == 0 {
-		c.Lines = ParseLines(string(out.stdout))
-	}
-	diff := run([]string{"git", "diff", "--no-renames", "--name-only", base + "...HEAD"}, cwd, env, limit)
-	meta := run([]string{"cargo", "metadata", "--no-deps", "--format-version", "1"}, cwd, env, limit)
-	if diff.timedOut || diff.code != 0 || meta.timedOut || meta.code != 0 {
-		return c
+// ReadMembers is the workspace's crates in `cwd`, from `cargo metadata`; nil when it cannot be read,
+// which only leaves the groups in the file's order. A variable so the tests need no toolchain.
+var ReadMembers = func(cwd string, env map[string]string) []Member {
+	meta := run([]string{"cargo", "metadata", "--no-deps", "--format-version", "1"}, cwd, env, ScopeSeconds*time.Second)
+	if meta.timedOut || meta.code != 0 {
+		return nil
 	}
 	root, err := filepath.Abs(cwd)
 	if err != nil {
-		return c
+		return nil
 	}
 	if resolved, err := filepath.EvalSymlinks(root); err == nil {
 		root = resolved
 	}
 	members, err := ParseMetadata(meta.stdout, root)
-	if err != nil || len(members) == 0 {
+	if err != nil {
+		return nil
+	}
+	return members
+}
+
+// ReadChange reads what the diff from `base` to HEAD in `cwd` turns on. Whatever it cannot read runs
+// everything: ci-scope.sh failing turns every line on, and the groups failing to read runs every
+// crate as one command, inside the same time.
+func ReadChange(cwd, base string, env map[string]string) *Change {
+	c := &Change{}
+	limit := ScopeSeconds * time.Second
+	if out := run([]string{"sh", "scripts/ci-scope.sh", base, "HEAD"}, cwd, env, limit); !out.timedOut && out.code == 0 {
+		c.Lines = ParseLines(string(out.stdout))
+	}
+	if !c.anyRust() {
 		return c
 	}
-	toml, _ := os.ReadFile(filepath.Join(cwd, ".github", "ci", "rust-test.toml"))
-	groups := ParseGroups(string(toml), members)
-	files := strings.Fields(string(diff.stdout))
-	c.Crates = Crates(files, c.Lines, members, groups)
-	c.All = len(c.Crates) == len(members)
-	if c.Lines == nil && len(c.Crates) == 0 {
-		c.All = true // nothing says which crates a diff outside them reaches
+	matrix := run([]string{"python3", ".github/ci/matrix.py", "matrix"}, cwd, env, limit)
+	groups, err := ParseMatrix(string(matrix.stdout))
+	if matrix.timedOut || matrix.code != 0 || err != nil {
+		c.Unread = true
+		return c
 	}
+	var files []string
+	if diff := run([]string{"git", "diff", "--no-renames", "--name-only", base + "...HEAD"}, cwd, env, limit); !diff.timedOut && diff.code == 0 {
+		files = strings.Fields(string(diff.stdout))
+	}
+	c.Groups = Order(groups, c.Lines, files, ReadMembers(cwd, env))
 	return c
 }
 
@@ -247,9 +284,10 @@ func AnyScoped(gs []*config.Gate) bool {
 	return slices.ContainsFunc(gs, func(g *config.Gate) bool { return g.Scope != "" })
 }
 
-// ForChange is the gates as this change runs them: a scoped gate whose scope the change leaves
-// untouched is skipped (as passing, `Gate.Skip`), and a `--workspace` in a scoped gate's command
-// becomes one `-p` per crate the change touches. Unscoped gates are returned as they are.
+// ForChange is the gates as this change runs them. A gate scoped to a line the change leaves off
+// is skipped (as passing, `Gate.Skip`). The `rust` gate is skipped when no group's line is on, and
+// else runs in parts (`Gate.Parts`), one a group, its `run` with the group's `test` in GroupSlot.
+// Unscoped gates are returned as they are.
 func ForChange(gs []*config.Gate, c *Change) []*config.Gate {
 	out := make([]*config.Gate, 0, len(gs))
 	for _, g := range gs {
@@ -259,16 +297,19 @@ func ForChange(gs []*config.Gate, c *Change) []*config.Gate {
 		}
 		scoped := *g
 		switch {
-		case g.Scope == ScopeRust && !c.All && len(c.Crates) == 0:
-			scoped.Skip = "the change touches no Rust crate"
-		case g.Scope != ScopeRust && !c.On(g.Scope):
-			scoped.Skip = "nothing it reads changed (`scripts/ci-scope.sh`: " + g.Scope + "=false)"
-		case !c.All && len(c.Crates) > 0:
-			packages := make([]string, len(c.Crates))
-			for i, name := range c.Crates {
-				packages[i] = "-p " + name
+		case g.Scope != ScopeRust:
+			if !c.On(g.Scope) {
+				scoped.Skip = "nothing it reads changed (`scripts/ci-scope.sh`: " + g.Scope + "=false)"
 			}
-			scoped.Run = strings.Replace(g.Run, "--workspace", strings.Join(packages, " "), 1)
+		case !c.anyRust() || (!c.Unread && len(c.Groups) == 0):
+			scoped.Skip = "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `" + RustLine + "*` line is false)"
+		case c.Unread:
+			scoped.Parts = []config.GatePart{{Name: EverythingName, Run: strings.ReplaceAll(g.Run, GroupSlot, Everything)}}
+		default:
+			for _, group := range c.Groups {
+				scoped.Parts = append(scoped.Parts, config.GatePart{Name: group.Name,
+					Run: strings.ReplaceAll(g.Run, GroupSlot, group.Test)})
+			}
 		}
 		out = append(out, &scoped)
 	}

@@ -320,16 +320,6 @@ jobs:
       PLAN_CLI: ${{ inputs.plan_ref && inputs.cli || needs.plan.outputs.cli }}
       PLAN_SECRET: ${{ inputs.plan_ref && inputs.secret || needs.plan.outputs.secret }}
       PLAN_SHARED: ${{ inputs.plan_ref && inputs.shared || needs.plan.outputs.shared }}
-      # What a plan or suggest run's checkout leaves out (#6049): the game's audio, about 90 MB of
-      # the tree, which neither run reads (the planner, the survey and its judge write prose and run
-      # no check). Every other run checks it all out: a build, a revision and a review run the
-      # checks, whose web tests read the audio (apps/web/src/audio/*-assets.test.ts), and a run the
-      # loop started is planned before this job, which cannot read its action before its checkout.
-      # git copies the patterns to the run's worktrees (git 2.36 on).
-      SPARSE: ${{ !inputs.plan_ref && contains(fromJSON('["plan", "suggest"]'), needs.plan.outputs.action) && 'true' || '' }}
-      SPARSE_PATTERNS: |
-        /*
-        !/apps/web/public/audio/
     steps:
       # On the machine the checkout stays between jobs, and the last model job's worktrees (in
       # RUNNER_TEMP, emptied after every job) stay registered in it. Checkout then cannot reset a
@@ -337,6 +327,22 @@ jobs:
       - name: Forget the last job's worktrees
         if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}
         run: git -C "$GITHUB_WORKSPACE" worktree prune 2>/dev/null || true
+
+      # The checkout below fetches, and prunes, the default branch alone (#6049), so on the machine
+      # the last jobs' other `origin/<branch>` refs would stay: a branch since deleted on GitHub would
+      # still read as there after the harness's own fetch of it failed, and nothing fetched would
+      # ever be collected. Every remote-tracking ref but the default branch's goes first (and
+      # `origin/HEAD`, which points at it: deleted through, it would take the branch's ref with it);
+      # the harness fetches again, by name, each one it reads.
+      - name: Forget the last job's branches
+        if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}
+        env:
+          DEFAULT_REF: refs/remotes/origin/${{ github.event.repository.default_branch || 'main' }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" for-each-ref --format='%(refname)' refs/remotes/origin 2>/dev/null \
+            | grep -Fxv -e "$DEFAULT_REF" -e refs/remotes/origin/HEAD \
+            | sed 's/^/delete /' \
+            | git -C "$GITHUB_WORKSPACE" update-ref --no-deref --stdin 2>/dev/null || true
 
       # On the machine, the job's temporary files go in RUNNER_TEMP, which is emptied when the
       # job ends, not in the /tmp every subscription's jobs share (bot/machine/README.md, Disk).
@@ -354,17 +360,21 @@ jobs:
             echo "CARGO_PROFILE_TEST_DEBUG=0"
           } >> "$GITHUB_ENV"
 
-      # Every commit but only the tip's files (#6049): `filter: blob:none` fetches the whole history's
-      # commits and trees, which deliver's ancestry checks read, and only the blobs a checkout,
-      # a diff or a merge asks for, in one batch each; the full clone took 2.5 to 3.3 minutes.
+      # The default branch alone, with all of its history, and all of its tree (#6049). `fetch-depth:
+      # 0` also fetches every other branch and every tag, which was the step's time (128 branches and
+      # 201 tags took 2:25 of 2:27 in run 47989833978), and no run reads them from here: the harness
+      # fetches by name each ref it reads (the item's branch, its tree's branch and parked branches,
+      # `bot/wip/<n>`, the other open pull requests' heads, `_bot-usage`), and nothing reads a tag.
+      # The action has no "all of one branch": its depth is git's `--depth`, and 2147483647 is the
+      # depth git itself sends for `--unshallow`, which the server answers with the whole history
+      # and no shallow commit. Deliver's ancestry checks read that history. No `filter: blob:none`
+      # and no sparse checkout: the blobs were the other branches', and a partial tree puts the
+      # worktrees and the checks at risk for a second.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
-          filter: blob:none
-          sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}
-          sparse-checkout-cone-mode: false
+          fetch-depth: 2147483647
           persist-credentials: false
 
       # On GitHub's runners and the machines alike: the machine builds or restores it the same way.
@@ -543,14 +553,14 @@ jobs:
       pull-requests: write
       actions: write         # start the next run; run CI again after a CI fix's local pass
     steps:
-      # Every commit but only the tip's files, as work's checkout (#6049), and all of the tip: deliver
-      # serves every kind of run, and its merges and test-merges fetch the blobs they touch.
+      # The default branch alone with all of its history, as work's checkout (#6049): deliver's
+      # ancestry checks read the history, and it fetches the item's branch and every other ref it
+      # reads by name.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
-          filter: blob:none
+          fetch-depth: 2147483647
           persist-credentials: false
 
       - uses: ./.github/actions/harness

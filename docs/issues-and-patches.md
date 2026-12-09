@@ -8,8 +8,9 @@ puts on the item it holds, one at a time by the kind of run (`bot:planning`, `bo
 `bot:building`, `bot:revising`, `bot:fixing-ci`, `bot:resolving` for a merge conflict's resolution
 (#2948), `bot:reviewing`, `bot:reconciling`; they replaced the retired working label in #2748),
 `bot:merging` on a bot pull request whose auto-merge is on, `bot:waiting` on an item held for the
-subscription that owns it, and `bot:waiting-turn` on an approved draft waiting for an overlapping
-pull request ahead of it to merge (#2948), and Squishy's `squishy:*`
+subscription that owns it, `bot:waiting-turn` on an approved draft waiting for an overlapping
+pull request ahead of it to merge (#2948), and `bot:main-red` on a bot pull request red only where
+`main` is red too, which gets no CI fix until `main` is green (#6048), and Squishy's `squishy:*`
 ones (the same, plus its modes `squishy:oneshot`, `squishy:split`, `squishy:split-bot` and
 `squishy:fullsend`, and a split's parent, `squishy:tree`) in [its section](../bot/README.md#squishy).
 

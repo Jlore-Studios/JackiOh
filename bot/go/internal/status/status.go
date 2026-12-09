@@ -562,14 +562,11 @@ func Report(ctx *hctx.Context) string {
 	if len(mainRed) > 0 {
 		lines = append(lines, fmt.Sprintf("- **`%s` is red: %d %s** (`%s`; no CI fix and no "+
 			"model run until those jobs go green on `%s`): %s.", cfg.DefaultBranch, len(mainRed),
-			map[bool]string{true: "pull request waits", false: "pull requests wait"}[len(mainRed) == 1], config.LabelWaiting, cfg.DefaultBranch,
+			map[bool]string{true: "pull request waits", false: "pull requests wait"}[len(mainRed) == 1], config.LabelMainRed, cfg.DefaultBranch,
 			strings.Join(mainRed, "; ")))
 	}
 	var owners []string // held for their owners (#2748), as the planner or the sweep last found them
 	for _, issue := range labelled(config.LabelWaiting, nil) {
-		if queue.MainRedOf(state.Obj("items").Obj(py.Str(issue.Get("number")))) != nil {
-			continue // listed under a red `main` above
-		}
 		line := "#" + py.Str(issue.Get("number"))
 		if hold := plan.RecordedHold(state.Obj("items").Obj(py.Str(issue.Get("number")))); hold != nil {
 			line += " " + plan.HoldLine(ctx, hold)

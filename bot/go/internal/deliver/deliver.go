@@ -210,7 +210,8 @@ func (x *Deliverer) Run() *pyjson.Object {
 	default:
 		return pyjson.New("status", "nothing", "log", []any{"nothing was planned"})
 	}
-	x.recordRun() // its row for the usage history, as it ended (#2749)
+	x.gateTimeouts() // a check that keeps running out of time gets one issue for a person (#6045)
+	x.recordRun()    // its row for the usage history, as it ended (#2749)
 	x.Chain_()
 	return pyjson.New("status", x.Result.Get("status"), "log", pyjson.ListOf(x.Log))
 }
