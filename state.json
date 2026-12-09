@@ -10949,6 +10949,13 @@
     "6198": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T10:47:08Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "None of rules 1-5 holds: one e2e support file, about eight lines, no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
