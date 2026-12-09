@@ -23,6 +23,8 @@ export const dailyTestid = {
   cancel: "daily-cancel",
   /** The notification settings. */
   settings: "daily-settings",
+  /** #5925: re-reads the notification settings after a failed load. */
+  settingsRetry: "daily-settings-retry",
   email: "daily-email",
   noEmail: "daily-no-email",
   push: "daily-push",

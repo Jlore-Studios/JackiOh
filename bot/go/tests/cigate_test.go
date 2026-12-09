@@ -112,6 +112,27 @@ func TestCigate_OnlyAFewRunsGoAtOnceCountedInRuns(t *testing.T) {
 	assertEqual(t, going.All, 3)
 }
 
+// It counts every CI run going however many other runs are queued: on 2026-12-08 an issue event
+// per issue queued 140 triage runs, newer than every CI run, and a read of only the newest 100
+// queued runs counted 1 of 6 slots taken and started all 27 runs waiting at once.
+func TestCigate_ItCountsTheRunsGoingPastABurstOfOtherRuns(t *testing.T) {
+	w := newCigateWorld(t)
+	for id := 100; id < 240; id++ { // newest first, as GitHub lists them
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "triage.yml", "status", "queued",
+			"event", "issues", "head_branch", "main"))
+	}
+	for id, event := range map[int]string{1: "merge_group", 2: "merge_group", 3: "merge_group", 4: "pull_request", 5: "pull_request", 6: "push"} {
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "ci.yml", "status", "queued",
+			"event", event, "head_branch", fmt.Sprintf("branch-%d", id)))
+	}
+	w.waiting(10, "pull_request", 2)
+	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for a slot", cigate.Tick(w.ctx))
+	going, _ := cigate.Read(w.ctx)
+	assertEqual(t, going.All, 6)
+	assertEqual(t, going.Rung, [3]int{0, 1, 2})
+	assertEqual(t, w.approved(), []string{})
+}
+
 // The owner's order: staging's and production's checks (a super run, CI on a promotion's pull
 // request into `_production`), at most `ReleaseRuns` of them, then `main`'s CI, then pull
 // requests', which always have `PullMin` slot(s) however full the pool.
