@@ -4941,5 +4941,8 @@
   "your shared replays": "好友分享给你的回放",
   "Could not check {lists}.": "无法检查{lists}。",
   "Checking your tokens…": "正在检查你的代币…",
-  "Your tokens could not be read.": "无法读取你的代币。"
+  "Your tokens could not be read.": "无法读取你的代币。",
+  "This lobby is full.": "这个大厅已满。",
+  "no player has that username": "没有玩家使用这个用户名",
+  "a new server is taking over; try again": "新的服务器正在接管，请重试。"
 }

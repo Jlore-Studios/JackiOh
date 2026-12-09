@@ -330,6 +330,17 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
+  it("#6254 the full-lobby, unknown-username and server-takeover refusals read in Chinese, and unchanged in English", async () => {
+    // The server's exact words: crates/server/src/lobby/mod.rs (667, 937), social/friends.rs (219), api/http.rs (230).
+    const REFUSALS = ["This lobby is full.", "no player has that username", "a new server is taking over; try again"] as const;
+    for (const refusal of REFUSALS) expect(t(refusal)).toBe(refusal);
+    await setLocale("zh-CN");
+    for (const refusal of REFUSALS) {
+      expect(t(refusal)).not.toBe(refusal);
+      expect(HAN.test(t(refusal))).toBe(true);
+    }
+  });
+
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
