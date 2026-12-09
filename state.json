@@ -12675,15 +12675,8 @@
       }
     },
     "6234": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48354379531",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-09T17:17:11Z",
-        "until": "2026-12-09T17:47:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T17:16:58Z",
         "difficulty": "medium",
@@ -12702,10 +12695,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": " testid if `e2e/support/testids.ts` lists duos ids), `spec/INDEX.md`, `spec/history/`, `spec/CARDS.md`, or anything under `.github/`, `.harness/`, `.squishy/`, `bot/`. No engine c\u2026\n- ## Steps\n- 1. Run `cargo jackioh spec next 6234` and use the id it prints (observed `R6234000`; re-check, do not assume). All names below use it.\n- 2. In `apps/web/src/duos/sounds.ts`, add `playResultSting(outcome: \"win\" | \"loss\" | \"draw\"): void`, mapping win to sfx `victory`, loss to `defeat`, draw to `notify`, via `getAudioEngine().playSfx`, copying `playPingSound`'s shape. Decision: this mirrors the `gameOver` row of `cues.ts:658-666` (draw\u2026\n- 3. In `apps/web/src/duos/DuosBoard.tsx`, add `foldedDuel(view: DuosView, duel: PlayerView): PlayerView`. Return `duel` unchanged when `view.result === null` or `duel.result !== null`. Else return `{ ...duel, result: { winner, reason } }` with winner from the team outcome relative to the seat (`resu\u2026\n- 4. In the same file, pass `view={foldedDuel(view, view.own)}` and `view={foldedDuel(view, view.teammate)}` to the three `<Game>`s (`ownBoard`, the both-mode teammate board, the portal teammate board). Add `reasonText={resultWords(view.result, view).reason}` wherever `view.result !== null`, so the c\u2026\n- 5. In the same file, add the sting effect: when `view.result !== null`, the shown duel's own result is null, and `!replay` is false-or-true (fire in both), call `playResultSting` with the seat's outcome from `resultWords(view.result, view).outcome` exactly once per `musicKey` (the prop or `ownMusic\u2026\n- 6. In `apps/web/src/duos/testids.ts`, add `resultOpen: \"duos-result-open\"` beside `resultReopen`; mirror it in `e2e/support/testids.ts` only if that file lists duos ids.\n- 7. Write `spec/rulings/R6234000.md` on the template (`spec/README.md`, Note format): Decision states the fold (winner mapping, reason mapping, chip target, once-per-match sting) per Hearthstone semantics (a game that is over shows as over however it ended); `cards: \"\u00a710.10, \u00a710.11, \u00a713.6\"`; `proven\u2026\n- 8. Add the tests in `Tests`, then run: `pnpm --dir apps/web test src/duos/DuosBoard.test.tsx`, `pnpm --dir apps/web typecheck`, `pnpm exec eslint apps/web/src/duos/DuosBoard.tsx apps/web/src/duos/sounds.ts apps/web/src/duos/testids.ts apps/web/src/duos/DuosBoard.test.tsx`, `cargo jackioh spec check\u2026\n- ## Tests\n- All in `apps/web/src/duos/DuosBoard.test.tsx`, each `it(\"R6234000 \u2026\")` (proving-test rule). Reuse `duosView()`, `CONCEDED`, `renderDuosBoard`, `flipPortal`, `toggleBoth`, `recordingPlayer`/`setMusicPlayerForTests` with the `await act(async () => {})` pump from the R4606000 test, and the `vi.spyOn(g\u2026\n- - `R6234000 a concede loss reads Game over and over End turn on the seat's board`: `CONCEDED` (team A loses); click `duos-result-board`; turn plate shows Game over, `testid.endTurn` has `data-turn-state=\"over\"` and reads Game over.\n- - `R6234000 a concede win reads the same on the winner's board`: result `{ outcome: \"win\", winner: \"a\", reason: \"concede\" }`; same assertions.\n- - `R6234000 a poolEmptied loss ends both boards`: result `{ outcome: \"win\", winner: \"b\", reason: \"poolEmptied\" }` with `own.result` null; own board over; `flipPortal` shows teammate board over; `toggleBoth` shows two games, both End turns over.\n- - `R6234000 the music is given defeat, victory and draw`: live view rerendered to concede-loss, concede-win, and `{ outcome: \"draw\", winner: null, reason: \"poolEmptied\" }`; `player.wanted()` is `defeat`, `victory`, `draw`.\n- - `R6234000 the seat's sting plays once`: spy; rerender to `CONCEDED`; advance timers; `defeat` called once; flip portal, rerender, remount under the same `musicKey`: still once. (Crowd needs no new test: the folded non-null `result` reaches the unchanged `view.result !== null \u2192 crowd.end()` effect\u2026\n- - `R6234000 a duelResult ending keeps the deciding duel's own result`: `own.result { winner: \"p1\", reason: \"hero-death\" }` plus team `{ outcome: \"win\", winner: \"a\", reason: \"duelResult\" }`; chip (`testid.result`) has `data-reason=\"hero-death\"`.\n- - `R6234000 the chip opens the team's panel and replay shows the chip without a panel`: after View the board, click `duos-result-open`, `duos-result` returns with team words; with `replay: true` and `OVER`, `duos-result` is absent and the chip names the team's result.\n- ## Done when\n- - [ ] Turn plate reads Game over and End turn is over for concede and `poolEmptied` with no duel result, losing and winning teams, both boards.\n- - [ ] Music gets victory/defeat/draw, crowd path unchanged and fed, sting sounds exactly once.\n- - [ ] `duelResult` keeps the deciding duel's own result; chip opens the team's panel.\n- - [ ] Ruling note, pending entry, and section edits exist; `cargo jackioh spec check` passes.\n- - [ ] Web test file, typecheck, and eslint pass; `cargo fmt --check` passes.\n- ## Risks\n- - Sting double-play across Both-boards mode and portal flips: avoided by playing it in `DuosBoard` (one non-silent board exists at a time) with the per-`musicKey` guard; a remount without a stable `musicKey` prop replays it, which the route's stable key prevents.\n- - The chip now appears in endings that never showed one, and the revealed-hand button (`TheirHandButton`) may appear with it: accepted as 1v1 parity (R434 reveals hands at the game's end); do not suppress it.\n- - Folded `result` flows into `Game`'s `arrived`/reveal timing and `theirHandOf`: both read the shown view as in 1v1, so behavior matches a 1v1 ending by construction.\n- ## Open questions\n- None. Every choice above is either settled by the task or recorded as a builder decision with its rejected alternative.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6234 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6234/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-09T16:51:36Z",
       "owner_why": "it plans it",
@@ -12718,9 +12710,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-09T16:49:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48354379531",
+      "run_id": "pending:a9a57e09-1796836673",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T16:51:36Z",
+      "started_at": "2026-12-09T17:18:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12830,9 +12822,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T17:06:09Z",
+    "at": "2026-12-09T17:18:28Z",
     "url": "",
-    "what": "build #6232 on muse-1"
+    "what": "build #6234 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T17:01:56Z",
