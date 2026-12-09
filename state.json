@@ -37224,19 +37224,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6258": {
-        "at": "2026-12-09T20:28:32Z",
-        "why": "No test in crates/ai/tests names the id lists at config.rs:320-333, and R5680001:16 shows a hand-kept reference failing silently; the unit test keeps future card edits honest at small upkeep cost."
-      },
-      "6259": {
-        "at": "2026-12-09T20:28:39Z",
-        "why": "Sweep-2026-12-08:47-48 and :817 still flag S++ #37 neverPlayed at Hard despite its config.rs:327 listing for R5678001; the scoped launch price plus the required deal screen measures the hunch."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-08T20:15:20Z",
-      "2026-12-08T20:15:20Z",
       "2026-12-08T20:32:10Z",
       "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
@@ -37270,7 +37259,9 @@
       "2026-12-09T18:17:35Z",
       "2026-12-09T19:20:59Z",
       "2026-12-09T19:21:57Z",
-      "2026-12-09T19:21:57Z"
+      "2026-12-09T19:21:57Z",
+      "2026-12-09T20:28:41Z",
+      "2026-12-09T20:28:41Z"
     ],
     "decided": [
       {
