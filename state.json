@@ -38577,17 +38577,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 7,
-        "last_run": "2026-12-09T14:22:20Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "48323036288",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
