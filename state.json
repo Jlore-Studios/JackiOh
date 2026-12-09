@@ -10871,15 +10871,8 @@
       }
     },
     "6198": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48283399784",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-09T10:47:18Z",
-        "until": "2026-12-09T11:17:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T10:47:08Z",
         "difficulty": "medium",
@@ -10898,10 +10891,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6198/e2e/support/config.ts\", \"offset\": 1, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6198/e2e/support/config.ts\", \"offset\": 150, \"limit\": 45}\n- Grep: {\"pattern\": \"^export (const|type) (MAX_COPIES|MAX_MANA|HERO_HEALTH|TURN_CAP_PLAYER_TURNS|LIBRARY_CAP|DECK_SIZE|ROOM_CODE_LENGTH)\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6198/apps/web/src/wire\u2026\n- Grep: {\"pattern\": \"ROOM_CODE_LENGTH\", \"path\": \"/home/runner/work/_temp/work/item-6198/e2e\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6198/e2e/cypress/e2e/06-room-code.cy.ts\", \"offset\": 140, \"limit\": 30}\n- Grep: {\"pattern\": \"constants\\\\.(MAX_COPIES|MAX_MANA|HERO_HEALTH|TURN_CAP_PLAYER_TURNS|LIBRARY_CAP)[^;]*(\\\\.to\\\\.eq|toBe)\\\\(\\\\s*[A-Z_]+\\\\s*\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-6198/e2e\", \"output\u2026\n- Grep: {\"pattern\": \"mirror\", \"path\": \"/home/runner/work/_temp/work/item-6198/e2e\", \"output_mode\": \"content\", \"glob\": \"*.ts\", \"head_limit\": 20}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6198/.bot-plan.md\", \"content\": \"Plan draft: only e2e/support/config.ts changes (imports lines 3, constants 163-178). Spec 06 lines 153-156 mirror chec\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of rules 1-5 holds: one e2e support file, about eight lines, no engine, AI, cross-crate or migration change.\"} --> ## Goal In `e2e/support/config.ts`, the `constants` object reads `MAX_COPIES`, `MAX_MANA`, `HERO_HEALTH`, `TURN_CAP_PLAYER_TURNS` and `L\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-09T10:39:34Z",
       "owner_why": "it plans it",
@@ -10914,9 +10906,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-09T10:37:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48283399784",
+      "run_id": "pending:17cd785b-1796813352",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T10:39:34Z",
+      "started_at": "2026-12-09T10:49:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11082,9 +11074,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T10:39:34Z",
+    "at": "2026-12-09T10:49:37Z",
     "url": "",
-    "what": "plan #6198 on claude-1"
+    "what": "build #6198 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-09T10:35:16Z",
