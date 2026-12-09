@@ -37201,7 +37201,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6258": {
+        "at": "2026-12-09T20:28:32Z",
+        "why": "No test in crates/ai/tests names the id lists at config.rs:320-333, and R5680001:16 shows a hand-kept reference failing silently; the unit test keeps future card edits honest at small upkeep cost."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
