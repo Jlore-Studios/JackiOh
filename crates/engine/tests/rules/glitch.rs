@@ -16,7 +16,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use jackioh_engine::zones::{card_at, slots_of};
 
 use crate::rules::fixtures::catalog::spell_def;
-use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put, round_trip, slot};
+use crate::rules::fixtures::harness::{in_hand, json_of, new_game, put_at, round_trip, slot};
 
 /// The fixture Spell, `rest`'s fields laid over it.
 fn spell_with(index: i32, overrides: Value, rest: Value) -> CardDef {
@@ -428,8 +428,8 @@ mod r678_other_games_boards {
     {
         let seed = seed_for(GlitchOutcome::Boards);
         let mut state = game(&seed);
-        put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, "fx-2", slot(P2, Row::Units, 3), json!({}));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        put_at(&mut state, "fx-2", slot(P2, Row::Units, 3));
         let decks = state
             .opening
             .as_ref()
@@ -556,7 +556,7 @@ mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_u
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap_def().id, trap_def());
         register_catalog(catalog);
-        let trap = put(&mut state, &trap_def().id, slot(P2, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &trap_def().id, slot(P2, Row::Backrow, 1));
         state.applied = vec![json_as(json!({
             "nonce": "before",
             "events": [{ "type": "cardPlayed", "player": "p2", "instanceId": trap.id, "defId": trap.def_id, "costPaid": 1 }],

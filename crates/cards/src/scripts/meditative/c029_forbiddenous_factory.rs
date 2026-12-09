@@ -1,5 +1,5 @@
 //! M #29 Forbiddenous Factory (SPEC §8.8 row 29, §6.3, §7; R1, R471, R689).
-//! - Cry (only when played, R1): one `place_plague` on itself (R689); R471's multiplier applies.
+//! - Cry (when it is played or cast, R1): one `place_plague` on itself (R689); R471's multiplier applies.
 //! - End of turn: `consume_plague` 1, then the same `shuffle_into` as M #28; with no plague it does nothing
 //!   ("Spend … to …" is a price).
 

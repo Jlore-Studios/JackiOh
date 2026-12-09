@@ -3,7 +3,7 @@
 //! attack multiplied when the other stands in the opposing unit zone of its own lane (§3.1); the hit
 //! then goes through §4.4 as usual. It strikes back first when attacked (§4.3) and in any forced
 //! attack (§4.2); Cleave into other lanes and non-combat damage are not multiplied. The view may show
-//! the in-lane number as a `preview` (R280). R275's stat half made the Radiant face 10/30 (designer).
+//! the in-lane number as a `preview` (R280). R275's stat half made the Radiant face 10/30 (designer); v0.3.10 (#831) made it 10/20 with Armor 6.
 
 use jackioh_engine::prelude::*;
 

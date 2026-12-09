@@ -44,7 +44,7 @@ fn r5382015_5pek_controller_mr_big_and_silence_are_tradable() {
 fn r5382015_the_mindustrial_units_lose_their_drawbacks() {
     jackioh_cards::register_all();
     // Swarmer, Tsunami, Lancer, Arc, Scatter, Duo, Ripple and Foreshadow can defend; Lancer, Scatter and Ripple
-    // can attack too; Arc and Spectre are Flexible.
+    // can attack too; Arc is Flexible.
     for id in [
         "stinkyscapeplus-108",
         "stinkyscapeplus-091",
@@ -74,11 +74,7 @@ fn r5382015_the_mindustrial_units_lose_their_drawbacks() {
             );
         }
     }
-    for id in [
-        "stinkyscapeplus-038",
-        "stinkyscapeplus-106",
-        "stinkyscapeplus-108",
-    ] {
+    for id in ["stinkyscapeplus-038", "stinkyscapeplus-108"] {
         for radiant in [false, true] {
             assert!(has(id, radiant, KeywordKind::Flexible), "{id} radiant {radiant}");
         }

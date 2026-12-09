@@ -5,7 +5,7 @@
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::is_locked;
 
-use super::fixtures::harness::{act, act_result, apply_now, events_of_type, put, set_library, slot};
+use super::fixtures::harness::{act, act_result, apply_now, events_of_type, put_at, set_library, slot};
 use super::fixtures::keywords_783::{
     board_783 as playing, crater_cloaked, crater_field, crater_moon, crater_reborn, crater_spell,
     crater_trap, crater_unit, flicker_all, plague_field, plain_unit, recruiter, stacker, summon_crater,
@@ -123,7 +123,7 @@ mod r783010_crater_arrivals {
 
         // Reborn into the zone it died in.
         let mut reborn = playing("r783010-reborn");
-        let body = put(&mut reborn, &crater_reborn().id, unit_zone(3), json!({}));
+        let body = put_at(&mut reborn, &crater_reborn().id, unit_zone(3));
         assert!(!is_locked(&reborn, unit_zone(3)));
         destroy(&mut reborn, &body.id);
         assert!(unit_in(&reborn, 3).is_some(), "Reborn brought it back");
@@ -131,7 +131,7 @@ mod r783010_crater_arrivals {
 
         // Flickered: it re-enters its zone.
         let mut flickered = playing("r783010-flicker");
-        put(&mut flickered, &crater_unit().id, unit_zone(4), json!({}));
+        put_at(&mut flickered, &crater_unit().id, unit_zone(4));
         assert!(!is_locked(&flickered, unit_zone(4)));
         cast_now(&mut flickered, &flicker_all().id, P1, false);
         assert!(unit_in(&flickered, 4).is_some());
@@ -207,12 +207,7 @@ mod r783011_crater_traps {
     fn r783011_a_crater_trap_locks_as_it_fires_a_spell_locks_nothing() {
         // The enemy's Crater Trap fires on p1's play and Locks its backrow zone.
         let mut state = playing("r783011-trap");
-        put(
-            &mut state,
-            &crater_trap().id,
-            slot(P2, Row::Backrow, 3),
-            json!({}),
-        );
+        put_at(&mut state, &crater_trap().id, slot(P2, Row::Backrow, 3));
         let card = in_hand(&mut state, &plain_unit().id, P1);
         let before = state.players.p1.hero.health;
         let result = play_into(&state, &card.id, "units", 1);
@@ -224,7 +219,7 @@ mod r783011_crater_traps {
 
         // Firing as it replaces an event (§5.1, R33) Locks its zone too.
         let mut moon = playing("r783011-replacement");
-        put(&mut moon, &crater_moon().id, slot(P2, Row::Backrow, 4), json!({}));
+        put_at(&mut moon, &crater_moon().id, slot(P2, Row::Backrow, 4));
         moon.players.p1.hero.health -= 5;
         let hurt = moon.players.p1.hero.health;
         let mut events: Vec<GameEvent> = Vec::new();
@@ -300,7 +295,7 @@ mod r1850006_crater_field_spells {
         assert_eq!(locked_count(&summoned), 1);
 
         let mut flickered = playing("r1850006-flickered");
-        let card = put(&mut flickered, &crater_field().id, backrow_zone(4), json!({}));
+        let card = put_at(&mut flickered, &crater_field().id, backrow_zone(4));
         assert!(!is_locked(&flickered, backrow_zone(4)));
         apply_now(
             &mut flickered,

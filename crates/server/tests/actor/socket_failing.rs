@@ -10,14 +10,14 @@ use jackioh_server::api::http::SOCKET_METHOD;
 use jackioh_server::config::{ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS};
 
 use super::duos::{PROMPTLY, serve};
-use crate::support::deps::{empty_test_app, record_logs};
-use crate::support::store::{account, advance, fail_on, stop_failing};
+use crate::support::common::app_with_accounts;
+use crate::support::deps::record_logs;
+use crate::support::store::{advance, fail_on, stop_failing};
 
 #[tokio::test(start_paused = true)]
 async fn each_socket_upgrade_alerts_on_its_own_when_its_profile_read_keeps_failing() {
     let logs = record_logs();
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
+    let (app, [ana]) = app_with_accounts(["Ana"]).await;
     fail_on(&app, "profiles.getByUserId", "the profile cannot be read").await;
     let served = serve(&app);
 

@@ -7,10 +7,11 @@
 //! Death asking mid-attack loses nothing, and the pause survives JSON and replay. A cast-on-draw Cry reads
 //! `is_cast_on_draw` true, from hand false.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{death_asker, grunt, playing, recorder, replays_to};
-use crate::rules::fixtures::harness::{in_hand, put, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, set_library, slot};
 use crate::rules::fixtures::kill_credit::{bot, jungle, register_kill_credit, tempo};
 
 fn game(seed: &str) -> GameState {
@@ -55,16 +56,11 @@ mod r42_r412_with_kill_credit {
     fn with_a_transfer_the_paired_unit_is_the_killer_the_destroyed_event_names_it_and_its_kill_trigger_fires()
     {
         let mut state = game("kc-transfer");
-        let striker = put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = put(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4), json!({}));
-        let victim = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        let striker = put_radiant(&mut state, &jungle.id, slot(P1, Row::Units, 2));
+        let credited = put_at(&mut state, &bot.id, slot(P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 4));
         let mut play = recorder(&state);
-        let ended = play.play(player_input(PlayerId::P1, ActionBody::EndTurn));
+        let ended = play.play(player_input(P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&ended.events),
             vec![(victim.id.clone(), Some(credited.id.clone()))]
@@ -88,15 +84,10 @@ mod r42_r412_with_kill_credit {
     #[test]
     fn a_kill_of_a_victim_with_no_pair_stays_the_strikers() {
         let mut state = game("kc-unpaired");
-        let striker = put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = put(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4), json!({}));
-        let victim = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let result = recorder(&state).play(player_input(PlayerId::P1, ActionBody::EndTurn));
+        let striker = put_radiant(&mut state, &jungle.id, slot(P1, Row::Units, 2));
+        let credited = put_at(&mut state, &bot.id, slot(P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
+        let result = recorder(&state).play(player_input(P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&result.events),
             vec![(victim.id.clone(), Some(striker.id.clone()))]
@@ -107,20 +98,10 @@ mod r42_r412_with_kill_credit {
     #[test]
     fn without_a_transfer_the_striker_keeps_the_kill_and_the_follow_up_runs_for_the_pair_whose_victim_died() {
         let mut state = game("kc-follow");
-        let striker = put(
-            &mut state,
-            &jungle.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let credited = put(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4), json!({}));
-        let victim = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
-        let result = recorder(&state).play(player_input(PlayerId::P1, ActionBody::EndTurn));
+        let striker = put_at(&mut state, &jungle.id, slot(P1, Row::Units, 2));
+        let credited = put_at(&mut state, &bot.id, slot(P1, Row::Units, 4));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 4));
+        let result = recorder(&state).play(player_input(P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&result.events),
             vec![(victim.id.clone(), Some(striker.id.clone()))]
@@ -134,47 +115,31 @@ mod r42_r412_with_kill_credit {
     fn r113_r5710000_a_death_that_asks_during_the_watched_attack_the_credit_already_landed_when_it_is_answered()
      {
         let mut state = game("kc-pause");
-        put_radiant(&mut state, &jungle.id, slot(PlayerId::P1, Row::Units, 2));
-        let credited = put(&mut state, &bot.id, slot(PlayerId::P1, Row::Units, 4), json!({}));
-        let victim = put(
-            &mut state,
-            &death_asker.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        put_radiant(&mut state, &jungle.id, slot(P1, Row::Units, 2));
+        let credited = put_at(&mut state, &bot.id, slot(P1, Row::Units, 4));
+        let victim = put_at(&mut state, &death_asker.id, slot(P2, Row::Units, 4));
         let mut play = recorder(&state);
-        let ended = play.play(player_input(PlayerId::P1, ActionBody::EndTurn));
+        let ended = play.play(player_input(P1, ActionBody::EndTurn));
         assert_eq!(
             destroyed(&ended.events),
             vec![(victim.id.clone(), Some(credited.id.clone()))]
         );
         let answered = play.state().clone();
         assert!(answered.pending.is_none());
-        assert!(ended.events.iter().any(|event| matches!(
-            event,
-            GameEvent::PromptAnswered {
-                player: PlayerId::P2,
-                ..
-            }
-        )));
+        assert!(
+            ended
+                .events
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
+        );
         assert_eq!(attack_of(&answered, &credited.id), Some(5));
     }
 
     #[test]
     fn credited_killer_id_reads_the_record_and_falls_back_to_the_striker() {
         let mut state = game("kc-read");
-        let striker = put(
-            &mut state,
-            &jungle.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let victim = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let striker = put_at(&mut state, &jungle.id, slot(P1, Row::Units, 2));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         assert_eq!(kill_credit::credited_killer_id(&striker, &victim), striker.id);
         find_instance_mut(&mut state, &striker.id)
             .expect("the striker is on the field")
@@ -201,12 +166,12 @@ mod r58_is_cast_on_draw {
     #[test]
     fn a_cast_on_draw_cards_cry_reads_true_and_the_draw_is_complete_once_the_cast_resolved() {
         let mut state = game("kc-cast");
-        let library = set_library(&mut state, PlayerId::P1, &[tempo.id.clone(), grunt.id.clone()]);
+        let library = set_library(&mut state, P1, &[tempo.id.clone(), grunt.id.clone()]);
         let drawn = library.first().expect("no card").clone();
         let (mut events, mut rng) = events_and_rng(&state);
         let outcome = {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-            draw::draw_one(&mut sink, PlayerId::P1, None)
+            draw::draw_one(&mut sink, P1, None)
         };
         assert_eq!(outcome, draw::DrawOutcome::Cast);
         assert_eq!(
@@ -219,7 +184,7 @@ mod r58_is_cast_on_draw {
     #[test]
     fn the_same_card_played_from_hand_reads_false() {
         let mut state = game("kc-hand");
-        let hand = in_hand(&mut state, &tempo.id, PlayerId::P1, 1);
+        let hand = in_hand(&mut state, &tempo.id, P1, 1);
         let card = hand.first().expect("no card").clone();
         let body: ActionInput = json_as(json!({
             "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1"

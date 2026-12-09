@@ -1,6 +1,6 @@
 //! M #51 Devin Bot (SPEC §8.8 row 51, §6.3, R1080, R5347007).
 //! `fill_board_random` (R1080): every empty unit zone (R1136000), left to right, gets its own pick from the match
-//! rng, repeats allowed, from the Units whose printed base face is 1/1, tokens included, never itself (R387).
+//! rng, no repeat until the pool runs out (R3563000), from the Units whose printed base face is 1/1, tokens included, never itself (R387).
 //! Summons fire no Cry (R1). It has no Reborn.
 //! R5347007: both faces' Cry ends with Overload of the declared `mana` (§6.3, `next_turn_mana`, as Core #2
 //! Speciesist's, R4353021), once per Cry that runs however many zones it fills; `script_kept_5347` keeps the free

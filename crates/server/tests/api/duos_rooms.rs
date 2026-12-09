@@ -20,7 +20,7 @@ use jackioh_server::duos::registry;
 use jackioh_server::duos::store::{DuosActionRow, DuosMatch, DuosRoom};
 use jackioh_server::economy::store::JloreReason;
 
-use crate::support::common::{api, code_is, millis, seeded};
+use crate::support::common::{api, api_expect, code_is, millis, seeded};
 use crate::support::deps::{TestAppOptions, call, empty_test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::Account;
@@ -90,8 +90,7 @@ async fn get_room(app: &Arc<App>, who: &Account, code: &str) -> (u16, Value) {
 }
 
 async fn live(app: &Arc<App>, who: &Account) -> Value {
-    let (status, body) = api(app, "GET", "/api/duos/live", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", "/api/duos/live", &who.token, Value::Null).await;
     body["matchId"].clone()
 }
 
@@ -153,8 +152,7 @@ async fn enqueue(app: &Arc<App>, who: &Account, body: Value) -> (u16, Value) {
 }
 
 async fn room_1v1(app: &Arc<App>, who: &Account) -> String {
-    let (status, body) = api(app, "POST", "/api/rooms", &who.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "POST", "/api/rooms", &who.token, json!({ "mode": "random" })).await;
     body["code"].as_str().expect("a room code").to_string()
 }
 
@@ -581,8 +579,7 @@ mod b41_the_finished_replay {
         let t = three().await;
         let match_id = t.finished().await;
 
-        let (status, body) = api(&t.app, "DELETE", "/api/account", &t.guest.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &t.app, "DELETE", "/api/account", &t.guest.token, Value::Null).await;
 
         let (row, log) = stored(&t.app, &match_id).await;
         assert_eq!((row.a1.as_str(), row.a2.as_str()), (t.host.id.as_str(), ""));
@@ -1010,9 +1007,15 @@ mod r1047002_the_room_cap {
         let (status, body) = create(&t.app, &t.guest, json!({ "difficulty": "easy", "random": true })).await;
         assert_eq!(status, 201, "the cap is each host's own: {body}");
 
-        let (status, body) =
-            api(&t.app, "DELETE", &format!("/api/duos/rooms/{}", codes[0]), &t.host.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(
+            204,
+            &t.app,
+            "DELETE",
+            &format!("/api/duos/rooms/{}", codes[0]),
+            &t.host.token,
+            Value::Null,
+        )
+        .await;
         let (status, body) = create(&t.app, &t.host, json!({ "difficulty": "easy", "random": true })).await;
         assert_eq!(status, 201, "{body}");
     }
@@ -1174,13 +1177,11 @@ mod r1065000_a_live_co_op_match_holds_its_players_out_of_1v1 {
         t.started().await;
         let path = "/api/matches/r1065000-finished/rematch";
 
-        let (status, body) =
-            api(&t.app, "POST", path, &t.third.token, json!({ "stakes": STAKE_NORMAL })).await;
-        assert_eq!(status, 200, "{body}");
+        let body =
+            api_expect(200, &t.app, "POST", path, &t.third.token, json!({ "stakes": STAKE_NORMAL })).await;
         assert_eq!(body["matchId"], Value::Null, "{body}");
-        let (status, body) =
-            api(&t.app, "POST", path, &t.guest.token, json!({ "stakes": STAKE_NORMAL })).await;
-        assert_eq!(status, 409, "{body}");
+        let body =
+            api_expect(409, &t.app, "POST", path, &t.guest.token, json!({ "stakes": STAKE_NORMAL })).await;
         assert!(code_is(&body, "already_in_match"), "{body}");
         assert_eq!(fake(&t.app).lock().await.tables.matches.len(), 1, "no rematch was made");
     }
@@ -1262,9 +1263,7 @@ mod r1566000_the_account_read_names_the_live_co_op_match {
     use super::*;
 
     async fn me(app: &Arc<App>, who: &Account) -> Value {
-        let (status, body) = api(app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
-        body
+        api_expect(200, app, "GET", "/api/auth/me", &who.token, Value::Null).await
     }
 
     #[tokio::test]

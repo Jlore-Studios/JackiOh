@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, cleaver, plain, trampler};
 use crate::rules::fixtures::combat_judge::{combat_judge_game, herald, herald_poison};
-use crate::rules::fixtures::harness::{live, put, run_on_sink as run, slot};
+use crate::rules::fixtures::harness::{live, put_at, run_on_sink as run, slot};
 
 /// Turn 4, P1's main phase, combat-judge fixtures.
 fn board(seed: &str) -> GameState {
@@ -58,19 +58,9 @@ mod attack_mods_r1120 {
     fn r1120_bonus_on_strike_cleave_trample_vs_units_only() {
         // The strike: 3 + 2 on a Unit.
         let mut state = board("r1120-strike");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(
-            &mut state,
-            &big_body.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
@@ -81,20 +71,10 @@ mod attack_mods_r1120 {
 
         // The Cleave: 3 + 2 on each neighbour too.
         let mut state = board("r1120-cleave");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(
-            &mut state,
-            &cleaver.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
-        let neighbour = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let neighbour = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
@@ -109,19 +89,9 @@ mod attack_mods_r1120 {
 
         // Trample: 6 + 2 over 3 health sends 5 on; `damage` reads 3 (§4.4 step 5, R63), the bonus in the 5.
         let mut state = board("r1120-trample");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(
-            &mut state,
-            &trampler.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
@@ -136,13 +106,8 @@ mod attack_mods_r1120 {
 
         // A hero: the listed attack.
         let mut state = board("r1120-hero");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, AttackTarget::Hero { player: P2 })
         });
@@ -155,19 +120,9 @@ mod attack_mods_r1120 {
     #[test]
     fn r1120_no_bonus_on_strike_back_heroes_or_shown_attack() {
         let mut state = board("r1120-strike-back");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(
-            &mut state,
-            &big_body.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         // The listed attack: no modifier.
         assert_eq!(unit_view(&state, &live(&state, &attacker.id)).attack, 3);
         let (_, events) = run(&mut state, |sink| {
@@ -185,19 +140,9 @@ mod attack_mods_r1120 {
     fn r1120_hook_poisonous_marks() {
         // A 1-attack Poisonous-rider hit destroys a 5/10 (step 7).
         let mut state = board("r1120-poisonous");
-        put(
-            &mut state,
-            &herald_poison.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(
-            &mut state,
-            &big_body.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &herald_poison.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         let (_, events) = run(&mut state, |sink| {
             declare(sink, &attacker.id, on_unit(sink.state, &defender.id))
         });
@@ -219,19 +164,9 @@ mod attack_mods_r1120 {
         // My Pawn projects the defending hero's damage (R44): a 6/4 Trample +2 on a 3/3 carries 8 - 3 = 5
         // (the listed 6, 3); at the hero, 6.
         let mut state = board("r1120-lethal");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(
-            &mut state,
-            &trampler.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let attacker = live(&state, &attacker.id);
         let defender = live(&state, &defender.id);
         assert_eq!(
@@ -259,15 +194,10 @@ mod attack_mods_r1121 {
     #[test]
     fn r1121_condition_targets_on_own_attackers() {
         let mut state = board("r1121-on");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let second = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         assert_eq!(
             condition_targets(&state, P1, &attacker.id),
             Some(vec![first.id.clone(), second.id.clone()])
@@ -277,14 +207,9 @@ mod attack_mods_r1121 {
     #[test]
     fn r1121_absent_off_turn_in_prompt_on_enemies() {
         let mut state = board("r1121-off");
-        put(
-            &mut state,
-            &herald.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let foe = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &herald.id, slot(P1, Row::Backrow, 1));
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert_eq!(condition_targets(&state, P2, &attacker.id), None);
         assert_eq!(condition_targets(&state, P2, &foe.id), None);
         state.active = P2;

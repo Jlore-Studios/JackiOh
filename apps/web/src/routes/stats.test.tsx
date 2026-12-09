@@ -2116,6 +2116,32 @@ describe("R1973002 R3324000 the patch tabs", () => {
     };
   }
 
+  it("R5974000 the tab of the patch shown is scrolled into view when the patch changes", async () => {
+    servePatches();
+    const scrolled: Element[] = [];
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value(this: Element) {
+        scrolled.push(this);
+      },
+    });
+    try {
+      const user = userEvent.setup();
+      render(<StatsRoute />);
+      await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+      await user.click(screen.getByTestId(statsTestid.patchPrevious));
+      await waitFor(() => {
+        const last = scrolled.at(-1) as HTMLElement | undefined;
+        expect(last?.getAttribute("data-testid")).toBe(statsTestid.patchTab);
+        expect(last?.getAttribute("aria-pressed")).toBe("true");
+        expect(nameOf(last!)).toBe("0.6.0");
+      }, SLOW);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("R1973002 R3324000 a tab for the newest patch, the newest five with 1,000 games and the one shown, and steps to the patch before and after", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -5914,5 +5940,43 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
     expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
     expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("R5974000 /stats' top on a phone", () => {
+  /** The rule body that opens with `selector {`, comments dropped and whitespace flattened. */
+  function ruleBody(css: string, selector: string): string {
+    const flat = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const at = flat.indexOf(`${selector} {`);
+    return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
+  }
+  const PHONE = "@media (max-width: 600px)";
+  const FADE = "mask-image: linear-gradient(90deg, var(--pal-black) calc(100% - var(--space-9)), transparent);";
+
+  it("R5974000 a patch tab never shrinks below its words, and the tab rows fade out where they scroll on", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    const phone = css.slice(css.lastIndexOf(PHONE));
+    const desktop = css.slice(0, css.lastIndexOf(PHONE));
+    const tab = ".tavern.app-shell.stats-page .stats-patch-bar .stats-patch-tabs button.segmented__item.stats-patch-tab";
+    const rows = ".stats-tabs, .stats-patch-bar .stats-patch-tabs";
+    const step = ".tavern.app-shell.stats-page .stats-patch-bar button.stats-patch-step";
+    expect(ruleBody(phone, tab)).toContain("flex: 0 0 auto;");
+    expect(ruleBody(phone, rows)).toContain("padding-inline-end: var(--space-9);");
+    expect(ruleBody(phone, rows)).toContain(FADE);
+    expect(ruleBody(phone, step)).toContain("min-width: var(--hit-min);");
+    expect(desktop).not.toContain("mask-image");
+  });
+
+  it("R5974000 the slim games tile is the page's own tile, not the Sets tab's leaders", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toContain("flex-direction: row;");
+    expect(ruleBody(css.slice(0, css.lastIndexOf(PHONE)), ".stats-summary-tile")).not.toContain("flex-direction: row");
+  });
+
+  it("R5974000 no chip takes a line of its own: the header rule that did is gone", () => {
+    const css = readFileSync(resolve(HERE, "top-bar.css"), "utf8");
+    expect(css).not.toContain("margin-inline-end: 100%");
+    expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
+    expect(css).toContain(".stats-page .screen-nav {");
   });
 });
