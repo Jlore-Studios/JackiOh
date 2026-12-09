@@ -146,7 +146,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   const [sheet, setSheet] = useState(() => sheetQuery()?.matches === true);
   const suppressClick = useRef(false);
   const dragMoved = useRef(false);
-  const dragStart = useRef<{ x: number; y: number; payload: DragPayload } | null>(null);
+  const dragStart = useRef<{ x: number; y: number; pointerId: number; payload: DragPayload } | null>(null);
 
   useEffect(() => {
     const query = sheetQuery();
@@ -231,11 +231,19 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
 
   // Pointer drag, as Scratch does: press and hold still is a click (or a tap); moving past
   // 8px is a drag whose ghost follows the pointer until release. `dragMoved` is a ref because the
-  // release handler reads it, not the render.
+  // release handler reads it, not the render. A scroll-cancelled touch (`pointercancel`) or a lost
+  // window (`blur`) ends the press with no drop, no ghost and no swallowed click (R6169000).
   useEffect(() => {
     if (dragStart.current === null) return;
     const start = dragStart.current;
-    const onMove = (event: PointerEvent): void => {
+    function forget(): void {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", onBlur);
+    }
+    function onMove(event: PointerEvent): void {
+      if (event.pointerId !== start.pointerId) return;
       if (Math.abs(event.clientX - start.x) <= 8 && Math.abs(event.clientY - start.y) <= 8) return;
       dragMoved.current = true;
       setDrag((prev) =>
@@ -243,8 +251,9 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
           ? null
           : { payload: prev.payload, label: prev.label, x: event.clientX, y: event.clientY, moved: true },
       );
-    };
-    const onUp = (event: PointerEvent): void => {
+    }
+    function onUp(event: PointerEvent): void {
+      if (event.pointerId !== start.pointerId) return;
       const target = document.elementFromPoint(event.clientX, event.clientY);
       const wasDrag = dragMoved.current;
       dragMoved.current = false;
@@ -254,21 +263,36 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
         suppressClick.current = true;
         drop(start.payload, target);
       }
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
+      forget();
+    }
+    // A cancelled press drops nothing: the press clears, `suppressClick` stays unset, and the
+    // listeners go with it, so a later tap starts fresh.
+    function endWithoutDrop(): void {
+      dragMoved.current = false;
+      dragStart.current = null;
+      setDrag(null);
+      forget();
+    }
+    function onCancel(event: PointerEvent): void {
+      if (event.pointerId !== start.pointerId) return;
+      endWithoutDrop();
+    }
+    function onBlur(): void {
+      endWithoutDrop();
+    }
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onBlur);
     return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+      forget();
     };
   });
 
   function beginDrag(event: React.PointerEvent, payload: DragPayload, label: string): void {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     dragMoved.current = false;
-    dragStart.current = { x: event.clientX, y: event.clientY, payload };
+    dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, payload };
     setDrag({ payload, label, x: event.clientX, y: event.clientY, moved: false });
   }
 
