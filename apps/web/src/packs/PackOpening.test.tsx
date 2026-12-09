@@ -1790,14 +1790,15 @@ describe("#1308 the card packs panel", () => {
     expect(server.to("GET", "/api/packs"), "the answer folds, nothing is read").toHaveLength(1);
   });
 
-  it("an empty inventory hides the tray's entry", async () => {
+  it("an empty inventory hides the tray's entry and offers no way on, the packs for sale sitting above", async () => {
     packsServer({ info: { status: 200, body: { ...packsInfo(), unopened: [] } satisfies PacksResponse } });
     render(<PackOpening token={TOKEN} />);
     await screen.findByTestId(T.none);
     expect(screen.queryByTestId(T.trayEntry), "no packs, no entry").toBeNull();
-    const link = screen.getByTestId(T.trayPacks);
-    expect(link).toHaveTextContent("Card packs");
-    expect(link).toHaveAttribute("href", "/shop?c=packs");
+    expect(screen.getByTestId(T.none)).toHaveTextContent("No unopened packs.");
+    const shelf = screen.getByTestId(T.tray);
+    expect(within(shelf).queryByRole("link"), "R2108000: the packs for sale sit above, no link").toBeNull();
+    expect(within(shelf).queryByRole("button"), "no button either").toBeNull();
   });
 
   it("a failed open shows a message and leaves the pack unopened on screen", async () => {
