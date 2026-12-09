@@ -38,8 +38,8 @@ var (
 	humanAlertWrittenStill = `deploy-rollback.sh" report`
 )
 
-// humanAlertUnits is every place an issue can be opened from: each workflow's steps, and each shell
-// script the workflows run, by a name that says where it is.
+// humanAlertUnits is every place an issue can be opened from: each workflow's steps, each action and
+// each shell script the workflows run, by a name that says where it is.
 func humanAlertUnits(t *testing.T) map[string]string {
 	t.Helper()
 	units := map[string]string{}
@@ -48,7 +48,7 @@ func humanAlertUnits(t *testing.T) map[string]string {
 			units[name+" step "+strconv.Itoa(i)] = step
 		}
 	}
-	for _, pattern := range []string{".github/actions/*/*.sh", "scripts/*.sh", "training/*.sh"} {
+	for _, pattern := range []string{".github/actions/*/*.yml", ".github/actions/*/*.sh", "scripts/*.sh", "training/*.sh"} {
 		paths, err := filepath.Glob(filepath.Join(config.RepoRoot, pattern))
 		if err != nil {
 			t.Fatal(err)
