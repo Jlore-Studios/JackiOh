@@ -9007,6 +9007,13 @@
     "6150": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T02:49:50Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Only crates/tools changes (a message and a refusal reason in fuzz.rs and golden.rs, plus tests and docs); no engine rules, AI, migration, cross-crate contract, or ~40 files, so no line of the hard rule holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
