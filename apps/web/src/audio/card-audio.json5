@@ -5502,7 +5502,6 @@
       play: { voice: "goof" },
       attack: { voice: "goof" },
       death: { voice: "goof", effect: "explosion" },
-      activate: { effect: "explosion" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-021": { // Scandalous Top Hat
@@ -6512,7 +6511,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      whenever: { effect: "buffRelease" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-193": { // Plagiarized: Matrioshka Brain
