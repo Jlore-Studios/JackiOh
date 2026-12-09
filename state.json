@@ -11406,6 +11406,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6210": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35308,14 +35311,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T20:42:09Z",
-        "number": 4779,
-        "reason": "the bug class is already here. Kept scripts have been re-keyed by hand six times in eight days, and two keys are stale on `main` today. #4356 (#4353's Balance Changes V) merged with v0.6.8c and v0.6.8d already in `patches.json`, yet its rows in `crates/cards/src/history.rs` stop at `v0.6.8b`, so a v0.6.8c or v0.6.8d replay where one of those six cards acted folds under today's script and is refused as `rules_changed`. No check can see this, since the merge queue ships versions under a PR that is",
-        "title": "Patch: kept card scripts take their last version from the patch that ships them, so a patch shipped first never leaves one stale",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T20:42:20Z",
         "number": 4780,
         "reason": "confirmed. `forgetPaidReads` in `apps/web/src/net/api.ts` drops the wallet, quests, tracks, packs, tokens and both ladders after a paid game, but not the owned cosmetics, and nothing calls `forgetOwnedCosmetics()` after a game. So a Fleet track level's reward shows as locked and can't be equipped until a reload, right as the player earns it. It's a few lines in one place, at the cost of one more read per paid game.",
@@ -36762,6 +36757,13 @@
         "at": "2026-12-09T12:58:31Z",
         "number": 6209,
         "title": "Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T12:58:41Z",
+        "number": 6210,
+        "title": "Patch: the Shop's panels follow the React hooks rules, with no suppressions",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
