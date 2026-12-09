@@ -8956,15 +8956,8 @@
       "taken_asks": []
     },
     "6150": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48213408831",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-09T02:50:01Z",
-        "until": "2026-12-09T03:20:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T02:49:50Z",
         "difficulty": "medium",
@@ -8983,10 +8976,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "ork/item-6150/crates/tools/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"fn carrier_of|fn resolve_forced|has not shipped|made_by_a_rule\", \"path\": \"/home/runner/work/_temp/work/item-6150/crates\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 145, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 310, \"limit\": 135}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 636, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/golden.rs\", \"offset\": 470, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/golden.rs\", \"offset\": 740, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/engine/src/catalog.rs\", \"offset\": 855, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/engine/src/catalog.rs\", \"offset\": 1195, \"limit\": 30}\n- Grep: {\"pattern\": \"carrier_of|resolve_forced|resolve_force\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6150\", \"output_mode\": \"content\", \"glob\": \"!target\"}\n- Grep: {\"pattern\": \"has not shipped \\\\(R1420\\\\)|refs name this token|passed over\", \"path\": \"/home/runner/work/_temp/work/item-6150\", \"output_mode\": \"content\", \"glob\": \"*.{rs,md,yml,json,ts}\", \"head_limit\": \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/stats.rs\", \"offset\": 2185, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/carried.rs\", \"offset\": 120, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 8440, \"limit\": 330}\n- Grep: {\"pattern\": \"Forcing \\\\{\", \"path\": \"/home/runner/work/_temp/work/item-6150/crates\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Grep: {\"pattern\": \"fn shown_ids|CHANGED_IDS_SHOWN\", \"path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 540, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/changed.rs\", \"offset\": 30, \"limit\": 40}\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R(0279|1420|1857001|1857|0674)\\\" ; ls spec/rulings | head -3; grep -n \\\"Glitch\\\\|glitch\\\" crates/engine/src/catalog.rs | head -10; grep -n '\\\"classic-t-glitch\u2026\n- Bash: {\"command\": \"cat spec/rulings/R1857001.md | head -30; echo ----; head -c 1200 spec/rulings/R0279.md; echo ----; head -c 1500 spec/rulings/R1420.md; echo ----; grep -o '\\\"stinkyscape-t-dormant-starshi\u2026\n- Bash: {\"command\": \"grep -n \\\"DORMANT_STARSHIP_DEF_ID\\\\|GLITCH_DEF_ID\\\" crates/engine/src/*.rs | head -8; grep -rn \\\"R1857001\\\" crates/tools/src | head; grep -rn \\\"r1857001\\\" crates --include=*.rs -il | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\\|cited\\\" spec/README.md | head -30; grep -n \\\"fn check\\\\|proven_in\\\\|cited\\\" crates/tools/src/spec.rs | head -50\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/golden.rs; grep -n \\\"thiserror\\\" crates/tools/Cargo.toml Cargo.toml; grep -n \\\"pub enum SetName\\\" -B4 crates/engine/src/*.rs | head; grep -n \\\"mod tests\\\" -\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub enum SetName\\\" -B6 crates/engine/src | head -14; grep -n \\\"thiserror\\\" crates/tools/Cargo.toml; grep -n \\\"^use.*SetName\\\\|SetName,\\\" crates/tools/src/fuzz.rs | head -3; se\u2026\n- Bash: {\"command\": \"grep -n \\\"macro_rules! string_union\\\" -A22 crates/engine/src/wire/*.rs | grep -n \\\"derive\\\" | head -3; sed -n 1,40p crates/tools/Cargo.toml | head -50; grep -n \\\"fn register_all\\\\|pub st\u2026\n- Bash: {\"command\": \"sed -n 44,56p crates/engine/src/wire/mod.rs; sed -n 262,290p crates/tools/src/fuzz.rs; sed -n 8125,8160p crates/tools/src/fuzz.rs; grep -n \\\"workspace.lints\\\" -A30 Cargo.toml | head -50\"}\n- Bash: {\"command\": \"grep -n \\\"dormant-starship\\\\|DORMANT_STARSHIP\\\\|has not shipped\\\\|not shipped\\\" crates/tools/src/fuzz.rs crates/tools/src/golden.rs crates/tools/src/duos_fuzz.rs crates/tools/src/classif\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/engine/src/testkit/preview.rs; grep -n \\\"fn ids\\\" -B2 -A4 crates/tools/src/fuzz.rs | head -20\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 118, \"limit\": 30}\n- Bash: {\"command\": \"sed -n 218,228p crates/tools/src/fuzz.rs; grep -n \\\"fn summary_line_in\\\" -B2 -A25 crates/tools/src/fuzz.rs | head -50; ls crates/tools/tests | head\"}\n- Bash: {\"command\": \"grep -rn \\\"dormant-starship\\\" .github scripts bot 2>/dev/null | head -5; grep -n \\\"tools/src/fuzz.rs\\\\|tools/src/golden.rs\\\" scripts/ci-scope.sh | head; git log --oneline -3 -- crates/to\u2026\n- Bash: {\"command\": \"ls; ls patches 2>/dev/null | head; grep -n \\\"tools-only\\\\|no card\\\\|fragment\\\" docs/issues-and-patches.md | head -20\"}\n- Bash: {\"command\": \"grep -n '\\\"refs\\\":\\\\[[^]]*\\\"classic-t-glitch\\\"' crates/cards/catalog.json | sed -E 's/^([0-9]+):.*\\\"id\\\":\\\"([^\\\"]+)\\\".*\\\"token\\\":(true|false).*/\\\\1 \\\\2 token=\\\\3/' | head -10; grep -n '\\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/crates/tools/src/fuzz.rs\", \"offset\": 443, \"limit\": 18}\n- Bash: {\"command\": \"grep -c \\\"and prints a \\\\`changed cards:\\\\` line naming them; then a Radiant rotation\\\" crates/tools/README.md; grep -c \\\"an unknown id refused (a Core card and its Legacy card go in tog\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6150/.bot-plan.md\", \"content\": \"# Draft plan #6150 (planner notes)\\n\\nRead: fuzz.rs Forcing/from_changed/play_changed_cards (761, 337), golden.rs carr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools changes (a message and a refusal reason in fuzz.rs and golden.rs, plus tests and docs); no engine rules, AI, migration, cross-crate contract, or ~40 files, so no line of the hard rule holds.\"} --> ## Goal When a pull request changes cards\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-09T02:28:44Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -8999,9 +8991,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-09T02:23:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48213408831",
+      "run_id": "pending:96ec4d1c-1796784789",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T02:28:44Z",
+      "started_at": "2026-12-09T02:53:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9060,9 +9052,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T02:52:56Z",
+    "at": "2026-12-09T02:53:37Z",
     "url": "",
-    "what": "revise #5814 on claude-8"
+    "what": "build #6150 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T02:36:46Z",
