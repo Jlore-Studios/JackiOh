@@ -35215,6 +35215,7 @@
         "number": 6139,
         "reason": "Win gain unmeasured: Jay's case is one play per face, D-fender never played, no misplay position; simulated lines are scored on boards including aura gifts (search.rs:482, evaluate.rs:1935), so the bare-body cause is untested",
         "salvage": "Run the forced-pair comparison for core-001 and felinorsvshumans-052 via forced_dev_game_config (crates/ai/src/dev_run.rs:122) and record the paired edge, so the next proposal cites measured gain.",
+        "salvaged_by": 6143,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "why": "rejected by the judge"
       }
