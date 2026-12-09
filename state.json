@@ -12597,6 +12597,13 @@
     "6240": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48388290265",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-09T19:55:44Z",
+        "until": "2026-12-09T20:25:44Z"
+      },
       "difficulty_by": {
         "at": "2026-12-09T19:55:33Z",
         "difficulty": "hard",
