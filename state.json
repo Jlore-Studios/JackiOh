@@ -11731,6 +11731,13 @@
     "6217": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48314314104",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-3",
+        "since": "2026-12-09T14:00:36Z",
+        "until": "2026-12-09T14:30:36Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
