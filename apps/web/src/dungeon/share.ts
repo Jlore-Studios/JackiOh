@@ -1,9 +1,6 @@
-// R6063304: a signed-in player's dungeon runs go to the server for their friends (SPEC §15.14): at a run's
-// start, after each fight and at its end, the whole run each time, so a send that is skipped or fails is made
-// good by the next. Never one that would wake the server: a send waits until the tab's social socket is live
-// (`socialPoll.ts`), the newest of each run waiting in memory, and none goes while "Friends can see my
-// dungeon runs" is off (R6063303) or past `RUN_SHARE_FILE_BYTES_MAX` (R6063301). The server folds nothing
-// and pays nothing for a run; nothing here is a rule (CLAUDE.md rule 7).
+// R6063304: a signed-in player's dungeon runs go to the server whole for their friends (SPEC §15.14), only
+// once the tab's social socket is live (`socialPoll.ts`), never while sharing is off (R6063303) or past
+// `RUN_SHARE_FILE_BYTES_MAX` (R6063301). Nothing here is a rule (CLAUDE.md rule 7).
 
 import type { RunFile } from "@jackioh/run";
 

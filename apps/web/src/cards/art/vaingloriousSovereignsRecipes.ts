@@ -1,10 +1,6 @@
-// #6063: the held Vainglorious Sovereigns set's placeholder art, one scene recipe per entry (its 15 cards and two tokens),
-// drawn through the procedural painter as the Infinite Assault's (R4577009), Felinors vs Humans' (R5264000) and
-// Stinkyscape++'s are (ART.md), in the storybook look of the classic family the dungeon run's sets share. A scene is
-// its template (the sewers' tunnel, a night street, the sovereign's court, the wilds below the castle, a spell's
-// battlefield, a place of the run) in all seven layers, its subject the card's own part, and `hashId(id)` varies its
-// offsets and flips so no two are alike. No part turns (`rotate`) and no paint is gold. Only
-// `VAINGLORIOUS_SOVEREIGNS_PREFIX` ids are keys, so no shipped picture moves (R503).
+// #6063: the held Vainglorious Sovereigns set's placeholder art, a scene recipe per entry drawn as the Infinite
+// Assault's are (R4577009): a template, the card's own part, and `hashId(id)`'s offsets and flips. No part turns
+// and no paint is gold; only `VAINGLORIOUS_SOVEREIGNS_PREFIX` ids are keys, so no shipped picture moves (R503).
 
 import { hashId, round2, seededRandom } from "./hash.ts";
 import type { PaletteName, SceneLayer, ScenePlacement, SceneRecipe } from "./scene.ts";

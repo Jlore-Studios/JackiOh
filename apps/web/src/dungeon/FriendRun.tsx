@@ -1,10 +1,6 @@
-// R6063305: a friend's dungeon run, opened from Play together's Runs tab (SPEC §15.14). The server sends the
-// run's file as its owner's client kept it and folds nothing; this browser folds it with the run crate
-// (`runFold`) on the content of the catalog version the run started on, as a run kept on the device is
-// folded (R3496000), and shows what the fold says: the map with the route taken, the deck, relics,
-// blessings and curses (the Your run panel's body), each fight's result and the score. A file this build
-// cannot fold shows as unavailable rather than as anything guessed. Presentation only (CLAUDE.md rule 7).
-// R6063306: "Play this seed" opens the start screen with the run's seed typed in.
+// R6063305: a friend's dungeon run from the Runs tab (SPEC §15.14), folded in this browser on its catalog
+// version as a kept run is (R3496000); a file this build cannot fold shows as unavailable. Presentation only
+// (CLAUDE.md rule 7). R6063306: "Play this seed" opens the start screen with the run's seed typed in.
 
 import { useMemo, type ReactElement } from "react";
 

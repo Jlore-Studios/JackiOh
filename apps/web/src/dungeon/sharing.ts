@@ -1,7 +1,5 @@
-// R6063303: "Friends can see my dungeon runs", an account setting (the settings sync's `runs` group, R633),
-// on until the player turns it off. Kept in this browser's `localStorage` as every synced store is, and
-// carried to the account by `settings/groups.ts`; the server deletes the account's kept runs when a write
-// leaves it off. A storage failure falls back to the default or the in-memory value; nothing here throws.
+// R6063303: "Friends can see my dungeon runs", the synced `runs` group's setting (R633), on by default and
+// kept in `localStorage`; a storage failure falls back to the in-memory value and nothing here throws.
 
 import { useSyncExternalStore } from "react";
 

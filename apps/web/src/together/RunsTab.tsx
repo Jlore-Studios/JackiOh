@@ -1,7 +1,5 @@
-// R6063305: Play together's Runs tab (`/together?section=runs`, SPEC §15.14): each friend's run in progress
-// and recent runs, newest upload first, as `GET /api/runs/friends` lists them. Opening one reads its file
-// (`GET /api/runs/:profileId/:runId`) and folds it in this browser (`dungeon/FriendRun.tsx`). Nothing here is
-// a rule (CLAUDE.md rule 7): the list is the server's answer and each run's numbers are its owner's.
+// R6063305: Play together's Runs tab (SPEC §15.14): friends' runs as `GET /api/runs/friends` lists them, one
+// opened in `dungeon/FriendRun.tsx`. Nothing here is a rule (CLAUDE.md rule 7).
 
 import { useState, type ReactElement } from "react";
 
