@@ -4892,6 +4892,7 @@
         "question": "How should the AI value a just-played Phantom Shipyard, given that its fuse and launch prices come from one random piece each decision?",
         "why": "the probes show the noise in that one random piece, not the fuse count or the beam, is what decides the choice, and averaging attacks that cause directly within the AI crate's existing pricing"
       },
+      "died": 0,
       "failures": 0,
       "forced": false,
       "handoff": {
