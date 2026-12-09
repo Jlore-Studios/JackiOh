@@ -50,7 +50,9 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
 - `hold_minutes` (120; 0 holds nothing), `hold_exempt`: how long an item waits for the
   subscription that owns it while only its 5-hour session keeps it, and the subscriptions nobody
   waits for; also the most an approved draft waits its turn behind an overlapping pull request
-  (`bot:waiting-turn`) ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
+  (`bot:waiting-turn`), and the most a planned item waits unbuilt behind work that edits the same
+  files (#6085, [The own review run](../bot/README.md#the-own-review-run))
+  ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
 - `spot_check_every` (5; 0 checks none): every how many merged bot pull requests one gets an
   after-merge spot-check ([The after-merge spot-check](../bot/README.md#the-after-merge-spot-check)).
 - `fullsend_adopt`, `fullsend_send_backs` (1): whether an issue queued for a plain build that has

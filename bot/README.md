@@ -738,6 +738,26 @@ free: plan, run 1 and run 2 are one lane and one model, each a fresh session
 ([Planning](#difficulty-and-tiers)). `own_review_run` in `.harness/config.json` switches it on
 (Squishy's is off: its build reviews itself in the same run).
 
+**Before a build starts, the planner looks at the files** (#6085,
+[`go/internal/plan/behind.go`](go/internal/plan/behind.go)). Sibling issues that edit the same
+files were built side by side and then met in the final check below: one waited its turn and paid
+for a conflict revision. So when a planned item is about to be given to a builder, the paths of
+its plan's **Files to touch** table (`issueplan.FilesToTouch`) are compared with the files each
+open bot pull request into `main` changes (`pulls/<n>/files`; not one a person merges or one
+handed to a person) and with the tables of the items being built now. Sharing a path with one of
+them (the same file, or a file under a directory the other names), it is **not built yet**
+(`plan.WaitBehind`): its record's `file_wait` holds what it waits behind, the shared paths and
+the bound, one comment says so, it keeps no label and no lane, and the lane goes to the next item.
+Every plan looks again (`plan.SyncBehind`): it starts once nothing ahead of it shares a path with
+it any more (the pull request merged or closed, or did not change the file after all), or
+`hold_minutes` (120) after it first waited, which bounds the item's whole wait. A path a resolver
+takes (`resolvers`) is no overlap. Never held: one forced (`/harness run`, `--force`), a fullsend
+part, a mode's build, work already begun, a build that plans first in its own run (it has no table
+yet), and anything under `hold_minutes: 0` (Squishy). The table is a plan, not the diff, so the
+final check stays the backstop, and what it finds waits its turn as before. The status issue
+lists them ("N items wait behind a pull request that edits the same files"), `/harness stop`
+drops the wait, and the queue's waiting column says what each waits behind.
+
 1. **Run 1, the build** (`bot:building`, or `bot:revising` or `bot:fixing-ci`). It plans when it
    must, builds, runs the checks with up to two fix passes for those it turned red
    (`work.CheckFixRounds`), and reviews nothing (`plan.Chains` marks its plan `own_review_next`;

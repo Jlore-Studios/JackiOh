@@ -47,6 +47,7 @@ type Patches struct {
 	SyncLabel              func(name string, color string, description string) string
 	DeleteLabel            func(name string) bool
 	GetPull                func(number int) *pyjson.Object
+	PullFiles              func(number int, limit int) []string
 	ListPulls              func(state string, head string, limit int) []*pyjson.Object
 	CreatePull             func(title string, head string, base string, body string, draft bool) *pyjson.Object
 	UpdatePull             func(number int, fields *pyjson.Object) *pyjson.Object
@@ -353,6 +354,13 @@ func (c *FakeGitHub) ListPulls(state string, head string, limit int) []*pyjson.O
 		return c.Patch.ListPulls(state, head, limit)
 	}
 	return c.Own().ListPulls(state, head, limit)
+}
+
+func (c *FakeGitHub) PullFiles(number int, limit int) []string {
+	if c.Patch.PullFiles != nil {
+		return c.Patch.PullFiles(number, limit)
+	}
+	return c.Own().PullFiles(number, limit)
 }
 
 func (c *FakeGitHub) CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object {

@@ -648,6 +648,11 @@ func (o *Own) ListPulls(state string, head string, limit int) []*pyjson.Object {
 	return found
 }
 
+// PullFiles is the pull request's `files`, which a test sets on its thread (none by default).
+func (o *Own) PullFiles(number int, limit int) []string {
+	return head(pyjson.Strings(o.self().GetPull(number).Get("files")), limit)
+}
+
 func (o *Own) CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object {
 	number := o.self().nextNumber()
 	thread := o.self().addPull(number, head, title, gh.WithMarker(body), nil, "pushed", false, Bot)

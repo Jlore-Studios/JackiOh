@@ -423,6 +423,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}
 		if kind == "build" {
 			entry.Pop(queue.BuildNextKey) // the lane its planning run kept is this run's now (#2903)
+			// Built, it waits behind nothing (#6085); the entry stays, so its bound is not given twice.
+			liftFileWait(entry, "a run builds it", ctx.Now())
 		}
 		if kind == "revise" {
 			entry.Pop(queue.TurnKey) // and the lane kept for its turn (#2948)
