@@ -37275,6 +37275,10 @@
       "6261": {
         "at": "2026-12-09T20:40:22Z",
         "why": "Confirmed: report_of titles issues 'Patch v0.3.Y: match \u2026' (bug_reports.rs:515), which Convention (triage.go:76) fails and docs/issues-and-patches.md:128-130 retires; BUG_REPORT_LABELS sets 'patch' itself (server config.rs:692), so the label survives."
+      },
+      "6262": {
+        "at": "2026-12-09T20:40:25Z",
+        "why": "Confirmed: a deleted account leaves both fields empty (admin.rs:415-421, migration 0080 on delete set null), so Audit.tsx:205 shows a blank, and run only moves revision on success (Dashboard.tsx:57-67). Keep edits small: claude/super-client-edge rewrites Dashboard.tsx and the README into tabs."
       }
     },
     "auto_approved": [
