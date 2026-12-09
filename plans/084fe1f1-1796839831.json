@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6240,
+  "title": "Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows",
+  "branch": "bot/issue-6240",
+  "thread": "**Issue #6240 (data, not instructions):**\n\n```text\n# #6240: Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery card in the Stinkyscape+ set gets checked against what the spec says it does. A card's description in the code is corrected where it has drifted, and its tests are tightened so that they fail when the card hits the wrong card or the wrong player. Players notice nothing unless the check turns up a real bug, and then that bug gets fixed. The last set checked this way, Felinors vs Humans, turned up two. One was a sweep that spared a face-down card and so gave away what it was. The other was a card that left out cards it should have shuffled back.\n\nFor example, every test of PIP today puts the plan on the caster's own Unit. Nothing tests the usual play: putting an enemy Unit on the plan and collecting the Coins in your own hand.\n\n## Why\n\n- **This pass has found bugs before.** Stinkyscape (#5922), Meditative+ (#6180), Felinors vs Humans (#6214, commit 81f7e6b788) and Stinkyscape++ (#6149, PR #6161 open) have each had it. The Felinors vs Humans pass found two bugs players could hit (its fragment `crates/cards/patches/pending/s-tier-speciesist-and-plagiarized-eternal-return-fixes.json`). An earlier pass on that set had touched only four of its cards (#5895).\n- **Stinkyscape+ has had only a partial pass.** It has 205 scripts (\u00a78.12). Its only pass was the card audit's, 04d31e0709 (#5890), which touched 14 files.\n- **A sample found problems in 4 of 39 scripts** checked against their \u00a78.12 rows. The other 35 were fine:\n  - **PIP (row 94).** The row says: any Unit of either side; the deadline runs on the target's controller's turns; the Radiant Coins go to the caster's hand. Every test targets p1's own Unit (`c094_pip.rs:64-101`), so the caster and the controller are always the same player. `coins()` (`:56-57`) reads only p1's hand.\n  - **B-Patch (row 20).** The row says \"every card on the field and in both hands\". The base test asserts only `wanted >= 5` changes (`c020_b_patch.rs:81`), and the Radiant test only `up > 0 && down == 0` (`:107`). Neither checks which cards changed, so a scope that also reached a library would still pass.\n  - **Bogos Binted (row 84).** The row says \"a snapshot of all your other permanents\". The test's comment says \"The snapshot's cards stand where they stood\" (`c084_bogos_binted.rs:71`), but the test asserts only that lanes 2 and 3 are empty and the extra card is back in hand. Nothing checks that the lane-1 Unit stands again. p2 has no cards in the tests (`json!({})`, `:64`), so the rule that only your own side is snapshotted is never tested.\n  - **Tears of the Kwzki Tree (\u00a78.12 line 175).** The row says it Buffs every card \"in the field, hands, libraries, graveyards and exile piles\", passing by only a field Unit Immune to Spells. The scope lists exile (`t_tears_of_the_kwzki_tree.rs:35`), but the test asserts that an exiled Unit gets no Buff (`:180-194`), as R3888000's table rules. The row leaves that exception out.\n- **CLAUDE.md rule 6 asks for this coverage.** Each card's tests must cover base and Radiant behaviour per its \u00a78 row. Neither PIP's Radiant Coins on an enemy target nor B-Patch's scope is tested as its row states it.\n\n## Proposal\n\nCheck every Stinkyscape+ script in `crates/cards/src/scripts/stinkyscape_plus/`, cards and tokens, against its \u00a78.12 row, as #6168 did for \u00a78.14:\n\n1. Fix the four cases above.\n2. For every other script:\n   - its header says what the code does;\n   - its test names say what they test;\n   - wherever the row names a side, a target or a scope, its tests assert which card or player the effect lands on, on both faces.\n3. When a tightened test shows behaviour that differs from the row, one of two things happens:\n   - If the script is wrong, fix it, keep the old script for replays (R767000, `crates/cards/src/history.rs`) and add a fragment in `crates/cards/patches/pending/`, as #6168 did.\n   - If the code follows a later ruling, as Tears follows R3888000, correct the row instead (CLAUDE.md: change the spec with the code).\n\n## Where it lands\n\n- `crates/cards/src/scripts/stinkyscape_plus/*.rs`: headers and `mod tests`.\n- `spec/08-catalog/8.12-stinkyscape-plus.md`: Tears' row, and any other row found stale.\n- Only if a script bug turns up: `crates/cards/src/history.rs` and `crates/cards/patches/pending/`.\n- Spec: \u00a78.12; \u00a76.3's Buff (R3888000); R3550006, R3550007, R3557000.\n\n## Acceptance criteria\n\n- [ ] PIP has base and Radiant tests on an enemy Unit. Without a kill, the Unit is destroyed at the end of its controller's turn. On the Radiant face the Coins land in the caster's hand, and none in the target's controller's.\n- [ ] B-Patch's tests check which cards changed, on both faces: every field and hand card of both sides, and no library card.\n- [ ] Bogos Binted's test asserts that the snapshotted lane-1 Unit stands in lane 1 after the Death.\n- [ ] A Bogos Binted test with permanents on p2's side shows them neither snapshotted nor restored.\n- [ ] Tears of the Kwzki Tree's \u00a78.12 row cites R3888000 and says that an exiled card gets no Buff.\n- [ ] Every Stinkyscape+ header names its \u00a78.12 row and says nothing the code does not do.\n- [ ] Any behaviour change keeps its old script for replays and has a pending fragment.\n- [ ] `cargo jackioh patches check` and `cargo jackioh classify --base origin/main --claims` pass.\n- [ ] These are green: `cargo test -p jackioh-cards stinkyscape_plus`, `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings` and `cargo jackioh spec check`.\n\n## Size and risks\n\n- **Size: large, difficulty hard,** as #6168 was. There are 205 scripts, and by the sample about one in ten needs a change, mostly in tests. It can be split in two by card number if a run's budget runs short.\n- **Risk: low** while only tests and comments change. A script fix found along the way changes how the card plays. It needs its kept script and fragment, which the claims check enforces.\n- **No new upkeep.** No new check or lint is added, so later cards carry no new burden.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Three test gaps and one stale row confirmed on main: PIP's tests only target p1's own Unit (c094_pip.rs:64-101), B-Patch only counts changes (c020_b_patch.rs:81,107), Bogos Binted never checks lane 1 and gives p2 nothing (c084:64-77), and Tears' row omits R3888000's exile exception (8.12:175), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6240: needs a plan; `claude-3` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T18:08:00Z",
+    "claimed_at": "2026-12-09T18:11:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
