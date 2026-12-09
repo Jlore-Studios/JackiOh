@@ -13025,6 +13025,23 @@
       "round_tier": "",
       "run_id": "48385680278",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "plan",
+        "artifact": 16339813614,
+        "artifact_bytes": 1243368,
+        "artifact_name": "work",
+        "at": "2026-12-09T22:06:18Z",
+        "bytes": 1639620,
+        "cwd": "/home/runner/work/_temp/work/item-6256",
+        "ended": "failed: RuntimeError: the planner on opus wrote no plan: timed out after 9000s",
+        "head": "99f2ed6c47d320b33873b9e521a75a407068e79b",
+        "id": "715f556d-ad02-4882-b232-1393df63446f",
+        "kind": "plan",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-6256",
+        "provider": "claude-4",
+        "run": "48385680278"
+      },
       "started_at": "2026-12-09T19:25:13Z",
       "stop_requested": false,
       "strike_log": [
