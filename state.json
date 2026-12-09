@@ -32735,14 +32735,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:09Z",
-        "number": 4682,
-        "reason": "the alarm exists to reach a player who looked away, and on a desktop switching tabs is the usual way of looking away. Today `accepting()` in `audio/engine.ts` drops every sound while the page is hidden, the alarm's beats included, and `Clock.tsx` leaves the mulligan silent on purpose, so a missed prompt is answered by the AI policy (R79) with no sound at all. Exempting only the viewer's own alarm keeps everything else quiet, as #4528 wanted. The Audio settings hint (\"Sound effects and voices sta",
-        "title": "Patch: the clock alarm covers the mulligan and background tabs",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:18:21Z",
         "number": 4683,
         "reason": "confirmed. `HandHints.tsx` gives each pip only an `aria-label`, while `FieldBadges.tsx` gives the same icon family a `title`. A new player meeting the altar-and-number pip has nothing that names it, and the fix is one attribute from labels that are already translated.",
@@ -34194,6 +34186,14 @@
         "title": "Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T01:25:29Z",
+        "number": 6143,
+        "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35217,6 +35217,13 @@
         "salvage": "Run the forced-pair comparison for core-001 and felinorsvshumans-052 via forced_dev_game_config (crates/ai/src/dev_run.rs:122) and record the paired edge, so the next proposal cites measured gain.",
         "salvaged_by": 6143,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T01:25:29Z",
+        "number": 6143,
+        "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
         "why": "rejected by the judge"
       }
     ],
