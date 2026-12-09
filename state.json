@@ -33414,7 +33414,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6169": {
+        "at": "2026-12-09T05:44:17Z",
+        "why": "Confirmed: CraftEditor.tsx:260-261 listens only for pointermove and pointerup, and only onUp clears dragStart, while palette blocks keep the default touch-action (craft.css:97; only .craft-placed sets none, :198). DragLayer.tsx:550,553, OptionDrag.tsx:184,189 and DeckDrag already handle cancel and blur."
+      }
+    },
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
