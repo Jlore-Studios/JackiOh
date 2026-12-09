@@ -1160,6 +1160,23 @@ mod engine_body_tests {
 mod run_body_tests {
     use super::*;
 
+    /// R3496000: the build's content, a carried version's over its catalog, or `null` for another.
+    #[test]
+    fn r3496000_run_content_at_answers_the_builds_content_a_carried_versions_and_null_otherwise() {
+        jackioh_cards::register_all();
+        let at = |version: &str| run_content_at(&serde_json::to_string(version).unwrap()).unwrap();
+        assert_eq!(at(jackioh_cards::catalog_version()), run_content().unwrap());
+        let carried = *jackioh_cards::carried_versions()
+            .last()
+            .expect("the build carries an earlier version");
+        let shipped = jackioh_cards::shipped_catalog(carried).expect("a carried version is shipped");
+        assert_eq!(
+            at(carried),
+            to_json(&jackioh_run::run_catalog_content(shipped.defs())).unwrap()
+        );
+        assert_eq!(at("v0.0.0-unknown"), "null");
+    }
+
     fn content() -> RunContent {
         jackioh_cards::register_all();
         jackioh_run::run_catalog_content(engine::registered_catalog())
@@ -1445,6 +1462,33 @@ mod run_body_tests {
 #[cfg(test)]
 mod assault_body_tests {
     use super::*;
+
+    /// R4597000: the Assault's content is built from the catalog the browser hands over, the set's
+    /// cards by tag and assault.json's, so each body answers its `jackioh_run` twin over that catalog.
+    #[test]
+    fn r4597000_assault_catalog_content_reads_the_catalog_it_is_given() {
+        jackioh_cards::register_all();
+        let catalog = engine::registered_catalog();
+        let text = serde_json::to_string(catalog).unwrap();
+        assert_eq!(
+            assault_catalog_content(&text).unwrap(),
+            to_json(&jackioh_run::assault_catalog_content(catalog)).unwrap()
+        );
+        assert!(assault_catalog_content("not json").is_err());
+    }
+
+    /// R4597000: the shipped stand-ins, built from the catalog it is given as well.
+    #[test]
+    fn r4597000_assault_placeholder_content_reads_the_catalog_it_is_given() {
+        jackioh_cards::register_all();
+        let catalog = engine::registered_catalog();
+        let text = serde_json::to_string(catalog).unwrap();
+        assert_eq!(
+            assault_placeholder_content(&text).unwrap(),
+            to_json(&jackioh_run::assault_placeholder_content(catalog)).unwrap()
+        );
+        assert!(assault_placeholder_content("not json").is_err());
+    }
 
     fn json_of<T: serde::Serialize>(value: &T) -> String {
         to_json(value).unwrap()

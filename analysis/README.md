@@ -86,7 +86,9 @@ pass 2's own numbers raise at ban strength (`error`, `timeout`, `neverPlayed`, `
 but a half flag keeps it on `SHADOW_WATCH`), `unswept` (never affordable in these games) or `cleared`. The status
 reads pass 2 alone: `cargo jackioh sweep --report` over the pass-1 files too is the verdict of record (a pass-1
 error or timeout also bans, pass-1 half flags also watch). It refuses a line that is not a pass-1 or pass-2
-result, and a second line forcing a card, tier and face, naming file and line.
+result, and a second line forcing a card, tier and face, naming file and line. The columns `first_failure_seed`, `first_failure_seat` and `first_failure_message` hold, on the row of
+the card a line forced, that line's first game that erred (else timed out) and its first error, "" where it has
+none; display only, read by no flag or status.
 
 `load_generations` is one row per
 generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the

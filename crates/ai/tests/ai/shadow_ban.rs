@@ -1529,6 +1529,180 @@ mod the_retime_margin_and_capped_games_r5248000 {
         assert_eq!(record_counts(&record, PlayerId::P2), (2, 0));
     }
 
+    fn empty_record() -> MatchRecord {
+        MatchRecord {
+            result: Some(GameResult {
+                winner: Winner::P1,
+                reason: GameOverReason::Concede,
+            }),
+            log: vec![],
+            hash: String::new(),
+            turns: 0,
+            rejected: vec![],
+            thrown: vec![],
+            fallbacks: 0,
+            decisions: 0,
+            nodes: 0,
+            sim_panics: 0,
+            first_sim_panic: None,
+            played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+        }
+    }
+
+    #[test]
+    fn a_game_names_the_first_error_record_counts_charges() {
+        let refused = |seat, error: &str| RejectedAction {
+            seat,
+            action: ActionBody::EndTurn,
+            error: error.to_string(),
+        };
+        let thrown = ThrownError {
+            seat: PlayerId::P2,
+            message: "controller greedy threw: boom".to_string(),
+        };
+        let caught = SimPanic {
+            seat: PlayerId::P1,
+            message: "index out of bounds".to_string(),
+        };
+        // A thrown error wins over refusals and a search panic.
+        let mut record = empty_record();
+        record.thrown = vec![thrown.clone()];
+        record.rejected = vec![refused(PlayerId::P1, "no")];
+        record.sim_panics = 1;
+        record.first_sim_panic = Some(caught.clone());
+        assert_eq!(first_error_of(&record, PlayerId::P1), Some(thrown));
+        // Else the AI seat's first refusal, never the greedy seat's (R5679004).
+        record.thrown = vec![];
+        record.rejected = vec![
+            refused(PlayerId::P2, "greedy guess"),
+            refused(PlayerId::P1, "costs 5"),
+            refused(PlayerId::P1, "later"),
+        ];
+        let action = ActionBody::EndTurn.action_type();
+        assert_eq!(
+            first_error_of(&record, PlayerId::P1),
+            Some(ThrownError {
+                seat: PlayerId::P1,
+                message: format!("refused \"{}\": costs 5", action.as_str()),
+            })
+        );
+        // Only the greedy seat's refusals: nothing charged, nothing named; then the search panic.
+        record.rejected = vec![refused(PlayerId::P2, "greedy guess")];
+        assert_eq!(record_counts(&record, PlayerId::P1).0, 1);
+        assert_eq!(
+            first_error_of(&record, PlayerId::P1),
+            Some(ThrownError {
+                seat: PlayerId::P1,
+                message: "search panic: index out of bounds".to_string(),
+            })
+        );
+        record.first_sim_panic = None;
+        assert_eq!(first_error_of(&record, PlayerId::P1), None);
+        // A fallback has no message, and an empty record no error.
+        record.rejected = vec![];
+        record.fallbacks = 2;
+        assert_eq!(first_error_of(&record, PlayerId::P1), None);
+        assert_eq!(first_error_of(&empty_record(), PlayerId::P1), None);
+    }
+
+    #[test]
+    fn first_failure_and_first_error_are_triage_only_and_older_lines_read_without_them() {
+        let failure =
+            json!({ "seed": "sweep:easy:core-011:3", "error": { "seat": "p2", "message": "boom" } });
+        let suspect = json!({ "defId": "core-012", "seed": "sweep2:easy:core-011:3", "forced": "core-011", "errors": 1, "timeouts": 0 });
+        let with_error = spread(
+            suspect.clone(),
+            Some(&json!({ "firstError": { "seat": "p1", "message": "boom" } })),
+        );
+        let old: SweepSuspect = json_as(suspect.clone());
+        let new: SweepSuspect = json_as(with_error.clone());
+        assert_eq!(old.first_error, None);
+        assert_eq!(
+            new.first_error.map(|error| error.message),
+            Some("boom".to_string())
+        );
+        assert_eq!(js(&old), suspect);
+        assert!(js(&old).get("firstError").is_none());
+
+        let pass1 = result(json!({ "affordableTurns": 4, "plays": 2, "evalDeltaCount": 2, "errors": 1 }));
+        let pass1_with = spread(pass1.clone(), Some(&json!({ "firstFailure": failure })));
+        let pass2 = pass2_of("core-011", "easy", vec![json!({ "errors": 1 })], json!([]));
+        let pass2_with = spread(pass2.clone(), Some(&json!({ "firstFailure": failure })));
+        let (plain1, shown1): (SweepResult, SweepResult) =
+            (json_as(pass1.clone()), json_as(pass1_with.clone()));
+        let (plain2, shown2): (SweepPass2, SweepPass2) =
+            (json_as(pass2.clone()), json_as(pass2_with.clone()));
+        assert_eq!(plain1.first_failure, None);
+        assert_eq!(plain2.first_failure, None);
+        assert_eq!(
+            shown1.first_failure.as_ref().map(|failure| failure.seed.as_str()),
+            Some("sweep:easy:core-011:3")
+        );
+        assert_eq!(
+            shown2
+                .first_failure
+                .and_then(|failure| failure.error)
+                .map(|error| error.seat),
+            Some(PlayerId::P2)
+        );
+        assert!(js(&plain1).get("firstFailure").is_none());
+        assert!(js(&plain2).get("firstFailure").is_none());
+        // A line that only timed out names its seed and no error.
+        let slow: SweepFirstFailure = json_as(json!({ "seed": "sweep:hard:core-011:2" }));
+        assert_eq!(slow.error, None);
+        assert!(js(&slow).get("error").is_none());
+
+        // The verdict reads neither.
+        assert_eq!(
+            verdict(std::slice::from_ref(&pass1), std::slice::from_ref(&pass2)),
+            verdict(&[pass1_with], &[pass2_with])
+        );
+    }
+
+    #[test]
+    fn an_undealable_card_names_its_first_failing_game_and_the_panic_that_ended_it() {
+        jackioh_cards::register_all();
+        let options = SweepOptions {
+            seeds: Some(2),
+            tier: Some(Difficulty::Easy),
+            face: Some(SweepFace::Radiant),
+            ..SweepOptions::default()
+        };
+        let first = sweep_card("nonesuch-001", &options)
+            .first_failure
+            .expect("both games erred");
+        assert_eq!(first.seed, "sweep:easy:nonesuch-001:radiant:1");
+        let error = first.error.expect("the deal's panic is named");
+        assert_eq!(error.seat, PlayerId::P1);
+        assert!(
+            error.message.starts_with("dealing the game panicked: "),
+            "{}",
+            error.message
+        );
+        assert!(error.message.contains("nonesuch-001"), "{}", error.message);
+
+        // Counting from game 2, the AI sits p2.
+        let later = sweep_card(
+            "nonesuch-001",
+            &SweepOptions {
+                first: Some(2),
+                ..options
+            },
+        )
+        .first_failure
+        .expect("both games erred");
+        assert!(later.seed.ends_with(":2"), "{}", later.seed);
+        assert_eq!(later.error.map(|error| error.seat), Some(PlayerId::P2));
+
+        let second = sweep_at_risk("nonesuch-001", &["nonesuch-001".to_string()], &[], &options);
+        assert_eq!(
+            second.first_failure.map(|failure| failure.seed),
+            Some("sweep2:easy:nonesuch-001:radiant:1".to_string())
+        );
+        // The forced card is no filler, so the game names no suspect.
+        assert!(second.suspects.is_empty());
+    }
+
     #[test]
     fn r5248000_a_slice_written_before_the_capped_count_reads_it_as_0() {
         let p1: SweepResult = serde_json::from_value(json!({
@@ -1648,6 +1822,26 @@ mod a_game_ending_play_r390 {
         assert_eq!(s.eval_delta_count, 1);
         assert_eq!(s.losing_plays, 0);
         assert_eq!(s.winning_plays, 0);
+    }
+
+    #[test]
+    fn r390_pass_2_stats_sum_every_entrys_winning_and_losing_plays() {
+        let pass2 = passes(&[
+            pass2_of(
+                "core-011",
+                "easy",
+                vec![json!({ "winningPlays": 2, "losingPlays": 1 })],
+                json!([]),
+            ),
+            pass2_of(
+                "core-011",
+                "easy",
+                vec![json!({ "winningPlays": 3, "losingPlays": 0 })],
+                json!([]),
+            ),
+        ]);
+        let total = pass2_stats(&pass2, "core-011", Difficulty::Easy, SweepFace::Base);
+        assert_eq!((total.winning_plays, total.losing_plays), (5, 1));
     }
 
     #[test]
@@ -1857,6 +2051,35 @@ mod playable_turns_r2425000 {
     }
 
     #[test]
+    fn r2425000_a_lone_tracked_card_alone_in_hand_still_counts_its_turn() {
+        let mut cards = vec![json_as::<SweepStats>(stats(json!({ "defId": TRIGOR })))];
+        record_sweep_turn(&mut cards, &trigor_turn(3), AI);
+        assert_eq!((cards[0].affordable_turns, cards[0].playable_turns), (1, 1));
+    }
+
+    #[test]
+    fn r2425000_the_ais_turn_start_counts_once_and_never_on_the_other_seats_turn_or_after_the_game() {
+        let state = running();
+        assert_eq!((state.active, state.phase), (AI, Phase::Main));
+        let mut counted = None;
+        assert!(sweep_turn_starts(&mut counted, &state, AI));
+        assert_eq!(counted, Some(state.turn));
+        assert!(!sweep_turn_starts(&mut counted, &state, AI));
+        assert_eq!(counted, Some(state.turn));
+
+        let mut fresh = None;
+        assert!(!sweep_turn_starts(&mut fresh, &state, PlayerId::P2));
+        // Over in the main phase, so only the result tells it from a turn start.
+        let mut over = finished(&state, Winner::P2);
+        over.phase = Phase::Main;
+        assert!(!sweep_turn_starts(&mut fresh, &over, AI));
+        let mut ending = state.clone();
+        ending.phase = Phase::End;
+        assert!(!sweep_turn_starts(&mut fresh, &ending, AI));
+        assert_eq!(fresh, None);
+    }
+
+    #[test]
     fn r2425000_a_slice_written_before_the_playable_count_reads_it_as_0() {
         let old: SweepResult = serde_json::from_value(json!({
             "defId": TRIGOR, "games": 8, "drawnGames": 6, "affordableTurns": 18, "plays": 0, "errors": 0,
@@ -1867,6 +2090,35 @@ mod playable_turns_r2425000 {
         assert_eq!(js(&old)["playableTurns"], json!(0));
         assert!(half_flags(&old).is_empty());
         assert!(at_risk_ids(&[old], &[], &[]).is_empty());
+    }
+}
+
+// R186: a game counts as drawn for a card that was in the AI's hand at any point of it.
+
+mod drawn_games_r186 {
+    use super::*;
+
+    /// `def_id`'s stats before its game drew it.
+    fn undrawn(def_id: &str) -> SweepStats {
+        json_as::<SweepStats>(stats(json!({ "defId": def_id, "drawnGames": 0 })))
+    }
+
+    #[test]
+    fn r186_a_card_in_the_ais_hand_before_or_after_an_action_counts_its_game_drawn_and_one_never_held_does_not()
+     {
+        // core-008 is in the AI's hand, core-011 only on its field.
+        let held = running();
+        let mut emptied = held.clone();
+        emptied.players[AI].hand.clear();
+        let drawn = |before: &GameState, after: &GameState, ids: &[&str]| -> Vec<i32> {
+            let mut cards: Vec<SweepStats> = ids.iter().map(|id| undrawn(id)).collect();
+            record_sweep_draws(&mut cards, before, after, AI);
+            cards.iter().map(|card| card.drawn_games).collect()
+        };
+        assert_eq!(drawn(&held, &held, &["core-008", "core-011"]), vec![1, 0]);
+        assert_eq!(drawn(&held, &emptied, &["core-008"]), vec![1]);
+        assert_eq!(drawn(&emptied, &held, &["core-008"]), vec![1]);
+        assert_eq!(drawn(&emptied, &emptied, &["core-008"]), vec![0]);
     }
 }
 

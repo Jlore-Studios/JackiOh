@@ -723,7 +723,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 (#1697). Unset, a game is created, played and folded exactly as before. No gate sets it.
 `SweepOptions.face` (`SweepFace`, base when absent) picks the face the forced card is dealt on: the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
-plays both (#4466). `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
+plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
+seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
+flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
 ## Development runs for the card statistics (R378)
 

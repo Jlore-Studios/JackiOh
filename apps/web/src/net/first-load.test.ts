@@ -223,6 +223,16 @@ it("#4714 the entry's static graph holds neither the cosmetic offers nor the mus
   }
 });
 
+it("#6061 the entry's static graph holds no 404 screen", () => {
+  // `main.tsx` draws the 404's game through a lazy chunk; a static importer would pull it back.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable.size).toBeGreaterThan(100);
+  for (const lazy of ["notfound/NotFoundPlay.tsx", "notfound/lost.ts", "game/ChoiceCard.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+  expect(readFileSync(join(SRC, "main.tsx"), "utf8")).toMatch(/import\(\s*["']\.\/notfound\/NotFoundPlay\.tsx["']\s*\)/u);
+});
+
 it("#4714 only cards/versions.ts names the cosmetic offers' module, through a dynamic import", () => {
   const files = sources(SRC);
   expect(files.length).toBeGreaterThan(100);
@@ -458,6 +468,18 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     const musicProbes = ["preloadIntros", "resetResume", "a sting needs a handoff within its file"];
     const scripts = [...builtScripts().values()];
     for (const probe of musicProbes) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
+  it("#6061 the entry chunk and its preloads hold no 404-screen text", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Runtime strings found in `src` only in the 404 screen; each must be in some built script,
+    // or it would pass vacuously.
+    const notFoundProbes = ["Pick a card, any card.", "not-found-ways", "not-found-lost"];
+    const scripts = [...builtScripts().values()];
+    for (const probe of notFoundProbes) {
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }

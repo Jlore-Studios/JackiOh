@@ -26,6 +26,16 @@ describe("BlockedMark", () => {
     expect(screen.queryByTestId("drag-blocked")).toBeNull();
   });
 
+  it("calls nothing back with no blocked drop", () => {
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    render(<BlockedMark blocked={null} onDone={onDone} />);
+    act(() => {
+      vi.advanceTimersByTime(BLOCKED_MARK_MS);
+    });
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it("marks the locked zone it landed on", () => {
     render(
       <BlockedMark
