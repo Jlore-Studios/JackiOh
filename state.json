@@ -7603,7 +7603,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "ad740d9c6ea46390d9ae72dc62f9cbea7c4b2fd9",
+      "ci_fixed_head": "b0582ef93e0fe437db9be87899c17ffd0ad7b2a5",
       "ci_fixes": 2,
       "ci_on_head": true,
       "ci_reruns": {
