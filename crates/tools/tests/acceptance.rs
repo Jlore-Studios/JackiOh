@@ -30,6 +30,8 @@
 //!    `register_all();` on the line above a `scenario(`, as `crate::scenario` registers the cards (#2930);
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS` does not
 //!    list: a preview of a set that ships opens nothing, so the patch that ships it takes its previews out.
+//!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
+//!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables of
 //!    constants together have one row per `pub const` of `crates/run/src/config.rs`, and `spec/README.md`
 //!    maps both notes (#4584).
@@ -62,7 +64,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use jackioh_engine::wire::SHIPPED_SETS;
+use jackioh_engine::wire::{SHIPPED_SETS, SetName};
 use serde_json::Value;
 
 fn repo() -> PathBuf {
@@ -263,8 +265,9 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/radiant_stats.rs",
     // This file names the patterns it looks for, and reads `crates/tools/README.md`'s command
     // table (#1720) and `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables of
-    // constants (B33), the first cell of each row only, and the lines of `spec/README.md`'s map that
-    // link §15 and §16.
+    // constants (B33), the first cell of each row only, the lines of `spec/README.md`'s map that
+    // link §15 and §16, and the first ten lines of each set brief under `docs/`, for the two phrases a
+    // shipped set's banner may not hold (#6054).
     "crates/tools/tests/acceptance.rs",
 ];
 
@@ -3537,6 +3540,84 @@ fn preview_no_test_previews_only_sets_that_ship() {
         stale.is_empty(),
         "a preview of sets that all ship opens nothing (R1420): delete it, or keep only the sets `SHIPPED_SETS` does not list: {stale:?}"
     );
+}
+
+/// #6054: each set brief under `docs/` and the sets it was the plan of.
+const SET_BRIEFS: &[(&str, &[SetName])] = &[
+    ("classic-sets.md", &[SetName::Classic, SetName::ClassicPlus]),
+    ("meditative-set.md", &[SetName::Meditative]),
+    ("meditative-plus-set.md", &[SetName::MeditativePlus]),
+    ("stinkyscape-set.md", &[SetName::Stinkyscape]),
+    ("training-grounds-set.md", &[SetName::TrainingGrounds]),
+    ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
+    ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
+    ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
+];
+
+/// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
+const BRIEF_SUFFIXES: [&str; 2] = ["-set.md", "-sets.md"];
+
+/// #6054: what the banner of a brief says while its set is a plan, and may not say once the set ships.
+const PLAN_BANNERS: [&str; 2] = ["proposal", "plan of record"];
+
+/// #6054: the lines from a brief's top its title, date and banner are in.
+const BRIEF_BANNER_LINES: usize = 10;
+
+/// The phrases of `PLAN_BANNERS` in `text`'s first `BRIEF_BANNER_LINES` lines, in any case.
+fn plan_banners(text: &str) -> Vec<&'static str> {
+    let top: Vec<&str> = text.lines().take(BRIEF_BANNER_LINES).collect();
+    let top = top.join("\n").to_lowercase();
+    PLAN_BANNERS
+        .into_iter()
+        .filter(|phrase| top.contains(phrase))
+        .collect()
+}
+
+#[test]
+fn briefs_a_shipped_sets_brief_does_not_read_as_a_plan() {
+    let docs = repo().join("docs");
+    let mut on_disk: Vec<String> = fs::read_dir(&docs)
+        .unwrap_or_else(|error| panic!("{}: {error}", docs.display()))
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| BRIEF_SUFFIXES.iter().any(|suffix| name.ends_with(suffix)))
+        .collect();
+    on_disk.sort();
+    let mut listed: Vec<String> = SET_BRIEFS.iter().map(|(name, _)| (*name).to_string()).collect();
+    listed.sort();
+    assert_eq!(
+        on_disk, listed,
+        "docs/'s set briefs and `SET_BRIEFS` (add the brief and its sets)"
+    );
+    let mut stale = Vec::new();
+    for (name, sets) in SET_BRIEFS {
+        if !sets.iter().all(|set| SHIPPED_SETS.contains(set)) {
+            continue;
+        }
+        let text = fs::read_to_string(docs.join(name)).unwrap_or_else(|error| panic!("docs/{name}: {error}"));
+        for phrase in plan_banners(&text) {
+            stale.push(format!("docs/{name}: \"{phrase}\""));
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "a brief whose set shipped says in its first {BRIEF_BANNER_LINES} lines that it is a plan; its banner says the set shipped, in which version, and that spec/ is the source of its rules (#6054): {stale:?}"
+    );
+}
+
+#[test]
+fn briefs_the_scan_finds_each_old_banner_and_passes_the_shipped_one() {
+    let proposal = "# Classic and Classic+\n\n2026-09-30\n\n> **Status: a proposal, not the spec.** SPEC.md is still the only source of rules.\n";
+    assert_eq!(plan_banners(proposal), ["proposal"]);
+    let plan = "# Meditative\n\n2026-10-08\n\n> **Status: the brief, and the Plan of Record.** SPEC is still the only source of rules.\n";
+    assert_eq!(plan_banners(plan), ["plan of record"]);
+    let title = "# Stinkyscape++: the plan of record\n\n> A proposal.\n";
+    assert_eq!(plan_banners(title), ["proposal", "plan of record"]);
+    let shipped = "# Meditative\n\n2026-10-08\n\n> **Meditative shipped in v0.3.0.** `spec/` is the source of its rules.\n";
+    assert_eq!(plan_banners(shipped), Vec::<&str>::new());
+    // Past the banner the brief is the build's record, which may quote what it was.
+    let below = format!("{}the plan of record\n", "line\n".repeat(BRIEF_BANNER_LINES));
+    assert_eq!(plan_banners(&below), Vec::<&str>::new());
 }
 
 #[test]

@@ -1227,12 +1227,17 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.
 
-### 13.1 Recording
+### 13.1 Recording (TS, `scripts/golden/record.ts`, run with `pnpm exec tsx`)
 
-`cargo jackioh golden record --seeds A..B [--force ids] --out <path>` records the games from the build
-it runs on, each seed dealt, seeded and played as `cargo jackioh fuzz` plays it, to step 3,000 at
-most. The TypeScript recorder that wrote the retired traces left the tree with the TypeScript (#2578);
-nothing records a TypeScript side any more.
+For seed `k` in `1..=200`: deal and seed the game **exactly as `packages/cards/test/fuzz.test.ts`
+does for fuzz seed `k`** (copy its deck builder, `FUZZ_POOL` and `decksForSeed`; never import the
+test file, whose top-level `describe` needs the vitest runner: pool = every catalog id whose def is
+not a token (`token !== true` and no `Token` tag) sorted, decks = `createRng("jackioh-fuzz-decks-<k>").shuffle(pool)`
+first and next 20, game seed `"jackioh-fuzz-<k>"`), and pick actions with
+`subsystems.chooseAction(state, actor, createRng("jackioh-fuzz-policy-<k>"))` (mulligan order from
+`createRng("jackioh-fuzz-policy-order-<k>")`), nonce `golden-<n>`, as the fuzz loop does. Seeds
+`201..=240`: the same with `fuzz-handicap.test.ts`'s rotating handicap. Stop at game over or at step
+3,000.
 
 ### 13.2 What is hashed
 
@@ -1261,8 +1266,9 @@ Rust (`crates/engine/tests/golden.rs`, and `cargo jackioh golden check` over the
 line, `create_game(args)`, `begin_game`, check `begin`; then for each step check `l` for the actor
 (`a.playerId`), apply `a` with `reduce`, check `s`, `v`, `e`. On the first mismatch, fail naming seed,
 step, which hash, the action, and write the Rust side's canonical JSON to
-`target/golden-diff/<seed>-<step>-<which>.json`. `crates/engine/tests/golden/01-hotseat-full-game.json`
-must fold to `HOTSEAT_HASH` (`crates/engine/src/testkit/golden.rs`).
+`target/golden-diff/<seed>-<step>-<which>.json`; `scripts/golden/record.ts --seed k --dump-step n`
+writes TS's side next to it (it stays runnable until part 37). `crates/engine/tests/golden/01-hotseat-full-game.json`
+(copied from `packages/cards/test/fixtures/`) must fold to `"a798906b"`.
 
 ## 14. The training arena and the promotion gate
 

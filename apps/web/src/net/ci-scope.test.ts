@@ -745,6 +745,9 @@ describe("scripts/ci-scope.sh", () => {
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
     ["docs/radiant-audit.md", ["rust_cards"]],
+    // The tools' acceptance test reads each set brief's banner (#6054).
+    ["docs/meditative-set.md", ["rust_tools_wasm"]],
+    ["docs/classic-sets.md", ["rust_tools_wasm"]],
     ["spec/07-tokens.md", ["rust_cards"]],
     // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
     ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
