@@ -74,7 +74,7 @@ under the same budget. An edit that only touches comments, or one under `support
 46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
 daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
 a branch. A pull request that adds or edits a `fixtures/decks/*.json` deck also plays every spec
-that quotes the deck's id, whatever its `spec` field names (#5924): `changed-cards --json` carries
+that quotes the deck's id, names it as `decks/<id>.json` or imports a `support/` helper that quotes it, whatever its `spec` field names (#5924, #6151): `changed-cards --json` carries
 the file names as `fixtures` (its text gains a `changed fixtures:` line), any content change
 counting, and `--smoke` ranks those specs with the edited ones, under the same budget and
 overweight rule, so spec 08, heavier than one shard's budget, stays daily-only.

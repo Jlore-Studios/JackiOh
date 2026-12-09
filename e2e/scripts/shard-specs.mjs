@@ -2,9 +2,10 @@
 // CI, as one comma-separated `--spec` list (.github/actions/e2e-shard). The daily super run
 // (.github/workflows/super.yml) splits every spec over K jobs; a pull request's `e2e smoke`
 // (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099), the
-// specs it adds or code-changes (#5562), the specs that quote a fixture deck it adds or edits
-// (#5924) and the specs SPEC_MAP lists for a folder it changes (#6013), with `--smoke`. Each job
-// boots its own client and server, so R144's reseed at boot still gives every shard a fresh server.
+// specs it adds or code-changes (#5562), the specs that quote or path-name a fixture deck it adds
+// or edits, or whose support helper does (#5924, #6151), and the specs SPEC_MAP lists for a folder
+// it changes (#6013), with `--smoke`. Each job boots its own client and server, so R144's reseed at
+// boot still gives every shard a fresh server.
 // `--component-changed` (no k and K) prints the component specs a pull request plays in
 // ci.yml's `e2e component (changed)`: those it edits and those SPEC_MAP lists for a folder it changes,
 // within COMPONENT_CHANGED_BUDGET_S, or nothing (#6013).
@@ -34,6 +35,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SPEC_DIR = "cypress/e2e";
+const SUPPORT_DIR = "support";
 const COMPONENT_DIR = "cypress/component";
 const SPEC_MAP = "scripts/spec-map.json";
 const DECK_DIR = "fixtures/decks";
@@ -141,6 +143,21 @@ function quotes(text, word) {
   return ['"', "'", "`"].some((quote) => text.includes(`${quote}${word}${quote}`));
 }
 
+/** True when `text` quotes the deck key (`"09-deckbuilder-a"`) or names its fixture path (`decks/09-deckbuilder-b.json`, as `cy.fixture` takes it). */
+function namesDeck(text, key) {
+  return quotes(text, key) || text.includes(`decks/${key}.json`);
+}
+
+/** The `support/*.ts` sources a spec source imports directly, from `"../../support/<name>"` with or without `.ts`; `support` maps file name (`busyBoard.ts`) to source. Not transitive. */
+function importedSupport(text, support) {
+  const found = [];
+  for (const match of text.matchAll(/from\s+["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
+    const source = support[`${match[1]}.ts`];
+    if (source !== undefined) found.push(source);
+  }
+  return found;
+}
+
 /** Spec -> { how, cards }: "names" when its source quotes a changed card's id or catalog name, else "deals" when it quotes the id of a fixture deck holding one. */
 export function reachedSpecs(ids, specs, { sources, decks, names }) {
   const reached = new Map();
@@ -155,14 +172,16 @@ export function reachedSpecs(ids, specs, { sources, decks, names }) {
   return reached;
 }
 
-/** Spec -> the ids of the changed fixture decks it quotes (#5924). `fixtures` are file names under fixtures/decks (`08-reserves-a.json`); a deck's key is its file name without `.json`, which check-fixtures.mjs holds to its `id`. Matched by quoting (`quotes()`), never by a fixture's `spec` field. */
+/** Spec -> the ids of the changed fixture decks it quotes (#5924). `fixtures` are file names under fixtures/decks (`08-reserves-a.json`); a deck's key is its file name without `.json`, which check-fixtures.mjs holds to its `id`. A spec matches when its own source or a `support/` file it imports directly quotes the key or names `decks/<key>.json` (`namesDeck()`), never by a fixture's `spec` field. */
 export function fixtureSpecs(fixtures, specs, world) {
   const found = new Map();
   for (const fixture of fixtures) {
     const key = fixture.replace(/\.json$/, "");
     for (const spec of specs) {
       if (NEVER_ADDED.includes(spec.slice(0, 2))) continue;
-      if (!quotes(world.sources[spec] ?? "", key)) continue;
+      const text = world.sources[spec] ?? "";
+      const sources = [text, ...importedSupport(text, world.support ?? {})];
+      if (!sources.some((source) => namesDeck(source, key))) continue;
       found.set(spec, [...(found.get(spec) ?? []), key]);
     }
   }
@@ -257,6 +276,10 @@ export function readWorld(root, ids) {
   for (const name of readdirSync(join(root, SPEC_DIR))) {
     if (name.endsWith(".cy.ts")) sources[name] = readFileSync(join(root, SPEC_DIR, name), "utf8");
   }
+  const support = {};
+  for (const name of readdirSync(join(root, SUPPORT_DIR))) {
+    if (name.endsWith(".ts")) support[name] = readFileSync(join(root, SUPPORT_DIR, name), "utf8");
+  }
   const decks = {};
   for (const name of readdirSync(join(root, DECK_DIR))) {
     if (!name.endsWith(".json")) continue;
@@ -265,7 +288,7 @@ export function readWorld(root, ids) {
   }
   const catalog = JSON.parse(readFileSync(join(root, "..", "crates/cards/catalog.json"), "utf8"));
   const names = Object.fromEntries(ids.filter((id) => catalog[id]?.name !== undefined).map((id) => [id, catalog[id].name]));
-  return { sources, decks, names };
+  return { sources, decks, names, support };
 }
 
 function log(line) {
