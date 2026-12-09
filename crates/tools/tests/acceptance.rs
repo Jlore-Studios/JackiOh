@@ -49,6 +49,9 @@
 //!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
+//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
+//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -249,6 +252,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/radiant_stats.rs",
     // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720) and
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33).
+    // It also reads the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
+    // names (#6149).
     "crates/tools/tests/acceptance.rs",
 ];
 
@@ -425,6 +430,140 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     assert!(says_repeats_but_draws_unique(
         "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
     ));
+}
+
+/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
+    "stinkyscape_plus_plus",
+    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+)];
+
+/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
+/// cell, the Engine cell, links (`[[R64]]`).
+fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
+    note.lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let key = *cells.get(1)?;
+            let prefix = match key.parse::<u32>() {
+                Ok(number) => format!("c{number:03}_"),
+                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            };
+            let engine = cells.get(cells.len().checked_sub(2)?)?;
+            let ids = engine
+                .split("[[R")
+                .skip(1)
+                .filter_map(|rest| rest.split_once("]]").map(|(id, _)| format!("R{id}")))
+                .collect();
+            Some((prefix, ids))
+        })
+        .collect()
+}
+
+/// Whether `header` names `id` whole: `R64` in "(R64)", never in "R640" or "SR64".
+fn cites(header: &str, id: &str) -> bool {
+    header.match_indices(id).any(|(at, _)| {
+        let before = header[..at].chars().next_back();
+        let after = header[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|next| next.is_ascii_digit())
+    })
+}
+
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
+fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+    let rows = row_rulings(note);
+    let mut gaps = Vec::new();
+    for (prefix, ids) in &rows {
+        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
+            gaps.push(format!("row {prefix}: no script"));
+            continue;
+        };
+        let header = text
+            .lines()
+            .take_while(|line| line.starts_with("//!"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        for id in ids.iter().filter(|id| !cites(&header, id)) {
+            gaps.push(format!("{name}: its header cites no {id}"));
+        }
+    }
+    for (name, text) in scripts {
+        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+            gaps.push(format!("{name}: no row"));
+        }
+        for (index, line) in text.lines().enumerate() {
+            let item = line
+                .trim_start()
+                .strip_prefix("fn b")
+                .and_then(|rest| rest.split_once('_'));
+            if item
+                .is_some_and(|(digits, _)| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+            {
+                gaps.push(format!("{name}:{}: a test named for a build item", index + 1));
+            }
+        }
+    }
+    gaps
+}
+
+#[test]
+fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
+    let root = repo();
+    for (set, note) in ROW_AUDITED_SETS {
+        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().to_string())
+            .filter(|name| name.ends_with(".rs") && name != "mod.rs")
+            .map(|name| {
+                let text = fs::read_to_string(dir.join(&name)).unwrap_or_default();
+                (name, text)
+            })
+            .collect();
+        scripts.sort();
+        assert!(!scripts.is_empty(), "no scripts in {set}");
+        let gaps = row_audit_gaps(&note_text, &scripts);
+        assert!(
+            gaps.is_empty(),
+            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            gaps.join("\n")
+        );
+    }
+}
+
+#[test]
+fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
+    let note = "| # | Name | Engine |\n| --- | --- | --- |\n| 1 | A | Activate ([[R384]]) into a zone ([[R64]]). |\n| T-water | W | Bounce ([[R692]]). |\n";
+    let script = |header: &str| format!("{header}\n\nfn r64_lands() {{}}\n");
+    let c001 = script("//! SPEC §8.15 S++ #1 A (R384, R64).");
+    let water = script("//! SPEC §8.15 S++ T-water Water (R692).");
+    let scripts = |c001: &str, water_name: &str| {
+        vec![
+            ("c001_a.rs".to_string(), c001.to_string()),
+            (water_name.to_string(), water.clone()),
+        ]
+    };
+    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        vec!["c001_a.rs: its header cites no R64".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(
+            note,
+            &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
+        ),
+        vec!["c001_a.rs:5: a test named for a build item".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        vec![
+            "row t_water.: no script".to_string(),
+            "t_ice.rs: no row".to_string()
+        ]
+    );
 }
 
 #[test]
