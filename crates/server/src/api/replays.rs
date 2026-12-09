@@ -1,8 +1,10 @@
 //! Online replays (SPEC §9.3, R768).
 //!
-//! `GET /api/replays?offset=` lists the caller's finished matches within `MATCH_ACTION_RETENTION_DAYS`,
-//! paginated by `REPLAY_LIST_PAGE`, with portraits (R641, R642) and opponent usernames (R1436), flagging
-//! replays unplayable under unsupported catalog versions (R767000).
+//! `GET /api/replays?before=` lists the caller's finished matches within `MATCH_ACTION_RETENTION_DAYS`,
+//! paginated by `REPLAY_LIST_PAGE` over the keyset `(ended_at desc, id desc)`: `before` is the previous
+//! page's `nextBefore`, and the answer carries the next page's (null on the last). A match ending or a log
+//! purged between two page reads shifts no page, as an offset would. Portraits (R641, R642) and opponent
+//! usernames (R1436) ride along, flagging replays unplayable under unsupported catalog versions (R767000).
 //!
 //! `GET /api/replays/:matchId?from=&count=` streams seat-filtered steps (R677, R97, CLAUDE.md rule 7),
 //! loadouts (R1834002, R1834003), portraits (R3976000) and shared replays (B52), folded under their
@@ -40,10 +42,11 @@ use crate::api::http::{
 };
 use crate::app::App;
 use crate::config::{
-    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_FOLD_RETRY_AFTER_MS,
-    REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
+    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_CURSOR_FUTURE_MAX_MS,
+    REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE,
+    REPLAY_REQUESTS_PER_MINUTE,
 };
-use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayListRow, ReplayRow, ResultRow};
+use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListRow, ReplayRow, ResultRow};
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
@@ -219,7 +222,7 @@ pub struct ReplayOpponent {
 #[serde(rename_all = "camelCase")]
 pub struct ReplayList {
     pub replays: Vec<ReplayListing>,
-    pub next_offset: Option<i64>,
+    pub next_before: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -254,6 +257,30 @@ fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError
             .parse()
             .map_err(|_| bad_request(format!("{name} must be a whole number"))),
     }
+}
+
+const CURSOR_SEPARATOR: char = '_';
+
+fn cursor_text(cursor: &ReplayCursor) -> String {
+    format!("{}{CURSOR_SEPARATOR}{}", cursor.ended_at, cursor.id)
+}
+
+/// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..=now +
+/// REPLAY_CURSOR_FUTURE_MAX_MS` and a lowercase hyphenated uuid), or `None`. The id is validated here,
+/// as chat's cursor is (#4838): match ids are uuids, and anything else would make Postgres's
+/// `m.id < $4::uuid` cast error while the memory store filters lexically, answering different statuses
+/// for the same page. The time is bounded the same way, before `to_timestamp` errors the same way.
+fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
+    let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
+    let parsed_time = time.parse::<i64>().ok()?;
+    if parsed_time < 0 || parsed_time > now.saturating_add(REPLAY_CURSOR_FUTURE_MAX_MS) {
+        return None;
+    }
+    let cursor = ReplayCursor {
+        ended_at: parsed_time,
+        id: uuid::Uuid::parse_str(id).ok()?.to_string(),
+    };
+    (cursor_text(&cursor) == text).then_some(cursor)
 }
 
 fn no_such_replay() -> ApiError {
@@ -478,15 +505,23 @@ fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -> &'a str {
 pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     check_rate(app, &profile.id)?;
-    let offset = query_number(&req, "offset", 0)?;
-    let offset = i64::try_from(offset).map_err(|_| bad_request("offset is too large"))?;
+    if req.query.contains_key("offset") {
+        return Err(bad_request("offset is gone; page with ?before= instead"));
+    }
+    let now = now_ms();
+    let before = match req.query.get("before").map(|text| text.trim()) {
+        None | Some("") => None,
+        Some(text) => Some(
+            parse_cursor(text, now)
+                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
+        ),
+    };
     let page = REPLAY_LIST_PAGE as i64;
 
     // One past the page, to know whether another follows, each row paired with its mode in one batched
     // read. No log is read and no replay opened: `known_refusal` folds nothing.
-    let now = now_ms();
     let mut tx = app.db.begin(None).await?;
-    let mut entries = tx.replays_list_with_modes(&profile.id, page + 1, offset).await?;
+    let mut entries = tx.replays_list_with_modes(&profile.id, page + 1, before).await?;
     let more = entries.len() > REPLAY_LIST_PAGE;
     entries.truncate(REPLAY_LIST_PAGE);
     let opponents: Vec<String> = entries
@@ -521,10 +556,19 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
             unavailable: known_refusal(app, entry, now),
         });
     }
-    ok_of(&ReplayList {
-        replays,
-        next_offset: more.then_some(offset.saturating_add(page)),
-    })
+    // The keyset's edge: the last shown row, whose page holds what follows it. `more` means the fetch
+    // held one past the page, so the page is full and a last row answers.
+    let next_before = if more {
+        entries.last().map(|last| {
+            cursor_text(&ReplayCursor {
+                ended_at: last.result.ended_at,
+                id: last.id.clone(),
+            })
+        })
+    } else {
+        None
+    };
+    ok_of(&ReplayList { replays, next_before })
 }
 
 pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {

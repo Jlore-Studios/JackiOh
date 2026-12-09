@@ -77,7 +77,7 @@ export const replaysTestid = {
 type Listed<Row> =
   | { kind: "loading" }
   | { kind: "failed"; message: string }
-  | { kind: "ready"; rows: Row[]; next: number | null; loadingMore: boolean; moreFailed: string | null };
+  | { kind: "ready"; rows: Row[]; next: string | null; loadingMore: boolean; moreFailed: string | null };
 
 /**
  * The replay on screen; `matchId` for an online match's, which can be shared with a friend (#936 B59),
@@ -236,7 +236,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     let canceled = false;
     getReplays(token).then(
       (list) => {
-        if (!canceled) setOnline({ kind: "ready", rows: list.replays, next: list.nextOffset, loadingMore: false, moreFailed: null });
+        if (!canceled) setOnline({ kind: "ready", rows: list.replays, next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
         if (!canceled) setOnline({ kind: "failed", message: messageOf(cause) });
@@ -251,9 +251,9 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     if (token === null || online.kind !== "ready" || online.next === null || online.loadingMore) return;
     const shown = online;
     setOnline({ ...shown, loadingMore: true, moreFailed: null });
-    getReplays(token, shown.next ?? 0).then(
+    getReplays(token, shown.next).then(
       (list) => {
-        setOnline({ kind: "ready", rows: [...shown.rows, ...list.replays], next: list.nextOffset, loadingMore: false, moreFailed: null });
+        setOnline({ kind: "ready", rows: [...shown.rows, ...list.replays], next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
         setOnline({ ...shown, loadingMore: false, moreFailed: messageOf(cause) });

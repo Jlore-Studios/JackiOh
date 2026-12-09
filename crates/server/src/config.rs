@@ -428,6 +428,10 @@ pub const POOL_HEARTBEAT_MS: i64 = 4_000;
 
 /// How many finished matches one page of `GET /api/replays` lists, newest first.
 pub const REPLAY_LIST_PAGE: usize = 10;
+/// How far into the future a replays cursor timestamp may reach before it is refused as malformed: a day
+/// tolerates any skew between a match's finish and its listing, and a later one is refused before
+/// Postgres's `to_timestamp` errors (as chat's cursor is, `CHAT_CURSOR_FUTURE_MAX_MS`).
+pub const REPLAY_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 /// How many opened replays (each its folded log's checkpoints, R768) the server keeps in memory; the least
 /// recently used is dropped.
 pub const REPLAY_CACHE_MATCHES: usize = 16;
