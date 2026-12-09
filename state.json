@@ -35782,6 +35782,7 @@
         "number": 6157,
         "reason": "Its claim that both the bot and people hit this fails: no bot gate or prompt runs --in-diff and its runner has no cargo-mutants, and a person runs it before pushing, when committed new files are already in the diff; the test also drags mutants.sh, kept off ci.yml on purpose (ci-scope.sh:50-58), into per-PR CI",
         "salvage": "Alone, scripts/mutants.sh:400 can append untracked, non-ignored .rs files (git ls-files -o --exclude-standard) as /dev/null hunks, as its header's 'working tree included' (:10-12) promises, leaving mutants.sh on ci-scope's skip list for mutants.yml's own PR run.",
+        "salvaged_by": 6166,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
         "why": "rejected by the judge"
       }
