@@ -12740,6 +12740,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6235": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36727,13 +36730,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T17:17:27Z",
-        "number": 4932,
-        "title": "Patch: the Duos AI weighs the teammate's whole hand before it passes",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T17:18:09Z",
         "number": 4936,
         "title": "Patch: `permanents_on_field` meets a card lying on a unit zone after its side's backrow",
@@ -38176,6 +38172,13 @@
         "at": "2026-12-09T16:49:21Z",
         "number": 6234,
         "title": "Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T16:49:33Z",
+        "number": 6235,
+        "title": "Patch: a pack's new cosmetic is named in the reader's language, in the cosmetic packs and in the card pack scene",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
