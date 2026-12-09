@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, fillParams, setShips, type KeywordKind } from "@jackioh/shared";
+import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, fillParams, type KeywordKind } from "@jackioh/shared";
 
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import {
@@ -92,6 +92,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Complexity levels",
     // R1849000, R1849005: Stinkyscape's.
     "Immune to Spell Damage",
+    // R5721000: Evasive replaced it, so no card prints it; the §6.1 row stays as engine vocabulary.
+    "Can't be attacked",
     "Gauntlet lanes",
   ],
   "§6.2": [
@@ -301,7 +303,6 @@ const TRIGGERS: readonly TriggerTermId[] = [
 
 /** R512: §6.1's statuses that are not keyword kinds. */
 const STATUSES: readonly StatusTermId[] = [
-  "Can't be attacked",
   "Only Units in this lane can attack this",
   "Berserk",
   "Frozen",
@@ -517,6 +518,18 @@ describe("B10: tokenizeRules and termsIn", () => {
   it("R3134002 'Start of game' is no term: no card prints it, so its §6.2 row is rules-only", () => {
     expect(termsOf("Start of game: gain a power")).toEqual([]);
     expect("Start of game" in GLOSSARY).toBe(false);
+  });
+
+  it("R5721000 'Can't be attacked' is no term: Evasive is the one printed term for it, so its §6.1 row is rules-only", () => {
+    expect(termsOf("Can't be attacked")).toEqual([]);
+    expect(termsOf("Give a Unit Evasive. It Can't be attacked.")).toEqual([{ text: "Evasive", term: "Evasive" }]);
+    expect("Can't be attacked" in GLOSSARY).toBe(false);
+    for (const text of PLAYED_TEXTS) {
+      const found: readonly string[] = termsIn(text.text);
+      expect(found, text.where).not.toContain("Can't be attacked");
+    }
+    expect(termsIn(played("classicplus-051"))).toContain("Evasive");
+    expect(termsIn(played("stinkyscapeplus-046", "radiant"))).toContain("Evasive");
   });
 
   it("B10 matching is case-sensitive: 'taunt', 'cry:' and 'choose one' stay text", () => {
@@ -920,9 +933,10 @@ describe("R512: the tokenizer finds patch v0.2.0's terms in the catalog's own te
   });
 
   it("R512 each new status, and the v0.2.0 keyword kinds, are found where a card prints them", () => {
-    // R3551003: Jlockeed's J15 Fighter, the one card that printed Can't be attacked, prints Evasive in its place.
+    // R3551003 (and R5721000): Jlockeed's J15 Fighter, the one card that printed Can't be attacked,
+    // prints Evasive in its place, with no other trace of the old words.
     expect(termsIn(played("classicplus-051"))).toContain("Evasive");
-    expect(termsIn(played("classicplus-051"))).not.toContain("Can't be attacked");
+    expect(played("classicplus-051")).not.toContain("Can't be attacked");
     expect(termsIn(played("classicplus-019-1"))).toContain("Only Units in this lane can attack this");
     expect(termsIn(played("classicplus-019-1", "radiant"))).toContain("Immune to Spells");
     expect(termsOf(played("classicplus-019-5"))).toContainEqual({ text: "Berserk:", term: "Berserk" });
@@ -950,12 +964,9 @@ describe("R512: the tokenizer finds patch v0.2.0's terms in the catalog's own te
 
   it("R512 R3941000 every new term has at least one catalog text that prints it", () => {
     // The Stinkyscape set's faces (#1884) print Frozen and Dormant (R1839000), where M+ #24 Bob (#1185)
-    // prints only the verb, Freeze. R3551003: Can't be attacked went unprinted once Jlockeed's J15 Fighter took
-    // Evasive in its place, until R3941000 spelled S+ #46 Phase Fabric's Radiant "Can't be Attacked" as its label;
-    // issue #5382 (R5382007) gave that face Evasive too, so no card prints it again.
-    const unprinted: readonly GlossaryTermId[] = ["Can't be attacked"];
+    // prints only the verb, Freeze.
     const fresh: readonly GlossaryTermId[] = [
-      ...STATUSES.filter((id) => !unprinted.includes(id)),
+      ...STATUSES,
       "Activate",
       "Counter",
       "Steal",
@@ -970,12 +981,6 @@ describe("R512: the tokenizer finds patch v0.2.0's terms in the catalog's own te
     ];
     const found = new Set(PLAYED_TEXTS.flatMap(({ text }) => termsIn(text)));
     for (const term of fresh) expect(found.has(term), term).toBe(true);
-    const shipped = new Set(
-      Object.values(CATALOG)
-        .filter((card) => setShips(card.set))
-        .flatMap((card) => [fillParams(card, "base"), fillParams(card, "radiant")].flatMap((text) => termsIn(text))),
-    );
-    for (const term of unprinted) expect(shipped.has(term), `${term} is printed now: take it off the list`).toBe(false);
   });
 
   it("R512 tokens stay lossless over every text a player reads, numbers filled in", () => {
