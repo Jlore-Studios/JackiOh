@@ -10799,6 +10799,8 @@
       }
     },
     "6196": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T08:36:34Z",
@@ -10812,8 +10814,11 @@
         "trail": "- R2 still running. Reviewed the remaining daily bodies \u2014 most are single- or few-seed tests; the heavy R2 work is the short waves, channel scans, corpus replay, stats chunks, and arena determinism. Waiting on R2's per-test times before editing.\n- Diff reviewed \u2014 all trims in place, no stray edits. Waiting on the full workspace suite to finish.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6182 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6182/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 6182,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T10:25:16Z",
         "from_run": "48262472891",
         "gates": [
           {
@@ -10905,7 +10910,14 @@
         "source": "build",
         "until": "2026-12-09T10:53:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-09T10:23:57Z",
+      "run_id": "pending:073fcc3f-1796811875",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T10:25:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10919,9 +10931,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T10:13:57Z",
+    "at": "2026-12-09T10:25:16Z",
     "url": "",
-    "what": "suggestions (server) on claude-8"
+    "what": "review #6196 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T10:09:04Z",
