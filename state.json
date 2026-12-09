@@ -10520,6 +10520,9 @@
           "claude": "strong"
         }
       }
+    },
+    "6190": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34342,13 +34345,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:47:25Z",
-        "number": 4734,
-        "title": "Patch: a finished game's board stops reading Enemy turn, and a board opened on a finished game shows its result at once",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:50:15Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -35798,6 +35794,13 @@
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T09:04:59Z",
+        "number": 6190,
+        "title": "Patch: the site Worker keeps the public players list for the minute the server sets, not six hours",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
