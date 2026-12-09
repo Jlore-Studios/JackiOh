@@ -11824,14 +11824,17 @@
     "what": "build #6217 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T13:45:51Z",
+    "at": "2026-12-09T13:58:25Z",
     "notes": [
-      "#6196: `rust (test tools, wasm 7/8)` red in CI run 48307549518; its other early jobs have until 2026-12-09T13:46:56Z to report",
-      "delivered plan #6212 on muse-4 (run 48311501189): planned",
-      "delivered review #6213 on claude-7 (run 48311160349): approved",
-      "started build #6212 on muse-4 (run 48316673704)",
-      "started revise #6196 on claude-7 (run 48316859459)",
+      "delivered plan #6218 on claude-4 (run 48314470998): planned",
+      "delivered plan #6217 on muse-3 (run 48314314104): planned",
+      "delivered plan #6208 on claude-7 (run 48307855763): planned",
+      "delivered revise #6161 on claude-3 (run 48304401160): approved",
+      "started build #6208 on claude-7 (run 48319386950)",
+      "started build #6218 on claude-4 (run 48319554044)",
+      "started build #6217 on muse-3 (run 48319723771)",
       "nothing more to start: nothing is queued",
+      "#6199: closed, so `bot:merging` is off",
       "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12538,7 +12541,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T13:45:51Z",
+  "loop_tick": "2026-12-09T13:58:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
