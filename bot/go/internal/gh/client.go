@@ -42,6 +42,7 @@ type Client interface {
 	DeleteLabel(name string) bool
 	GetPull(number int) *pyjson.Object
 	ListPulls(state string, head string, limit int) []*pyjson.Object
+	PullFiles(number int, limit int) []string
 	CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object
 	UpdatePull(number int, fields *pyjson.Object) *pyjson.Object
 	ListReviews(number int) []*pyjson.Object

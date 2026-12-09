@@ -879,13 +879,14 @@ func (d *drawing) cost() []string {
 }
 
 // surveys is one line a day (`b`'s points): the surveys (`suggest` runs) that ended in it, the subscriptions
-// they ran on, their model minutes and reported USD, and how many suggestions their judge would approve
-// (`Run.Approved`), so a survey's yield shows beside its cost and a week of them shows where they ran (#6051).
+// they ran on, their model minutes and reported USD, the suggestions they opened (`Run.Opened`) and how many
+// their judge would approve (`Run.Approved`), so a survey's yield shows beside its cost and a week of them
+// shows where they ran (#6051).
 func (d *drawing) surveys(b Bounds) []string {
 	type day struct {
-		runs                   int
-		on                     map[string]int
-		minutes, usd, approved float64
+		runs                           int
+		on                             map[string]int
+		minutes, usd, opened, approved float64
 	}
 	days := make([]day, b.Points())
 	for _, p := range d.subs {
@@ -902,12 +903,13 @@ func (d *drawing) surveys(b Bounds) []string {
 			x.on[r.Subscription]++
 			x.minutes += r.ModelMinutes.V
 			x.usd += r.USDReported.V
+			x.opened += r.Opened.V
 			x.approved += r.Approved.V
 		}
 	}
 	labels := b.Labels(d.zone, "01-02")
-	lines := []string{"**Surveys per day** (where they ran, what they spent, and the suggestions their judge " +
-		"would approve):", ""}
+	lines := []string{"**Surveys per day** (where they ran, what they spent, the suggestions they opened and " +
+		"how many their judge would approve):", ""}
 	for i, x := range days {
 		if x.runs == 0 {
 			continue
@@ -921,9 +923,9 @@ func (d *drawing) surveys(b Bounds) []string {
 		for j, id := range ids {
 			on[j] = fmt.Sprintf("%s %d", code(id), x.on[id])
 		}
-		lines = append(lines, fmt.Sprintf("- %s: %d on %s; %s model minutes, %s reported; %s approved",
+		lines = append(lines, fmt.Sprintf("- %s: %d on %s; %s model minutes, %s reported; %s opened, %s approved",
 			labels[i], x.runs, strings.Join(on, ", "), numText(x.minutes), usdText(x.usd),
-			numText(x.approved)))
+			numText(x.opened), numText(x.approved)))
 	}
 	if len(lines) == 2 {
 		return []string{fmt.Sprintf("No survey in the last %d days.", DaysShown), ""}

@@ -247,6 +247,7 @@ func RunOf(f RunFacts) *Run {
 	row.PreviousSubscription = py.OrStr(facts.Get("previous_provider"), "")
 	row.HandedOff = HandoffReason(py.OrStr(facts.Get("handed_off"), ""))
 	if row.Kind == "suggest" {
+		row.Opened = N(float64(len(py.Each(result.Get("opened"))))) // the issues delivery opened (`deliver.Suggestions`)
 		row.Approved = N(float64(JudgeApproved(result)))
 	}
 	row.Session = "none"

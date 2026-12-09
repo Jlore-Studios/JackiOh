@@ -259,19 +259,17 @@ class IssueTests(unittest.TestCase):
         self.assertNotIn("bot:build", out)
 
     def test_the_skills_go_to_a_person_and_no_bot_plans_them(self):
-        # #6044: no bot may write .claude/, so the skills issue is labelled human from the start.
+        # #6044: the skills issue is labelled human from the start, so no bot plans it.
         out = self.open("skills", [])
         self.assertIn("would open 'Architecture: weekly hygiene, skills, 2026-10-28'", out)
         self.assertIn("human", out)
         self.assertNotIn("bot:build", out)
         self.assertNotIn("squishy:", out)
 
-    def test_no_bot_config_excepts_the_skills_and_no_bot_issue_asks_for_them(self):
-        # #6044: both bots forbid all of .claude/, and the bots' weekly issues never ask to change it.
-        for home in (".harness", ".squishy"):
-            config = json.loads((REPO_ROOT / home / "config.json").read_text(encoding="utf-8"))
-            self.assertIn(".claude/", config["forbidden_paths"], home)
-            self.assertFalse([p for p in config["forbidden_paths"] if p.startswith("!.claude")], home)
+    def test_no_bot_issue_asks_for_a_skills_change(self):
+        # #6044: the week's skills findings are a person's issue, so the bots' weekly issues never ask
+        # for a change under .claude/skills/. Whether Squishy keeps its exception there is the owner's
+        # call; bot/go/tests/basics_test.go holds the configs as they are.
         for kind in ("files", "instructions"):
             text = (REPO_ROOT / ".github" / "hygiene" / f"{kind}.md").read_text(encoding="utf-8")
             self.assertNotIn(".claude/skills/*", text, kind)

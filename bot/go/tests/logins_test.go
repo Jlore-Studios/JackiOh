@@ -68,7 +68,7 @@ type loginsWorld struct {
 }
 
 func newLoginsWorld(t *testing.T) *loginsWorld {
-	pool := ts.CommittedPool()
+	pool := providers.Load(ts.Root)
 	return &loginsWorld{
 		pool:  pool,
 		home:  filepath.Join(t.TempDir(), "logins"),

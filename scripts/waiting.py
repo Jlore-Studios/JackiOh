@@ -20,7 +20,7 @@ job does next:
 A comment carries a hidden mark for its day count, so each is posted once, and an issue first seen
 past both gets the later one alone.
 
-maxi-tail: an issue's wait is counted from the day it opened, not the day it was labelled for a
+A known ceiling: an issue's wait is counted from the day it opened, not the day it was labelled for a
 person, so one a bot worked on before it stopped reads up to that long too old. The label's own
 time is in the issue's timeline (`labeled` events): read it there when a day's error matters.
 """

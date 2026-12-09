@@ -261,8 +261,8 @@ Look here before adding code; the smallest change in the right place beats a new
   the tests the repo requires (rule 6 and a unit test for any branch you add), purity, determinism and
   hidden information (rules 4 and 7), and the trust boundaries (the server's API and match actor).
 
-A corner cut on purpose with a known ceiling carries a `maxi-tail:` comment naming the ceiling and the
-upgrade path (CLAUDE.md rule 15).
+A corner cut on purpose says so in a comment where it is cut: what it does not cover, and what would
+replace it.
 
 ## Duos (§13)
 

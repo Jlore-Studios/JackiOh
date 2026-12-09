@@ -273,6 +273,21 @@ func (x *GitHub) ListPulls(state string /* = "open" */, head string /* = "" */, 
 	return objs(x.Paginate(x.r()+"/pulls", params, "", limit, false))
 }
 
+// PullFiles is the paths pull request `number` changes, a renamed file under both its names, up to
+// `limit` files. The planner compares them with the table of a build about to start (#6085,
+// `plan.WorkAhead`).
+func (x *GitHub) PullFiles(number int, limit int) []string {
+	found := []string{}
+	for _, file := range objs(x.Paginate(fmt.Sprintf("%s/pulls/%d/files", x.r(), number), nil, "", limit, false)) {
+		for _, key := range []string{"filename", "previous_filename"} {
+			if name, ok := file.Get(key).(string); ok && name != "" {
+				found = append(found, name)
+			}
+		}
+	}
+	return found
+}
+
 func (x *GitHub) CreatePull(title string, head string, base string, body string, draft bool /* = False */) *pyjson.Object {
 	payload := pyjson.New(
 		"title", py.SliceTo(redact.Redact(title, nil), 250),

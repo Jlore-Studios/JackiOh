@@ -136,7 +136,7 @@ def unmatched(files, names):
             if not any(wanted is None or wanted in name for name in names)]
 
 
-# maxi-tail: each run compiles its package's tests itself, as super.yml's daily job does, on a Rust
+# A known ceiling: each run compiles its package's tests itself, as super.yml's daily job does, on a Rust
 # cache of its own; the ceiling is the job's 60 minutes for the build and the sweeps together. The
 # upgrade path is to run the test binaries ci.yml's `rust (build tests …)` jobs already pack
 # (rust_tests.py) with `--ignored`, once this needs to be faster than a cold build.

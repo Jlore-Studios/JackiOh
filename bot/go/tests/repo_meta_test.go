@@ -94,6 +94,7 @@ var repoMetaBad = []string{
 	"patches ship: v0.3.Y", // ship names a micro patch's version
 	"patches log: soon",
 	"Promote main to production: soon",
+	"AI gen 8 (improve): the opening plays its two-drops first", // a retired training lane's form, refused since #6053
 	`Revert "Share a room"`,
 	"",
 }

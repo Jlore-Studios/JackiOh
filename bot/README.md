@@ -1,9 +1,8 @@
 # The JackiOh night bot
 
 `@jgoetzmann-bot` works through the issues you hand it, on whichever subscription is free: up to
-eight Claude accounts (Opus at extra-high effort) and Meta (Muse Code), each with its own hours and
-limits ([Subscriptions](#subscriptions)). The harness also runs ChatGPT (Codex CLI) and Google
-(Antigravity CLI, `agy`), but no subscription of either is committed since #6053.
+eight Claude accounts (Opus at extra-high effort), ChatGPT (Codex CLI), Google (Antigravity CLI,
+`agy`) and Meta (Muse Code), each with its own hours and limits ([Subscriptions](#subscriptions)).
 Up to eight runs go at once on GitHub's runners (a pool Squishy shares) and up to six on the bot's
 own AWS boxes; neither waits on the other. (The AI's training lanes run outside the harness:
 [`machine/`](machine/README.md#the-training-box).)
@@ -475,6 +474,8 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
+| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh`, medium | on the machine, as `agent-gpt` | any time | all of 5 hours, all of the week (Codex reports both); off (`enabled: false`, #5734): it needs a machine again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
+| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` at `high`, medium in every role; a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours, all of the week (`agy -p /usage`, the Gemini pool's row); off (`enabled: false`, #5777): it needs a machine again before `enabled` goes back to true |
 | `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`machine/README.md`](machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their CLI
@@ -529,11 +530,9 @@ holds to it.
     cap. agy's and Muse's `/usage` is read every ten minutes during a call (`PollSeconds`) and once
     after it.
   - **Headroom to start.** A build, a revision or a plan starts only `start_headroom` under each cap
-    (top level: 10 points of the 5-hour window, since #6047, and 5 of the week); a review goes up to
-    the cap. A plan, also short, takes `start_headroom.plan` for the windows it names (top level: 5
-    points of the 5-hour window), never more than a build's (`Provider.ForPlan`); a build that plans
-    first in its own run keeps a build's. A subscription's own `start_headroom` replaces the top
-    level's for the windows it names, its `plan` too (Muse's and Squishy's week have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
+    (top level: 5 points of each window); a review goes up to the cap. A subscription's own
+    `start_headroom` replaces the top level's for the windows it names (Muse's and Squishy's week
+    have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
     reviews only, and the status issue says so with when it can start again
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
@@ -571,9 +570,7 @@ holds to it.
 - `env`: non-secret environment for its CLI.
 - `off_hours` (`{"five_hour": 0.4}`, say): with a `window` schedule, it may also work outside the
   window under these tighter caps.
-- `enabled: false`: turns it off, keeping its login, runner, tier and place in `priority`. gpt and
-  agy, off so from 2026-12-07, left the file with their machine (#5779, #6053): to bring one back,
-  restore its entry, its place in `priority` and its model in `tiers` from the file before #6053.
+- `enabled: false`: turns it off, keeping its login, runner, tier and place in `priority`.
 - `off_from` (a date) and `off_reason`: from that day it takes no new work, and the planner opens
   one issue with the reason, asking a person what to do. The wake still pings it ([The
   wake](#subscriptions)); only `enabled: false` and a suspension stop that.
@@ -617,7 +614,7 @@ Every model is a tier, set by `tier` in providers.json and nothing else:
 | Tier | Models |
 |---|---|
 | strong | Claude Opus, on every Claude account |
-| medium | Muse, Claude Sonnet (on every Claude account) |
+| medium | Muse, Gemini 3.8 Flash through agy, Codex (`gpt`, GPT-5.6 Sol), Claude Sonnet (on every Claude account) |
 
 Every item has a difficulty from its labels: `difficulty:medium` (the default) or `difficulty:hard`;
 a stale `difficulty:easy` reads as medium. A person may set one; otherwise the planner rates the
@@ -635,7 +632,8 @@ builds from (`config.PlanFloor`):
 item takes it first. One lane, one owner: an item stays with the subscription that planned it or
 took it up last, when that one can build it ([Ownership and the hold](#ownership-and-the-hold)).
 Inside a tier, after the load balancer: claude-3, claude-7, claude-8 and claude-1 first, up to their
-caps; then claude-4, claude-6, then claude-5; then the medium models (Muse); then claude-2, kept mostly for planning and reviewing. claude-2 is `build_last`: it builds
+caps; then claude-4, claude-6, then claude-5; then the medium models, Muse first, then agy and
+Codex; then claude-2, kept mostly for planning and reviewing. claude-2 is `build_last`: it builds
 only when no other subscription that may is free. A fullsend part, once planned, goes first to the
 medium subscriptions (Muse first), whatever its difficulty ([Fullsend](#fullsend)).
 
@@ -787,6 +785,26 @@ adversarially, revise it and track its CI to the merge (#2748). The plan takes t
 free: plan, run 1 and run 2 are one lane and one model, each a fresh session
 ([Planning](#difficulty-and-tiers)). `own_review_run` in `.harness/config.json` switches it on
 (Squishy's is off: its build reviews itself in the same run).
+
+**Before a build starts, the planner looks at the files** (#6085,
+[`go/internal/plan/behind.go`](go/internal/plan/behind.go)). Sibling issues that edit the same
+files were built side by side and then met in the final check below: one waited its turn and paid
+for a conflict revision. So when a planned item is about to be given to a builder, the paths of
+its plan's **Files to touch** table (`issueplan.FilesToTouch`) are compared with the files each
+open bot pull request into `main` changes (`pulls/<n>/files`; not one a person merges or one
+handed to a person) and with the tables of the items being built now. Sharing a path with one of
+them (the same file, or a file under a directory the other names), it is **not built yet**
+(`plan.WaitBehind`): its record's `file_wait` holds what it waits behind, the shared paths and
+the bound, one comment says so, it keeps no label and no lane, and the lane goes to the next item.
+Every plan looks again (`plan.SyncBehind`): it starts once nothing ahead of it shares a path with
+it any more (the pull request merged or closed, or did not change the file after all), or
+`hold_minutes` (120) after it first waited, which bounds the item's whole wait. A path a resolver
+takes (`resolvers`) is no overlap. Never held: one forced (`/harness run`, `--force`), a fullsend
+part, a mode's build, work already begun, a build that plans first in its own run (it has no table
+yet), and anything under `hold_minutes: 0` (Squishy). The table is a plan, not the diff, so the
+final check stays the backstop, and what it finds waits its turn as before. The status issue
+lists them ("N items wait behind a pull request that edits the same files"), `/harness stop`
+drops the wait, and the queue's waiting column says what each waits behind.
 
 1. **Run 1, the build** (`bot:building`, or `bot:revising` or `bot:fixing-ci`). It plans when it
    must, builds, runs the checks with up to two fix passes for those it turned red
@@ -1309,8 +1327,7 @@ None of these is an API key: each is the login of one account.
 - **Claude** (`claude-1` to `claude-8`), a GitHub secret each: log in with `claude`, run
   `claude setup-token` and paste its token (good for a year) into the secret. `claude-1` is
   `CLAUDE_CODE_OAUTH_TOKEN`. A token reaches only its account's model job, in a private directory.
-- **ChatGPT and Google** (`gpt`, `agy`, gone from `providers.json` since the AWS boxes closed, #5779,
-  #6053), once, on the machine, as each one's own
+- **ChatGPT and Google** (`gpt`, `agy`, both off, #5779), once, on the machine, as each one's own
   user, from `aws ssm start-session --target <instance>`:
   - `sudo -iu agent-gpt codex login --device-auth`, then Sign in with ChatGPT;
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
@@ -1386,19 +1403,13 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    first, and starts another run while lanes and work are free; each claim starts the next.
 
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
-   subscriptions that may start a build or a plan now, not inside `start_headroom` of a cap (10% of the 5-hour window, 5% of the week),
+   subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
    with a runner free and nothing queued they can start), it runs suggestion surveys until
    `suggestions.max_open` (20) are open, each on one area of `suggestions.areas` (`rules`, `ai`,
    `server`, `client`, `tests`) no running survey holds; its `suggest.running` record holds lane
-   −slot until delivery or housekeeping ends it. While `suggestions.survey_on` names a subscription
-   that is switched on, a survey runs on those alone (Muse, `muse-1` to `muse-4`, medium seat, no
-   excess rule; #5841, #6051, `plan.SurveyLane`), which owns what it opens (`plan.Own`). There is no
-   fallback: with every Muse lane busy, near a cap or outside its hours, the survey waits, and a
-   Claude account's idle lane runs none (until #6051 it fell to a spare strong seat, and on
-   2026-12-07 35 of 41 surveys ran on a Claude account). Whatever `survey_on` says, no survey starts
-   on a subscription while the queue holds an item it could take (`plan.QueuedFor`; an item held for
-   its owner counts for that owner alone). With `survey_on` empty, or every one it names switched
-   off, a survey runs on excess compute alone
+   −slot until delivery or housekeeping ends it. A survey goes first to a subscription
+   `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
+   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `providers.Excess`): on a strong seat, by the load
    balancer's order, in a 5-hour window that holds the survey (47%) plus `suggestions.work_reserve`
    (half) of the dearest run queued work could still need there (a hard plan's 22%), with its week
@@ -1593,7 +1604,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.TrainingLanes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.LanesBoxes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |
@@ -1751,7 +1762,7 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `session` | added: `resumed`, `fresh`, `none` |
 | `handed_off` | added: why it changed subscription (the claim's `owner_why`): `cap`, `time budget`, `person` (`/harness handoff`), `other`, or empty |
 | `model_calls` | added |
-| `approved` | added (#6051): of a `suggest` run, how many of its suggestions its judge would approve (`usage.JudgeApproved`); empty on every other run |
+| `opened`, `approved` | added (#6051): of a `suggest` run, how many suggestions it opened and how many its judge would approve (`usage.JudgeApproved`); empty on every other run |
 
 ## The usage issue
 
@@ -1781,7 +1792,7 @@ Sections fold (`dashboard.Fold`); charts are mermaid `xychart-beta` bars and lin
 | 7. Idle with room | per account per day: minutes idle with no run held, by why (`IdleReasons`) |
 | 8. Lanes and runners | hourly, 7 days: lanes held and allowed; GitHub slots, AWS slots, planning lanes |
 | 9. The queue | hourly, 7 days: queued by kind and difficulty, held for owner; holds; median wait |
-| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions their judge approved, #6051); per approved item, median minutes and USD |
+| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions they opened and how many their judge approved, #6051); per approved item, median minutes and USD |
 | 11. Overshoot | runs stopped at a cap, highest and 90th-percentile points past it (`OvershootShare`), to tune `LastHourSlack`, `HardCapMargin`, `start_headroom` |
 | 12. The shared account | per day, rises outside the bot's runs (`SharedAccounts`: claude-1) |
 | 13. Weekly walls | per medium subscription, last 4 weeks and this: peak, weekly-cap time, days refused |
@@ -1869,10 +1880,11 @@ Squishy reads everything from `@jgoetzmann-bot` as the night bot's.
 opens, each unless its last is still open, two issues that hand cleanup to a bot (`difficulty:hard`,
 `person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
 and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
-guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills alone: both
-bots forbid `.claude/`, and Claude Code refuses a write there from a bot's run, so a skills issue once
-planned for Squishy stopped `human required` each week (#5674, #5782). A third, `…, skills, <date>`,
-labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
+issue. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`, read
+by `git.Matches`; #3676), but Claude Code's own guard on `.claude/` refused that write the one time a
+bot's run tried it (#5674, #5782), and whether the exception stays is the owner's call (#6044). The
+third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
 skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
 that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
 holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.

@@ -104,8 +104,6 @@ trap backrow. This file binds every agent, not only Claude.
     suppression gives its reason: `#[expect(lint, reason = "…")]` in Rust, never `#[allow]`, and an ESLint
     directive names its rules with the reason after ` -- `. No React hooks rule is disabled inline, and
     `eslint-suppressions.json` only shrinks: prune it when you fix one, never add to it.
-    A corner cut on purpose with a known ceiling (an O(n²) scan, a case a simulation ignores) carries a
-    `maxi-tail:` comment naming the ceiling and its upgrade path.
 
 <!-- Code comments cite these rules by number ("CLAUDE.md rule 7"), so add new rules at the end and never renumber. -->
 
@@ -187,9 +185,9 @@ The night bot (`@jgoetzmann-bot`, `.harness/`) and Squishy (`@squishy-squooby`, 
 `bot/go/`, under two configs; `bot/README.md` says which issues each takes. `human` keeps every bot off an
 issue, `bot:build` queues one for the night bot and `squishy:build` one for Squishy, so add either only when
 you mean to queue it. A bot leaves alone what its `config.json` lists in `forbidden_paths` (`.github/`,
-`.harness/`, `.squishy/`, `bot/` and `.claude/` among them), and the harness puts such a change back; a
-task that needs only such a change, a secret, a dashboard or an account stops as the prompt says, naming
-what a person must do.
+`.harness/`, `.squishy/`, `bot/` and `.claude/` among them; Squishy may change `.claude/skills/`), and the
+harness puts such a change back; a task that needs only such a change, a secret, a dashboard or an account
+stops as the prompt says, naming what a person must do.
 
 ## Parallel work
 

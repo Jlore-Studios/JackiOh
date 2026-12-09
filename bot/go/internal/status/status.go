@@ -160,10 +160,7 @@ func WindowNotes(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.
 	}
 	if capped {
 		start := providers.StartUnder(provider, window, cap_)
-		if plan := providers.StartUnder(provider.ForPlan(), window, cap_); plan > start {
-			notes = append(notes, fmt.Sprintf("builds start under %s, plans under %s", py.Percent(start, 0),
-				py.Percent(plan, 0))) // `start_headroom.plan` (#6047)
-		} else if start < cap_ {
+		if start < cap_ {
 			notes = append(notes, "builds and plans start under "+py.Percent(start, 0))
 		}
 	}
@@ -549,6 +546,19 @@ func Report(ctx *hctx.Context) string {
 	if len(turns) > 0 {
 		lines = append(lines, fmt.Sprintf("- Waiting their turn (`%s`): %s.", config.LabelWaitingTurn,
 			strings.Join(turns, "; ")))
+	}
+	var behind []string // planned, not built yet: work ahead of them edits the same files (#6085)
+	for _, number := range queue.FileWaits(state) {
+		record := state.Obj("items").Obj(strconv.Itoa(number))
+		if !queue.FileWaiting(record, ctx.Now()) {
+			continue // its wait has run out: the next plan builds it
+		}
+		behind = append(behind, fmt.Sprintf("#%d %s", number, plan.BehindWhat(ctx, queue.FileWaitOf(record))))
+	}
+	if len(behind) > 0 {
+		lines = append(lines, fmt.Sprintf("- %d %s behind a pull request that edits the same files (not built "+
+			"yet, holding no lane): %s.", len(behind),
+			map[bool]string{true: "item waits", false: "items wait"}[len(behind) == 1], strings.Join(behind, "; ")))
 	}
 	var mainRed []string // held because `main` is red on the jobs they are red on (#6048)
 	for _, number := range queue.MainRedHolds(state) {

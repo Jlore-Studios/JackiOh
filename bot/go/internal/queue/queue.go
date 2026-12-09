@@ -930,6 +930,7 @@ func Stop(ctx *hctx.Context, number int, by string) string {
 		record.Pop(BuildNextKey)   // nor keeps its planner's lane for a build (#2903)
 		record.Pop(WaitingTurnKey) // nor waits its turn behind another pull request (#2948)
 		record.Pop(TurnKey)
+		record.Pop(FileWaitKey) // nor behind work that edits the same files (#6085)
 		if reserved {
 			record.Pop(OwnReviewKey)
 		}
