@@ -12718,15 +12718,8 @@
       "taken_asks": []
     },
     "6235": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48354568418",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-09T17:16:11Z",
-        "until": "2026-12-09T17:46:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T17:15:56Z",
         "difficulty": "medium",
@@ -12745,10 +12738,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- | `apps/web/src/shop/Shop.test.tsx` | change | New `it(\"R711000 \u2026\")` render test; fix the stale \"stays English\" comment |\n- | `apps/web/src/packs/PackOpening.test.tsx` | change | Move `cosmeticName` import to `shop.ts`; new `it(\"R711000 \u2026\")` test |\n- | `spec/rulings/R711000.md` | change | `proven_in` gains the two scene test files |\n- | `apps/web/src/i18n/zh-CN.json`, crates, wire, spec sections | must not change | Dictionary already holds the names; no server or spec change |\n- Governing note: R711000 (`spec/rulings/R711000.md`); rendering surface SPEC \u00a710.10 (`spec/10-engine-guide/10.10-client-rendering.md`).\n- ## 3. Steps\n- 1. In `apps/web/src/shop/shop.ts`, replace `cosmeticName` (lines 289-291) with a translating version that never passes an unknown id through `t()`, so no pattern-matcher can half-translate it:\n- ```ts\n- export function cosmeticName(id: string): string {\n- const name = REGISTRY.find((cosmetic) => cosmetic.id === id)?.name;\n- return name === undefined ? id : t(name);\n- }\n- `t` is already imported (line 15). Under English `t(name)` returns the name itself, so `cosmeticSlotOutcome` output is unchanged.\n- 2. In `apps/web/src/packs/packs.ts`, delete its `cosmeticName` (lines 217-219) and extend the existing line-18 import to `import { cosmeticName, quantitiesOf } from \"../shop/shop.ts\";`. Keep the helper in `shop.ts` (not the reverse): `packs.ts` already imports from `shop.ts`, while `shop.ts` never \u2026\n- 3. In `apps/web/src/packs/PackOpening.test.tsx`, remove `cosmeticName` from the `packs.ts` import list (line 91) and import it from `\"../shop/shop.ts\"` instead; the assertions at lines 205-207 and 217 then pass unchanged under English (the unknown-id one is acceptance criterion 3 \u2014 keep it exactly).\n- 4. In `apps/web/src/packs/PackOpening.test.tsx`, add `it(\"R711000 a cosmetic slot names its Chinese name for a Chinese reader\", \u2026)`: call `await setLocale(\"zh-CN\")` first (pattern at lines 873-876; `setLocale`/`resetLocaleForTests` are already imported and the `afterEach` resets the locale); assert\u2026\n- 5. In `apps/web/src/shop/Shop.test.tsx`, add `it(\"R711000 a cosmetic pack slot names its Chinese name for a Chinese reader\", \u2026)`: `await setLocale(\"zh-CN\")`, `cosmeticServer()`, render `<CosmeticPacks token={TOKEN} />`, click `T.open`, await `T.reveal` (pattern at lines 1018-1030), then assert slot\u2026\n- 6. In `spec/rulings/R711000.md`, add `apps/web/src/packs/PackOpening.test.tsx` and `apps/web/src/shop/Shop.test.tsx` to `proven_in` (currently only `i18n.test.ts`), because both files now hold `R711000` tests. Then run `cargo jackioh spec check` (rule 3 fails while a citing test file is unlisted).\n- 7. Run the web tests, typecheck and eslint for the touched files (exact commands in \u00a74).\n- ## 4. Tests\n- - `apps/web/src/shop/Shop.test.tsx`: new `it(\"R711000 a cosmetic pack slot names its Chinese name for a Chinese reader\", \u2026)` asserting the rendered slot 0/1 outcome lines read `\u65b0\u5916\u89c2\uff1a\u767d\u677f\u5148\u751f\u5168\u753b` / `\u65b0\u5916\u89c2\uff1a\u6728\u7eb9` under zh-CN; existing English assertions (lines 114, 1026, 1029, 1060) must pass unchanged.\n- - `apps/web/src/packs/PackOpening.test.tsx`: new `it(\"R711000 a cosmetic slot names its Chinese name for a Chinese reader\", \u2026)` asserting rendered `T.outcome(2)` plus unit-level `slotOutcome` for a known id (`\u65b0\u5916\u89c2\uff1a\u8d4c\u5f92\u52a0\u91cc\u5168\u753b`) and an unknown id (`\u65b0\u5916\u89c2\uff1anot-in-the-registry`, staying the id); existing asser\u2026\n- - Commands: `pnpm --dir apps/web test src/packs/PackOpening.test.tsx src/shop/Shop.test.tsx`, then the typecheck and eslint, then `cargo jackioh spec check`. (The web test's pretest builds the WASM engine, so allow several minutes.)\n- ## 5. Done when\n- - [ ] zh-CN cosmetic slot reads \u65b0\u5916\u89c2\uff1a plus the zh-CN name in `CosmeticPacks` and in the card pack scene's slot line; the shared `slotOutcome` assertion covers the batch/haul line (`PackOpening.tsx:949`).\n- - [ ] All pre-existing English `New cosmetic: \u2026` assertions still pass; unknown id still reads as the id.\n- - [ ] Exactly one `cosmeticName` exists under `apps/web/src` (in `shop.ts`).\n- - [ ] `spec check`, the two web test files, the typecheck and eslint all pass.\n- - [ ] Stale \"stays English\" comment in `Shop.test.tsx` fixed; no other file edited.\n- ## 6. Risks\n- - Import cycle `packs.ts` \u2194 `shop.ts`: avoided by keeping the helper in `shop.ts`, the direction that already has an import (`quantitiesOf`, line 18); `shop.ts` imports nothing from `packs.ts`. If the typecheck reports a cycle, the change is wrong \u2014 do not silence it.\n- - `t()` at module scope would freeze the language: `cosmeticName` calls `t()` at call time only, matching the existing `grantsOf` pattern (`CosmeticPacks.tsx:430`). No new `t()` literal is added, so the `i18n.test.ts` literal-scan and table-fed tests are unaffected.\n- - Unknown ids must bypass `t()` (step 1's `name === undefined ? id : \u2026`), not `t(id)`: a bare id must read as itself in every language even if a future dictionary pattern would match it.\n- - Behavior change is presentation-only (CLAUDE.md rule 7): no server, wire, or catalog value changes; the `t()` params-fill root cause is `i18n.ts:187-190`.\n- ## 7. Open questions\n- None. One settled decision: the new tests live in the two scene test files (with those files added to R711000's `proven_in`) rather than in `i18n.test.ts`, the alternative the issue allows \u2014 rejected because only the scene files prove the rendered slot and haul lines, and the haul fixture's best pu\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6235 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6235/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-09T16:52:29Z",
       "owner_why": "it plans it",
@@ -12761,9 +12753,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-09T16:49:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48354568418",
+      "run_id": "pending:2c3e31e2-1796836725",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T16:52:29Z",
+      "started_at": "2026-12-09T17:19:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12822,9 +12814,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T17:18:28Z",
+    "at": "2026-12-09T17:19:18Z",
     "url": "",
-    "what": "build #6234 on muse-2"
+    "what": "build #6235 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T17:01:56Z",
