@@ -287,5 +287,6 @@ export function cosmeticSlotOutcome(slot: CosmeticSlot, points: number): string 
 }
 
 export function cosmeticName(id: string): string {
-  return REGISTRY.find((cosmetic) => cosmetic.id === id)?.name ?? id;
+  const name = REGISTRY.find((cosmetic) => cosmetic.id === id)?.name;
+  return name === undefined ? id : t(name);
 }

@@ -1034,6 +1034,19 @@ describe("#1309 the cosmetic packs", () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("R711000 a cosmetic pack slot names its Chinese name for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    cosmeticServer();
+    render(<CosmeticPacks token={TOKEN} />);
+    await screen.findByTestId(T.unopened);
+
+    fireEvent.click(screen.getByTestId(T.open));
+
+    await screen.findByTestId(T.reveal);
+    expect(text(T.slot(0))).toContain("新外观：白板先生全画");
+    expect(text(T.slot(1))).toContain("新外观：木纹");
+  });
+
   it("R1827000 an opened cosmetic pack's portrait shows its name and its art", async () => {
     const opened = openedCosmeticPack();
     cosmeticServer({
@@ -1224,7 +1237,7 @@ describe("#1309 the cosmetic packs", () => {
     fireEvent.click(screen.getByTestId(T.open));
     await screen.findByTestId(T.reveal);
 
-    // Only the card line: the slot's outcome line holds the cosmetic's name, which stays English.
+    // Only the card line is asserted here: the slot's outcome line holds the cosmetic's Chinese name (R711000).
     const card = screen.getByTestId(T.slot(0)).querySelector(".pack-slot__card");
     expect(card).toHaveTextContent(`用于${CHINESE["core-008"]!.name}`);
     expect(card).not.toHaveTextContent(CATALOG["core-008"]!.name);

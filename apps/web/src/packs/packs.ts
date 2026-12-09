@@ -15,8 +15,8 @@ import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
 import { t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
-import { quantitiesOf } from "../shop/shop.ts";
-import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
+import { cosmeticName, quantitiesOf } from "../shop/shop.ts";
+import { type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 /** How long a torn pack takes to open before its cards show. */
 export const PACK_TEAR_MS = 900;
@@ -211,10 +211,6 @@ export function packName(pack: string): string {
   if (pack === DUNGEON_RANDOM_PACK) return t("Random pack");
   if (pack === DUNGEON_FILTER_PACK) return t("Card pack");
   return t("{set} pack", { set: t(pack) });
-}
-
-export function cosmeticName(id: string): string {
-  return COSMETICS.find((cosmetic) => cosmetic.id === id)?.name ?? id;
 }
 
 /**
