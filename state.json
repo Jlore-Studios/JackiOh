@@ -8936,6 +8936,13 @@
     "6149": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T02:38:02Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 5 (Big: about 40 files or more changed, tests included): 45 script files change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
