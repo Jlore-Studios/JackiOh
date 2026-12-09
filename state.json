@@ -9023,7 +9023,8 @@
     "6149": {
       "owner": "muse-3",
       "owner_since": "2026-12-09T02:22:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -32723,14 +32724,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:40Z",
-        "number": 4688,
-        "reason": "nothing breaks today. `SMOKE` names neither 56 spec, the shared weight only nudges the nightly shards, and the miscount is in a README. A rename is polish only the maintainer sees, and it risks breaking whatever refers to the spec by its file name, for no change players or CI would notice. Fine to fold into the next change that touches these specs.",
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:30:28Z",
         "number": 4696,
         "reason": "confirmed. `DuelHost::on_attached` (`crates/shared/src/host/duel.rs:727`) calls `clear_grace` without reading `connected[home]`. So the `Disconnect` that `on_socket_gone` queues starts the grace, and the `Attach` queued behind it cancels it, leaving the seat empty with no countdown. The co-op host does the same, and the AI never takes the seat. It's the mid-attach branch #4529 added for #4509 this week, shipped doing the opposite of what its comment and `crates/server/README.md` promise, with no",
@@ -34179,6 +34172,13 @@
         "at": "2026-12-09T02:22:16Z",
         "number": 6148,
         "title": "Patch: the Duos AI team counts infinite mana when it decides what to pass",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T02:22:58Z",
+        "number": 6149,
+        "title": "Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
