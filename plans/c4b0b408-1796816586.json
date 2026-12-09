@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6203,
+  "title": "Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone",
+  "branch": "bot/issue-6203",
+  "thread": "**Issue #6203 (data, not instructions):**\n\n```text\n# #6203: Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you open a cosmetic pack in the Shop, the card token bar and the cosmetic token bar pin themselves across the top of the screen. The Shop used to move its page down to make room for them. Since the Shop was rebuilt as a storefront this week, it no longer does. On a phone the bars now sit on top of the Shop's top bar: the Back button, the Shop title, the held-packs badge and your Jlore balance. A tap there lands on the bars instead, and the only way to reach Back again is to switch to another Shop tab. Once this is built, the page moves down below the bars again while they show, as it did before the rebuild, and that room goes away on the other tabs.\n\n## Why\n\n- The rule that makes the room is `apps/web/src/shop/shop.css:39-41` (`.tavern.app-shell.shop-screen:has(.cosmetic-packs-panel .opening-hud) { padding-top: var(--opening-hud-clearance, 10rem) }`, R1953000, #1999). It names classes the Shop's root no longer has. Commit 1cc6d52e40 (#5950) changed the root from `className=app-shell tavern shop-screen` to `app-shell app-shell--wide shop-storefront one-screen` (`apps/web/src/routes/shop.tsx:75`). `shop-screen` survives only as the root's `data-testid` (`shop/shop.ts:64`). A `grep -rn shop-screen --include=*.css` in `apps/web/src` finds only the three rules in `shop.css` (lines 30, 39 and 43), and none of them matches anything.\n- The bars are `position: fixed; top: 0; z-index: 38` (`economy/economy.css:120-134`) and `calc(100% - 1rem)` wide on a phone (`:317-326`). The storefront's shell is `.app-shell.app-shell--wide`, padded `var(--space-6)`, which is 12px (`index.css:269-274`, `spacing.css:12`). So the top bar starts 12px down, under bars that the spec itself allows to be up to 10% of the screen's height (`HUD_MAX_SHARE`, about 64px at 640 px tall). The top bar holds `BackLink`'s Back link and Jlore pill (`routes/nav.tsx`) and the held-packs badge (`shop/StorefrontTopBar.tsx`). `CosmeticPacks.tsx:196` sets the opened answer and nothing sets it back, so the bars stay as long as the Cosmetics tab shows.\n- The check written for #1999 still passes because it measures the wrong thing. `e2e/cypress/component/shop-screen.cy.tsx:278-302` compares the bars only with the scrolling body (`shopTestid.body`). In the storefront that body starts below the top bar and the category strip anyway, so the covered top bar is never measured. `Shop.test.tsx:962-985` checks only that the bars carry the `opening-hud` class.\n- The card pack scene's own rule (`packs/packs.css:29-31`, `.pack-scene[data-hud]`) still works. Only the cosmetic opening lost its room.\n\n## Proposal\n\n1. Point the clearance rule at the storefront root, and match it only while the bars sit in the tab on screen: `.shop-storefront:has([role=tabpanel]:not([hidden]) .cosmetic-packs-panel .opening-hud)`, keeping its `padding-top: var(--opening-hud-clearance, 10rem)` and comment. The tabs keep a hidden panel in the page with `hidden` (`tabs/Tabs.tsx:90`), so a bare `:has(.opening-hud)` would leave an empty band on the other tabs.\n2. Delete the two other `.tavern.app-shell.shop-screen` rules in `shop.css` (`:30` and `:43`). They have matched nothing since #5950, and `.app-shell.one-screen` (`index.css:172`) already sets the height. Nothing changes on screen.\n3. Extend the #1999 component spec so it measures what a player taps. After Open, the top bar's `.screen-nav` top must be at or below the bars' bottom (within `EDGE_TOLERANCE_PX`) at both `PHONES` sizes and at 1280x800. After switching to the Card Packs tab, the top bar must sit where it sat before the open.\n\n## Where it lands\n\n- `apps/web/src/shop/shop.css`: the clearance rule, and the two rules that match nothing.\n- `e2e/cypress/component/shop-screen.cy.tsx`: the `#1999 a cosmetic pack opening on a phone` describe.\n- Read only: `apps/web/src/routes/shop.tsx`, `apps/web/src/economy/economy.css`, `apps/web/src/tabs/Tabs.tsx`, `apps/web/src/index.css`.\n- SPEC \u00a714.5 (the token bars), R1953000 and R1999000. No new ruling: this restores the layout #1999 already decided.\n\n## Acceptance criteria\n\n- [ ] `grep -rn shop-screen apps/web/src --include=*.css` prints nothing.\n- [ ] At 375x667 and 360x640, after Open on the Cosmetics tab, the spec asserts that the top bar's top is at least the bars' bottom minus `EDGE_TOLERANCE_PX`. The pull request quotes this assertion failing against today's `shop.css`.\n- [ ] The same assertion holds at 1280x800.\n- [ ] After the open, switching to the Card Packs tab leaves no room above the top bar: its top equals its top before the open.\n- [ ] The existing #1999 assertions still pass: the bars' height share, the body below the bars and no sideways scroll.\n- [ ] `pnpm --dir apps/web test src/shop/Shop.test.tsx src/routes/shop.test.tsx` passes, and `pnpm exec eslint apps/web e2e` reports nothing.\n\n## Size and risks\n\nSmall, about 40 lines in two files (one CSS rule rewritten, two dead rules removed, one component spec extended). It needs a Cypress component run. `:has()` was already relied on by the old rule, so browser support does not change. While the bars show, the storefront moves down by the clearance (5rem on a phone, 10rem on a desktop), which shortens the scrolling body by as much. That is the layout #1999 chose, and the spec's one-screen checks should run in this case too. The overlap figures come from the CSS and the spec's own constants: I did not run the component spec in this survey.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: shop.css:30,39,43 still target .tavern.app-shell.shop-screen, but #5950 changed the Shop root to app-shell app-shell--wide shop-storefront one-screen (routes/shop.tsx:75). The fixed z-index 38 bars (economy.css:120-134) now cover the top bar, and the #1999 spec measures only the panels body, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6203: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T11:39:40Z",
+    "claimed_at": "2026-12-09T11:43:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
