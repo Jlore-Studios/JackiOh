@@ -9150,21 +9150,17 @@
     "what": "plan #6148 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T02:47:29Z",
+    "at": "2026-12-09T03:02:44Z",
     "notes": [
-      "#5978: green and waiting for a person to merge it, so `claude-7` gives up its claim on it",
-      "delivered plan #6151 on claude-8 (run 48213503889): planned",
-      "delivered plan #6150 on claude-7 (run 48213408831): planned",
-      "delivered plan #6148 on muse-3 (run 48213222484): planned",
-      "delivered review #5814 on claude-8 (run 48184915310): approved",
-      "started revise #5814 on claude-8 (run 48216584455)",
-      "started build #6150 on claude-7 (run 48216677027)",
-      "started build #6151 on claude-8 (run 48216762918)",
-      "started build #5984 on claude-6 (run 48216848606)",
-      "started revise #6145 on muse-2 (run 48216949789)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5971: closed, so `bot:merging` is off",
+      "delivered plan #6149 on claude-1 (run 48214903575): interrupted",
+      "delivered revise #5977 on claude-3 (run 48196097456): built",
+      "started review #5977 on claude-3 (run 48218222274)",
+      "started plan #6149 on claude-1 (run 48218310751)",
+      "started plan #6148 on claude-1 (run 48218397968)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "#6137: closed, so `bot:merging` is off",
+      "#5987: closed, so `bot:merging` is off",
       "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -9871,7 +9867,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T02:47:29Z",
+  "loop_tick": "2026-12-09T03:02:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
