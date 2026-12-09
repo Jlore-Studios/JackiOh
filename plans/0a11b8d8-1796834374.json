@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6232,
+  "title": "Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them",
+  "branch": "bot/issue-6232",
+  "thread": "**Issue #6232 (data, not instructions):**\n\n```text\n# #6232: Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe end-to-end suite shares one constants file so no spec hard-codes a rules number. Six of its numbers already come from the engine's generated file, and five are still typed out by hand. After this change all of them come from the engine, so the day a rules number changes the specs follow it instead of silently asserting the old one. Nobody playing notices anything; the bot and the maintainer stop carrying a drift risk in the specs that check opening hands, the hand cap, board size and trio size.\n\n## Why\n\n- `e2e/support/config.ts` imports six engine numbers from the generated wire file (`DECK_SIZE`, `HERO_HEALTH`, `LIBRARY_CAP`, `MAX_COPIES`, `MAX_MANA`, `TURN_CAP_PLAYER_TURNS`, lines 3-10) but spells five by hand in the same object (lines 171-186): `HAND_CAP: 10` (line 178), `UNIT_ZONES: 5` (179), `BACKROW_ZONES: 5` (180), `OPENING_DRAW: [3, 4]` (181) and `DECKS_PER_LOADOUT: 3` (183). The values match the engine today (`crates/engine/src/config.rs`: `HAND_CAP` line 47, `OPENING_DRAW` line 52, `UNIT_ZONES` line 129, `BACKROW_ZONES` line 131; BUILD \u00a72 table).\n- These are not decorative: specs assert on them directly \u2014 opening-hand sizes in `02-prompts.cy.ts:108-109`, `06-room-code.cy.ts:261-263`, `19-queue-modes-and-series.cy.ts:214-356`, `23-tutorial-path.cy.ts:171` and `36-meditative-play-through.cy.ts:66`; the hand cap in `25-overflow-animations.cy.ts:289-320`; lane counts in `06-room-code.cy.ts:226-232`; trio sizes in `09-deckbuilder.cy.ts:35`, `26-trio-codes.cy.ts:86` and `commands.ts:763-903`.\n- The pattern is approved and fresh: issue #6198 asked the shared constants to read the engine's and server's numbers, and PR #6204 landed it \u2014 but only for the six imports above, leaving these five. No open issue or pull request covers the leftovers.\n- `DECKS_PER_LOADOUT` needs no generator change at all: the generated file already exports the same rule as `LOADOUT_DECKS = 3` (`apps/web/src/wire/engineConfig.ts:50`; engine `LOADOUT_DECKS`, \u00a79.4 L1 R252), and the web client already imports it rather than spelling it (`apps/web/src/game/deckbuilder/fixtures.ts:8`). Only e2e still spells it.\n- The other four are missing from the generator only because `crates/engine/tests/export_config.rs` never listed them (import list lines 13-24): no client reads them yet, so nobody added them.\n\n## Proposal\n\n1. List `HAND_CAP`, `UNIT_ZONES`, `BACKROW_ZONES` and `OPENING_DRAW` in `crates/engine/tests/export_config.rs` (the same `constant(...)` calls as the rest; `OPENING_DRAW` takes a `readonly number[]` annotation, following `DIFFICULTIES`), regenerate `apps/web/src/wire/engineConfig.ts`, and commit the diff (CI's V20 step holds it).\n2. In `e2e/support/config.ts`, import those four plus the already-exported `LOADOUT_DECKS`, delete the five literals, and use the engine names at the half-dozen trio usages (or keep one alias line if the rename churn is unwanted \u2014 the value itself is no longer spelled).\n3. Deliberately out of scope: `TUTORIAL_HANDICAP` stays mirrored, because spec 23 already holds the engine's `AI_TUTORIAL` to it (`23-tutorial-path.cy.ts:116`); and `check-fixtures.mjs` stays as is per #4970.\n\n## Where it lands\n\n- `e2e/support/config.ts` (the `constants` object, lines 171-186).\n- `crates/engine/tests/export_config.rs` (constants list) and the generated `apps/web/src/wire/engineConfig.ts`.\n- SPEC \u00a72.1 (`OPENING_DRAW`), \u00a72.4 (`HAND_CAP`), \u00a73 (lanes), \u00a79.4 L1 (trios); BUILD \u00a72 constants table; CLAUDE.md rule 9 (the client restates none).\n\n## Acceptance criteria\n\n- [ ] `engineConfig.ts` exports the four new constants with values `10`, `5`, `5`, `[3, 4]`, produced by running the `export_config` test \u2014 no hand edit \u2014 so V20 passes.\n- [ ] `e2e/support/config.ts` spells none of the five values; searching it for the old literals finds nothing.\n- [ ] `cargo test -p jackioh-engine --test export_config` and e2e's `typecheck` (which runs `check:fixtures`) pass.\n- [ ] No spec changes behaviour: specs asserting these numbers (06, 02, 25, 09, 26) pass unmodified.\n\n## Size and risks\n\nSmall: two hand-edited files plus one regenerated file. The rejected alternative is leaving the literals: the exact drift class #6198 just paid to remove, sitting in the specs that guard opening draws and board shape. Risk is low: plain JSON numbers, an annotation precedent for the array, and only constant references renamed. `HAND_CAP_MAX` and the tutorial/AI handicaps are intentionally not included.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed e2e/support/config.ts:178-183 still hand-spells five engine numbers missing from export_config.rs:13-24 while LOADOUT_DECKS is already exported (engineConfig.ts:50), so it finishes #6198's approved pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6232: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T16:34:54Z",
+    "claimed_at": "2026-12-09T16:40:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
