@@ -12729,6 +12729,9 @@
         "sha": "aa61be3dccdeea01169053f84dd3b6a616303613",
         "tiers": {}
       }
+    },
+    "6234": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36716,13 +36719,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T17:16:44Z",
-        "number": 4924,
-        "title": "Patch: pin the perf corpus so card additions stop re-dealing it",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T17:17:27Z",
         "number": 4932,
         "title": "Patch: the Duos AI weighs the teammate's whole hand before it passes",
@@ -38167,6 +38163,13 @@
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T16:49:21Z",
+        "number": 6234,
+        "title": "Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
