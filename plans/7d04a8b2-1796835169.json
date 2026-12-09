@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6236,
+  "title": "Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it",
+  "branch": "bot/issue-6236",
+  "thread": "**Issue #6236 (data, not instructions):**\n\n```text\n# #6236: Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the Shop's Card packs page, a player with no unopened packs sees an empty shelf with a Card packs button. The button links to the page it is already on, so tapping it does nothing. Once this is built, the empty shelf only says there are no unopened packs. The packs for sale are already right above it.\n\n## Why\n\n- `apps/web/src/packs/HeldPacksTray.tsx:107-111` gives the empty state an action to `shopPath(\"packs\")`, which is `/shop?c=packs` (`apps/web/src/shop/storefront.ts:18-20`).\n- The tray renders only in the Card packs panel, under the packs for sale (`apps/web/src/routes/shop.tsx:81-85`). That panel shows only at `?c=packs` (`shopCategoryOf`, `storefront.ts:12-15`); the other categories' panels are hidden.\n- `navigate` returns at once when the path and query are the same (`apps/web/src/net/navigate.ts:141-142`), so the tap does nothing.\n- R2108000 (`spec/rulings/R2108000.md`, The next step) says: None is offered where the way on already sits beside the list (the add-friend form, the shop's buttons). It also rejects a next step on every empty state.\n- `apps/web/src/packs/PackOpening.test.tsx:1793-1801` pins the dead link (`href` `/shop?c=packs`). It came in with #5950.\n- This is still true on `main`, and no open issue or pull request touches it.\n\n## Proposal\n\n- Drop the `action` from the empty shelf's `EmptyState`. The prop is optional (`apps/web/src/empty/EmptyState.tsx:20`).\n- Drop the test id that is then unused, `trayPacks` (`apps/web/src/packs/packs.ts:140`). Nothing in `e2e/` reads it.\n- Change the test to check that the empty shelf shows its text and no action.\n\n## Where it lands\n\n- `apps/web/src/packs/HeldPacksTray.tsx`, `apps/web/src/packs/packs.ts`, `apps/web/src/packs/PackOpening.test.tsx`.\n- SPEC \u00a710.10. R2108000.\n\n## Acceptance criteria\n\n- [ ] With no unopened packs, the Card packs panel shows `packs-none` with No unopened packs., and no link or button inside the empty shelf.\n- [ ] `packs-tray-packs` appears nowhere in `apps/web/src` or `e2e`.\n- [ ] The held-packs entry still hides when nothing is held (the same test's first assertion).\n- [ ] `pnpm --dir apps/web test src/packs/PackOpening.test.tsx` passes, and so do the typecheck and eslint.\n\n## Size and risks\n\nTiny: about 3 lines and one test. The only visible change is the empty state losing its button, which R2108000 asks for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the empty shelf links to shopPath('packs') (HeldPacksTray.tsx:110), and the tray renders only in the packs panel (routes/shop.tsx:84). navigate returns at once on the same address (net/navigate.ts:142), so the tap does nothing. R2108000 offers no next step where the shop's buttons already sit beside the list, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6226: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6236: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T16:49:50Z",
+    "claimed_at": "2026-12-09T16:53:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
