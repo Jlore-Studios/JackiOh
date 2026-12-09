@@ -127,6 +127,13 @@
       "started_at": "2026-12-09T06:56:59Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6186": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T06:56:59Z",
+      "issue": 6175,
+      "kind": "revise"
     }
   },
   "labels_synced": "7c9c8727ed7ff792",
