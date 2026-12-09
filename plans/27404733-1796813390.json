@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6200,
+  "title": "Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size",
+  "branch": "bot/issue-6200",
+  "thread": "**Issue #6200 (data, not instructions):**\n\n```text\n# #6200: Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA few lines of the rules spec still describe rules that later decisions changed. The game and the cards' own entries already follow the new rules; only these lines lag.\n\n- **Sleeping cards.** The rules row for sleeping cards says a card that wakes up can attack at once. Since the owner's pass over the Stinkyscape set, it cannot attack until its controller's next turn, and the game already plays it that way.\n- **Trade offers.** The rules row for trade offers says the player who made the offer picks the card they give during the opponent's turn. The game now picks that card at random, as the card's own entry says.\n- **Catalog size.** Two other passages still put the catalog at 800 cards in eight sets. It holds 1040 cards in ten sets.\n\nNo player notices any of this at the table. It matters because the bot and the maintainers build from the spec. A bot that trusted the sleeping-card row could \"fix\" the game back to the old rule.\n\n## Why\n\n- **Dormant sickness.** `spec/06-keywords/6.1-unit-keywords.md:42` says \u201cAwakening takes the status off, lifts summoning sickness and reports `awakened`\u201d.\n  - R2259000 (issue #2259) overturned that. An awakened card \u201cis summoning sick for the rest of that turn\u201d, and the note says \u201c[[R1839002]] had an awakened card not summoning sick \u2026 issue #2259 makes it sick\u201d.\n  - The engine follows R2259000 (`crates/engine/src/slumber.rs:77-78`, `live.summoned_turn = Some(turn)`). Two rules tests assert it (`crates/engine/tests/rules/slumber.rs:403` and `:520`), and \u00a76.3's Awaken row (`spec/06-keywords/6.3-actions-and-verbs.md:97`) already says it.\n  - The two amended notes still state the old rule with no amendment line. `spec/rulings/R1839001.md:15` reads \u201c**Not summoning sick.** \u2026 it may attack on the turn it awakens\u201d, and `spec/rulings/R1839002.md:11` reads \u201cit is not summoning sick\u201d. 302 ruling notes carry an \u201cAmended by\u201d line when a later ruling changes them (R0023, R0060, R0065, and the R0430 and R0459 lines #5977 added this week).\n- **Trade offer's give.** R5710000 (#5750, f08d125037) answers every prompt held by the player not on turn at random.\n  - That pull request updated \u00a71.1, \u00a78.6, \u00a78.10, \u00a78.13, \u00a79.5, \u00a710.6, \u00a713 and R1845002. `spec/rulings/R1845002.md:11` now reads \u201cthe offerer is not on turn, so the card is drawn at random\u201d.\n  - Yuma's test `r1845002_r5710000_its_cry_makes_a_trade_offer_you_give_at_random_then_they_discover_one_back` (`crates/cards/src/scripts/stinkyscape/c077_yuma.rs:72`) proves the random give.\n  - \u00a76.3's Trade offer row (`spec/06-keywords/6.3-actions-and-verbs.md:91`) was missed. It still says \u201cthe offerer picks one of theirs (a `hand` prompt, on the opponent's turn, [[R1279000]])\u201d.\n- **Catalog size.** Two passages still give the old totals:\n  - `spec/10-engine-guide/10.9-card-scripts-tests.md:5` says \u201cCatalog test: exactly 800 cards and 178 tokens\u201d and lists eight sets, ending at Stinkyscape+.\n  - `spec/09-architecture/9.7-suggested-repository-layout.md:8-11` says \u201ccatalog.json (800 cards + 178 tokens across \u2026, Stinkyscape+)\u201d and lists seven script folders. There are eleven on disk (`crates/cards/src/scripts/`).\n  - \u00a71 (`spec/01-overview.md:3`) says 1040 cards of the ten sets. That matches the census the catalog test holds (`crates/cards/src/census.rs`): 100, 90, 78, 102, 26, 177 plus the shared Dormant Starship, 60, 166, 197 and 43, with the Infinite Assault's 240 beside them. The census says its literals are \u201ctranscribed from SPEC \u00a71, \u00a77 and \u00a78\u201d, so the totals in \u00a710.9 are a second copy, now stale.\n- **Nothing catches these today.** CLAUDE.md rule 1 has every agent \u201cimplement what the spec states\u201d, and \u201cChange the spec with the code\u201d asks that the two move together. `cargo jackioh spec check` compares ruling ids, notes and tests, not prose, so these lines stay wrong.\n\n## Proposal\n\n1. **\u00a76.1 Dormant row.** Replace \u201clifts summoning sickness\u201d with \u201cmakes it summoning sick for the rest of that turn ([[R2259000]])\u201d, as \u00a76.3's Awaken row words it.\n2. **R1839001 and R1839002.** Append one line to each, `**Amended by [[R2259000]]:** an awakened card is summoning sick for the rest of the turn it awakens.`, in the form #5977 used for R0430. Their earlier text stays as the record.\n3. **\u00a76.3 Trade offer row.** Say the offerer's give is drawn at random among their hand cards, since they are not on turn ([[R5710000]]), as R1845002 and Yuma's \u00a78.10 row already say. The opponent's Discover stays a prompt of theirs, on their own turn.\n4. **\u00a710.9 and \u00a79.7.** Point to the census and \u00a71 instead of restating totals, for example \u201cevery set's cards, tokens and rarities, as the census in `crates/cards/src/census.rs` holds them from \u00a71, \u00a77 and \u00a78\u201d. Write \u00a79.7's script folders as `src/scripts/<set>/`, since `crates/cards/build.rs` walks any set folder (R3114000). The next set then leaves neither line stale.\n\nNo code, test or catalog change.\n\n## Where it lands\n\n- `spec/06-keywords/6.1-unit-keywords.md` (\u00a76.1, Dormant)\n- `spec/06-keywords/6.3-actions-and-verbs.md` (\u00a76.3, Trade offer)\n- `spec/rulings/R1839001.md` and `spec/rulings/R1839002.md`\n- `spec/10-engine-guide/10.9-card-scripts-tests.md` (\u00a710.9)\n- `spec/09-architecture/9.7-suggested-repository-layout.md` (\u00a79.7)\n\n## Acceptance criteria\n\n- [ ] \u00a76.1's Dormant row no longer says awakening lifts summoning sickness, and it cites R2259000.\n- [ ] R1839001 and R1839002 each end with an `Amended by [[R2259000]]` line.\n- [ ] \u00a76.3's Trade offer row says the offerer's give is drawn at random and cites R5710000. It no longer calls the give a prompt the offerer answers on the opponent's turn.\n- [ ] `grep -rln \"800 cards\" spec` lists only `spec/history/` files.\n- [ ] \u00a79.7 lists no fixed set of script folders that leaves out a set on disk.\n- [ ] `cargo jackioh spec check` passes, and no file outside `spec/` changes.\n\n## Size and risks\n\nSmall: about six lines across six spec files, and no code. The only risk is wording: each rewritten row must keep the rest of its rule exactly as it is. No ruling note is added or removed and no R-id leaves a note, so `spec check` should be unaffected. If it asks for R2259000 in the two amended notes' `cards:` lines, add it there. The change leaves `spec/INDEX.md`, `spec/CARDS.md` and `spec/history/` alone, since the daily fold writes those.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: \u00a76.1 Dormant says awakening lifts sickness, but R2259000 and slumber.rs:77-78 make it sick; \u00a76.3 Trade offer has the offerer pick where R1845002 says random (R5710000); \u00a79.7 and \u00a710.9 still say 800 cards, while \u00a71 says 1040 and 11 script folders exist, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6200: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T10:48:48Z",
+    "claimed_at": "2026-12-09T10:50:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6168 is held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
