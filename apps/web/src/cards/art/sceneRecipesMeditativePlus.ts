@@ -185,6 +185,25 @@ const STAR_CHART: SceneRecipe = {
   },
 };
 
+/** Stasis Field (Meditative+ #1-6, Token): a still blue dome of frost holds the field around a dark singularity, every attacker beyond it frozen mid-stride, soft green light mending what stands inside; cold cyan dusk. */
+const STASIS_FIELD: SceneRecipe = {
+  family: "meditative",
+  sky: ["blue-900", "cyan-400"],
+  light: { x: 50, y: 66, r: 30, paint: "cyan-400", opacity: 0.3 },
+  emblem: { x: 50, y: 64, size: 5, rotate: 0 },
+  layers: {
+    sky: [{ part: "stars", x: 50, y: 18, scale: 1.2, count: 2, spread: [20, 4] }],
+    far: [{ part: "peaks", x: 50, y: 68 }],
+    mid: [
+      { part: "dome", x: 50, y: 70, scale: 1.4 },
+      { part: "rock-floor", x: 50, y: 78, paint: "slate-700" },
+    ],
+    subject: [{ part: "planet", x: 50, y: 66, scale: 0.9 }],
+    near: [{ part: "seal", x: 90, y: 77 }],
+    particles: [{ part: "motes", x: 50, y: 60, scale: 1.2 }],
+  },
+};
+
 /** NA Tech (Meditative+ #2, Epic): in a cluttered mountain-hut workshop a tinkerer's giant stapler punches a cracked, wilting card and a blazing champion card into one humming bundle, hologram blueprints flickering, snow peaks through a round window; cold blue lamplight. */
 const NA_TECH: SceneRecipe = {
   family: "meditative",
@@ -456,6 +475,7 @@ export const MEDITATIVE_PLUS_RECIPES: Readonly<Record<string, SceneRecipe>> = {
   "meditativeplus-001-3": GARAGE_SALE,
   "meditativeplus-001-4": LEG_DAY,
   "meditativeplus-001-5": STAR_CHART,
+  "meditativeplus-001-6": STASIS_FIELD,
   "meditativeplus-002": NA_TECH,
   "meditativeplus-003": WONDROUS_WAND,
   "meditativeplus-004": SUPPLY_DROP,
