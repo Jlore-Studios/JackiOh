@@ -2302,6 +2302,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
         c060_bear_honeypot::script_kept_5966,
     ),
+    // #6216 (R6216001 to R6216005): Stinkyscape++ Balance Changes I.
+    (
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::script_before_6216,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {

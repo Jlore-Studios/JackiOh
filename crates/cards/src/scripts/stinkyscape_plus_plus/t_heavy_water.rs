@@ -64,14 +64,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
     use crate::testing::*;
+    use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 
     use super::ID;
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
-    const CREDITS: i32 = 11;
-    const RADIANT_CREDITS: i32 = 22;
+    /// R6216000: a sale's draw from its range.
+    const CREDITS: std::ops::RangeInclusive<i32> = 9..=13;
+    const RADIANT_CREDITS: std::ops::RangeInclusive<i32> = 18..=26;
     const RAISE: i32 = 1;
     const CAP: i32 = 4;
     const TWO: &str = "stand-in (2) 2/2";
@@ -214,12 +215,16 @@ mod tests {
         }
 
         #[test]
-        fn b18_played_it_pays_11_credits() {
+        fn b18_played_it_pays_9_to_13_credits() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             assert_eq!(credits(&s), None);
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
@@ -334,11 +339,15 @@ mod tests {
         }
 
         #[test]
-        fn b19_played_it_pays_22_credits() {
+        fn b19_played_it_pays_18_to_26_credits() {
             let mut s = holding(true, json!({}), json!({ "field": [TWO] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(RADIANT_CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| RADIANT_CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
