@@ -1513,10 +1513,6 @@ mod tests {
     fn a_duos_channel_game_concedes_as_a_team_and_one_reaches_the_ceiling_and_each_folds_back() {
         // #1572: `fuzz_duos_seed` folds and checkpoints each game, so an empty failure list means both
         // endings fold back to the live hash.
-        // Pinned (was a `1..=200` scan over `duos_takes_endings`): seeds 2 and 18 end by the
-        // ceiling and seed 21 by a concede, covering `DUOS_ENDINGS_REASONS`; seed 20's pool
-        // emptying is the scan's last game before it breaks. Seeded games are deterministic,
-        // so these four prove the same rule without the scan.
         let mut seen: Vec<String> = Vec::new();
         for seed in [2, 18, 20, 21] {
             let outcome = fuzz_duos_seed(seed);

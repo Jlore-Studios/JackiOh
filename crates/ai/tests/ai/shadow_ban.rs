@@ -562,8 +562,6 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         let hard = js(sweep_card(
             "core-029",
             // Re-pinned for Stinkyscape+ (#3573): the bigger pool deals the card to Hard later.
-            // Re-measured for the CI budget (#6182): eight games judge the card again - the assertions
-            // below fail loudly if the pool outgrows them again.
             &SweepOptions {
                 seeds: Some(8),
                 now: None,

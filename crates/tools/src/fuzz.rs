@@ -4362,8 +4362,6 @@ pub(crate) mod tests {
         #[test]
         #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
         fn plays_the_seeded_games_to_a_result_and_replays_each_to_the_same_hash_short_wave() {
-            // Trimmed for the CI budget (#6182): ten games prove result-and-replay as well as the
-            // sweep's twenty; the heaviest-list assertions below scale with `ran`.
             let ran = 10;
             let wave = play_wave(first_seed(None), ran, &Forcing::default());
             print!("{}", wave.summary());
@@ -6628,9 +6626,6 @@ pub(crate) mod tests {
         #[test]
         #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
         fn r180_seeds_with_one_seat_on_medium_or_hard_no_throw_a_real_ending_and_a_replay_that_matches() {
-            // Trimmed for the CI budget (#6182): ten handicapped games prove no-throw-and-replay;
-            // the rotation assertion in `r183_the_rotation_covers_medium_and_hard_on_both_seats`
-            // still covers every tier and seat over seeds 1..=4.
             let from = first_seed(None);
             let size = 10;
             let wave = play_handicap_wave(from, size, &Forcing::default());
