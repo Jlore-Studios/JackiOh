@@ -115,14 +115,13 @@ pub struct LaunchRandomStarshipArgs {
     pub player: Option<PlayerSpec>,
     /// The hull definitions to pick from (`hull_def_of`).
     pub hulls: Vec<String>,
-    /// R6216004: only the weakest of them, by `starship::pieces_mana`, the pick random among those tied.
+    /// R6216004: the weakest only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weakest: Option<bool>,
 }
 
 /// R3539002: launch a random Dormant Starship of `player`'s whose hull is in `hulls`, free (R1852006); a
-/// buried one stays (R1839003); none draws nothing (R129). R6216004: with `weakest`, a random one of the
-/// weakest.
+/// buried one stays (R1839003); none draws nothing (R129).
 pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
     Effect::new("launchRandomStarship", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -201,20 +200,14 @@ pub fn launch_as_starship() -> Effect {
     })
 }
 
-/// `summonStarshipCopies`' arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonStarshipCopiesArgs {
-    /// How many; fewer when zones run out.
     pub count: i32,
 }
 
-/// R6216005 (S++ #37 Splicing Matrix): `count` copies of this launched Starship, each its hull holding a fresh
-/// copy of each of its pieces, oldest first, into `open_starship_zone` (R5380001), the rest dropped when zones
-/// run out. Each arrives launched under the same name, summoned this turn (§4.1), as a summoned copy does in
-/// Hearthstone: no launch, so no "When launched" and no Cry fire for it (R1), and it never launches again. A
-/// Starship not launched, or gone, copies nothing (R129).
+/// R6216005: `count` launched copies of this launched Starship, fresh pieces, as zones allow; no launch fires.
 pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
     Effect::new("summonStarshipCopies", move |ctx| {
         let Some(this) = ctx.live_self().cloned() else {

@@ -903,7 +903,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("74", "Paragon-X", c(4), T::Unit, &[], R::Mythic, st(10, 1), st(20, 2)),
     row("75", "Badger", c(1), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
     row("76", "Honey Badger", c(2), T::Unit, &[], R::Rare, st(2, 5), st(4, 10)),
-    row("77", "Yuma", c(1), T::Unit, &[], R::Epic, st(1, 3), st(2, 6)),
+    row("77", "Yuma", c(1), T::Unit, &[], R::Epic, st(2, 3), st(4, 6)),
     row("78", "Ozark", c(3), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
     row("79", "Orca", emb(4, 6), T::Unit, &[], R::Epic, st(3, 1), st(6, 2)),
     row("80", "Galaxy", c(4), T::Unit, &[], R::Legendary, st(2, 2), st(4, 4)),
@@ -3041,7 +3041,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
         st(5, 6),
         st(10, 12),
     ),
-    row("156", "Plagiarized: Prompt Engineer", c(2), T::Unit, &[G::Plagiarized], R::Rare, st(2, 4), st(4, 8)),
+    row("156", "Plagiarized: Prompt Engineer", c(1), T::Unit, &[G::Plagiarized], R::Rare, st(2, 4), st(4, 8)),
     row(
         "157",
         "Plagiarized: Prompt Injection",
@@ -3143,12 +3143,12 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "174",
         "Plagiarized: Mirror Firewall",
-        c(3),
+        c(2),
         T::Unit,
         &[G::Plagiarized],
         R::Rare,
-        st(2, 8),
-        st(4, 16),
+        st(2, 6),
+        st(4, 12),
     ),
     row(
         "175",
@@ -3163,7 +3163,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row(
         "176",
         "Plagiarized: Privilege Escalation",
-        c(3),
+        c(2),
         T::Spell,
         &[G::Plagiarized],
         R::Rare,

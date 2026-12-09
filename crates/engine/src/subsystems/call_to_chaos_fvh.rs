@@ -161,8 +161,7 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// R5359000, R5700061: each enemy top that holds GIGA grows in place, lane order, units first, Bouncing what
-/// it covers, unless it or what it would cover is a Unit this Spell cannot reach.
+/// R5359000, R5700061: each enemy GIGA top it can reach grows in place, Bouncing what it covers.
 fn grow_enemy_tops(ctx: &mut EffectContext<'_>) {
     let enemy = ctx.controller.opponent();
     let slots = [(Row::Units, UNIT_ZONES), (Row::Backrow, BACKROW_ZONES)]
@@ -190,8 +189,7 @@ fn grow_enemy_tops(ctx: &mut EffectContext<'_>) {
     }
 }
 
-/// 7. R6216003: enemy Units on the field and in hand gain GIGA (no Field Spell, deck or graveyard, and nothing
-///    lasting); then each field one grows (`grow_enemy_tops`), Bouncing what it covers.
+/// 7. R6216003: enemy Units on the field and in hand gain GIGA, then the field ones grow.
 fn build_giga() -> Effect {
     entry("giga", |_ctx| {
         vec![
@@ -204,8 +202,7 @@ fn build_giga() -> Effect {
     })
 }
 
-/// 7. R5700060, before R6216003: the enemy's `GigaUnitsAndFieldSpells`, then each top grows
-///    (`grow_enemy_tops`).
+/// 7. R5700060, before R6216003.
 fn build_giga_before_6216() -> Effect {
     entry("giga", |_ctx| {
         vec![Effect::new("callToChaosFvh:lastingGiga", |ctx| {

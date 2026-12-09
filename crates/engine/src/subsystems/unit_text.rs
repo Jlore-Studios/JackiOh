@@ -20,11 +20,10 @@ pub fn unit_text_of(card: &CardInstance) -> Option<PlayRecord> {
     })
 }
 
-/// R6216002: the record's `overloadKey`, the number of the card's own definition it Overloads by as it
-/// resolves running gained text (`effects::mana::pay_gained_overload`).
+/// R6216002: the gained text's Overload key.
 pub const OVERLOAD_KEY: &str = "overloadKey";
 
-/// R6216002: the Overload key of the text the card gained (R4440006), if its record names one.
+/// R6216002: the card's gained text's Overload key, if any.
 pub fn gained_overload_key(card: &CardInstance) -> Option<&str> {
     card.memory
         .get(UNIT_TEXT_KEY)?

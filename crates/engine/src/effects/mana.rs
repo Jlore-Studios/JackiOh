@@ -123,9 +123,7 @@ fn add_next_turn_mana(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) 
     });
 }
 
-/// R6216002: a card running gained text (R4440006, `fuseRandomInto`'s `overloadKey`) Overloads `player` by
-/// its own definition's number under that key as it resolves (§6.3 Overload), the gained text aside; one
-/// without the record, or whose definition declares no such number, pays nothing.
+/// R6216002: the Overload a card running gained text pays by its own number under `overloadKey`.
 pub fn pay_gained_overload(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
     let Some(key) = crate::subsystems::unit_text::gained_overload_key(card) else {
         return;

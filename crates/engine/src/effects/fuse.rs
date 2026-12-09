@@ -403,8 +403,7 @@ pub struct FuseRandomIntoArgs {
     /// R5560000: draw the pool's simplest cards (`narrowed`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub simplest: Option<bool>,
-    /// R6216002: with `asText`, the kept card's own number under this key is the Overload it pays as it
-    /// resolves running the gained text (`effects::mana::pay_gained_overload`). Absent, none.
+    /// R6216002: with `asText`, the key of the Overload the kept card pays running the gained text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub overload_key: Option<String>,
 }
@@ -497,7 +496,7 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
 
 /// R4440006: `card` runs the fused text (Radiant with `radiant`, R469) by R1850000's record, ended by R215's
 /// reset on landing from a play or R78's on leaving the field. No event; its owner's view shows it
-/// (`CardView.copies`). R6216002: `overload_key` rides on the record.
+/// (`CardView.copies`).
 fn gain_fused_text(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,

@@ -105,8 +105,7 @@ pub fn dormant_starship_of(state: &GameState, player: PlayerId) -> Option<&CardI
     dormant_starships_of(state, player).into_iter().next()
 }
 
-/// R6216004: a Starship's strength, the printed Costs of the pieces it holds summed (`catalog::query_cost`); a
-/// piece no catalog defines counts 0.
+/// R6216004: a Starship's strength, its pieces' printed Costs summed.
 pub fn pieces_mana(state: &GameState, card: &CardInstance) -> i32 {
     starship_pieces_of(card)
         .iter()
