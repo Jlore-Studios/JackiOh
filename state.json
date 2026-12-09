@@ -9807,6 +9807,8 @@
       "suggestion": true
     },
     "6177": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T05:47:04Z",
@@ -9820,8 +9822,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the mutation check of a branch's changed lines also reads the Rust files it adds but has not committed yet\"} -->\n- ## What changed and why\n- `scripts/mutants.sh`'s `--in-diff` promised \"working tree included\" but built its patch with only `git diff <merge-base> -- '*.rs'`, which never sees untracked files \u2014 so a brand-new `.rs` file got zero mutants, and a branch with only a new file printed \"no Rust line changed\". Two changes, both in \u2026\n- - `in_diff`: after the `git diff` line, loops over `git ls-files -o --exclude-standard -- '*.rs'` (the same enumeration `cards_tree` already uses) and appends `git diff --no-index -- /dev/null \"$file\"` per file. Exit 1 (files differ) is accepted under `set -e`; any other status exits loudly. Placed\u2026\n- - Header: one added sentence, `Untracked, non-ignored .rs files count.`, which also flows into `--help`.\n- ## How I tested it\n- - `sh -n scripts/mutants.sh` passes silently; `sh scripts/mutants.sh --help` shows the new sentence.\n- - Created untracked `crates/engine/src/probe_6166_tmp.rs` (3 lines) as the sole Rust change and ran the real `sh scripts/mutants.sh --in-diff origin/main -- --list`: `target/mutants/in-diff/diff.patch` held `--- /dev/null`, `+++ b/crates/engine/src/probe_6166_tmp.rs`, and every file line as a `+` l\u2026\n- - Created `target/probe-6166/probe.rs`, re-ran: the path never appears in the patch.\n- - Deleted all probes: with no untracked `.rs` files, `git diff \"$(git merge-base origin/main HEAD)\" -- '*.rs'` piped to `cmp -s` against the generated patch succeeds \u2014 byte-for-byte identical to today's output.\n- - `git status --porcelain` shows only `M scripts/mutants.sh`; every probe file removed.\n- - `sh scripts/mutants.sh areas` still runs (counts read 0 here because cargo-mutants is not installed \u2014 environmental, on a path this change does not touch). No Rust, web, or spec files touched, so their suites, `spec check`, and fmt/clippy gates have nothing new to judge; the `mutants.yml` PR run \u2026\n- ## Decisions\n- - Kept the three existing header lines word-for-word and put the new sentence on its own fourth line, rather than joining it to the previous line with a semicolon (rejected: the plan requires the old lines unchanged, and `--help` prints them verbatim).\n- - Followed the plan's temp-file-plus-redirect loop instead of piping into `while` (rejected: a piped loop runs in a subshell, so `exit \"$code\"` on a real `git diff` failure would not fail the script).\n- - No new automated test file (rejected: the repo has no harness for `scripts/mutants.sh`; the probes above are the verification).\n- ## For the reviewer\n- Worth a second look: `git diff --no-index` output for a new file includes `new file mode` and `index 0000000000..` lines \u2014 cargo-mutants' `--in-diff` accepts this `/dev/null`-rooted form, but the `-- --list` assertion in the acceptance criteria could only be checked where cargo-mutants is installed\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6166 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6166/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6166,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T06:50:21Z",
         "from_run": "48238655436",
         "gates": [
           {
@@ -9913,7 +9918,14 @@
         "source": "build",
         "until": "2026-12-09T07:18:26Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-09T06:48:26Z",
+      "run_id": "pending:779568db-1796798989",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T06:50:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9927,9 +9939,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T06:37:30Z",
+    "at": "2026-12-09T06:50:21Z",
     "url": "",
-    "what": "build #6168 on claude-4"
+    "what": "review #6177 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T06:35:03Z",
