@@ -10950,6 +10950,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6199": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T09:27:06Z",
+      "issue": 6191,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
