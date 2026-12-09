@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::{big_body, plain};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, slot};
 
 /// Its prompt re-opens when answered, so no `endTurn` is offered: it proves the playout guard.
 fn endless_question() -> CardDef {
@@ -74,8 +74,8 @@ fn busy_board(seed: &str) -> GameState {
     let mut state = board(seed);
     in_hand(&mut state, "fx-1", P1, 2);
     in_hand(&mut state, "fx-2", P1, 2);
-    put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-    put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+    put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     state
 }
 

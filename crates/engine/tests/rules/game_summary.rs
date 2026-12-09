@@ -2,6 +2,7 @@
 //! against an oracle it does not use. Hinder casts on draw (§2.4), Going Long is Quickdraw (R225): the games
 //! hold a cast and a Quickdraw deal, and a full hand burns a draw (R4).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -162,14 +163,14 @@ mod summarize_game_s9_11 {
         let dealt = game.state.clone();
         let p1_dealt = dealt.players.p1.hand.clone();
         // R225: the Quickdraw card is always dealt. p1 sends back one other card; p2 keeps.
-        assert!(hand(&dealt, PlayerId::P1).contains(&"fx-going-long".to_string()));
+        assert!(hand(&dealt, P1).contains(&"fx-going-long".to_string()));
         let returned = p1_dealt
             .iter()
             .find(|card| card.def_id != "fx-going-long")
             .expect("p1 was dealt nothing but the Quickdraw card")
             .clone();
         game.send(
-            PlayerId::P1,
+            P1,
             ActionBody::Mulligan {
                 keep: p1_dealt
                     .iter()
@@ -179,7 +180,7 @@ mod summarize_game_s9_11 {
             },
         );
         game.send(
-            PlayerId::P2,
+            P2,
             ActionBody::Mulligan {
                 keep: ids(&dealt.players.p2.hand),
             },
@@ -191,7 +192,7 @@ mod summarize_game_s9_11 {
         let turn_one_draws = draws_kept(&step_of(resolved), turn_start_in(&resolved.events));
         let resolved_after = resolved.after.clone();
 
-        let play = legal_actions(&game.state, PlayerId::P1)
+        let play = legal_actions(&game.state, P1)
             .into_iter()
             .find(|action| matches!(action, ActionBody::Play { .. }))
             .expect("p1 has no play on turn 1");
@@ -210,15 +211,15 @@ mod summarize_game_s9_11 {
             .iter()
             .find(|card| card.id == *played_id)
             .map(|card| card.def_id.clone());
-        game.send(PlayerId::P1, play.clone());
-        game.send(PlayerId::P1, ActionBody::EndTurn);
-        game.send(PlayerId::P2, ActionBody::EndTurn);
-        game.send(PlayerId::P1, ActionBody::Concede);
+        game.send(P1, play.clone());
+        game.send(P1, ActionBody::EndTurn);
+        game.send(P2, ActionBody::EndTurn);
+        game.send(P1, ActionBody::Concede);
 
         let summary = summarize_game(&fold_args(SEED, decks(), game.log.clone()))
             .expect("no summary of a finished game");
 
-        assert_eq!(summary.first, PlayerId::P1);
+        assert_eq!(summary.first, P1);
         assert_eq!(summary.winner, Winner::P2);
         assert_eq!(summary.reason, GameOverReason::Concede);
         assert_eq!(summary.turns, game.state.turn);
@@ -226,15 +227,15 @@ mod summarize_game_s9_11 {
         assert_eq!(summary.seats.p2.deck, p2_deck());
 
         // The hand after the mulligans: the step's, less turn 1's draw.
-        let mut p1_opening = hand(&resolved_after, PlayerId::P1);
+        let mut p1_opening = hand(&resolved_after, P1);
         for card in &turn_one_draws.p1 {
             splice_last_index_of(&mut p1_opening, card);
         }
         assert_eq!(sorted(&summary.seats.p1.opening), sorted(&p1_opening));
         assert!(summary.seats.p1.opening.contains(&"fx-going-long".to_string()));
         assert!(!summary.seats.p1.opening.contains(&returned.def_id));
-        assert_eq!(summary.seats.p1.opening.len(), hand(&dealt, PlayerId::P1).len());
-        assert_eq!(summary.seats.p2.opening, hand(&dealt, PlayerId::P2));
+        assert_eq!(summary.seats.p1.opening.len(), hand(&dealt, P1).len());
+        assert_eq!(summary.seats.p2.opening, hand(&dealt, P2));
 
         assert_eq!(
             summary
@@ -309,11 +310,11 @@ mod summarize_game_s9_11 {
                         && result.state.phase != Phase::Mulligan
                         && result.state.turn == 1
                     {
-                        let mut p1 = hand(&result.state, PlayerId::P1);
+                        let mut p1 = hand(&result.state, P1);
                         for card in &kept.p1 {
                             splice_last_index_of(&mut p1, card);
                         }
-                        opening = Some(PerPlayer::new(p1, hand(&result.state, PlayerId::P2)));
+                        opening = Some(PerPlayer::new(p1, hand(&result.state, P2)));
                     }
                     begun = true;
                     drawn.p1.extend(kept.p1.iter().cloned());
@@ -337,7 +338,7 @@ mod summarize_game_s9_11 {
                 assert_eq!(sorted(&summary.seats.p2.opening), sorted(&opening.p2), "{seed}");
             }
             for player in PLAYER_IDS {
-                let deck: IndexSet<String> = if player == PlayerId::P1 {
+                let deck: IndexSet<String> = if player == P1 {
                     live.decks.0.iter().cloned().collect()
                 } else {
                     live.decks.1.iter().cloned().collect()
@@ -367,9 +368,9 @@ mod summarize_game_s9_11 {
                 .any(|card| card.def_id == "fx-hinder")
         );
         let keep = ids(&game.state.players.p1.hand);
-        game.send(PlayerId::P1, ActionBody::Mulligan { keep });
+        game.send(P1, ActionBody::Mulligan { keep });
         let keep = ids(&game.state.players.p2.hand);
-        game.send(PlayerId::P2, ActionBody::Mulligan { keep });
+        game.send(P2, ActionBody::Mulligan { keep });
         let mut turn = 0;
         while game.state.result.is_none() {
             assert!(turn <= 2 * TURN_CAP_PLAYER_TURNS, "the game did not end");
@@ -422,14 +423,14 @@ mod summarize_game_s9_11 {
     #[test]
     fn r376_makes_no_summary_of_a_game_without_a_result() {
         let mut game = stepper("summary-unfinished", decks());
-        game.send(PlayerId::P1, ActionBody::Mulligan { keep: vec![] });
+        game.send(P1, ActionBody::Mulligan { keep: vec![] });
         assert!(summarize_game(&fold_args("summary-unfinished", decks(), game.log.clone())).is_none());
     }
 
     #[test]
     fn r376_leaves_the_opening_hands_empty_when_the_game_ended_before_a_turn_began() {
         let mut game = stepper("summary-early-concede", decks());
-        game.send(PlayerId::P2, ActionBody::Concede);
+        game.send(P2, ActionBody::Concede);
         let summary = summarize_game(&fold_args("summary-early-concede", decks(), game.log.clone()));
         assert_eq!(
             serde_json::to_value(&summary).expect("a summary serializes"),
@@ -455,7 +456,7 @@ mod summarize_game_s9_11 {
     #[test]
     fn skips_a_logged_action_the_engine_refuses_as_the_fold_does() {
         let live = play_random_game("summary-refused", Some(decks()));
-        let refused = Action::new(ActionBody::EndTurn, PlayerId::P2, "refused-0");
+        let refused = Action::new(ActionBody::EndTurn, P2, "refused-0");
         let mut log = vec![refused];
         log.extend(live.log.iter().cloned());
         assert_eq!(

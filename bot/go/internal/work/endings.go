@@ -117,6 +117,7 @@ func (x *Worker) suggest() {
 	}
 	prompt := x.Render("suggest", pyjson.New("repo", x.Cfg.Repo, "count", n,
 		"existing", existing, "declined", declined, "salvage", salvage,
+		"rubric", prompts.Fragment(x.Templates["rubric"]),
 		"priorities", ClassPriorities(x.Cfg.SuggestionPriorities), "area", SurveyArea(x.Plan)))
 	result := x.Call("suggest", prompt, wt.Cwd, true,
 		"propose improvements while a lane has nothing to start", false)
@@ -245,7 +246,7 @@ func (x *Worker) judgeOnce(found []*verdicts.Suggestion, cwd string, attempt int
 	}
 	prompt := x.Render("judge", pyjson.New("repo", x.Cfg.Repo, "count", len(found), "existing", existing,
 		"suggestions", prompts.Data(strings.Join(listed, "\n\n"), "The suggestions to judge"),
-		"decided", decided, "why_chars", verdicts.WhyAsk))
+		"decided", decided, "why_chars", verdicts.WhyAsk, "rubric", prompts.Fragment(x.Templates["rubric"])))
 	if err := herr.Try(func() {
 		result := x.Call("judge", prompt, cwd, true, "judge the survey's suggestions", false)
 		switch {

@@ -9,6 +9,9 @@
 //
 // No workers.dev or preview address: Access guards the hostname, and either would be a way around it.
 // `services` is not inherited by a named environment, so staging repeats it (with the rest, to be plain).
+// #6022: `SITE` binds the site Worker's `Admin` entrypoint, which no public address reaches; it answers as
+// the site does, and the dashboard's `/api/admin/awake` besides, without waking the server. `ACCESS_AUD`,
+// the Access application's AUD tag that worker/access.ts checks, is a `wrangler secret`, not a var.
 // wrangler.test.ts holds this file in place.
 //
 // Deploy (from the repository root, with the dashboard built into apps/admin/dist):
@@ -27,7 +30,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "services": [{ "binding": "SITE", "service": "jackioh" }],
+  "services": [{ "binding": "SITE", "service": "jackioh", "entrypoint": "Admin" }],
   "env": {
     "staging": {
       "name": "jackioh-admin-staging",
@@ -39,7 +42,7 @@
         "not_found_handling": "single-page-application",
         "run_worker_first": ["/api/*"]
       },
-      "services": [{ "binding": "SITE", "service": "jackioh-staging" }]
+      "services": [{ "binding": "SITE", "service": "jackioh-staging", "entrypoint": "Admin" }]
     }
   }
 }

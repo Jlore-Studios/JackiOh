@@ -20,7 +20,7 @@ use jackioh_server::bots::cosmetics::BotCosmetics;
 use jackioh_server::config::{
     AI_PERSONAS, BOT_DRAW_ANSWER_FIT, BOT_EMOTE_REPLY_DELAY_FIT, BOT_REMATCH_FIT, BOT_STRENGTHS,
     BOT_THINK_MAX_MS, BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT, EmoteTrigger, MULLIGAN_CLOCK_MS,
-    PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PersonaName, TURN_CLOCK_MS,
+    PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PersonaName, PersonaRow, TURN_CLOCK_MS,
 };
 use jackioh_server::db::store::{NewBot, PlayerSettingsLimits, PlayerSettingsMergeInput, StoreError};
 use jackioh_server::economy::store::CardPicks;
@@ -28,6 +28,7 @@ use jackioh_server::ranked::ladder::Ladder;
 use jackioh_shared::bots::signals::{RematchPlan, accepts_draw, idles_turn, rematch_plan, standing};
 use jackioh_shared::bots::think::{THINK_MODEL, ThinkFor, think_ms};
 
+use crate::support::common::seat_loadout;
 use crate::support::deps::{TestAppOptions, test_app_with};
 use crate::support::engine::{TEST_HEARS_EMOTES, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -688,29 +689,53 @@ async fn r639000_a_bot_aims_a_beat_before_a_targeted_attack() {
     assert!(aims.iter().any(|(index, frame)| *index > at && frame["aim"].is_null()), "{aims:?}");
 }
 
-#[tokio::test(start_paused = true)]
-async fn r1452_persona_greets_through_the_relay() {
-    // Balanced greets at the end of the mulligan every time (R645), from its pool within its dealt
-    // hand (R1344): the seed's hand holds one of the pool.
+/// Balanced's mulligan-end row: it greets at the end of the mulligan (R645), from its pool.
+fn balanced_greeting() -> &'static PersonaRow {
     let balanced = AI_PERSONAS
         .iter()
         .find(|(name, _)| *name == PersonaName::Balanced)
         .map(|(_, spec)| spec)
         .expect("the balanced persona");
-    let greeting = balanced
+    balanced
         .triggers
         .iter()
         .find(|(trigger, _)| *trigger == EmoteTrigger::MulliganEnd)
         .map(|(_, row)| row)
-        .expect("a mulligan-end row");
-    assert_eq!(greeting.chance, 1.0, "PREMISE: balanced always greets");
-    let seed = (0..200)
-        .map(|k| format!("seed-bot-greets-{k}"))
+        .expect("a mulligan-end row")
+}
+
+/// The first `<prefix>-<k>` seed whose bot (P2) is dealt one of `greeting`'s pool (R1344).
+fn greeting_seed(greeting: &PersonaRow, prefix: &str) -> String {
+    (0..200)
+        .map(|k| format!("{prefix}-{k}"))
         .find(|seed| {
             let hand = deal_emote_hand(seed, PlayerId::P2);
             greeting.pool.iter().any(|emote| hand.contains(emote))
         })
-        .expect("a seed whose bot holds a greeting");
+        .expect("a seed whose bot holds a greeting")
+}
+
+/// The person turns its auto end off and plays its emote-hearing card.
+async fn play_hearing_card(m: &BotMatch) {
+    submit(m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
+    let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|card| card["defId"] == TEST_HEARS_EMOTES)
+        .map(|card| card["instanceId"].clone())
+        .expect("the hearing card is in the person's hand");
+    submit(m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn r1452_persona_greets_through_the_relay() {
+    // Balanced greets at the end of the mulligan every time (R645), from its pool within its dealt
+    // hand (R1344): the seed's hand holds one of the pool.
+    let greeting = balanced_greeting();
+    assert_eq!(greeting.chance, 1.0, "PREMISE: balanced always greets");
+    let seed = greeting_seed(greeting, "seed-bot-greets");
 
     let m = bot_match(&seed, PlayerId::P1, PersonaName::Balanced, false).await;
     to_the_persons_turn(&m).await;
@@ -733,38 +758,13 @@ async fn r1452_persona_greets_through_the_relay() {
 #[tokio::test(start_paused = true)]
 async fn r1452_r1127_a_card_that_hears_emotes_hears_the_bots() {
     install_test_cards();
-    let balanced = AI_PERSONAS
-        .iter()
-        .find(|(name, _)| *name == PersonaName::Balanced)
-        .map(|(_, spec)| spec)
-        .expect("the balanced persona");
-    let greeting = balanced
-        .triggers
-        .iter()
-        .find(|(trigger, _)| *trigger == EmoteTrigger::MulliganEnd)
-        .map(|(_, row)| row)
-        .expect("a mulligan-end row");
-    let seed = (0..200)
-        .map(|k| format!("seed-bot-heard-{k}"))
-        .find(|seed| {
-            let hand = deal_emote_hand(seed, PlayerId::P2);
-            greeting.pool.iter().any(|emote| hand.contains(emote))
-        })
-        .expect("a seed whose bot holds a greeting");
+    let greeting = balanced_greeting();
+    let seed = greeting_seed(greeting, "seed-bot-heard");
 
     let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     to_the_persons_turn(&m).await;
     assert!(m.socket.of_type("emote").is_empty(), "PREMISE: the bot greeted already");
-    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
-    let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .find(|card| card["defId"] == TEST_HEARS_EMOTES)
-        .map(|card| card["instanceId"].clone())
-        .expect("the hearing card is in the person's hand");
-    submit(&m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
+    play_hearing_card(&m).await;
 
     let bot = m.bot().as_str().to_string();
     let minted = |log: &[(String, String, String)]| {
@@ -791,40 +791,15 @@ async fn r1452_r1127_a_card_that_hears_emotes_hears_the_bots() {
 #[tokio::test(start_paused = true)]
 async fn r1351000_a_blocked_bots_emote_reaches_no_one_and_a_card_still_hears_it() {
     install_test_cards();
-    let balanced = AI_PERSONAS
-        .iter()
-        .find(|(name, _)| *name == PersonaName::Balanced)
-        .map(|(_, spec)| spec)
-        .expect("the balanced persona");
-    let greeting = balanced
-        .triggers
-        .iter()
-        .find(|(trigger, _)| *trigger == EmoteTrigger::MulliganEnd)
-        .map(|(_, row)| row)
-        .expect("a mulligan-end row");
-    let seed = (0..200)
-        .map(|k| format!("seed-bot-muted-{k}"))
-        .find(|seed| {
-            let hand = deal_emote_hand(seed, PlayerId::P2);
-            greeting.pool.iter().any(|emote| hand.contains(emote))
-        })
-        .expect("a seed whose bot holds a greeting");
+    let greeting = balanced_greeting();
+    let seed = greeting_seed(greeting, "seed-bot-muted");
 
     let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     // R1351000: the person and the bot are blocked, as the block API says.
     assert!(m.actor.mute_emotes_between(PERSON, BOT));
     to_the_persons_turn(&m).await;
     assert!(m.socket.of_type("emote").is_empty(), "PREMISE: the bot greeted already");
-    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
-    let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .find(|card| card["defId"] == TEST_HEARS_EMOTES)
-        .map(|card| card["instanceId"].clone())
-        .expect("the hearing card is in the person's hand");
-    submit(&m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
+    play_hearing_card(&m).await;
 
     let bot = m.bot().as_str().to_string();
     let minted = |log: &[(String, String, String)]| {
@@ -852,36 +827,11 @@ async fn r2990000_a_watchers_emote_in_a_bot_match_reaches_the_person_and_neither
  {
     // The R1127 match: the person's emote-hearing card is down.
     install_test_cards();
-    let balanced = AI_PERSONAS
-        .iter()
-        .find(|(name, _)| *name == PersonaName::Balanced)
-        .map(|(_, spec)| spec)
-        .expect("the balanced persona");
-    let greeting = balanced
-        .triggers
-        .iter()
-        .find(|(trigger, _)| *trigger == EmoteTrigger::MulliganEnd)
-        .map(|(_, row)| row)
-        .expect("a mulligan-end row");
-    let seed = (0..200)
-        .map(|k| format!("seed-bot-watched-{k}"))
-        .find(|seed| {
-            let hand = deal_emote_hand(seed, PlayerId::P2);
-            greeting.pool.iter().any(|emote| hand.contains(emote))
-        })
-        .expect("a seed whose bot holds a greeting");
+    let greeting = balanced_greeting();
+    let seed = greeting_seed(greeting, "seed-bot-watched");
     let m = bot_match_with(&seed, PlayerId::P1, PersonaName::Balanced, false, &[TEST_HEARS_EMOTES]).await;
     to_the_persons_turn(&m).await;
-    submit(&m, "person-stay", json!({ "type": "setAutoEndTurn", "enabled": false })).await;
-    let card = to_json(&m.actor.view_for(m.person))["you"]["hand"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .find(|card| card["defId"] == TEST_HEARS_EMOTES)
-        .map(|card| card["instanceId"].clone())
-        .expect("the hearing card is in the person's hand");
-    submit(&m, "person-hear", json!({ "type": "play", "instanceId": card })).await;
+    play_hearing_card(&m).await;
     let minted = |log: &[(String, String, String)]| log.iter().filter(|(_, _, kind)| kind == "emote").count();
     for _ in 0..WAIT_STEPS {
         m.actor.idle().await;
@@ -1023,21 +973,7 @@ async fn r1834005_a_bot_seats_frames_look_like_a_persons() {
     let m = BotMatch { app, actor, socket, person: PlayerId::P1, seed: "seed-bot-dressed".to_string() };
     // Foils are left at the default: a card with no pick wears its kind's default, never the
     // account's (R1953001), for a bot as for a person.
-    let seat = |table: &str, card_back: &str| {
-        json!({
-            "table": table,
-            "field": "field-none",
-            "cardBack": card_back,
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the Starship kinds.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    };
+    let seat = |table: &str, card_back: &str| seat_loadout(table, "field-none", card_back, "foil-none");
     let frame = json!({
         "type": "loadouts",
         "p1": seat("table-wood", "card-back-starfield"),

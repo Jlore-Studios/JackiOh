@@ -1,8 +1,6 @@
-//! `state.pending`, the ten prompt kinds and the serializable continuation re-entering the asking script
-//! (SPEC §10.6, BUILD M3-T3): an open prompt survives JSON and answers; the opponent's `viewFor` shows
-//! `pendingFor: playerId`, no options; an `answer` outside `options` errors; `legalActions` lists every
-//! option. Also `resume` as script id, step and captured data, never a closure (§9.3); chains run to their
-//! end; a mid-list prompt parks its tail; R81's play-versus-resolution choices; R98's "a card that asks a
+//! `state.pending`, the prompt kinds and the serializable continuation (SPEC §10.6, BUILD M3-T3): prompts
+//! survive JSON, hide their options from the opponent and list each as a legal action; `resume` is data,
+//! never a closure (§9.3); a mid-list prompt parks its tail; R81's play choices; R98's "a card that asks a
 //! question while it resolves is still itself". Fixtures are this file's (BUILD §0).
 
 use serde::Serialize;
@@ -17,13 +15,10 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put, run_effect, slot,
+    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put_at, run_effect, slot,
 };
 use crate::rules::fixtures::scripts::{going_long, x_bolt};
 
-// Fixture definitions
-
-/// Copies `extra`'s keys over `into`'s.
 fn merge(into: &mut Value, extra: Value) {
     if let (Some(into), Value::Object(extra)) = (into.as_object_mut(), extra) {
         into.extend(extra);
@@ -109,8 +104,6 @@ fn defs() -> Vec<CardDef> {
         decoy(),
     ]
 }
-
-// Fixture scripts
 
 /// The chain's picks so far, oldest first (§10.6's "captured data").
 fn picked_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -338,8 +331,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness
-
 fn register() {
     let mut catalog = registered_catalog().clone();
     for card in defs() {
@@ -391,7 +382,6 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// `resolving_card`'s options.
 #[derive(Default)]
 struct Resolving {
     player: Option<PlayerId>,
@@ -490,7 +480,7 @@ fn refusal(
         .map(|why| why.to_string())
 }
 
-/// Answer the open prompt by option key, as a client returns what it was offered.
+/// Answer the open prompt by option key.
 fn answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, keys: &[&str]) -> Option<String> {
     let selection = keys
         .iter()
@@ -509,7 +499,6 @@ fn answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, keys: &[&str]) -> 
         .map(|error| error.to_string())
 }
 
-/// Apply one effect outside a card.
 fn run(state: &mut GameState, effect: Effect, controller: PlayerId) {
     run_effect(state, effect, controller);
 }
@@ -660,7 +649,6 @@ mod prompts_s10_6_m3_t3 {
         });
         let pending = state.pending.clone().expect("the mid-list prompt");
 
-        // The prompt, its options and continuation are plain data.
         expect_plain_data(&pending);
         assert_eq!(state.work.len(), 1);
         expect_plain_data(&state.work);
@@ -790,7 +778,6 @@ mod prompts_s10_6_m3_t3 {
             None
         );
         assert_eq!(state.pending.as_ref(), Some(&pending));
-        // The sink is over this state.
         let state_at: *const GameState = &state;
         with_sink(&mut state, |sink| assert!(std::ptr::eq(&*sink.state, state_at)));
     }
@@ -882,9 +869,8 @@ mod prompts_s10_6_m3_t3 {
         })
         .expect("the mode prompt");
 
-        // §10.7: with a prompt open the policy draws from its answers alone, as BUILD M3-T3's "legalActions
-        // lists every option" and R44 need. R211: either seat may concede meanwhile, so both are offered it;
-        // the policy never takes it (R84).
+        // §10.7: with a prompt open the policy draws from its answers alone (BUILD M3-T3, R44). R211: either
+        // seat may concede meanwhile; the policy never does (R84).
         let mut expected = prompt_answers(&pending);
         expected.push(ActionBody::Concede);
         assert_eq!(legal_actions(&state, P1), expected);
@@ -1008,8 +994,7 @@ mod prompts_s10_6_m3_t3 {
             ));
 
             assert_eq!(answer(sink, &pending, &["mode:left"]), None);
-            // The answered step, then the parked tail: 1 + 4 + 2, none twice. Answering continues what the
-            // prompt interrupted (R113); nothing else drains here.
+            // The answered step, then the parked tail: 1 + 4 + 2, none twice; nothing else drains (R113).
             assert_eq!(sink.state.players.p2.hero.health, HERO_HEALTH - 7);
             assert!(sink.state.pending.is_none());
             assert!(sink.state.work.is_empty());
@@ -1026,8 +1011,7 @@ mod prompts_s10_6_m3_t3 {
         });
         let owed = state.work[0].clone();
 
-        // The parked tail's hook is the card's (`cry`), no engine sequence's. R113 raises rather than drop an
-        // unresumable item, so lost wiring errors every mid-list prompt: assert the wiring.
+        // The tail's hook is the card's (`cry`): R113 raises on an unresumable item, so assert the wiring.
         assert!(can_resume(&state, &owed.resume));
         let mut nobody = owed.resume.clone();
         nobody.hook = "__noSuchHook".to_string();
@@ -1196,8 +1180,8 @@ mod prompts_s10_6_m3_t3 {
         for (name, effect) in &openers {
             let mut state = board(&format!("kind-{name}"));
             in_hand(&mut state, &plain.id, P1, 2);
-            put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-            put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
             let buried = new_instance(&mut state, &plain.id, P1, Zone::Graveyard { player: P1 });
             state.players.p1.graveyard.push(buried);
             run(&mut state, effect.clone(), P1);
@@ -1289,11 +1273,10 @@ mod prompts_s10_6_m3_t3 {
         assert!(dir_played.state.pending.is_none());
         assert_eq!(dir_played.state.players.p2.hero.health, HERO_HEALTH - 3);
 
-        // Tribute: the sacrificed units travel in `play.tributes`, their declaration answered in `targets`
-        // like any pick (#22's meal reads `ctx.targets`), as `legalActions` enumerates. The sacrifice is the
-        // validator's (§10.5 step 2, R90); R81: neither half pauses the play.
+        // Tribute: the sacrificed units travel in `play.tributes`, their declaration in `targets` (#22's meal
+        // reads `ctx.targets`); the validator sacrifices (§10.5 step 2, R90); R81: neither pauses the play.
         let mut trib_state = playing("r81-tribute");
-        let fodder = put(&mut trib_state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let fodder = put_at(&mut trib_state, &plain.id, slot(P1, Row::Units, 1));
         let summoner = in_hand(&mut trib_state, &tributer().id, P1, 1).remove(0);
         let trib_played = act_result(
             &trib_state,

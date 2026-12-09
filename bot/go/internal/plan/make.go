@@ -210,7 +210,7 @@ var PruneEvery = 24 * time.Hour
 
 // ShedWhenClosed is SHED_WHEN_CLOSED: what a closed thread's record sheds at once: the bulky parts only an
 // open one uses.
-var ShedWhenClosed = []string{"handoff", "last_findings", "self_check_findings", "strike_log", "votes",
+var ShedWhenClosed = []string{"handoff", "last_findings", "strike_log", "votes",
 	"asks", "taken_asks", "question", "paused", "hold", "handoff_requested", "waiting_comment", "own_review",
 	"build_next", "waiting_turn", "turn", "decision"}
 

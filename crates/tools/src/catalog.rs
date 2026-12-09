@@ -304,6 +304,21 @@ fn validate_face(
             "Flexible is a Unit's keyword; a non-Unit face prints none (R3828000)",
         );
     }
+    // R5936000: a card that prints GIGA prints no Flexible, which would change nothing (a GIGA
+    // takes both rows of its two lanes as it enters, R3546000).
+    if kinds_written
+        .iter()
+        .any(|kind| kind.and_then(Json::as_str) == Some("GIGA"))
+        && kinds_written
+            .iter()
+            .any(|kind| kind.and_then(Json::as_str) == Some("Flexible"))
+    {
+        fail(
+            failures,
+            &at,
+            "a face that prints GIGA prints no Flexible, which would change nothing (R5936000)",
+        );
+    }
     let stat_line = animated;
 
     // Stats: present on both faces of every Unit, on an Animated backrow card's as a whole line or not
@@ -2405,6 +2420,28 @@ mod tests {
         );
         // No more than a Field Spell without it has one.
         assert_eq!(check_catalog(&faced("[]", Some(0), Some(6))).failures, stats);
+    }
+
+    #[test]
+    fn r5936000_no_face_prints_both_giga_and_flexible() {
+        // The shipped catalog prints no face with both (S+ #106 lost Flexible in issue #5936).
+        assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
+        // Core #2, a Unit: GIGA beside Flexible on its base face fails with the ruling's message.
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"},{"kind":"Flexible"}]"#),
+            [
+                "catalog[\"core-002\"].base: a face that prints GIGA prints no Flexible, which would change nothing (R5936000)"
+            ]
+        );
+        // Either keyword alone passes.
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"}]"#),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"Flexible"}]"#),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

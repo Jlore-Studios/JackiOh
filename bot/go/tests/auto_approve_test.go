@@ -162,6 +162,10 @@ func TestAutoApprove_TheJudgeReadsTheWindowAndItsWordLandsOnTheIssue(t *testing.
 	judge := r.Calls[1]
 	assertEqual(t, judge.Role, "judge")
 	assertIn(t, "## The latest decisions on suggestions", judge.Prompt)
+	for _, call := range r.Calls[:2] { // the survey's and the judge's rubric (#5784)
+		assertIn(t, "- **A speed-up nobody measured.**", call.Prompt)
+		assertNotIn(t, "$rubric", call.Prompt)
+	}
 	assertIn(t, "#30 Patch: an old idea: came to nothing (rejected by @jgoetzmann). Why: nothing acts on it.",
 		judge.Prompt)
 	assertIn(t, "### Suggestion 2: Patch: a puzzle mode", judge.Prompt)
@@ -260,7 +264,7 @@ func TestAutoApprove_ThePromptAsksForEveryPlaceholder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"repo", "count", "decided", "existing", "suggestions", "why_chars"} {
+	for _, name := range []string{"repo", "count", "decided", "existing", "suggestions", "why_chars", "rubric"} {
 		assertTrue(t, names[name], name)
 	}
 	surveyNames, err := prompts.Placeholders("suggest", config.PromptsDir)
@@ -268,11 +272,28 @@ func TestAutoApprove_ThePromptAsksForEveryPlaceholder(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertTrue(t, surveyNames["salvage"], "salvage")
-	survey, err := prompts.Load("suggest", config.PromptsDir)
+}
+
+// #5784: the survey and its judge read one rubric, `rubric.md`, which neither restates, so the two cannot
+// drift apart.
+func TestAutoApprove_TheSurveyAndTheJudgeShareOneRubric(t *testing.T) {
+	rubric, err := prompts.Load("rubric", config.PromptsDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertIn(t, "## What gets rejected", survey.Template)
+	fragment := prompts.Fragment(rubric.Template)
+	assertTrue(t, strings.HasPrefix(fragment, "## What gets rejected"), fragment[:min(len(fragment), 40)])
+	assertIn(t, "- **A speed-up nobody measured.**", fragment)
+	for _, name := range []string{"suggest", "judge"} {
+		names, err := prompts.Placeholders(name, config.PromptsDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertTrue(t, names["rubric"], name)
+		template, _ := prompts.Load(name, config.PromptsDir)
+		assertNotIn(t, "speed-up nobody measured", template.Template)
+		assertNotIn(t, "## What gets rejected", template.Template)
+	}
 }
 
 func TestAutoApprove_TheConfigDefaultsToOff(t *testing.T) {

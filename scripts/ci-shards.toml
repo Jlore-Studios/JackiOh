@@ -62,6 +62,15 @@
 # `tools, wasm k/8` shard still passes eight minutes on a base that holds #4739, split the
 # group's tests across more binaries or daily-move the slowest, with a cheaper per-pull-request
 # test keeping each rule.
+# #5787 flagged `tools, wasm 4/8` at 10m 34s on b543ab6, the Stinkyscape++ wave-1 branch, with the
+# count at its cap. On main (d76bef19bf, four cores) the group compiles in about 207 s, which every
+# shard repeats, and its shards' tests ran 34 to 107 s, 4/8 the slowest. The six Assault band tests
+# (`assault_sim::`) were 806 of about 1,390 CPU seconds of its heavy tests, and level 20's fights
+# were played twice; one test now plays them once, leaving about 263 CPU seconds in the heaviest
+# shard against 312. The lever left is a group `tools assault` for `assault_sim::`, with
+# `--skip assault_sim::` on `tools, wasm`: it needs .github/ci/rust-test.toml and
+# bot/tests/test_ci_matrix.py, and its count joins this file only in the pull request that adds
+# the group, since a name matrix.py does not know fails the `changes` job and with it every check.
 "tools, wasm" = 8
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.
