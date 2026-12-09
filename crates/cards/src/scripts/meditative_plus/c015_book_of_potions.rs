@@ -1,4 +1,4 @@
-//! M+ #15 Book of Potions (SPEC §8.9 row 15, BUILD M11 row M+ 15).
+//! Meditative+ #15 Book of Potions (SPEC §8.9 row 15, R380, R1179003).
 //! As M+ #14 Potion Pouch, Radiant on both faces: `add_random_from_catalog { query: { tags: [Potion] },
 //! count, radiant: true }`; the count is read via `param` (R386).
 
@@ -53,6 +53,9 @@ mod tests {
         s
     }
 
+    mod base {
+        use super::*;
+
     #[test]
     fn r1179003_adds_1_random_radiant_potion_card() {
         crate::register_all();
@@ -75,6 +78,10 @@ mod tests {
         s.play(BOOK, json!({}));
         assert_eq!(added(&s).len(), 2);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_adds_2() {
@@ -90,5 +97,6 @@ mod tests {
                 assert!(card.radiant, "the added potion is Radiant");
             }
         }
+    }
     }
 }

@@ -227,7 +227,6 @@ mod tests {
         #[test]
         fn r640_it_is_quickdraw() {
             assert_eq!(script().base.flags().quickdraw, Some(true));
-            assert_eq!(script().radiant.flags().quickdraw, Some(true));
         }
 
         #[test]
@@ -460,6 +459,31 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r640_the_radiant_face_is_quickdraw() {
+            assert_eq!(script().radiant.flags().quickdraw, Some(true));
+        }
+
+        #[test]
+        fn r1563003_radiant_aestheticize_the_game_discovers_its_plans_radiant() {
+            for plan in [SPA_DAY, GARAGE_SALE, LEG_DAY] {
+                let mut s = casting_for(AESTHETICIZE, true, 1);
+                s.play(ID, json!({}));
+                let mut offered = s.prompt_modes();
+                offered.sort();
+                assert_eq!(offered, vec![SPA_DAY, GARAGE_SALE, LEG_DAY]);
+                assert_eq!(
+                    def_ids(&added(&s)),
+                    vec![AESTHETICIZE],
+                    "the plan waits for the answer"
+                );
+                s.answer(pick::mode(plan));
+                let cards = added(&s);
+                assert_eq!(def_ids(&cards), vec![AESTHETICIZE, plan]);
+                assert!(cards.iter().all(|card| card.radiant));
+            }
+        }
 
         #[test]
         fn r3569006_a_radiant_glimpse_comes_with_a_radiant_infinite_reserves() {
