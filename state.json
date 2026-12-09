@@ -9025,6 +9025,13 @@
     "6151": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T02:48:58Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "One build script (`e2e/scripts/shard-specs.mjs`), its test file and one README paragraph; none of the five hard lines holds (no engine, AI, cross-crate, migration or 40-file change)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
