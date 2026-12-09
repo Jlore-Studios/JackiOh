@@ -5,6 +5,7 @@ branches a fresh survey still lets go."""
 from __future__ import annotations
 
 import importlib.util
+import json
 import unittest
 from unittest import mock
 from datetime import datetime, timedelta, timezone
@@ -130,14 +131,46 @@ class IssueTests(unittest.TestCase):
         self.assertNotIn("squishy:", out)
 
     def test_the_dead_files_go_to_the_night_bot_and_the_instructions_to_squishy(self):
-        # #3676: Squishy takes only what a person hands it, but for the agent instructions, since it
-        # alone may change .claude/skills/.
+        # #3676: Squishy takes only what a person hands it, but for the agent instructions.
         out = self.open("files", [])
         self.assertIn("bot:build", out)
         self.assertNotIn("squishy:", out)
         out = self.open("instructions", [])
         self.assertIn("squishy:build", out)
         self.assertNotIn("bot:build", out)
+
+    def test_the_skills_go_to_a_person_and_no_bot_plans_them(self):
+        # #6044: no bot may write .claude/, so the skills issue is labelled human from the start.
+        out = self.open("skills", [])
+        self.assertIn("would open 'Architecture: weekly hygiene, skills, 2026-10-28'", out)
+        self.assertIn("human", out)
+        self.assertNotIn("bot:build", out)
+        self.assertNotIn("squishy:", out)
+
+    def test_no_bot_config_excepts_the_skills_and_no_bot_issue_asks_for_them(self):
+        # #6044: both bots forbid all of .claude/, and the bots' weekly issues never ask to change it.
+        for home in (".harness", ".squishy"):
+            config = json.loads((REPO_ROOT / home / "config.json").read_text(encoding="utf-8"))
+            self.assertIn(".claude/", config["forbidden_paths"], home)
+            self.assertFalse([p for p in config["forbidden_paths"] if p.startswith("!.claude")], home)
+        for kind in ("files", "instructions"):
+            text = (REPO_ROOT / ".github" / "hygiene" / f"{kind}.md").read_text(encoding="utf-8")
+            self.assertNotIn(".claude/skills/*", text, kind)
+            self.assertNotIn("may change `.claude/skills/`", text, kind)
+
+    def test_the_skills_template_takes_the_table_and_the_workflow_feeds_it(self):
+        text = (REPO_ROOT / ".github" / "hygiene" / "skills.md").read_text(encoding="utf-8")
+        for slot in ("<!-- run -->", "<!-- skills -->", "<!-- guidance -->"):
+            self.assertIn(slot, text)
+        workflow = (REPO_ROOT / ".github" / "workflows" / "hygiene.yml").read_text(encoding="utf-8")
+        self.assertIn("branches.py skills > skills-report.md", workflow)
+        self.assertIn("branches.py issue skills .github/hygiene/skills.md skills-report.md", workflow)
+        self.assertIn("fetch-depth: 0", workflow)
+        with mock.patch.object(branches, "gh_json", return_value=[]):
+            out = branches.open_issue("o/r", "skills", text, "| table |", "", "https://run", "2026-10-28",
+                                      dry_run=True)
+        self.assertIn("| table |", out)
+        self.assertNotIn("<!-- skills -->", out)
 
     def test_none_while_the_last_of_its_kind_is_open(self):
         open_audit = [{"number": 7, "title": branches.KINDS["code"] + ", 2026-10-25"},
@@ -152,6 +185,49 @@ class IssueTests(unittest.TestCase):
         self.assertIn("CLAUDE.md rule 13", text)
         workflow = (REPO_ROOT / ".github" / "workflows" / "code-audit.yml").read_text(encoding="utf-8")
         self.assertIn("branches.py issue code .github/hygiene/code.md", workflow)
+
+
+class SkillsTests(unittest.TestCase):
+    """`measure_skills` and `skills_report`: what a person needs to judge each skill (#6044)."""
+
+    SKILL = "---\nname: tidy\ndescription: >\n  Tidy the code.\n  Use when asked | to.\nlicense: MIT\n---\n\n# Tidy\n"
+
+    def fake_git(self, *args):
+        now = int(NOW.timestamp())
+        old, new = now - 61 * 86400, now - 59 * 86400
+        if args[0] == "ls-tree":
+            return ".claude/skills/tidy/SKILL.md\n.claude/skills/tidy/agents/a.md\n.claude/skills/loose/README.md\n"
+        if args[0] == "show":
+            return self.SKILL if args[1].endswith("SKILL.md") else "one\ntwo\n"
+        if args[0] == "blame":
+            times = [old, new] if args[-1].endswith("a.md") else [old] * 9
+            return "".join(f"{'a' * 40} 1 1 1\ncommitter-time {t}\n\tline\n" for t in times)
+        if args[0] == "grep":
+            return "HEAD:CLAUDE.md\nHEAD:.claude/skills/tidy/agents/a.md\nHEAD:bot/README.md\n"
+        raise AssertionError(args)
+
+    def test_each_skill_is_measured_from_git(self):
+        [tidy] = branches.measure_skills(NOW, self.fake_git)
+        self.assertEqual(tidy["name"], "tidy")
+        self.assertEqual(tidy["files"], 2)
+        self.assertEqual(tidy["lines"], len(self.SKILL.splitlines()) + 2)
+        self.assertEqual(tidy["bytes"], len(self.SKILL) + len("one\ntwo\n"))
+        self.assertEqual(tidy["settled"], 10, "a line settles only once SETTLED_DAYS have passed")
+        self.assertEqual(tidy["citers"], ["CLAUDE.md", "bot/README.md"], "the skill's own files cite nothing")
+        self.assertEqual(tidy["description"], "Tidy the code. Use when asked | to.")
+
+    def test_the_table_escapes_pipes_and_cuts_long_citer_lists(self):
+        citers = [f"f{i}.md" for i in range(branches.CITERS_SHOWN + 2)]
+        table = branches.skills_report([{"name": "tidy", "files": 1, "bytes": 1234, "lines": 10, "settled": 4,
+                                         "description": "a | b", "citers": citers},
+                                        {"name": "lone", "files": 1, "bytes": 1, "lines": 1, "settled": 0,
+                                         "description": "", "citers": []}])
+        self.assertIn(f"Unchanged {branches.SETTLED_DAYS} days", table)
+        self.assertIn("| `tidy` | 1 | 1,234 | 10 | 4 of 10 |", table)
+        self.assertIn("and 2 more", table)
+        self.assertIn("a \\| b", table)
+        self.assertIn("| nothing | _no description_ |", table)
+        self.assertEqual(branches.skills_report([]), "No skill is under `.claude/skills/`.")
 
 
 if __name__ == "__main__":

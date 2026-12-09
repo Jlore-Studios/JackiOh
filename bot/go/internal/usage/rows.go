@@ -225,6 +225,9 @@ type Run struct {
 	Session    string `csv:"session"`
 	HandedOff  string `csv:"handed_off"`
 	ModelCalls Num    `csv:"model_calls"`
+	// Added for surveys (#6051): of a `suggest` run, how many of its suggestions its judge would approve, so the
+	// usage issue sets a survey's yield beside its cost; blank on every other run.
+	Approved Num `csv:"approved"`
 }
 
 // Key is its run id; one with none is its end, its subscription and its item.

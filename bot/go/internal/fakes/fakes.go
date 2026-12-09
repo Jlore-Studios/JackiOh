@@ -885,6 +885,20 @@ func (o *Own) ListRuns(workflow string, status string, limit int, cached bool) [
 	return head(out, limit)
 }
 
+// ListBranchRuns is every run narrowed as GitHub does: a run's `head_branch`, `event` and `status`
+// match each filter given (`status` completed is any run that ended).
+func (o *Own) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	out := []*pyjson.Object{}
+	for _, run := range runs(o.Runs) {
+		if (branch == "" || pyjson.Equal(run.Get("head_branch"), branch)) &&
+			(event == "" || pyjson.Equal(run.Get("event"), event)) &&
+			(status == "" || pyjson.Equal(run.Get("status"), status)) {
+			out = append(out, run)
+		}
+	}
+	return head(out, limit)
+}
+
 func (o *Own) RerunFailedJobs(runID any) { o.Reruns = append(o.Reruns, runID) }
 
 type Approval struct {

@@ -340,7 +340,7 @@ func newBackendsWorld(t *testing.T, fake, name string) *backendsWorld {
 	if err := os.WriteFile(w.bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	w.pool = providers.Load(ts.Root)
+	w.pool = ts.CommittedPool()
 	return w
 }
 

@@ -253,7 +253,7 @@ func (w *workWorld) bundleHead(branch ...string) string {
 }
 
 // `cmd_work` pings a capped Claude account before the run. claude-2's 5-hour cap is 90% and a
-// build starts only under 85% (`start_headroom`).
+// build starts only under 80% (`start_headroom`).
 func TestWork_AFreshReadingWithoutHeadroomStopsABuildBeforeAnyModelWork(t *testing.T) {
 	w := newWorkWorld(t)
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": "rules v2\n"}),
@@ -264,7 +264,7 @@ func TestWork_AFreshReadingWithoutHeadroomStopsABuildBeforeAnyModelWork(t *testi
 		"utilization", 0.87, "resets_at", "2099-01-01T00:00:00Z"))
 	result := worker.Run()
 	assertEqual(t, result.Get("interrupt"), "usage")
-	assertIn(t, "too close to its 90% cap to start a long run (it starts under 85%)",
+	assertIn(t, "too close to its 90% cap to start a long run (it starts under 80%)",
 		result.Str("reason"))
 	assertEqual(t, len(r.Calls), 0)
 	assertEqual(t, dig(t, result, "usage", "five_hour", "utilization"), 0.87)

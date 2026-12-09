@@ -8,6 +8,10 @@ names a card of each kind, and adding a dummy Classic+ unit (a vanilla (1) 1/1 H
 since v0.3.0 the cards are Rust, and the files and gates below are the Rust ones. The contract a card file is held to is
 [`crates/cards/README.md`](../crates/cards/README.md). Its voice lines are rendered by a synthesizer you install once, or by GitHub's runners: [§7](#7-rendering-the-voice-lines).
 
+Before you write a hook, look for what already does the job: the prelude's read helpers, the `effects` verbs,
+the random pools in `crates/cards/src/query.rs` and a card with the same keyword. The engine's README,
+[Reuse before you write](../crates/engine/README.md#reuse-before-you-write), maps them, with the testkit's `scenario()` for the tests.
+
 ## 1. The files, in the order to touch them
 
 A Classic+ card is shown. Core cards live in `src/scripts/core/`, Classic in `src/scripts/classic/`. `cNNN_slug` is the card's spec

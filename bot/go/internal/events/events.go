@@ -1025,6 +1025,10 @@ func shippedOver(ctx *hctx.Context, run *pyjson.Object) bool {
 // when its failing check passes locally (`ci_reruns`, #2948).
 func fixCI(ctx *hctx.Context, number int, pull *pyjson.Object, names map[string]bool,
 	record *pyjson.Object, run *pyjson.Object, sha string, failed string, early, onHead bool) string {
+	// A job red on `main` too is no fault of the pull request's: held, no fix and no strike (#6048).
+	if held := holdForMain(ctx, number, pull, names, record, run, sha, failed, early, onHead); held != "" {
+		return held
+	}
 	fixes := py.MustInt(record.GetOr("ci_fixes", 0))
 	link := "no CI run found"
 	if run.Truthy("html_url") {

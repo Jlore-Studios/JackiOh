@@ -102,7 +102,7 @@ var sections = []section{
 	{7, "Idle with room", "Minutes with room under the caps and no run, and why", (*drawing).idle},
 	{8, "Lanes and runners", "Lanes allowed and held per account, and the runner slots and planning lanes against their limits", (*drawing).lanes},
 	{9, "The queue", "Items waiting by kind and difficulty, the wait to start, and the items held for their owner", (*drawing).queue},
-	{10, "Cost", "Model minutes, tokens and reported USD per account per day, and per item approved", (*drawing).cost},
+	{10, "Cost", "Model minutes, tokens and reported USD per account per day, per survey day and per item approved", (*drawing).cost},
 	{11, "Overshoot", "How far past its cap a run went when that cap stopped it", (*drawing).overshoot},
 	{12, "The shared account", "Readings of the shared account that rose while no bot run went", (*drawing).shared},
 	{13, "Weekly walls", "When each medium subscription reached its weekly cap, and the days it was refused", (*drawing).walls},
@@ -873,8 +873,62 @@ func (d *drawing) cost() []string {
 	lines = append(append(lines, tokenRows...), "", "**Reported USD per day:**", "", header, rule)
 	lines = append(append(lines, usdRows...), "", fmt.Sprintf("**The last %d days:**", DaysShown), "")
 	lines = append(append(lines, totals...), "")
+	lines = append(lines, d.surveys(b)...)
 	lines = append(lines, d.perItem(from)...)
 	return append(lines, note("From `runs-*.csv`. Reported USD is the Claude CLI's API-price figure, not a bill."))
+}
+
+// surveys is one line a day (`b`'s points): the surveys (`suggest` runs) that ended in it, the subscriptions
+// they ran on, their model minutes and reported USD, and how many suggestions their judge would approve
+// (`Run.Approved`), so a survey's yield shows beside its cost and a week of them shows where they ran (#6051).
+func (d *drawing) surveys(b Bounds) []string {
+	type day struct {
+		runs                   int
+		on                     map[string]int
+		minutes, usd, approved float64
+	}
+	days := make([]day, b.Points())
+	for _, p := range d.subs {
+		for _, r := range runsSince(d.f, p.ID, b.From()) {
+			i := b.Index(r.EndedAt)
+			if r.Kind != "suggest" || i < 0 {
+				continue
+			}
+			x := &days[i]
+			if x.on == nil {
+				x.on = map[string]int{}
+			}
+			x.runs++
+			x.on[r.Subscription]++
+			x.minutes += r.ModelMinutes.V
+			x.usd += r.USDReported.V
+			x.approved += r.Approved.V
+		}
+	}
+	labels := b.Labels(d.zone, "01-02")
+	lines := []string{"**Surveys per day** (where they ran, what they spent, and the suggestions their judge " +
+		"would approve):", ""}
+	for i, x := range days {
+		if x.runs == 0 {
+			continue
+		}
+		ids := make([]string, 0, len(x.on))
+		for id := range x.on {
+			ids = append(ids, id)
+		}
+		ids = py.SortedBy(ids, func(id string) []any { return []any{-x.on[id], id} })
+		on := make([]string, len(ids))
+		for j, id := range ids {
+			on[j] = fmt.Sprintf("%s %d", code(id), x.on[id])
+		}
+		lines = append(lines, fmt.Sprintf("- %s: %d on %s; %s model minutes, %s reported; %s approved",
+			labels[i], x.runs, strings.Join(on, ", "), numText(x.minutes), usdText(x.usd),
+			numText(x.approved)))
+	}
+	if len(lines) == 2 {
+		return []string{fmt.Sprintf("No survey in the last %d days.", DaysShown), ""}
+	}
+	return append(lines, "")
 }
 
 // perItem is the cost of each item approved since `from`, by the subscription that built it: the model minutes

@@ -53,9 +53,6 @@ var repoMetaAutomated = []string{
 	"patches log: 6d44be2..c9ca419",                          // promote-production.yml's technical log
 	"Promote main to production: 28 commit(s) up to 6d44be2", // scripts/promote-production.sh
 	"Promote main to production: 1 commit(s) up to c9ca419",
-	"AI gen 8 (improve): the opening plays its two-drops first",             // the improve lane's, retired (#4701)
-	"AI gen 12 (unban): Mirror Image is played again",                       // the unban lane's, retired (#4701)
-	"AI gen 14 (learn): the learned evaluation, retrained on 100,000 games", // the learn lane's, retired (#4701)
 }
 
 var repoMetaConventional = []string{
@@ -97,7 +94,6 @@ var repoMetaBad = []string{
 	"patches ship: v0.3.Y", // ship names a micro patch's version
 	"patches log: soon",
 	"Promote main to production: soon",
-	"AI gen 3 (sideways): a lane that does not exist",
 	`Revert "Share a room"`,
 	"",
 }
@@ -126,7 +122,6 @@ func TestRepoMeta_TheAutomatedTitlesAreTheOnesTheirToolsWrite(t *testing.T) {
 	assertIn(t, `range="${OLD:0:7}..${NEW:0:7}"`, workflowsRead(t, "promote-production.yml"))
 	promote := repoMetaRead(t, "scripts", "promote-production.sh")
 	assertIn(t, `--title "Promote main to production: $COUNT commit(s) up to ${cand:0:7}"`, promote)
-	assertTrue(t, triage.PullTitleOK("AI gen 2 (unban): in training, nothing promoted yet"))
 }
 
 func TestRepoMeta_ABotTakesItsBuildersTitleWhenItPassesElseItsIssues(t *testing.T) {

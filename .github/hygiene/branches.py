@@ -4,9 +4,11 @@ a person ticks (.github/workflows/hygiene.yml, code-audit.yml, hygiene-delete.ym
 
   survey                             every branch, its pull requests and what its bot name points at
   report SURVEY                      the stale branches as checkboxes, for a person to tick
+  skills                             each skill's size, what loads it and its lines settled for
+                                     SETTLED_DAYS, read from git, as the `skills` issue's table
   issue KIND TEMPLATE REPORT GUIDE   open the week's `files` issue or the `code` audit for the night
-                                     bot, or the week's `instructions` issue for Squishy, unless that
-                                     kind's last one is still open
+                                     bot, the week's `instructions` issue for Squishy, or the week's
+                                     `skills` issue for a person, unless that kind's last one is open
   delete ISSUE                       delete the branches ticked in that issue, after surveying again
 
 A branch is safe to delete when nothing live uses it and deleting it loses nothing that cannot come
@@ -39,18 +41,28 @@ KEEP = {"_production", "_staging", "_brag", "_bot-state", "_bot-journal", "_bot-
 NAMED = re.compile(r"(?:bot|squishy)/(?:issue-(?P<issue>\d+)|old/issue-(?P<old>\d+)-.+"
                    r"|oneshot-(?P<oneshot>\d+)/.+|wip/(?P<pr>\d+))")
 TITLE = "Architecture: weekly hygiene"
-#: Each issue's title before its date: the two a week opens, so each cleanup is a pull request of its
-#: own (#888), and the code audit code-audit.yml opens every three days (#900, #2142).
+#: Each issue's title before its date: the three a week opens, so each cleanup is a pull request of its
+#: own (#888, #6044), and the code audit code-audit.yml opens every three days (#900, #2142).
 KINDS = {"files": f"{TITLE}, dead files and archives", "instructions": f"{TITLE}, agent instructions",
+         "skills": f"{TITLE}, skills",
          "code": "Patch: audit the codebase for dead code, duplicates and zombie routes"}
 #: A ticked checkbox in the branch section, its branch the first code span; a struck one no longer matches.
 TICKED = re.compile(r"^\s*- \[[xX]\] `([^`]+)`", re.M)
 LABELS = ("architecture", "difficulty:hard", "bot:build", "person merges")
 #: Each kind's labels: the night bot's queue (`bot:build`), but for the agent instructions, which go to
-#: Squishy (`squishy:build`), since it alone may change `.claude/skills/`; no other workflow queues
-#: for Squishy, which takes only what a person hands it (#3676).
+#: Squishy (`squishy:build`), the one issue a workflow hands it, since it otherwise takes only what a
+#: person hands it (#3676); and the skills, which no bot may write (both forbid `.claude/`, and Claude
+#: Code refuses a write there from a bot's run whatever the harness allows), so they are a person's
+#: from the start: `human` keeps every bot off them and no bot plans them (#6044).
 KIND_LABELS = {"files": LABELS, "code": LABELS,
-               "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges")}
+               "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges"),
+               "skills": ("architecture", "difficulty:medium", "human")}
+#: Where the skills live, from the repository's root.
+SKILLS_DIR = ".claude/skills"
+#: A skill's line is settled once no commit has touched it for this many days (#6044).
+SETTLED_DAYS = 60
+#: How many of the files that cite a skill its row names; the rest are counted.
+CITERS_SHOWN = 4
 #: The issue body's limit is 65,536 characters; the report gives way first.
 REPORT_LIMIT = 30_000
 
@@ -104,6 +116,10 @@ def classify(branch: dict[str, Any], *, default: str, protected: set[str], now: 
 
 def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
 def gh_json(*args: str) -> Any:
@@ -247,6 +263,7 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     if still_open:
         return f"#{still_open[0]['number']} is still open, so no new {kind} issue this time"
     body = (template.replace("<!-- run -->", run_url).replace("<!-- branches -->", report)
+            .replace("<!-- skills -->", report)
             .replace("<!-- guidance -->", guidance.strip() or "_The guidance step gave nothing this week._"))
     title = f"{prefix}, {today}"
     if dry_run:
@@ -255,6 +272,73 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     for label in KIND_LABELS[kind]:
         args += ["--label", label]
     return f"opened {gh(*args).strip()}"
+
+
+def description(skill_md: str) -> str:
+    """A SKILL.md's frontmatter `description`, folded onto one line: the words that load the skill."""
+    lines = skill_md.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return ""
+    out: list[str] = []
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if out and line[:1] in (" ", "\t"):
+            out.append(line.strip())
+        elif out:
+            break
+        elif line.startswith("description:"):
+            first = line.removeprefix("description:").strip()
+            out.append("" if first in (">", "|", ">-", "|-") else first)
+    return " ".join(w for w in out if w).strip().strip('"')
+
+
+def measure_skills(now: datetime, run: Callable[..., str] = git) -> list[dict[str, Any]]:
+    """Each skill under SKILLS_DIR at HEAD: its files' bytes and lines, its description, the files
+    outside it that cite it, and how many of its lines no commit has touched for SETTLED_DAYS."""
+    cutoff = (now - timedelta(days=SETTLED_DAYS)).timestamp()
+    files: dict[str, list[str]] = {}
+    for path in run("ls-tree", "-r", "--name-only", "HEAD", "--", f"{SKILLS_DIR}/").split():
+        name = path.removeprefix(f"{SKILLS_DIR}/").split("/")[0]
+        files.setdefault(name, []).append(path)
+    skills = []
+    for name, paths in sorted(files.items()):
+        if f"{SKILLS_DIR}/{name}/SKILL.md" not in paths:
+            continue
+        size = lines = settled = 0
+        for path in paths:
+            text = run("show", f"HEAD:{path}")
+            size += len(text.encode("utf-8"))
+            lines += len(text.splitlines())
+            times = re.findall(r"^committer-time (\d+)$", run("blame", "--line-porcelain", "HEAD", "--", path),
+                               re.M)
+            settled += sum(1 for t in times if int(t) <= cutoff)
+        try:
+            cited = run("grep", "-l", "-F", f"skills/{name}", "HEAD").split()
+        except subprocess.CalledProcessError:
+            cited = []
+        citers = sorted(c.removeprefix("HEAD:") for c in cited
+                        if not c.removeprefix("HEAD:").startswith(f"{SKILLS_DIR}/{name}/"))
+        skills.append({"name": name, "files": len(paths), "bytes": size, "lines": lines, "settled": settled,
+                       "description": description(run("show", f"HEAD:{SKILLS_DIR}/{name}/SKILL.md")),
+                       "citers": citers})
+    return skills
+
+
+def skills_report(skills: list[dict[str, Any]]) -> str:
+    """The skills issue's table: what a person needs to judge each skill (#6044)."""
+    if not skills:
+        return f"No skill is under `{SKILLS_DIR}/`."
+    lines = [f"| Skill | Files | Bytes | Lines | Unchanged {SETTLED_DAYS} days | Cited by | Loaded when |",
+             "|---|---|---|---|---|---|---|"]
+    for s in skills:
+        shown = ", ".join(f"`{c}`" for c in s["citers"][:CITERS_SHOWN])
+        more = len(s["citers"]) - CITERS_SHOWN
+        cited = (f"{shown} and {more} more" if more > 0 else shown) or "nothing"
+        when = s["description"].replace("|", "\\|") or "_no description_"
+        lines.append(f"| `{s['name']}` | {s['files']} | {s['bytes']:,} | {s['lines']:,} | "
+                     f"{s['settled']:,} of {s['lines']:,} | {cited} | {when} |")
+    return "\n".join(lines)
 
 
 def read(path: str) -> str:
@@ -271,6 +355,8 @@ def main(argv: list[str]) -> int:
     command, *rest = argv
     if command == "survey":
         print(json.dumps(survey(repo, datetime.now(timezone.utc)), indent=1))
+    elif command == "skills":
+        print(skills_report(measure_skills(datetime.now(timezone.utc))))
     elif command == "report":
         print(report(json.loads(read(rest[0]))))
     elif command == "issue":

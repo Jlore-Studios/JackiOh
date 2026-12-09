@@ -95,78 +95,6 @@ func dashboardAfter(t *testing.T, text, sep string) string {
 
 func dashboardBefore(text, sep string) string { return strings.SplitN(text, sep, 2)[0] }
 
-// dashboardTrainingSetUp is TrainingBoxTests.setUp: the lanes' drafts as drawn until #1677
-// stopped them.
-func dashboardTrainingSetUp(t *testing.T) {
-	patch(t, &dashboard.TrainingLanes, []string{"improve", "unban"})
-}
-
-func dashboardBoxes(gh *fakes.FakeGitHub) string {
-	return strings.Join(dashboard.TrainingBoxes(testsupport.MakeCtx(gh, testsupport.Ctx{
-		At: testsupport.Night, Cfg: testsupport.MakeConfig()})), "\n")
-}
-
-func dashboardLane(gh *fakes.FakeGitHub, number int, lane, title string, draft bool,
-	updated time.Duration) {
-	pull := gh.AddPull(number, "ai/"+lane, fakes.Pull{Title: title})
-	pull.Update(pyjson.New("draft", draft, "updated_at", clock.ISO(testsupport.Night.Add(-updated))))
-}
-
-func TestDashboard_ADraftIsASessionAtWorkAndAnIdleTitleSaysSo(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 70, "improve", "AI gen 3 (improve): in training, nothing promoted yet",
-		true, 20*time.Minute)
-	dashboardLane(gh, 71, "unban", "AI gen 9 (unban): idle, the AI on main bans no card",
-		true, 3*24*time.Hour)
-	body := dashboardBoxes(gh)
-	assertIn(t, `subgraph training["The training box, on Muse: 1 of 2 lanes working"]`, body)
-	assertIn(t, `t0["<b>improve</b><br/>🟢 a Muse session on #70<br/>updated`, body)
-	assertIn(t, ":::busy", body)
-	assertIn(t, `t1["<b>unban</b><br/>⏸️ idle on #71<br/>the AI on main bans no card"]`+
-		`:::paused`, body)
-	assertIn(t, "t0 ~~~ t1", body)
-	assertNotIn(t, "gather", body) // on GitHub's runners now: the runners section draws it
-}
-
-func TestDashboard_APromotionWaitsOnCIAndADraftLeftUnchangedIsAStoppedLane(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 72, "improve", "AI gen 4 (improve): the opening plays its two-drops first",
-		false, 5*time.Minute)
-	dashboardLane(gh, 73, "unban", "AI gen 9 (unban): in training, nothing promoted yet",
-		true, dashboard.TrainingStale+time.Hour)
-	body := dashboardBoxes(gh)
-	assertIn(t, "0 of 2 lanes working", body)
-	assertIn(t, `t0["<b>improve</b><br/>▶️ promotion #72<br/>waiting on CI<br/>updated`,
-		body)
-	assertIn(t, ":::next", body)
-	assertIn(t, `t1["<b>unban</b><br/>⛔ #73 unchanged<br/>updated`, body)
-	assertIn(t, "is the lane running?\"]:::broken", body)
-}
-
-// #1677 stopped `improve` and `unban`, and gather left the box (gather.yml): an `ai/` draft left
-// open draws nothing, nor does the box.
-func TestDashboard_WithTheLanesStoppedNoTrainingBoxIsDrawn(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 74, "improve", "AI gen 14 (improve): in training, nothing promoted yet",
-		true, 20*time.Minute)
-	restore := patch(t, &dashboard.TrainingLanes, []string{})
-	assertEqual(t, dashboardBoxes(gh), "")
-	restore()
-}
-
-func TestDashboard_UnreadablePullRequestsDrawNoTrainingBox(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	gh.Patch.ListPulls = func(string, string, int) []*pyjson.Object {
-		panic(dashboardGitHubError("boom", 0))
-	}
-	assertEqual(t, dashboardBoxes(gh), "")
-	gh.Patch.ListPulls = nil
-}
-
 func dashboardSetUp() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	return gh, testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night})
@@ -317,8 +245,6 @@ func TestDashboard_TheVisuals(t *testing.T) {
 		`<br/>7d not read yet"]:::busy`, body)
 	assertIn(t, "m0 ~~~ m1 ~~~ m2 ~~~ m3", body)
 	assertNotIn(t, ":::free", body) // no empty slot is drawn as a free subscription
-	assertNotIn(t, "subgraph training", body)
-	assertNotIn(t, "machine ~~~ training", body)
 	assertIn(t, "Lanes on GitHub's runners: 1 of 16 in use", body)
 	assertNotIn(t, "pie", body)
 	assertIn(t, "| `claude-1` |", body)
@@ -499,26 +425,26 @@ func TestDashboard_AnAccountTooCloseToItsCapToStartIsPausedNotOpen(t *testing.T)
 	st := ctx.Store.Load()
 	pool := cfg.Pool
 	assertEqual(t, dashboardHeldBy(ctx, st, pool.Get("claude-4")),
-		[2]string{"reviews", "⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 45%; " +
+		[2]string{"reviews", "⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 40%, plans under 45%; " +
 			"reviews only<br/>starts again 03:00"})
 	assertEqual(t, dashboardHeldBy(ctx, st, pool.Get("claude-6")),
-		[2]string{"reviews", "⏸️ 5-hour 45% of its 50% cap<br/>long runs start under 45%; " +
+		[2]string{"reviews", "⏸️ 5-hour 45% of its 50% cap<br/>long runs start under 40%, plans under 45%; " +
 			"reviews only<br/>starts again 01:50"})
 	body := dashboardRender(ctx, nil, "")
 	beforeQueue := dashboardBefore(body, "## 📋 Queue")
 	assertNotIn(t, "⚪ idle", py.SliceTo(dashboardAfter(t, beforeQueue, "claude-4"), 80))
 	assertIn(t, "| Subscription | Now | 5-hour session | 7-day week | Read | Models (tier) "+
 		"| Hours |", body)
-	assertIn(t, "| `claude-4` | ⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 45%; "+
+	assertIn(t, "| `claude-4` | ⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 40%, plans under 45%; "+
 		"reviews only<br/>starts again 03:00 | ▰▰▰▰▰▱▱▱▱▱ 49%<br/><sub>cap 50% now, "+
-		"70% in its hours · builds and plans start under 45% · resets 04:10</sub> "+
+		"70% in its hours · builds start under 40%, plans under 45% · resets 04:10</sub> "+
 		"| —<br/><sub>not reported</sub> | "+
 		`<span title="read at Thu 23:37">1h 22m ago</span> |`, body)
 	assertIn(t, "`claude-4` (claude: `opus` strong, `sonnet` medium; 03:00–15:00 "+
 		"America/Chicago, outside them up to 50% of 5-hour): 5-hour usage is 49%, "+
 		"too close to its 50% cap outside its hours", body)
-	assertIn(t, "Usage: 5-hour 49% (cap 50% now, 70% in its hours; builds and plans start "+
-		"under 45%; resets in 3h 10m) (read 1h 22m ago).", body)
+	assertIn(t, "Usage: 5-hour 49% (cap 50% now, 70% in its hours; builds start "+
+		"under 40%, plans under 45%; resets in 3h 10m) (read 1h 22m ago).", body)
 	day := testsupport.MakeCtx(gh, testsupport.Ctx{At: providersEarly.Add(3 * time.Hour), Cfg: cfg})
 	assertEqual(t, status.CapText(day, pool.Get("claude-4"), "five_hour", nil),
 		"cap 70% now, 50% outside its hours")
@@ -1036,6 +962,23 @@ func newDashboardRunners(t *testing.T) *dashboardRunners {
 
 func (r *dashboardRunners) section() string {
 	return dashboard.RunnersSection(r.ctx, r.ctx.Store.Load(), nil, dashboardRoom)
+}
+
+// The runners section shows the runner gate's budget and the runs holding it, each with its size
+// in jobs (#6037, #6038), from the runs and jobs it read: CI's run holds its jobs (here a full run's,
+// with no `gate` job read), the bots' none, and a dead one (queued with no job for
+// `cigate.DeadAfter`) is shown apart, not counted.
+func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
+	r := newDashboardRunners(t)
+	assertIn(t, "🚦 **The runner gate: 57 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 57\n",
+		r.section())
+	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
+		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
+		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
+	section := r.section()
+	assertIn(t, "🚦 **The runner gate: 57 of 45 job(s) budgeted**, by run 103 Patch", section)
+	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
+		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
 }
 
 func (r *dashboardRunners) diagram() string {

@@ -1,8 +1,9 @@
 # The JackiOh night bot
 
 `@jgoetzmann-bot` works through the issues you hand it, on whichever subscription is free: up to
-eight Claude accounts (Opus at extra-high effort), ChatGPT (Codex CLI), Google (Antigravity CLI,
-`agy`) and Meta (Muse Code), each with its own hours and limits ([Subscriptions](#subscriptions)).
+eight Claude accounts (Opus at extra-high effort) and Meta (Muse Code), each with its own hours and
+limits ([Subscriptions](#subscriptions)). The harness also runs ChatGPT (Codex CLI) and Google
+(Antigravity CLI, `agy`), but no subscription of either is committed since #6053.
 Up to eight runs go at once on GitHub's runners (a pool Squishy shares) and up to six on the bot's
 own AWS boxes; neither waits on the other. (The AI's training lanes run outside the harness:
 [`machine/`](machine/README.md#the-training-box).)
@@ -452,8 +453,9 @@ Rerun: `gh workflow run triage.yml -f number=<n>`.
 - **The sweep** types open issues triage never saw, the bot's own among them.
 - **A failure** skips quietly, with no comment.
 
-**Locked conversations.** `lock-conversations.yml` locks issues and pull requests as they open,
-and hourly the rest, so only collaborators (the people and both bots) comment. Threads
+**Locked conversations.** `lock-conversations.yml` locks issues and pull requests as they open (a
+fork's pull request, which its read-only token cannot lock, waits for the sweep), and hourly the
+rest, so only collaborators (the people and both bots) comment. Threads
 `github-actions[bot]` opened stay unlocked; `patches ship` unlocks, comments "Shipped as" and
 relocks (`titles.RetitleShipped`).
 
@@ -472,8 +474,6 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
-| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh`, medium | on the machine, as `agent-gpt` | any time | all of 5 hours, all of the week (Codex reports both); off (`enabled: false`, #5734): it needs a machine again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
-| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` at `high`, medium in every role; a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours, all of the week (`agy -p /usage`, the Gemini pool's row); off (`enabled: false`, #5777): it needs a machine again before `enabled` goes back to true |
 | `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`machine/README.md`](machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their CLI
@@ -528,9 +528,11 @@ holds to it.
     cap. agy's and Muse's `/usage` is read every ten minutes during a call (`PollSeconds`) and once
     after it.
   - **Headroom to start.** A build, a revision or a plan starts only `start_headroom` under each cap
-    (top level: 5 points of each window); a review goes up to the cap. A subscription's own
-    `start_headroom` replaces the top level's for the windows it names (Muse's and Squishy's week
-    have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
+    (top level: 10 points of the 5-hour window, since #6047, and 5 of the week); a review goes up to
+    the cap. A plan, also short, takes `start_headroom.plan` for the windows it names (top level: 5
+    points of the 5-hour window), never more than a build's (`Provider.ForPlan`); a build that plans
+    first in its own run keeps a build's. A subscription's own `start_headroom` replaces the top
+    level's for the windows it names, its `plan` too (Muse's and Squishy's week have none). A run the cap cuts off keeps its work. A subscription within its headroom takes
     reviews only, and the status issue says so with when it can start again
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
@@ -568,7 +570,9 @@ holds to it.
 - `env`: non-secret environment for its CLI.
 - `off_hours` (`{"five_hour": 0.4}`, say): with a `window` schedule, it may also work outside the
   window under these tighter caps.
-- `enabled: false`: turns it off, keeping its login, runner, tier and place in `priority`.
+- `enabled: false`: turns it off, keeping its login, runner, tier and place in `priority`. gpt and
+  agy, off so from 2026-12-07, left the file with their machine (#5779, #6053): to bring one back,
+  restore its entry, its place in `priority` and its model in `tiers` from the file before #6053.
 - `off_from` (a date) and `off_reason`: from that day it takes no new work, and the planner opens
   one issue with the reason, asking a person what to do. The wake still pings it ([The
   wake](#subscriptions)); only `enabled: false` and a suspension stop that.
@@ -596,8 +600,9 @@ subscription alone for 50 minutes, then 2 hours, then 8 hours for each further f
 the first (`providers.InfraAskAfter`) the bot opens an issue labelled `night bot` and `human` asking
 a person to renew the login or switch it off, and closes it once a model call there gets through. A
 `bot-night` run that ends red opens "Night bot: a bot-night run broke"
-([`bot-broke.yml`](../.github/workflows/bot-broke.yml)), and each further red run comments on it. A
-failure not the subscription's own (an install red on untouched `main`, a refused push, a full disk)
+([`bot-broke.yml`](../.github/workflows/bot-broke.yml)), and each further red run comments on it.
+Hourly the same workflow opens one issue, "Workflows GitHub could not start" (`human`,
+`priority:high`), for runs of any workflow that ended as a startup failure (#6029). A failure not the subscription's own (an install red on untouched `main`, a refused push, a full disk)
 waits 50 minutes without lengthening the streak. On the machine a job does no work under 3 GB free;
 while the disk is 80% full or under 3 GB free, the bot keeps an issue open labelled `night bot` and
 `human`, closed at 70% ([`go/internal/disk/`](go/internal/disk/), [`machine/`](machine/README.md),
@@ -611,7 +616,7 @@ Every model is a tier, set by `tier` in providers.json and nothing else:
 | Tier | Models |
 |---|---|
 | strong | Claude Opus, on every Claude account |
-| medium | Muse, Gemini 3.8 Flash through agy, Codex (`gpt`, GPT-5.6 Sol), Claude Sonnet (on every Claude account) |
+| medium | Muse, Claude Sonnet (on every Claude account) |
 
 Every item has a difficulty from its labels: `difficulty:medium` (the default) or `difficulty:hard`;
 a stale `difficulty:easy` reads as medium. A person may set one; otherwise the planner rates the
@@ -629,8 +634,7 @@ builds from (`config.PlanFloor`):
 item takes it first. One lane, one owner: an item stays with the subscription that planned it or
 took it up last, when that one can build it ([Ownership and the hold](#ownership-and-the-hold)).
 Inside a tier, after the load balancer: claude-3, claude-7, claude-8 and claude-1 first, up to their
-caps; then claude-4, claude-6, then claude-5; then the medium models, Muse first, then agy and
-Codex; then claude-2, kept mostly for planning and reviewing. claude-2 is `build_last`: it builds
+caps; then claude-4, claude-6, then claude-5; then the medium models (Muse); then claude-2, kept mostly for planning and reviewing. claude-2 is `build_last`: it builds
 only when no other subscription that may is free. A fullsend part, once planned, goes first to the
 medium subscriptions (Muse first), whatever its difficulty ([Fullsend](#fullsend)).
 
@@ -683,9 +687,10 @@ usage order back on its own.
   run. A fix pass runs at `fix_effort`.
 - **Conflicts the harness resolves itself.** Before any builder sees a merge of `main`, the work job
   settles what it can mechanically ([`go/internal/resolve/`](go/internal/resolve/)). First
-  **Mergiraf**, a syntax-aware merge driver, merges the TypeScript, TSX, JavaScript, JSON and YAML
-  files the root `.gitattributes` gives it (`merge=mergiraf`; lockfiles and generated files keep
-  git's merge): when a test-merge shows such a file would conflict, the work job registers the
+  **Mergiraf**, a syntax-aware merge driver, merges the Rust, Markdown, TypeScript, TSX, JavaScript,
+  JSON and YAML files the root `.gitattributes` gives it (`merge=mergiraf`; lockfiles and generated
+  files keep git's merge), and a Rust file it merged then goes through `rustfmt` (`resolve.Format`,
+  #6050), since Mergiraf does not keep the layout of what it merged: when a test-merge shows such a file would conflict, the work job registers the
   pinned release in that worktree's config (from PATH at that version, else the user's cache, else
   built from crates.io with its checksum checked; `resolve.MergirafVersion`, `MergirafSHA256`); a
   failure is logged and the merge is git's own. GitHub's runners restore it from `bot-cache.yml`'s
@@ -827,6 +832,17 @@ harness does not wait for it (#2948; [`go/internal/events/early.go`](go/internal
   `max_failures`, and auto-merge goes back on for a cleared head (`deliver.localPass`). A head
   re-runs so at most `ci_reruns` times (1); after that a CI fix counts toward `max_failures`, so it
   is fixed or goes `bot:blocked`. A fix that changes code runs the full local checks first.
+- **No fix for what `main` has too** (#6048). Before a CI fix is queued (`events.fixCI`), the
+  harness takes each job's verdict from the newer of `main`'s newest finished CI run and the merge
+  queue's newest finished build (`events.MainJobs`). When every job that failed on the pull
+  request failed there too, at the same step, it gets `bot:waiting`, its record's `main_red` and one
+  comment naming the red run, and no CI fix, strike or model run (`events.holdForMain`). The sweep
+  (`events.LiftMainHolds`) lifts the hold once those jobs are no longer red on `main`, re-running
+  the pull request's failed jobs once (`main_red_rerun`); only a red re-run queues the fix (a held
+  merge queue build, which cannot run again, queues it then). A new head or a close drops the hold.
+  The status issue lists the held pull requests under "`main` is red: N pull requests wait". The fix
+  for `main` itself, a pull request that closes a workflow's red-run alert (`CI: …`), still gets its
+  CI fix (`events.IsMainFix`).
 - **No jobs are skipped on the fix commit**: no path filter or `[skip ci]`.
 - **The merge queue's own CI**: [Evacuating the merge queue](#evacuating-the-merge-queue). Past it,
   ci.yml's `queue-cancel-*` jobs stop a failed build once its required check reports, and
@@ -882,33 +898,50 @@ when all its jobs end. The harness takes a failed build out sooner
 ### The runner gate
 
 GitHub runs a fixed number of hosted jobs at once for the organization (60 on the Team plan), first
-come first served. Only `Slots` (6) CI and CD runs go at once, **counted in runs (a pull request's
-CI is one), not runners**; a run waits before it starts, holding no runner, until it has a slot
-([`go/internal/cigate/`](go/internal/cigate/)).
+come first served. The CI and CD runs going hold at most `Budget` (45) jobs of the 60, the rest left
+to the bots' runs, **counted in jobs, not runs** (#6038: a pull request's full CI holds about 57 jobs,
+a docs-only one a few); a run waits before its heavy jobs start, holding no runner, until the budget
+has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
 
-- **The order**, out of one pool:
+- **A run's size.** ci.yml's `changes` job counts the jobs the run will do past it
+  (`.github/ci/matrix.py jobs`; `bot/tests/test_ci_matrix.py` holds the count to ci.yml), and the
+  `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
+  `cigate.Sizes`). A run with no such job counts by its kind: CI's `FullJobs` (57), a merge-queue
+  build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
+- **The order**, out of one budget:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
   - **deploys and promotions** (`Deploys`: `promote-staging.yml`, `deploy-staging.yml`,
     `promote-production.yml`), never waiting;
   - **staging's and production's checks**: super.yml's and CI on a promotion's pull request into
-    `_production`, at most `ReleaseRuns` (2) at once;
+    `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
-  - **pull requests'**: ready before draft, oldest first, always with `PullMin` (1) slot.
-  A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15 minutes) or
-  `MaxWaitPull` (30) goes first of its rung.
-- **How it waits.** ci.yml's `changes` job, which every other job needs, runs in the environment
-  the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
+  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (24) jobs of their
+    own, the budget spent or not.
+  Past the budget, each rung still starts one run when none of its own goes, so `main`'s full run,
+  bigger than the budget, still goes. A run of `SmallJobs` (6) jobs or fewer never waits, one that
+  fits goes past a larger one that does not, and a run with only bot selftest to do skips the `gate`
+  job. A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15 minutes) or
+  `MaxWaitPull` (30) goes first of its rung, and one that still does not fit then holds its rung's
+  later runs (but small ones) back until it does.
+- **How it waits.** ci.yml's `gate` job, which every job doing the run's heavy work needs, runs in
+  the environment the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
   ([`infra/github.tf`](../infra/github.tf)), whose one required reviewer is the night bot's account,
-  for pull requests and pushes to `main`; so do super.yml's first jobs, except its schedule's
+  for pull requests and pushes to `main` (`changes` runs first, ungated, so the gate knows the run's
+  size, #6038); so do super.yml's first jobs, except its schedule's
   `daily`. With the variable unset nothing waits.
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
-  sweep (bot-commands' scheduled one among them): it approves waiting runs in order while slots are
-  free, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
+  sweep (bot-commands' scheduled one among them): it approves waiting runs in order while the budget
+  has room, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
   as it lists a run held behind its concurrency group, so a tick also reads each gated `pending` run
   for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). When the runs
   going cannot be read, it approves all. Squishy's
   sweep skips it.
+- **Dead runs hold no room** (#6037). A run GitHub lists as `queued` with no job, unchanged for
+  `DeadAfter` (30 minutes), is dead: the gate does not count it, cancels it and logs it; a run
+  waiting in `ci-runners` has its `gate` job and still counts, as does one whose jobs cannot be read.
+  The status issue's runners section shows the jobs the runs going hold of the budget, each run's
+  size, and any dead run (`dashboard.GateLine`).
 - **Why not GitHub's own queueing.** A `concurrency` group runs one at a time, clashes with
   `cancel-in-progress` and orders no group before another; `schedule:` fires hours late here.
 - **The way out.** An admin may approve a waiting run by hand. Deleting `CI_GATE_ENVIRONMENT`
@@ -1007,7 +1040,7 @@ Opus runs at `xhigh` everywhere, fix passes at `high`. Compare the medium items 
 (`_bot-usage`'s `runs-*.csv`: `subscription`, `models`, `kind`, `item`, `outcome`,
 `model_minutes`, `usd_reported`): revisions and runs per item, model minutes, cost, time to first
 approval, and cap cut-offs, against the baseline in
-[`reviews/2026-11-09-model-setup.md`](../reviews/2026-11-09-model-setup.md). At about 100 items a
+[`2026-11-09-model-setup.md`](2026-11-09-model-setup.md). At about 100 items a
 side, set both to the winner; a tie goes to `high`. Squishy has no Sonnet seat.
 
 ### How hard it is
@@ -1199,7 +1232,8 @@ None of these is an API key: each is the login of one account.
 - **Claude** (`claude-1` to `claude-8`), a GitHub secret each: log in with `claude`, run
   `claude setup-token` and paste its token (good for a year) into the secret. `claude-1` is
   `CLAUDE_CODE_OAUTH_TOKEN`. A token reaches only its account's model job, in a private directory.
-- **ChatGPT and Google** (`gpt`, `agy`, both off, #5779), once, on the machine, as each one's own
+- **ChatGPT and Google** (`gpt`, `agy`, gone from `providers.json` since the AWS boxes closed, #5779,
+  #6053), once, on the machine, as each one's own
   user, from `aws ssm start-session --target <instance>`:
   - `sudo -iu agent-gpt codex login --device-auth`, then Sign in with ChatGPT;
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
@@ -1275,13 +1309,19 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    first, and starts another run while lanes and work are free; each claim starts the next.
 
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
-   subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
+   subscriptions that may start a build or a plan now, not inside `start_headroom` of a cap (10% of the 5-hour window, 5% of the week),
    with a runner free and nothing queued they can start), it runs suggestion surveys until
    `suggestions.max_open` (20) are open, each on one area of `suggestions.areas` (`rules`, `ai`,
    `server`, `client`, `tests`) no running survey holds; its `suggest.running` record holds lane
-   −slot until delivery or housekeeping ends it. A survey goes first to a subscription
-   `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
-   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
+   −slot until delivery or housekeeping ends it. While `suggestions.survey_on` names a subscription
+   that is switched on, a survey runs on those alone (Muse, `muse-1` to `muse-4`, medium seat, no
+   excess rule; #5841, #6051, `plan.SurveyLane`), which owns what it opens (`plan.Own`). There is no
+   fallback: with every Muse lane busy, near a cap or outside its hours, the survey waits, and a
+   Claude account's idle lane runs none (until #6051 it fell to a spare strong seat, and on
+   2026-12-07 35 of 41 surveys ran on a Claude account). Whatever `survey_on` says, no survey starts
+   on a subscription while the queue holds an item it could take (`plan.QueuedFor`; an item held for
+   its owner counts for that owner alone). With `survey_on` empty, or every one it names switched
+   off, a survey runs on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `providers.Excess`): on a strong seat, by the load
    balancer's order, in a 5-hour window that holds the survey (47%) plus `suggestions.work_reserve`
    (half) of the dearest run queued work could still need there (a hard plan's 22%), with its week
@@ -1318,7 +1358,12 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches and
      spec checks, the cargo tests, and the web's unit tests the change can affect (`vitest run
      --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
-     asset tests). A check that times out is inconclusive and CI decides. On the bot's machine a run
+     asset tests). A check with a `scope` runs only for what the change touches (#6045):
+     `scripts/ci-scope.sh` says which of its lines the diff turns on, and the cargo tests and clippy
+     run with one `-p` per crate the change touches and each crate that builds on it (`cargo
+     metadata`); a docs-only change runs only the `cargo jackioh` checks, and whatever the harness
+     cannot read runs everything. A check that runs out of time fails, with its last lines in the
+     run's summary, and never runs again on `main`. On the bot's machine a run
      skips checks marked `"machine": false` (clippy and the tests), which CI runs, and its builder
      and reviewer check only what they changed (two shared vCPUs);
    - when `main` moved and merges cleanly, it is merged again and the checks rerun;
@@ -1622,6 +1667,7 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `session` | added: `resumed`, `fresh`, `none` |
 | `handed_off` | added: why it changed subscription (the claim's `owner_why`): `cap`, `time budget`, `person` (`/harness handoff`), `other`, or empty |
 | `model_calls` | added |
+| `approved` | added (#6051): of a `suggest` run, how many of its suggestions its judge would approve (`usage.JudgeApproved`); empty on every other run |
 
 ## The usage issue
 
@@ -1651,7 +1697,7 @@ Sections fold (`dashboard.Fold`); charts are mermaid `xychart-beta` bars and lin
 | 7. Idle with room | per account per day: minutes idle with no run held, by why (`IdleReasons`) |
 | 8. Lanes and runners | hourly, 7 days: lanes held and allowed; GitHub slots, AWS slots, planning lanes |
 | 9. The queue | hourly, 7 days: queued by kind and difficulty, held for owner; holds; median wait |
-| 10. Cost | per account per day: model minutes, tokens, USD; per approved item, median minutes and USD |
+| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions their judge approved, #6051); per approved item, median minutes and USD |
 | 11. Overshoot | runs stopped at a cap, highest and 90th-percentile points past it (`OvershootShare`), to tune `LastHourSlack`, `HardCapMargin`, `start_headroom` |
 | 12. The shared account | per day, rises outside the bot's runs (`SharedAccounts`: claude-1) |
 | 13. Weekly walls | per medium subscription, last 4 weeks and this: peak, weekly-cap time, days refused |
@@ -1742,9 +1788,13 @@ opens, unless its last is still open, `Architecture: weekly hygiene, dead files 
 workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`). The first lists stale branches as
 checkboxes: tick some and comment `/delete-branches`, and `hygiene-delete.yml` (a trusted
 commenter) re-checks them with `.github/hygiene/branches.py`, deletes them and replies
-with each sha. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in
-`.squishy/config.json`, read by `git.Matches`); `go/tests/skills_test.go` holds every skill to
-Markdown and to frontmatter that grants no tool and adds no hook.
+with each sha. The second leaves the skills alone: both bots forbid `.claude/`, and Claude Code
+refuses a write there from a bot's run, so a skills issue once planned for Squishy stopped `human
+required` each week (#5674, #5782). A third, `…, skills, <date>`, labelled `human` and
+`difficulty:medium` so no bot plans it, carries a table a person judges by: each skill's files,
+bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files that cite it and
+the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go` holds every
+skill to Markdown and to frontmatter that grants no tool and adds no hook.
 
 **The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
 `Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` (`bot:build`,

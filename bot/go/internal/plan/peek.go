@@ -100,7 +100,7 @@ func peek(ctx *hctx.Context, force bool, item *int, mode string, skipped *[]stri
 	// keeps a spare lane from surveying.
 	if found == nil && item == nil && (mode == "suggest" || mode == "auto") &&
 		SuggestionsDue(ctx, state, mode == "suggest", spare) != 0 {
-		if provider := SurveyProvider(ctx, state, lanes, force, AnyQuiet, spareLanes); provider != nil {
+		if provider := SurveyProvider(ctx, state, lanes, force, AnyQuiet, spareLanes, q); provider != nil {
 			found = &work{nil, provider, force}
 		}
 	}

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -216,6 +218,42 @@ class ShardTests(unittest.TestCase):
         self.assertIn("rust (test engine rules 3)", run.stderr)
 
 
+class JobsTests(unittest.TestCase):
+    """`matrix.py jobs`: the run's size the runner gate budgets by (#6038), from `changes`' lines."""
+
+    def lines(self, **changed):
+        out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
+        names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
+                 "rust_ai_slow rust_tools_wasm web web_promote e2e db db_sql db_store db_deploy bot").split()
+        out.update({name: "true" for name in names})
+        out.update({name: value for name, value in changed.items()})
+        return out
+
+    def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
+        full = matrix.expected_jobs(self.lines(), "pull_request")
+        # bot selftest, rust-lint, the two release builds, the checks, 26 test jobs, the base build
+        # and the classifier; wasm, wasm-c, the client; the web's check, 8 units and promote; 4 e2e
+        # shards; 2 db suites; the deploy rehearsal's 5.
+        self.assertEqual(full, 1 + 1 + 2 + 1 + len(JOBS) + 2 + 3 + 1 + 8 + 1 + 4 + 2 + 5)
+        self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
+        self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
+        # A push to main has no classifier but plays the fuzz slice.
+        self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 + 4)
+        server = self.lines(**{name: "false" for name in (
+            "clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
+            "rust_tools_wasm web e2e db db_deploy bot").split()})
+        servers = sum(1 for job in JOBS if job.startswith("server"))
+        self.assertEqual(matrix.expected_jobs(server, "pull_request"), 2 + 1 + servers + 2)
+
+    def test_the_command_reads_the_lines_and_prints_one_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scope.lines"
+            path.write_text("full=false\nbot=true\nnot a line\n", encoding="utf-8")
+            run = subprocess.run([sys.executable, str(SCRIPT), "jobs", "pull_request", str(path)],
+                                 text=True, capture_output=True, check=True)
+        self.assertEqual(run.stdout, "jobs=1\n")
+
+
 class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
@@ -225,6 +263,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("- group: ", text)
         self.assertIn("python3 .github/ci/matrix.py matrix", text)
         self.assertIn('python3 .github/ci/matrix.py shard "$SHARD" "$SHARDS"', text)
+
+    def test_the_job_count_knows_every_job_of_ci_yml(self):
+        text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        jobs = set(re.findall(r"(?m)^  ([a-z0-9-]+):\n", text[text.index("\njobs:\n"):]))
+        self.assertEqual(jobs, matrix.COUNTED | matrix.NOT_COUNTED)
+        self.assertFalse(matrix.COUNTED & matrix.NOT_COUNTED)
+        self.assertIn('python3 .github/ci/matrix.py jobs "$EVENT" "$RUNNER_TEMP/scope.lines"', text)
 
 
 if __name__ == "__main__":

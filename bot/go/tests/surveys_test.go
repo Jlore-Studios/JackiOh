@@ -50,11 +50,11 @@ func TestSurveys_ASurveyRunsOnASpareSubscriptionWithRoom(t *testing.T) {
 	assertNotIn(t, "claude-7", strings.Join(spareOf(ctx, pyjson.New()), "; "))
 	state := ctx.Store.Load()
 	lanes := waiting.LanesOf(ctx, state, pyjson.New())
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", nil).ID, "claude-3")
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", nil, nil).ID, "claude-3")
 	idleNow(ctx)
 	planned := surveyClaim(ctx, "101")
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "claude-8"})
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil) == nil, "no survey")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil, nil) == nil, "no survey")
 }
 
 // A strong seat's spare lane takes the survey, whatever the pool's order, and a medium one's
@@ -66,10 +66,10 @@ func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	pool := ctx.Cfg.Pool
 	spare := []plan.SpareLanes{{Provider: pool.Get("gpt"), Lanes: 1},
 		{Provider: pool.Get("claude-2"), Lanes: 1, Hard: true}}
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare).ID, "claude-2")
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]) == nil, "a medium seat surveys")
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare, nil).ID, "claude-2")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1], nil) == nil, "a medium seat surveys")
 	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(ctx, state, pool.Get("gpt")))
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1]).ID, "gpt")
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1], nil).ID, "gpt")
 }
 
 func idleNow(ctx *hctx.Context) {

@@ -464,6 +464,48 @@ func TestWorkflows_NoCheckoutKeepsCredentials(t *testing.T) {
 	}
 }
 
+// #6049: the bots' checkouts keep every commit (deliver's ancestry checks read them) but fetch no old
+// blob, and only a run that runs no check (bot-night's plan and suggest, Squishy's plan) leaves the
+// audio out of its tree: the checks' web tests read it, so a build, revision, review or deliver
+// that left it out would fail them or push without it.
+func TestWorkflows_TheBotsCheckoutsFetchNoOldBlobs(t *testing.T) {
+	for _, c := range []struct {
+		file, sparse string
+	}{
+		{"bot-night.yml", `!inputs.plan_ref && contains(fromJSON('["plan", "suggest"]'), needs.plan.outputs.action)`},
+		{"squishy-run.yml", `needs.plan.outputs.action == 'plan'`},
+	} {
+		text := workflowsRead(t, c.file)
+		for _, name := range []string{"work", "deliver"} {
+			checkout := workflowsStep(t, workflowsJob(t, text, name), "name: Checkout the default branch")
+			assertIn(t, "fetch-depth: 0", checkout, c.file, name)
+			assertIn(t, "filter: blob:none", checkout, c.file, name)
+		}
+		assertEqual(t, len(regexp.MustCompile(`(?m)^ +fetch-depth: 0$`).FindAllString(text, -1)),
+			len(regexp.MustCompile(`(?m)^ +filter: blob:none$`).FindAllString(text, -1)), c.file)
+		work := workflowsJob(t, text, "work")
+		assertIn(t, "SPARSE: ${{ "+c.sparse, work, c.file)
+		assertIn(t, "SPARSE_PATTERNS: |\n        /*\n        !/apps/web/public/audio/\n", work, c.file)
+		checkout := workflowsStep(t, work, "name: Checkout the default branch")
+		assertIn(t, "sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}", checkout, c.file)
+		assertIn(t, "sparse-checkout-cone-mode: false", checkout, c.file)
+		sparse := workflowsSearch(t, `SPARSE: (.*)`, work, 1)
+		for _, kind := range []string{"build", "revise", "review"} {
+			assertNotIn(t, `"`+kind+`"`, sparse, c.file, kind)
+			assertNotIn(t, `'`+kind+`'`, sparse, c.file, kind)
+		}
+		assertNotIn(t, "sparse-checkout", workflowsJob(t, text, "deliver"), c.file)
+	}
+	// What it leaves out is what the web's asset tests read: moving the audio moves this test's pattern.
+	for _, test := range []string{"music-assets.test.ts", "voice-assets.test.ts"} {
+		body, err := os.ReadFile(filepath.Join(config.RepoRoot, "apps", "web", "src", "audio", test))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertIn(t, "public/audio", string(body), test)
+	}
+}
+
 func TestWorkflows_EveryJobHasATimeoutAndTheGroupNeverCancels(t *testing.T) {
 	text := workflowsNight(t)
 	for _, name := range []string{"gate", "plan", "work", "deliver"} {
@@ -667,7 +709,7 @@ func TestWorkflows_PullRequestEventsUseTarget(t *testing.T) {
 // event policy allows it. The policy allows exactly the workflows infra/README.md lists
 // ("pull_request_target"), so a new one cannot start using it unseen, and none of them checks out
 // anything but the default branch.
-var workflowsTargetAllowed = []string{"bot-commands.yml", "lock-conversations.yml", "squishy-commands.yml"}
+var workflowsTargetAllowed = []string{"bot-commands.yml", "squishy-commands.yml"}
 
 var workflowsOnTarget = regexp.MustCompile(`(?m)^  pull_request_target:`)
 
@@ -697,6 +739,44 @@ func TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt(t *testing.T) {
 		assertIn(t, "| `"+name+"` |", section)
 	}
 	assertEqual(t, strings.Count(section, ".yml` |"), len(workflowsTargetAllowed))
+}
+
+// lock-conversations no longer depends on the policy (#6029): it runs on `pull_request`, locks
+// this repository's branches as they open, skips a fork's pull request, whose read-only token
+// cannot lock, and leaves it to the hourly sweep, which locks every unlocked thread.
+func TestWorkflows_LockConversationsOnPullRequestAndTheSweep(t *testing.T) {
+	text := workflowsRead(t, "lock-conversations.yml")
+	assertNotRegex(t, text, workflowsOnTarget.String())
+	assertRegex(t, text, `(?m)^  pull_request:\n    types: \[opened\]`)
+	opened := workflowsJob(t, text, "opened")
+	assertIn(t, "github.event_name == 'pull_request'", opened)
+	assertIn(t, "github.event.pull_request.head.repo.full_name == github.repository", opened)
+	sweep := workflowsJob(t, text, "sweep")
+	assertIn(t, "github.event_name == 'schedule'", sweep)
+	assertIn(t, "select(.locked | not)", sweep)
+	assertIn(t, "state=all", sweep)
+	assertRegex(t, text, `schedule:\n    - cron: "\d+ \* \* \* \*"`) // hourly
+}
+
+// A run GitHub could not start opens no issue of its own (#6029): bot-broke counts every
+// workflow's startup failures each hour, one issue for a person while any exist, a comment only for
+// a workflow and event it does not name yet.
+func TestWorkflows_StartupFailuresOpenOneIssueEachHour(t *testing.T) {
+	text := workflowsRead(t, "bot-broke.yml")
+	assertRegex(t, text, `(?m)^  schedule:\n    - cron: "\d+ \* \* \* \*"`)
+	assertIn(t, "github.event_name == 'workflow_run'", workflowsJob(t, text, "report"))
+	job := workflowsJob(t, text, "startup")
+	assertIn(t, "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", job)
+	window := workflowsInt(t, workflowsSearch(t, `STARTUP_WINDOW_MINUTES: "(\d+)"`, text, 1))
+	assertLessEqual(t, 60, window) // no run falls between two hours
+	assertIn(t, "actions/runs?status=startup_failure&created=>=${since}", job)
+	assertIn(t, "[.path, .event, .html_url]", job)
+	assertIn(t, `--label human --label "priority:high"`, job)
+	assertIn(t, `select(.title == env.STARTUP_TITLE)`, job)
+	assertIn(t, `case "$said" in *"$key"*) continue ;; esac`, job)
+	assertIn(t, "gh issue comment \"$open\"", job)
+	assertNotIn(t, "actions/checkout", text)
+	assertNotIn(t, "secrets.", text)
 }
 
 // The pinned status issue is rewritten after every sweep, and never fails the sweep.

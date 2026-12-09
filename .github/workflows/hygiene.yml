@@ -2,9 +2,10 @@
 # for a person to review and merge (`person merges`): dead files and archives (.github/hygiene/files.md),
 # the night bot's, which also lists the stale branches as checkboxes for a person to tick and delete with
 # a `/delete-branches` comment (hygiene-delete.yml), and the agent instructions held to Anthropic's
-# current guidance (instructions.md), Squishy's, since it alone may change `.claude/skills/`: the one
-# issue a workflow hands Squishy, which otherwise takes only what a person hands it (#3676). Nothing
-# here deletes or merges anything. Tuesdays at 22:07 UTC, just after Squishy's weekly usage resets at
+# current guidance (instructions.md), Squishy's: the one issue a workflow hands Squishy, which otherwise
+# takes only what a person hands it (#3676). And a third, the skills measured (skills.md), labelled
+# `human` from the start: no bot may write `.claude/`, so no bot plans it (#6044). Nothing here deletes
+# or merges anything. Tuesdays at 22:07 UTC, just after Squishy's weekly usage resets at
 # 5pm Central: 5:07pm CDT, 4:07pm CST in winter, since GitHub's cron is UTC and actionlint 1.7.7
 # refuses a `timezone:` key. And on demand: `gh workflow run hygiene.yml`, with `-f dry_run=true` to
 # open nothing.
@@ -80,9 +81,12 @@ jobs:
       pull-requests: read
       issues: write
     steps:
+      # Every commit, so `git blame` can date the skills' lines; `git grep HEAD` finds what cites
+      # each skill outside the sparse checkout.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
           sparse-checkout: .github/hygiene
       - uses: actions/download-artifact@v4
         continue-on-error: true
@@ -101,7 +105,11 @@ jobs:
           name: survey
           path: survey.json
           retention-days: 30
-      - name: open the two issues, for the night bot and Squishy
+      - name: measure the skills
+        run: |
+          python3 .github/hygiene/branches.py skills > skills-report.md
+          cat skills-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: open the three issues, for the night bot, Squishy and a person
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -111,4 +119,6 @@ jobs:
           python3 .github/hygiene/branches.py issue files .github/hygiene/files.md report.md /dev/null \
             | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/hygiene/branches.py issue instructions .github/hygiene/instructions.md /dev/null guidance.md \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/hygiene/branches.py issue skills .github/hygiene/skills.md skills-report.md guidance.md \
             | tee -a "$GITHUB_STEP_SUMMARY"

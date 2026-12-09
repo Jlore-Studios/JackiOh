@@ -166,16 +166,10 @@ jobs:
   # is set here, not in ci-scope.sh, because a bot-only diff is exactly the one ci-scope.sh answers
   # `full=false` for, and because .github/ is a path the bots may not change. Any doubt says `true`.
   #
-  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): a pull request's run
-  # and a push to `main` wait here, holding no runner, in the environment the repository variable
-  # CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required reviewer, the
-  # night bot's account, approves them: the status loop does once they have a slot, as only six CI
-  # and CD runs go at once, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
-  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
-  # the push to `main`, then pull requests'). Every other job of the run needs this one, so the whole
-  # run waits. A merge-queue build never waits (the queue builds three at once already), nor a
-  # dispatch (a person's). With the variable unset nothing waits: the name is empty, so the job
-  # has no environment.
+  # This job is not gated (#6038): it takes a third of a minute, and it is what says how big the run
+  # is. Its last step writes `jobs`, how many jobs that do work the run holds past it
+  # (.github/ci/matrix.py jobs), which the `gate` job below carries in its name.
+  #
   changes:
     name: what the change touches
     runs-on: ubuntu-latest
@@ -185,8 +179,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && vars.CI_GATE_ENVIRONMENT || '' }}
     outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
       full: ${{ steps.scope.outputs.full }}
       db: ${{ steps.scope.outputs.db }}
       db_sql: ${{ steps.scope.outputs.db_sql }}
@@ -281,6 +275,8 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
+                # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py.
+                scripts/failures.py) bot=true ;;
                 training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
               esac
@@ -333,6 +329,37 @@ jobs:
           path: ${{ runner.temp }}/scope.lines
           if-no-files-found: error
           retention-days: 7
+      # The run's size for the runner gate (#6038), from the lines the steps above wrote.
+      - id: jobs
+        name: how many jobs the run holds (.github/ci/matrix.py jobs)
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/ci/matrix.py jobs "$EVENT" "$RUNNER_TEMP/scope.lines" | tee -a "$GITHUB_OUTPUT"
+
+  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): on a pull request's
+  # run and a push to `main`, this job waits, holding no runner, in the environment the repository
+  # variable CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required
+  # reviewer, the night bot's account, approves it: the status loop does once the run fits the
+  # gate's budget of jobs, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
+  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
+  # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
+  # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy
+  # work needs this one, so the run waits past `changes` alone. It is skipped where those jobs are,
+  # on `full == 'false'`, so a run with only bot selftest to do never waits. A merge-queue build never
+  # waits (the queue builds three at once already), nor a dispatch (a person's): the job runs
+  # without an environment. With the variable unset nothing waits.
+  gate:
+    name: runner gate (${{ needs.changes.outputs.jobs }} jobs)
+    needs: changes
+    if: ${{ needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - env:
+          JOBS: ${{ needs.changes.outputs.jobs }}
+        run: echo "The run holds $JOBS jobs past changes."
 
   # ------------------------------------------------------------------------------------------------
   # rust
@@ -341,7 +368,7 @@ jobs:
   # The pure crates' purity is their clippy.toml (SURFACE §3), so clippy is the purity gate too.
   rust-lint:
     name: rust (fmt, clippy)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.clippy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -372,7 +399,7 @@ jobs:
   # the line and every other step runs on it: a skipped group is a green job that compiled nothing.
   rust-test:
     name: rust (test ${{ matrix.group }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -434,6 +461,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: |
+          # Each cargo test's output is also kept for the job's failures.json (#6010).
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          log=$RUNNER_TEMP/failures/cargo-test.log
           # shellcheck disable=SC2086 # TEST, its cargo half and its filters are several arguments on purpose.
           if [ "$SHARDS" -gt 1 ]; then
             cargo_args=${TEST%% -- *}
@@ -444,18 +475,22 @@ jobs:
             mapfile -t names < "$RUNNER_TEMP/shard.txt"
             echo "shard $SHARD of $SHARDS: ${#names[@]} of the group's $(grep -c ': test$' "$RUNNER_TEMP/tests.txt") tests, doc tests included"
             if [ "${#names[@]}" -gt 0 ]; then
-              cargo test $cargo_args -- --exact "${names[@]}"
+              cargo test $cargo_args -- --exact "${names[@]}" 2>&1 | tee -a "$log"
             fi
             if [ "$SHARD" = 1 ] && sed -n 's/: test$//p' "$RUNNER_TEMP/tests.txt" | grep -q ' '; then
-              cargo test $cargo_args --doc -- $filters
+              cargo test $cargo_args --doc -- $filters 2>&1 | tee -a "$log"
             fi
           else
-            cargo test $TEST
+            cargo test $TEST 2>&1 | tee -a "$log"
           fi
           if [ -n "$DOC" ]; then
             # shellcheck disable=SC2086 # and so is DOC.
-            cargo test --doc $DOC
+            cargo test --doc $DOC 2>&1 | tee -a "$log"
           fi
+      - if: ${{ failure() && steps.scope.outputs.run == 'true' }}
+        uses: ./.github/actions/failures
+        with:
+          job: rust (test ${{ matrix.group }})
       - name: the web's generated types and constants are what the Rust exports (V20)
         if: ${{ steps.scope.outputs.run == 'true' }}
         run: |
@@ -485,7 +520,7 @@ jobs:
   # most of a minute. Each `--config` stays one unquoted word: the build step splits BUILD on spaces.
   rust-build:
     name: rust (release build ${{ matrix.binary }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -558,7 +593,14 @@ jobs:
       - name: every ruling has its proof, every cited R-id its note (spec check)
         run: target/release/jackioh spec check
       - name: fuzz, seeds 1-200
-        run: target/release/jackioh fuzz --seeds 200
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --seeds 200 | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (checks, fuzz 200)
       # #1708: infra/'s Terraform (infra/README.md), when the pull request touches it, also after a
       # failure above. `init -backend=false` reads no state and needs no token; plan and apply need
       # the hosts' tokens and stay manual. The lock file `init` ends with must be the committed one,
@@ -697,7 +739,7 @@ jobs:
   # rust-classify skips.
   rust-base-build:
     name: rust (base build)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && github.event_name == 'pull_request' && github.base_ref != '_production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -926,7 +968,7 @@ jobs:
   # (the browser one's brotli step, the C one's import check).
   wasm:
     name: web (wasm module)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -955,7 +997,7 @@ jobs:
   # loads it.
   wasm-c:
     name: web (wasm c module)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1099,10 +1141,20 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: >-
-          pnpm exec vitest run --project web --project edge --project admin --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'
-          --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts'
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web --project edge --project admin --shard="$SHARD/$SHARDS" \
+            --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
+            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
 
   # promote-production.test.ts, a minute and a half of git clones testing a script that seldom
   # changes (scripts/promote-production.sh), beside the shards rather than after one of them
@@ -1130,7 +1182,15 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: web (promote-production)
 
   web:
     name: web
@@ -1289,6 +1349,7 @@ jobs:
           specs: ${{ inputs.e2e == 'all' && 'all' || 'smoke' }}
           shard: ${{ matrix.shard }}
           shards: ${{ strategy.job-total }}
+          job: e2e ${{ inputs.e2e == 'all' && 'all' || 'smoke' }} (${{ matrix.shard }}/${{ strategy.job-total }})
 
   # Only on a dispatch with `e2e: all`, as super.yml's `component` job runs it: the 10-unit/10-backrow
   # fixture board mounted in a real browser (BUILD M5-T1's layout at 1280x720 and 390x844). No client
@@ -1322,9 +1383,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           specs=$(cd e2e && node scripts/shard-specs.mjs --component "$SHARD" "$SHARDS")
           echo "component shard $SHARD/$SHARDS: ${specs//,/ }"
-          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs"
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
+          args: --component
       - name: keep the evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v4
@@ -1384,7 +1453,7 @@ jobs:
   # super.yml regardless. The rehearsal runs as jobs of its own, below.
   db-suite:
     name: db (${{ matrix.suite }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1455,7 +1524,7 @@ jobs:
   # CATALOG_VERSION boot on a fresh one.
   db-deploy-deps:
     name: db (deploy image deps)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

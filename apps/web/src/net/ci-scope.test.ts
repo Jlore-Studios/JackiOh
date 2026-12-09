@@ -148,7 +148,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("bot/harness/state.py")).toEqual([]);
     expect(onFor("bot/machine/README.md", ".harness/config.json")).toEqual([]);
     expect(onFor("bot/tests/test_cross.py")).toEqual([]);
-    expect(onFor("CLAUDE.md", "AGENTS.md", "GEMINI.md", "bot/README.md")).toEqual([]);
+    expect(onFor("CLAUDE.md", "AGENTS.md", "bot/README.md")).toEqual([]);
     // The repository's meta, which only GitHub reads (the workflows are not among it, #5002).
     expect(
       onFor(

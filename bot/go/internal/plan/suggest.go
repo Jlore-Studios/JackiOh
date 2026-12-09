@@ -89,8 +89,8 @@ func NoteIdle(ctx *hctx.Context, idle bool) {
 }
 
 // SuggestionPlan is plan.suggestion_plan: claim a survey, on a spare lane (#4026) and the next free area, for
-// its share of the room (`SuggestionsDue`).
-func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */) *pyjson.Object {
+// its share of the room (`SuggestionsDue`), on no subscription the queue `q` holds work for (#6051).
+func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */, q []*queue.Candidate) *pyjson.Object {
 	cfg := ctx.Cfg
 	state := ctx.Store.Load()
 	spare := Spare(ctx, state, lanes, force)
@@ -98,7 +98,7 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 	if count <= 0 {
 		return nil
 	}
-	provider := SurveyProvider(ctx, state, lanes, force, quietOK, spare)
+	provider := SurveyProvider(ctx, state, lanes, force, quietOK, spare, q)
 	if provider == nil {
 		return nil
 	}

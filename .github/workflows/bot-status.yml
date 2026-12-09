@@ -62,7 +62,8 @@
 # Every 30 seconds the loop also ticks the runner gate (bot/go/internal/cigate, bot/README.md "The
 # runner gate"): a pull request's CI, `main`'s and the super run wait in the `ci-runners`
 # environment, holding no runner, and the bot's account, its one required reviewer, approves them
-# once they have a slot: only six CI and CD runs go at once, the merge queue's builds and the deploys
+# once the gate's budget has room: the CI and CD runs going hold at most 45 jobs (#6038), counted from
+# each run's `gate` job, and a run of six jobs or fewer never waits; the merge queue's builds and the deploys
 # first (they never wait), then staging's and production's checks, then `main`'s CI, then pull
 # requests'. Each sweep ticks it too, bot-commands' scheduled one among them, so
 # while this loop is down CI still starts, at the sweep's pace.

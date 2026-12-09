@@ -243,6 +243,27 @@ The engine never depends on `jackioh-cards` (only its tests do). An engine test 
 behavior uses a test-only script in `tests/rules/fixtures/`, and the real card's test covers the
 same case again.
 
+## Reuse before you write
+
+Look here before adding code; the smallest change in the right place beats a new helper.
+
+- **Card scripts:** the prelude's read helpers and the `effects` verbs (`crates/cards/README.md`,
+  section 1), and a card with the same keyword or trigger as a template.
+- **Board facts:** `query.rs` here; **random pools:** `crates/cards/src/query.rs` (its README, section 3).
+- **Tests:** the testkit's `scenario()` and its verbs (`src/testkit/scenario.rs`).
+- **The web:** the generated types in `apps/web/src/wire/` and the typed functions over the WASM module
+  in `apps/web/src/wasm/index.ts`, never a hand-written copy.
+- **A verb or fact the engine lacks** goes into the engine with its own test (CLAUDE.md rule 5), not
+  inline in one card.
+- **A bug fix is the root cause:** grep every caller before you edit a shared function; one guard there
+  beats one in each caller.
+- **Never cut short:** the spec (a decision it does not make is a ruling with its test, rules 1 and 3),
+  the tests the repo requires (rule 6 and a unit test for any branch you add), purity, determinism and
+  hidden information (rules 4 and 7), and the trust boundaries (the server's API and match actor).
+
+A corner cut on purpose with a known ceiling carries a `maxi-tail:` comment naming the ceiling and the
+upgrade path (CLAUDE.md rule 15).
+
 ## Duos (§13)
 
 Duos is not a four-seat engine. `duos/` wraps two plain 1v1 `GameState`s, the duels, in a

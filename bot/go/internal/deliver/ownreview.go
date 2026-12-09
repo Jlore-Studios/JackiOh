@@ -83,7 +83,7 @@ func (x *Deliverer) handOn(pr int, head string) string {
 func (x *Deliverer) checksSaid() string {
 	var red []string
 	for _, g := range objList(x.Result.Get("gates")) {
-		if !g.Truthy("ok") && !g.Truthy("pre_existing") && !g.Truthy("inconclusive") {
+		if !g.Truthy("ok") && !g.Truthy("pre_existing") {
 			red = append(red, py.Str(g.Get("name")))
 		}
 	}

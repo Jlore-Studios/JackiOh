@@ -661,6 +661,71 @@ func TestSettle_TheWorkJobUsesMergirafAndFallsBack(t *testing.T) {
 	assertEqual(t, result.Get("status"), "approved", result.Get("reason"))
 }
 
+// settleFakeRustfmt is a stand-in for rustfmt on the job's PATH: it marks the file it formats, or
+// fails when `fail` is set.
+func settleFakeRustfmt(t *testing.T, fail bool) string {
+	t.Helper()
+	dir := t.TempDir()
+	body := "printf '// formatted\\n' | cat - \"$1\" > \"$1.f\" && mv \"$1.f\" \"$1\"\n"
+	if fail {
+		body = "echo 'error: expected item' >&2; exit 1\n"
+	}
+	writeText(t, filepath.Join(dir, "rustfmt"), "#!/bin/sh\n"+body)
+	assertTrue(t, os.Chmod(filepath.Join(dir, "rustfmt"), 0o755) == nil)
+	return dir
+}
+
+// #6050: Mergiraf takes Rust files too, and a Rust file it merged goes through rustfmt before the
+// merge is committed, since Mergiraf does not keep the layout of what it merged; with no conflict
+// left, git committed the merge first, and the formatting joins that commit.
+func TestSettle_ARustFileMergirafMergedIsFormatted(t *testing.T) {
+	find := resolve.FindMergiraf
+	t.Cleanup(func() { resolve.FindMergiraf = find })
+	bin, _ := settleFakeMergiraf(t)
+	resolve.FindMergiraf = func(env map[string]string, cache string) (string, string) { return bin, "" }
+	t.Setenv("PATH", settleFakeRustfmt(t, false)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	w := newResolveWorld(t)
+	base := filepath.Join(w.root, "base")
+	fakes.Git(w.root, "clone", "-q", w.origin, base)
+	writeText(t, filepath.Join(base, ".gitattributes"), "*.rs merge=mergiraf\n")
+	writeText(t, filepath.Join(base, "lib.rs"), "fn a() {}\n")
+	fakes.Git(base, "add", "-A")
+	fakes.Git(base, "commit", "-q", "-m", "attributes")
+	fakes.Git(base, "push", "-q", "origin", "HEAD:main")
+	w.diverge(map[string]string{"lib.rs": "fn a() {}\nfn b() {}\n"}, map[string]string{"lib.rs": "fn a() {}\nfn c() {}\n"})
+	r := workFake(map[string]runner.Handler{"review": crossAnswer(resolveApprove)})
+	result := w.runWorker(r, w.plan(""))
+	assertEqual(t, workRoles(r), []string{"review"})
+	assertEqual(t, result.Get("status"), "approved", result.Get("reason"))
+	assertIn(t, "merged by Mergiraf "+resolve.MergirafVersion+", syntax-aware, during the merge, then formatted",
+		crossStr(t, result, "resolved", 0, "how"))
+	check, head := w.head()
+	assertEqual(t, fakes.Git(check, "show", head+":lib.rs"), "// formatted\nfn a() {}\nfn b() {}\nfn c() {}")
+	assertEqual(t, len(strings.Fields(fakes.Git(check, "rev-list", "--parents", "-n", "1", head))), 3) // still the merge
+}
+
+// `resolve.Format` formats only the extensions it has a formatter for, stages what it formatted,
+// and leaves a file as it was when its formatter fails or it holds a conflict marker.
+func TestSettle_FormatLeavesWhatItCannotFormat(t *testing.T) {
+	repo := resolveConflicted(t.TempDir(), map[string]string{"a.rs": "fn a() {}\n"}, map[string]string{"a.rs": "fn b() {}\n"})
+	writeText(t, filepath.Join(repo.Cwd, "ok.rs"), "fn ok() {}\n")
+	writeText(t, filepath.Join(repo.Cwd, "notes.md"), "# notes\n")
+	env := settleEnv(settleFakeRustfmt(t, false))
+	got := resolve.Format(repo, []string{"ok.rs", "notes.md", "a.rs"}, env)
+	assertEqual(t, got["ok.rs"], "")
+	_, hasNotes := got["notes.md"]
+	assertEqual(t, hasNotes, false)
+	assertEqual(t, got["a.rs"], "it holds a conflict marker")
+	assertEqual(t, readText(t, filepath.Join(repo.Cwd, "ok.rs")), "// formatted\nfn ok() {}\n")
+	assertEqual(t, readText(t, filepath.Join(repo.Cwd, "notes.md")), "# notes\n")
+	assertIn(t, "ok.rs", repo.Out(false, "diff", "--cached", "--name-only"))
+	writeText(t, filepath.Join(repo.Cwd, "bad.rs"), "fn bad( {}\n")
+	got = resolve.Format(repo, []string{"bad.rs"}, settleEnv(settleFakeRustfmt(t, true)))
+	assertIn(t, "`rustfmt` failed", got["bad.rs"])
+	assertIn(t, "error: expected item", got["bad.rs"])
+	assertEqual(t, readText(t, filepath.Join(repo.Cwd, "bad.rs")), "fn bad( {}\n")
+}
+
 // `take: union` keeps both sides' lines of an append-only list, as git's union merge does, and
 // stages the file; a side that deleted it is left for the builder.
 func TestSettle_TheUnionResolverKeepsBothSidesLines(t *testing.T) {

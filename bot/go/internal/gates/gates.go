@@ -4,9 +4,12 @@
 //
 // The list is `gates` in `.harness/config.json`. It is never widened by the bot: a red gate the
 // bot cannot fix is reported, not skipped. A gate that is also red on the untouched base is marked
-// pre-existing, so the change is not blamed for it. A gate that runs out of time is inconclusive: it
-// said nothing about the change, so it neither blocks it nor runs again on the base (which would only
-// time out too); CI on the pull request runs every check before anything merges.
+// pre-existing, so the change is not blamed for it. A gate that runs out of time fails, with its last
+// lines in the run's summary (#6045): a limit nothing can meet is a bug in the limit, and a timeout
+// that passed as "inconclusive" let 188 of 211 builds through untested. It never runs again on the
+// base, where it would only time out too and pass as pre-existing. A gate with a `scope` runs only
+// for what the change touches (scope.go); CI on the pull request runs every check before anything
+// merges.
 package gates
 
 import (
@@ -22,6 +25,9 @@ import (
 
 var TailChars int = 6000
 
+// TimeoutLines is how many of a timed-out gate's last lines the run's summary shows.
+var TimeoutLines = 20
+
 // TimedOut is the exit code `run_gate` gives a gate that ran out of time (as `timeout(1)` does).
 var TimedOut int = 124
 
@@ -34,14 +40,16 @@ type GateResult struct {
 	Tail        string
 	PreExisting bool
 	Skipped     string
-	// Inconclusive: it ran out of time, so it says nothing either way (`mark_inconclusive`).
-	Inconclusive bool
+}
+
+// TimedOutRun is a gate that ran out of time (`run_gate` gives it timeout(1)'s exit code).
+func (x *GateResult) TimedOutRun() bool {
+	return x.ExitCode == TimedOut && x.Skipped == ""
 }
 
 func (x *GateResult) ToDict() *pyjson.Object {
 	return pyjson.New("name", x.Name, "run", x.Run, "ok", x.OK, "exit_code", x.ExitCode,
-		"seconds", x.Seconds, "tail", x.Tail, "pre_existing", x.PreExisting, "skipped", x.Skipped,
-		"inconclusive", x.Inconclusive)
+		"seconds", x.Seconds, "tail", x.Tail, "pre_existing", x.PreExisting, "skipped", x.Skipped)
 }
 
 // RunGate is gates.run_gate; a variable so the tests can replace it.
@@ -76,10 +84,15 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 	}
 }
 
-// RunAll is every gate in order. A gate with no time left is recorded as skipped, never as passed.
+// RunAll is every gate in order. A gate with no time left is recorded as skipped, never as passed; a
+// gate `ForChange` scoped out is recorded as skipped and passing, never run.
 func RunAll(gates []*config.Gate, cwd string, env map[string]string, secondsLeft func() float64 /* = None */) []*GateResult {
 	results := []*GateResult{}
 	for _, gate := range gates {
+		if gate.Skip != "" {
+			results = append(results, &GateResult{Name: gate.Name, Run: gate.Run, OK: true, Skipped: gate.Skip})
+			continue
+		}
 		if secondsLeft != nil {
 			left := secondsLeft()
 			if left < 60 {
@@ -96,20 +109,10 @@ func RunAll(gates []*config.Gate, cwd string, env map[string]string, secondsLeft
 	return results
 }
 
-// MarkInconclusive marks the gates in `gate_names` that ran out of time as inconclusive. Only the
-// gates: an install that times out still fails.
-func MarkInconclusive(results []*GateResult, gateNames map[string]bool) {
-	for _, result := range results {
-		if gateNames[result.Name] && result.ExitCode == TimedOut && result.Skipped == "" {
-			result.Inconclusive = true
-		}
-	}
-}
-
-// Green is true when every gate passed, was already red on the base, or ran out of time.
+// Green is true when every gate passed or was already red on the base.
 func Green(results []*GateResult) bool {
 	for _, r := range results {
-		if !(r.OK || r.PreExisting || r.Inconclusive) {
+		if !(r.OK || r.PreExisting) {
 			return false
 		}
 	}
@@ -121,6 +124,7 @@ func Table(results []*GateResult) string {
 		return "_No gates ran._"
 	}
 	rows := []string{"| Gate | Result | Time |", "|---|---|---|"}
+	var timedOut []string
 	for _, r := range results {
 		var verdict string
 		switch {
@@ -128,8 +132,10 @@ func Table(results []*GateResult) string {
 			verdict = "skipped (" + r.Skipped + ")"
 		case r.OK:
 			verdict = "pass"
-		case r.Inconclusive:
-			verdict = "timed out: inconclusive, left to CI"
+		case r.TimedOutRun():
+			verdict = "**timed out**"
+			timedOut = append(timedOut, fmt.Sprintf("**%s** timed out after %.0fs; its last lines:\n\n```\n%s\n```",
+				r.Name, r.Seconds, lastLines(r.Tail, TimeoutLines)))
 		case r.PreExisting:
 			verdict = fmt.Sprintf("fail (exit %d), also red on main", r.ExitCode)
 		default:
@@ -137,14 +143,20 @@ func Table(results []*GateResult) string {
 		}
 		rows = append(rows, fmt.Sprintf("| %s (`%s`) | %s | %.0fs |", r.Name, r.Run, verdict, r.Seconds))
 	}
-	return strings.Join(rows, "\n")
+	return strings.Join(append([]string{strings.Join(rows, "\n")}, timedOut...), "\n\n")
+}
+
+// lastLines is the last `n` lines of `text`, without a trailing blank.
+func lastLines(text string, n int) string {
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	return strings.Join(lines[max(0, len(lines)-n):], "\n")
 }
 
 // FailuresText is the output of every gate this change turned red, for the next build pass.
 func FailuresText(results []*GateResult) string {
 	parts := []string{}
 	for _, r := range results {
-		if r.OK || r.PreExisting || r.Inconclusive {
+		if r.OK || r.PreExisting {
 			continue
 		}
 		tail := r.Tail

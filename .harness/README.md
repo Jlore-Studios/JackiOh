@@ -66,13 +66,16 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   to CI when the run is on the bot's machine).
 - `resolvers`: conflicted files of a merge of `main` the harness resolves before any model sees
   them: `take` `main`'s version, `union` both sides' lines, or `run` a command that rewrites the
-  file; after Mergiraf, the merge driver `.gitattributes` names.
+  file; after Mergiraf, the merge driver `.gitattributes` names for Rust, Markdown, TypeScript,
+  JavaScript, JSON and YAML (Rust and Markdown since #6050; a Rust file it merged is then formatted
+  by `rustfmt`).
 
 A retired key (`max_self_check_rounds`) fails setup with a message saying so.
 
 ## `providers.json`
 
-Each subscription (Claude accounts, Codex, agy, Muse) under `providers`:
+Each subscription (the Claude accounts and Muse; no Codex or agy one is committed since #6053) under
+`providers`:
 
 - `enabled`: `false` turns it off. A Claude account without its `secret` set sits out too.
 - `cli`, `family`, `model`, `effort`, `tier` (`medium` or `strong`), `extra_models` (Sonnet,

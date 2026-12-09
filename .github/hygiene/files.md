@@ -1,8 +1,8 @@
 The weekly hygiene run ([this week's run](<!-- run -->)) asks for one pull request that removes dead files
 and archives nothing reads, and proves every removal. A person reviews and merges it (`person merges`), so
-make each removal easy to check. The agent instructions have their own issue this week: leave
-`CLAUDE.md`, `AGENTS.md` and the skills to it, except to drop a reference to a file you delete. Leave the
-branches at the end to a person.
+make each removal easy to check. The agent instructions and the skills have their own issues this week:
+leave `CLAUDE.md`, `AGENTS.md` and the skills to them, except to drop a reference to a file you delete.
+Leave the branches at the end to a person.
 
 ## 1. Dead files
 
