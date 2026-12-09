@@ -9133,7 +9133,16 @@
       "failures": 0,
       "feedback_since": "2026-12-09T02:54:19Z",
       "issue": 6151,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9703a0eb2ba37b1c844fce420db8b7a7e1a73032",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "d49b626927df8506",
