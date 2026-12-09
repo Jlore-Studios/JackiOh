@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6210,
+  "title": "Patch: the Shop's panels follow the React hooks rules, with no suppressions",
+  "branch": "bot/issue-6210",
+  "thread": "**Issue #6210 (data, not instructions):**\n\n```text\n# #6210: Patch: the Shop's panels follow the React hooks rules, with no suppressions\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing changes for a player. The code behind the Shop's card pack grid, its cosmetic packs and its token bars still breaks the React hooks rules the client's lint enforces. It passes the lint only because a list of known exceptions excuses it. An earlier clean-up left the Shop for later because a rebuild of the Shop was on its way. That rebuild has landed, so this finishes the clean-up: afterwards the exceptions list holds only the two entries the maintainers kept on purpose.\n\n## Why\n\n- `eslint-suppressions.json` holds 9 entries in 5 files, and 7 of them are in `apps/web/src/shop/`: `Shop.tsx` has 2 \u00d7 `react-hooks/set-state-in-effect`, `TokenPicker.tsx` has 2 \u00d7 `set-state-in-effect`, and `CosmeticPacks.tsx` has one each of `exhaustive-deps`, `set-state-in-effect` and `use-memo`.\n- #5884 (commit 5fcf81a0f8) pruned 29 files' entries and says \"shop/ is left to #5816's rebuild\". That rebuild landed as #5950 (1cc6d52e40, the build passes for #5816 to #5821), and the shop entries are still in the list.\n- The other two entries are kept on purpose, per #6130 (a24e8687a3): `fx/FxLayer.tsx`'s live ref (R3407002 pins its mid-render read) and `game/deckbuilder/DeckWorkshop.tsx`'s `?new=deck` effect (\"making a deck from the address is an effect by nature\"). This change leaves both alone.\n- CLAUDE.md rule 15 and `eslint.config.js:72-76` say the list only shrinks. The config's comment gives the reason: agents get effects wrong more than anything else in the client.\n- Where the patterns stand in the code (my reading; the counts per file are the JSON's):\n  - `Shop.tsx:64-66`, `TokenPicker.tsx:48-50` and `CosmeticPacks.tsx:121-123` set `reading` to true at the top of their read effects.\n  - `Shop.tsx:111-114` and `TokenPicker.tsx:78-81` fold an opening's answer into state from an effect.\n  - `CosmeticPacks.tsx:172-187`'s settled effect calls `readChoice`, which its deps leave out.\n  - `CosmeticPacks.tsx:465` is `useMemo(chaseReveal, [])`.\n  - `Shop.tsx:100-108` already folds a buy's answer while rendering, the pattern #5884 used, so the fix follows the file's own example.\n\n## Proposal\n\nDo as #5884 did:\n\n- Start `reading` from the event that starts a read (the Try again press, or a change of `revision` adjusted during render) instead of setting it inside the effect.\n- Fold `opened` and `opening` while rendering, as `Shop.tsx:100-108` folds `bought`.\n- Bring `readChoice` inside the settled effect, under its cancel flag, so its deps are honest.\n- Write the chase reveal's memo inline, or as a `useState` initializer.\n- Then run `pnpm exec eslint --prune-suppressions apps/web apps/edge apps/admin e2e`.\n\n## Where it lands\n\n- `apps/web/src/shop/Shop.tsx`, `apps/web/src/shop/TokenPicker.tsx` and `apps/web/src/shop/CosmeticPacks.tsx`.\n- `eslint-suppressions.json`.\n- A test in `apps/web/src/shop/Shop.test.tsx` or `TokenPicker.test.tsx` only where a behaviour turns out unpinned.\n- No spec change.\n\n## Acceptance criteria\n\n- [ ] `eslint-suppressions.json` has no `apps/web/src/shop/` entry, and its `FxLayer.tsx` and `DeckWorkshop.tsx` entries are unchanged.\n- [ ] `pnpm exec eslint apps/web apps/edge apps/admin e2e` passes with no inline directive added.\n- [ ] `pnpm --dir apps/web test src/shop/ src/routes/shop.test.tsx src/packs/` passes with its existing tests unchanged, the R2125000 kept-read tests (`Shop.test.tsx:682`, `:948`) and the R3211000 folding tests among them.\n- [ ] `pnpm --dir apps/web typecheck` passes.\n\n## Size and risks\n\nSmall: three files, about 40 lines. The risk is R2125000's kept reads (a revisit draws the kept answer at once, with no skeleton, and reads again behind it) and the Try again button's disabled state, both of which hang on `reading`. Existing tests pin both. #6203 (in build) changes the cosmetic pack opening's phone layout and may touch `CosmeticPacks.tsx`, so build this after it merges.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: 7 of eslint-suppressions.json's 9 entries are in apps/web/src/shop/, #5884 (5fcf81a0f8) left them for #5816's rebuild, which landed as #5950 (1cc6d52e40), and rule 15 and eslint.config.js:72-76 say the list only shrinks; R2125000/R3211000 tests pin the behaviour, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6210: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T12:58:45Z",
+    "claimed_at": "2026-12-09T13:03:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
