@@ -46,10 +46,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const FILLER: &str = "core-005";
     /// FvH #13 Mr. Small, a vanilla 20/20.
     const BODY: &str = "felinorsvshumans-013";
