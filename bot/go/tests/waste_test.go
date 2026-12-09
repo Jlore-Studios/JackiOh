@@ -205,9 +205,11 @@ func TestWaste_APlanOverTheOldCutIsKeptWhole(t *testing.T) {
 func TestWaste_ThePlanPromptStatesItsBudget(t *testing.T) {
 	r, _ := wasteRunPlan(t, "## Goal\nRules v2.")
 	prompt := r.Calls[0].Prompt
-	assertIn(t, "under "+py.Thousands(issueplan.PlanWords)+" words", prompt)
+	assertIn(t, "about "+py.Thousands(issueplan.PlanWords["medium"])+" words for a medium item and "+
+		py.Thousands(issueplan.PlanWords["hard"])+" for a hard one", prompt)
+	assertIn(t, "about 600 words for a medium item and 1,200 for a hard one", prompt) // #6046's soft caps
 	assertIn(t, "first "+py.Thousands(issueplan.PlanChars)+" characters", prompt)
-	assertIn(t, "Say each thing once", prompt)
+	assertIn(t, "No steps, no checklist for done, and no code beyond a signature", prompt)
 }
 
 func TestWaste_APlanTheDescriptionRefusedGoesWholeIntoItsComment(t *testing.T) {

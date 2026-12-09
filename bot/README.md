@@ -407,6 +407,7 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:build` | an issue waiting for a free subscription |
 | `bot:needs-plan` | beside `bot:build`: waits for a plan it may build from (medium or strong for a medium or unrated item, strong for hard), written into its description; the planner rates an unrated item |
 | `bot:planned` | its description holds a plan; stays after it leaves the queue |
+| `bot:plan-first` | a person reads its plan before it is built ([The plan](#the-plan)): it is planned in a run that stops at the plan, and not built until the label comes off |
 | `bot:fullsend` | beside `bot:build`: build it as [fullsend](#fullsend); counts as `difficulty:hard` |
 | `bot:tree` | a fullsend parent whose parts are open or sent back; when all close, the sweep queues its reconcile |
 | `bot:revise` | a pull request waiting for a revision |
@@ -665,11 +666,8 @@ usage order back on its own.
   runs take none of a subscription's own lanes (with `plan_lanes` 0 a builder plans in its own run).
   The planning lane takes fullsend parts first, ahead of every build. A medium planner that rates
   the item hard sends it back to the Needs plan stage. A capped subscription counts its planning
-  runs against its own lanes. The planner reads the task and the code, writes nothing but its draft
-  ([handing work over](#handing-work-over)), and leaves a builder no gap to fill
-  (`bot/prompts/plan.md`): the **Files to touch** table, which the harness reads, the steps, the
-  tests and commands, and a checklist for done, in under 2,500 words (`issueplan.PlanWords`; the
-  harness keeps the first 30,000 characters, `PlanChars`). The plan goes into the issue's
+  runs against its own lanes. The planner reads the task and the code, rates the item, and writes
+  nothing but its draft, which is the plan ([The plan](#the-plan)). The plan goes into the issue's
   description, in a **Plan** section (`go/internal/issueplan/`), which a person may correct before
   the build. A person can also write the plan between `<!-- jackioh-bot:plan -->` and `<!--
   /jackioh-bot:plan -->`; with no planning run on record it counts as a strong plan
@@ -731,6 +729,56 @@ usage order back on its own.
   no lane is held. A red check or a merge-queue failure on that head queues the CI fix with the
   merge owner as owner (`events.fixCI`). An [after-merge spot-check](#the-after-merge-spot-check)
   goes after every other review run.
+
+### The plan
+
+A plan is a delta to its issue (#6046, `bot/prompts/plan.md`): the issue is the specification, and
+the plan holds what a careful builder still needs beside it. Five sections, each left out when it
+has nothing: **Goal** (only where the plan corrects or narrows the issue), **Decisions** (what a
+builder could get wrong, each with its reason), **Files to touch** (the table the harness reads,
+`issueplan.FilesToTouch`), **Acceptance** (each test by name, file and command) and **Open
+questions**, with a first line `**Human required:**` when only a person can do it. No steps, no
+checklist for done and no code beyond a signature: the builder compiles and runs the tests, and the
+planner cannot. It aims at about 600 words for a medium item and 1,200 for a hard one
+(`issueplan.PlanWords`, a target the prompt states; the harness cuts only at 30,000 characters,
+`PlanChars`). A plan written under the older template (Steps, Tests, Done when, Risks) reads as
+before.
+
+- **One write.** The planner's draft, the ignored `.bot-plan.md`, is the plan: the harness reads
+  it when the call stops (`work.Worker.planning`), and the planner's final message is one line,
+  its rating. A final message that is itself a plan (its sections, or any text with no draft
+  beside it) still counts as one.
+- **The rating first** (#6087). The prompt asks for the rating before the plan. A planner whose
+  seat may not plan a hard item (`config.PlanFloor`) is told to stop at the rating when it rates
+  the item hard: its run ends `planned` with a rating and no plan (`rated_only`), nothing is
+  written into the description, and the item waits, `bot:needs-plan`, for a strong model. A
+  planner that wrote a plan all the same keeps it, as before, and the planner after it is handed
+  that plan as its draft to correct (`work.Worker.earlierPlan`, "An earlier plan"), not to write
+  again.
+- **What later passes read.** The builder and its fix passes get the plan whole. A review and the
+  after-merge spot-check get its Goal, Decisions, Files to touch and Acceptance (an older plan's
+  Risks and Tests with them), and a conflict revision gets the issue without its plan. The cut is
+  made in one place, `threads.For`, on the thread a run assembled once.
+- **One run plans and builds** (`plan_and_build` in `config.json`, off). With it on, an item that
+  would be planned in a lane of its planner's own subscription, its build next there on the same
+  model, is claimed as one build that plans first (`plan.planAndBuild`): the planner writes the
+  card and stops, the harness reads it as after any planning call and keeps it for the
+  description, and the planner's own session goes on to build (`work.Worker.chainFrom`, `claude
+  --resume`), told to build and not handed the task or the checks again. A CLI that cannot go on
+  in that session builds in a fresh one from the whole prompt, in the same run; only Claude's
+  resumes. The run still stops at its plan when the planner rates the item above its seat, when
+  the plan lists only forbidden paths or opens with `**Human required:**`, and for an item that
+  carries `bot:plan-first`. The plan reaches the description when the run delivers; a run cut off
+  before that keeps it in its result and its notes.
+- **`bot:plan-first`**: a person reads the plan before it is built. Such an item is planned in a
+  run that stops at the plan, never in one that goes on to build, no lane is kept for its build,
+  and nothing builds it while the label is on (`queue.ReadsFirst`). Take the label off to have it
+  built.
+- **A plan call's own limit** (#6086). `call_timeout_minutes` is one number, the limit of every
+  model call, or a number per call beside a `default` (`config.CallLimitKeys`: the roles, `judge`
+  and `split`). The night bot stops a plan call at 45 minutes and every other at 150; Squishy
+  keeps one number. A plan call stopped by its limit fails its run with a reason that names the
+  call limit, not a usage cap, and its draft is kept for the next planner.
 
 ### The own review run
 
@@ -1211,8 +1259,9 @@ No command, vote or mention is read from one (`commands.CommandLines`).
 The next run of an item on the **same subscription** goes on in the session the last one left
 (`claude -p --resume <id>`): a builder's (first pass, fix, revision, an own review run's fix
 passes) or a cut-off planner's; reviews are never kept. A plan, run 1 and run 2 each start fresh
-(#2903); a kept session resumes in a run continuing a cut-off build, revision or plan, or the
-item's next CI fix or revision on its pull request. The work job packs the session's file
+(#2903), but with `plan_and_build` a plan and its build are one run and one session ([The
+plan](#the-plan)); a kept session resumes in a run continuing a cut-off build, revision or plan,
+or the item's next CI fix or revision on its pull request. The work job packs the session's file
 (`$CLAUDE_CONFIG_DIR/projects/<worktree path, non-alphanumerics as ->/<id>.jsonl`, without
 subagent transcripts), redacted, gzipped and encrypted with the subscription's vault key, into
 `session.enc` beside `result.json`; one over `sessions.MaxBytes` (4,000,000) is not kept. **The
@@ -1231,10 +1280,11 @@ Any failure falls back to a fresh session with the full prompt and handoff. `res
 `resume_sessions` in `config.json`: on for the night bot, off for Squishy. Only Claude resumes;
 `work.NewSessions` and each backend's `Argv` are where others would go.
 
-A plan is handed over the same way: the planner keeps its draft in the ignored `.bot-plan.md`
-(`work.PlanDraftFile`, the one file it may write). A cut-off planning session leaves it as a
-`draft` handoff, and the next planner gets an "An unfinished plan from an earlier run" section. A
-finished plan or a person's plan in the description replaces it; no builder gets one.
+A plan is handed over the same way: the planner writes its plan into the ignored `.bot-plan.md`
+(`work.PlanDraftFile`, the one file it may write; [The plan](#the-plan)). A cut-off planning
+session leaves it as a `draft` handoff, and the next planner gets an "An unfinished plan from an
+earlier run" section. A finished plan or a person's plan in the description replaces it; no
+builder gets one.
 
 **The journal** (#342). Every run also appends a section to `<issue>.md` on the orphan
 `_bot-journal` branch ([`go/internal/journal/`](go/internal/journal/)), a pull request's runs

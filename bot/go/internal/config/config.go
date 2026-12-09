@@ -131,6 +131,7 @@ var own = []labelDef{
 	{"suggestion", "d4c5f9", "An improvement the night bot suggests; add bot:build to have it built"},
 	{"cross-review", "0052cc", "A night bot pull request waiting for its final audit (a review run)"},
 	{"needs-plan", "1d76db", "Queued for the night bot: a model of its tier plans it first, into the description"},
+	{"plan-first", "1d76db", "A person reads its plan before the night bot builds it: take this off to have it built"},
 	{"planned", "0075ca", "It has a plan: in its description, which the builder starts from"},
 	{"stuck", "d93f0b", "It failed every review round it had: a comment says why, for a person to review"},
 	{"merging", "0e8a16", "Approved, with auto-merge on: the night bot's pull request is in CI or the merge queue"},
@@ -658,6 +659,12 @@ type Config struct {
 	OwnReviewRun bool
 	// OwnReviewReserveMinutes: how long the lane stays reserved for that review run (30 when left out).
 	OwnReviewReserveMinutes int
+	// PlanAndBuild: one run plans and builds when the same lane will build (#6046; `plan.go`). Off: a
+	// planning run, then a build in a fresh session.
+	PlanAndBuild bool
+	// CallTimeouts: the calls whose limit is their own and not CallTimeoutMinutes, the limit of every
+	// other (`call_timeout_minutes`, `CallLimitKeys`). Read both through `CallTimeout` (#6086).
+	CallTimeouts map[string]int
 	// UsageHistory: the status loop records every subscription's usage over time on the usage branch
 	// (#2749, `usage.go`, `internal/usage`).
 	UsageHistory bool

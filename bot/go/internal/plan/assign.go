@@ -661,9 +661,12 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 				continue
 			}
 			fitting := filter(seats, func(s *providers.Seat) bool {
-				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
+				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced,
+					planRoles(ctx.Cfg, candidate)...)
 			})
-			if a := inLanePlan(candidate, fitting, owning[candidate.Number].Owner); a != nil && !elsewhere(candidate, a) {
+			// With `plan_and_build`, the run that plans it there builds it too (#6046, `planAndBuild`).
+			a := planAndBuild(ctx, state, candidate, inLanePlan(candidate, fitting, owning[candidate.Number].Owner), lanes)
+			if a != nil && !elsewhere(candidate, a) {
 				inLane[candidate.Number] = a
 			}
 		}

@@ -416,7 +416,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.Operator = py.Str(raw.Get("operator"))
 	c.Timezone = py.Str(raw.Get("timezone"))
 	c.MaxTurns = turns
-	c.CallTimeoutMinutes = py.MustInt(raw.Get("call_timeout_minutes"))
+	c.CallTimeoutMinutes, c.CallTimeouts = callTimeouts(raw.Get("call_timeout_minutes"))
 	c.JobBudgetMinutes = py.MustInt(raw.Get("job_budget_minutes"))
 	c.MinMinutesForACall = py.MustInt(raw.Get("min_minutes_for_a_call"))
 	c.MaxReviewCycles = reviewCycles(raw.Get("max_review_cycles"))
@@ -462,6 +462,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 		raiseConfig("fullsend_send_backs: must be 0 (none sent back) or more")
 	}
 	c.OwnReviewRun = pyjson.Truthy(raw.GetOr("own_review_run", optional.Get("own_review_run")))
+	c.PlanAndBuild = pyjson.Truthy(raw.GetOr("plan_and_build", optional.Get("plan_and_build")))
 	c.OwnReviewReserveMinutes = py.MustInt(raw.GetOr("own_review_reserve_minutes",
 		optional.Get("own_review_reserve_minutes")))
 	if c.OwnReviewReserveMinutes < 0 {
