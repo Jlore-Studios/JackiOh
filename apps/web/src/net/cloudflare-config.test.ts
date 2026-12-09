@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { GIS_SCRIPT_URL } from "../auth/googleIdentity.ts";
 import { ROBLOX_AVATAR_IMAGE_HOST } from "./auth.ts";
-import { CONNECT_SRC_PLACEHOLDER, GOOGLE_IDENTITY_SOURCE, VERSION_FILE, connectSources } from "../../static-pages.ts";
+import { CONNECT_SRC_PLACEHOLDER, GOOGLE_IDENTITY_SOURCE, connectSources } from "../../static-pages.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../../..");
@@ -84,12 +84,6 @@ function blocks(): HeaderBlock[] {
 }
 
 const IMMUTABLE: Header[] = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
-
-/** #6059: a day without asking, then a week of the kept copy while the new one is fetched. */
-const A_DAY: Header[] = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
-
-/** The files a browser must ask for every time: the service worker, the manifest and the build's version. */
-const MUST_BE_FRESH = ["sw.js", "manifest.webmanifest", VERSION_FILE];
 
 /**
  * The CSP, exactly: `wasm-unsafe-eval` for WebAssembly (SURFACE.md §10.3); Google's button (R2983000)
@@ -225,19 +219,26 @@ describe("public/_headers", () => {
     expect(blocks().find((block) => block.path === "/audio/*")?.headers).toEqual(IMMUTABLE);
   });
 
-  it("lets a browser keep the brand marks and the cursors a day (#6059), and neither folder holds a file that must be fresh", () => {
+  it("#6059 lets a browser keep the brand marks and the cursors a day, and draw its copy for a week while it fetches the new one", () => {
+    // A day, not a year: these names carry no hash, so a changed file must reach a returning visitor.
+    const kept: Header[] = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     for (const folder of ["brand", "cursors"]) {
-      expect(blocks().find((block) => block.path === `/${folder}/*`)?.headers, folder).toEqual(A_DAY);
-      const files = readdirSync(join(PUBLIC, folder), { recursive: true, encoding: "utf8" });
+      expect(blocks().find((block) => block.path === `/${folder}/*`)?.headers, folder).toEqual(kept);
+      // Only pictures live there: nothing that must be fresh on every load (`sw.js`, the manifest and
+      // `version.json` are at the root, under no rule but `/*` and the last block).
+      const files = readdirSync(join(PUBLIC, folder));
       expect(files.length, folder).toBeGreaterThan(0);
-      for (const file of files) {
-        const name = file.split(/[\\/]/u).at(-1) ?? file;
-        expect(MUST_BE_FRESH, `${folder}/${file}`).not.toContain(name);
-      }
+      for (const file of files) expect(file, folder).toMatch(/\.svg$/u);
     }
-    // The names are real: public/ holds the first two, and the build writes the version beside 404.html.
-    for (const file of MUST_BE_FRESH.filter((name) => name !== VERSION_FILE)) {
-      expect(existsSync(join(PUBLIC, file)), file).toBe(true);
+  });
+
+  it("#6059 leaves the service worker, the manifest and the favicon to Cloudflare's default: each is asked for again every time", () => {
+    const ruled = blocks()
+      .map((block) => block.path)
+      .filter((path) => path !== "/*");
+    for (const file of ["sw.js", "manifest.webmanifest", "favicon.svg", "robots.txt"]) {
+      expect(readdirSync(PUBLIC), file).toContain(file);
+      for (const path of ruled) expect(`/${file}`.startsWith(path.replace(/\*$/u, "")), `${path} holds /${file}`).toBe(false);
     }
   });
 

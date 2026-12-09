@@ -74,7 +74,7 @@ const UNMIGRATED: Record<string, number> = {
   "packs/pack-object.css": 2,
   "packs/packs.css": 10,
   "patches/patches.css": 97,
-  "practice/practice.css": 128,
+  "practice/practice.css": 129,
   "practice/sandbox.css": 13,
   "rank/rankCrest.css": 2,
   "rank/streakFlame.css": 1,

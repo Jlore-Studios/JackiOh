@@ -243,7 +243,8 @@ wood (`auth/tavern.css`); both are drawn only once the panel shows, so a short w
 for a link, `onPress` for a button). The ruling lists what stays text.
 
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
-`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`: `GlitchPath` names the path in
+`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
+names the path in
 Glitch's glyphs (`cards/glitch.ts`), seeded by the path, settling one character at a time while the element's text
 stays the path; `NotFoundPlay` draws the lost card `notfound/lost.ts` picks by a hash of the path, which says its
 voice line through the audio engine when tapped, beside three face-down `CardBack`s that turn over into
@@ -1336,9 +1337,9 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   (both together start a game at once), `?seat=p1|p2`, and `?pace=fast` for e2e, which a
   production build ignores.
 - `vite.config.ts` sets `worker: { format: "es" }` for the module worker.
-- The setup previews decks from the page's own catalog (`currentCatalog()`: `/practice` draws inside
-  `EngineGate`, so the engine's module is already in), opening no worker before a game starts (#6060);
-  a game's worker asks for no catalog either, since `started` brings it.
+- The setup previews decks from the page's own catalog (`registeredCatalog()`, loaded by `EngineGate`
+  before the route renders), so no worker boots before a game starts (#6060); the worker's
+  `{ type: "catalog" }` stays for the replays screen.
 - The AI's next step waits while anything on the board carries `data-animating`, while any
   element on the page carries `data-speaking` (Game marks its root while a voice line holds the
   audio engine's channel; a mark that is never cleared holds the AI for at most

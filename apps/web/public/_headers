@@ -43,9 +43,10 @@
 /audio/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The brand marks and the cursors (index.css's gloves, skeleton.css's mark, main.tsx's logo, cosmetics.css's
-# card back): their names carry no version, so a browser keeps them a day without asking and draws its copy
-# for a week after while it fetches the new one (#6059). A changed mark reaches a returning visitor within a day.
+# #6059: the brand marks (the logo, the skeleton's mark, the card back) and the glove cursors, which every screen draws.
+# Their names carry no hash, so a browser keeps them a day, not a year, and for a week after that draws the copy it
+# has while it fetches the new one: a changed mark reaches a returning visitor within a day. Without these two rules
+# each was asked for again on every page load (Cloudflare's default for a file is `max-age=0, must-revalidate`).
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 

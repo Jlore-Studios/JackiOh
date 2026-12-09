@@ -1,4 +1,4 @@
-//! M+ #9 Magic Amplifier (SPEC §8.9 row 9, BUILD M11 row M+ 9).
+//! Meditative+ #9 Magic Amplifier (SPEC §8.9 row 9, §6.3, R1180000, R1, R380, R767000).
 //! Spell Damage aura for both players via spellDamageAura (R1180000, §4.4 step 0; M+ #11), read via
 //! declared_or (R386). Embiggened adds a random damage Spell/Field Spell via dealsDamage (§6.3, R81, R1,
 //! R1748001, R380, R60, §2.4). Keeps script_v0_5_2 (R767000).
@@ -97,6 +97,19 @@ mod tests {
         s.state().players[player].hero.health
     }
 
+    fn added(s: &Scenario) -> Vec<CardInstance> {
+        let ids: Vec<String> = collect_events!(s.events(), GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => instance_id.clone());
+        ids.iter().map(|id| s.card(id.as_str()).clone()).collect()
+    }
+
+    fn deals_damage(card: &CardInstance) -> bool {
+        let def = crate::card_def(&card.def_id);
+        def.deals_damage == Some(true) && matches!(def.type_, CardType::Spell | CardType::FieldSpell) && !def.token
+    }
+
+    mod base {
+        use super::*;
+
     #[test]
     fn r1180000_your_spells_deal_2_more_per_hit() {
         let mut s = game(
@@ -187,7 +200,7 @@ mod tests {
     }
 
     #[test]
-    fn spell_damage_reads_through_param() {
+    fn r386_spell_damage_reads_through_param() {
         let mut s = game("m+009-param", json!({ "backrow": [ID] }), json!({}));
         let amp = s.backrow(P1, 1).expect("the amplifier").id.clone();
         set_param(s.card_mut(&amp), "spellDamage", 3);
@@ -196,29 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_both_players_have_spell_damage_4() {
-        let mut s = game(
-            "m+009-radiant",
-            json!({ "backrow": [{ "def": ID, "radiant": true }], "hand": [TRUE_STRIKE] }),
-            json!({}),
-        );
-        assert_eq!(spell_damage_of(s.state(), P2), 4);
-        s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
-        assert_eq!(health(&s, P2), 22);
-    }
-
-    fn added(s: &Scenario) -> Vec<CardInstance> {
-        let ids: Vec<String> = collect_events!(s.events(), GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => instance_id.clone());
-        ids.iter().map(|id| s.card(id.as_str()).clone()).collect()
-    }
-
-    fn deals_damage(card: &CardInstance) -> bool {
-        let def = crate::card_def(&card.def_id);
-        def.deals_damage == Some(true) && matches!(def.type_, CardType::Spell | CardType::FieldSpell) && !def.token
-    }
-
-    #[test]
-    fn r81_played_at_1_it_adds_nothing() {
+    fn r81_played_plain_it_adds_nothing() {
         let mut s = game("m+009-plain", json!({ "hand": [ID, FILLER] }), json!({}));
         s.play(ID, json!({}));
         assert!(added(&s).is_empty());
@@ -245,6 +236,48 @@ mod tests {
     }
 
     #[test]
+    fn r767000_a_game_on_v0_5_2_embiggened_adds_nothing() {
+        crate::under_kept(ID, super::super::script_v0_5_2(), || {
+            let mut s = game("m+009-kept", json!({ "hand": [ID, FILLER] }), json!({}));
+            s.play(ID, json!({ "embiggen": true }));
+            assert!(added(&s).is_empty());
+        });
+    }
+
+    /// R767000: the script kept for v0.5.2 still gives both players its Spell Damage.
+    #[test]
+    fn r767000_r1180000_a_game_on_v0_5_2_keeps_the_aura_for_both_players() {
+        for (radiant, amount) in [(false, 2), (true, 4)] {
+            crate::under_kept(ID, super::super::script_v0_5_2(), || {
+                let mut s = game(
+                    "m+009-kept-aura",
+                    json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
+                    json!({}),
+                );
+                s.play(ID, json!({}));
+                assert_eq!(spell_damage_of(s.state(), P1), amount, "radiant {radiant}");
+                assert_eq!(spell_damage_of(s.state(), P2), amount, "radiant {radiant}");
+            });
+        }
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn radiant_both_players_have_spell_damage_4() {
+        let mut s = game(
+            "m+009-radiant",
+            json!({ "backrow": [{ "def": ID, "radiant": true }], "hand": [TRUE_STRIKE] }),
+            json!({}),
+        );
+        assert_eq!(spell_damage_of(s.state(), P2), 4);
+        s.play(TRUE_STRIKE, json!({ "targets": pick::hero(P2) }));
+        assert_eq!(health(&s, P2), 22);
+    }
+
+    #[test]
     fn r81_radiant_embiggened_the_card_is_radiant() {
         let mut s = game(
             "m+009-radiant-embiggened",
@@ -258,30 +291,5 @@ mod tests {
         assert!(deals_damage(&made[0]));
         assert_eq!(spell_damage_of(s.state(), P1), 4);
     }
-
-    #[test]
-    fn r767000_a_game_on_v0_5_2_adds_nothing_played_at_either_price() {
-        crate::under_kept(ID, super::script_v0_5_2(), || {
-            let mut s = game("m+009-kept", json!({ "hand": [ID, FILLER] }), json!({}));
-            s.play(ID, json!({ "embiggen": true }));
-            assert!(added(&s).is_empty());
-        });
-    }
-
-    /// R767000: the script kept for v0.5.2 still gives both players its Spell Damage.
-    #[test]
-    fn r767000_r1180000_a_game_on_v0_5_2_keeps_the_aura_for_both_players() {
-        for (radiant, amount) in [(false, 2), (true, 4)] {
-            crate::under_kept(ID, super::script_v0_5_2(), || {
-                let mut s = game(
-                    "m+009-kept-aura",
-                    json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
-                    json!({}),
-                );
-                s.play(ID, json!({}));
-                assert_eq!(spell_damage_of(s.state(), P1), amount, "radiant {radiant}");
-                assert_eq!(spell_damage_of(s.state(), P2), amount, "radiant {radiant}");
-            });
-        }
     }
 }

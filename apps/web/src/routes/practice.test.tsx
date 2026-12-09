@@ -44,8 +44,6 @@ import {
   type PracticeSavedDeck,
 } from "../practice/decks.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
-import { currentCatalog } from "../game/currentCatalog.ts";
-import { printedPrice } from "../game/deckbuilder/filters.ts";
 import { writeLastBoard } from "../practice/lastBoard.ts";
 import type {
   PracticeDebug,
@@ -169,6 +167,7 @@ type HostOptions = {
   failure?: string;
   aiToAct?: boolean;
   holdAiSteps?: boolean;
+  catalog?: "answer" | "fail";
   /** R668: a failed resume cannot fold the saved game. */
   resume?: "started" | "failed";
   /** R768000: the worker keeps the conceded game as game 3, of two steps, and answers its replay. */
@@ -204,6 +203,9 @@ type RouteHost = {
   requests: PracticeRequestBody[];
   starts(): PracticeStartConfig[];
   disposals(): number;
+  /** #6060: the setup's preview reads the page's catalog, which this stands in for. */
+  readCatalog: () => CardDefs;
+  catalogReads(): number;
   releaseStart(): void;
   releaseAiStep(aiToAct: boolean): void;
   debug: PracticeDebug;
@@ -247,6 +249,7 @@ function routeHost(options: HostOptions = {}): RouteHost {
   /** The seed the game in the worker began on, which its claim names (R1303000). */
   let seed = "fake-seed";
   let disposals = 0;
+  let catalogReads = 0;
   let heldStart: (() => void) | null = null;
   const heldSteps: ((aiToAct: boolean) => void)[] = [];
   const debug: PracticeDebug = {
@@ -344,6 +347,12 @@ function routeHost(options: HostOptions = {}): RouteHost {
     starts: () =>
       requests.flatMap((body) => (body.type === "start" ? [body.config] : [])),
     disposals: () => disposals,
+    readCatalog: () => {
+      catalogReads += 1;
+      if (options.catalog === "fail") throw new Error("the engine could not give the cards");
+      return FAKE_DEFS;
+    },
+    catalogReads: () => catalogReads,
     releaseStart: () => {
       if (heldStart === null) throw new Error("no start is being held");
       heldStart();
@@ -370,6 +379,7 @@ function renderRoute(
   return render(
     <PracticeRoute
       hostFactory={host.factory}
+      readCatalog={host.readCatalog}
       pacing={PRACTICE_PACING_FAST}
       account={ANONYMOUS}
       loadDecks={vi.fn(() => Promise.reject(new Error("an anonymous page has no saved decks")))}
@@ -837,8 +847,10 @@ describe("the setup previews the chosen deck", () => {
   });
 
   it("a preset shows its name, identity, every card and a curve that adds up to the deck", async () => {
-    renderRoute(routeHost());
+    const host = routeHost();
+    renderRoute(host);
     await settle({ ticks: 10 });
+    expect(host.catalogReads()).toBeGreaterThan(0);
 
     for (const preset of PRACTICE_PRESETS) {
       fireEvent.change(screen.getByTestId(T.deck), { target: { value: `preset:${preset.id}` } });
@@ -851,10 +863,7 @@ describe("the setup previews the chosen deck", () => {
       expect([...previewedIds()].sort()).toEqual([...preset.cards].sort());
       const bars = curve();
       expect(Object.values(bars).reduce((sum, count) => sum + count, 0)).toBe(preset.cards.length);
-      const expectedAtTwo = preset.cards.filter((id) => {
-        const def = CATALOG[id];
-        return def !== undefined && printedPrice(def.cost) === 2;
-      }).length;
+      const expectedAtTwo = preset.cards.filter((id) => id.endsWith("2")).length;
       expect(bars["2"]).toBe(expectedAtTwo);
     }
   });
@@ -872,7 +881,7 @@ describe("the setup previews the chosen deck", () => {
       act(() => {
         vi.advanceTimersByTime(HOVER_DELAY_MS);
       });
-      expect(screen.getByTestId(INSPECT_HOVER).querySelector(".card-name")).toHaveTextContent(CATALOG[id]?.name ?? id);
+      expect(screen.getByTestId(INSPECT_HOVER).querySelector(".card-name")).toHaveTextContent(`Card ${id}`);
     } finally {
       act(() => {
         closeInspect();
@@ -903,22 +912,51 @@ describe("the setup previews the chosen deck", () => {
     expect([...previewedIds()].sort()).toEqual([...(SAVED_DECKS[1] ?? [])].sort());
   });
 
-  it("#6060 the setup screen opens no host before a game starts and previews from the page's catalog", async () => {
+  it("a catalog the page cannot read still leaves the deck named, explained and playable", async () => {
+    const host = routeHost({ catalog: "fail" });
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
+    expect(preview()).toHaveTextContent("Blitz");
+    expect(preview()).toHaveTextContent(/card list could not be loaded/);
+    expect(previewedIds()).toEqual([]);
+
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(host.starts()[0]?.deck).toEqual({ kind: "preset", id: "blitz" });
+  });
+
+  it("#1691 a card list the page could not read offers Try again, which previews the deck", async () => {
+    const options: HostOptions = { catalog: "fail" };
+    renderRoute(routeHost(options));
+    await settle({ ticks: 10 });
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
+    expect(preview()).toHaveTextContent(/card list could not be loaded/);
+    expect(previewedIds()).toEqual([]);
+
+    options.catalog = "answer";
+    fireEvent.click(screen.getByTestId(practiceTestid.defsRetry));
+    await settle({ ticks: 10 });
+    expect(previewedIds()).not.toEqual([]);
+    expect(screen.queryByTestId(practiceTestid.defsRetry)).toBeNull();
+  });
+
+  it("#6060 the setup previews from the page's catalog and boots no host before a game starts, and an autostarted game asks for no catalog", async () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
     fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
-    const blitz = PRACTICE_PRESETS.find((preset) => preset.id === "blitz");
-    expect([...previewedIds()].sort()).toEqual([...(blitz?.cards ?? [])].sort());
-    const id = blitz?.cards[0] ?? "";
-    expect(screen.getByTestId(`practice-deck-card-${id}`)).toHaveTextContent(currentCatalog().cards[id]?.name ?? id);
+    expect(previewedIds()).not.toEqual([]);
+    expect(host.catalogReads()).toBeGreaterThan(0);
     expect(host.factory).not.toHaveBeenCalled();
     expect(host.requests).toEqual([]);
+    cleanup();
 
-    fireEvent.click(screen.getByTestId(T.start));
+    visit("?seed=cat1&difficulty=easy&deck=random&seat=p1");
+    const autostarted = routeHost();
+    renderRoute(autostarted);
     await screen.findByTestId("game");
-    expect(host.factory).toHaveBeenCalledTimes(1);
-    expect(host.requests.filter((body) => body.type === "catalog")).toEqual([]);
+    expect(autostarted.requests.filter((body) => body.type === "catalog")).toEqual([]);
   });
 });
 

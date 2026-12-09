@@ -63,8 +63,11 @@ export type SavedDecks =
 type PracticeSetupProps = {
   saved: SavedDecks;
   initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null };
-  /** The page's catalog for the deck preview (`currentCatalog()`, #6060). */
-  defs: CardDefs;
+  /** The worker's catalog for the deck preview; null while it loads or when it could not be read. */
+  defs: CardDefs | null;
+  defsFailed: boolean;
+  /** #1691: asks the worker for the catalog again, offered beside a failed preview. */
+  onRetryDefs?: () => void;
   onStart(choice: PracticeSetupChoice): void;
 };
 
@@ -201,6 +204,8 @@ export function PracticeSetup({
   saved,
   initial,
   defs,
+  defsFailed,
+  onRetryDefs,
   onStart,
 }: PracticeSetupProps): ReactElement {
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
@@ -313,6 +318,8 @@ export function PracticeSetup({
             identity={preview.identity}
             cards={preview.cards}
             defs={defs}
+            defsFailed={defsFailed}
+            onRetry={onRetryDefs}
           />
         </div>
 

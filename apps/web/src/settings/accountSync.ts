@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 
 import { getPlayerSettings, putPlayerSettings, type PlayerSettingsAccountCopy, type PlayerSettingsGroup } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
-import { isRecord, isSafeKey } from "../wire/json.ts";
+import { isCount, isRecord, isSafeKey } from "../wire/json.ts";
 import { SETTINGS_GROUPS, type SettingsGroup } from "./groups.ts";
 import { getStored, setStored } from "../net/storage.ts";
 
@@ -61,18 +61,15 @@ export type SettingsSyncPhase = "signedOut" | "syncing" | "saved" | "error";
 
 export type SettingsSyncState = {
   phase: SettingsSyncPhase;
-  /** When the account last took or confirmed this device's settings (epoch ms), else null. */
-  savedAt: number | null;
 };
 
-let state: SettingsSyncState = { phase: "signedOut", savedAt: null };
+let state: SettingsSyncState = { phase: "signedOut" };
 const stateListeners = new Set<() => void>();
 let activeSync: SettingsAccountSync | null = null;
 
-function setState(next: Partial<SettingsSyncState>): void {
-  const merged = { ...state, ...next };
-  if (merged.phase === state.phase && merged.savedAt === state.savedAt) return;
-  state = merged;
+function setState(phase: SettingsSyncPhase): void {
+  if (phase === state.phase) return;
+  state = { phase };
   for (const listener of [...stateListeners]) listener();
 }
 
@@ -99,13 +96,14 @@ export function retrySettingsSync(): void {
 
 function readClock(): Record<string, number> {
   try {
+    // Stryker disable next-line StringLiteral: with nothing stored, JSON.parse("") throws into the catch, which answers the same empty clock a parsed null does
     const raw: unknown = JSON.parse(getStored(SETTINGS_SYNC_STORAGE_KEY) ?? "null");
     if (!isRecord(raw)) return {};
     const clock: Record<string, number> = {};
     for (const [id, at] of Object.entries(raw)) {
       // Issue #4015: a stored key from outside never becomes an object key.
       if (!isSafeKey(id)) continue;
-      if (typeof at === "number" && Number.isSafeInteger(at) && at > 0) clock[id] = at;
+      if (isCount(at) && at > 0) clock[id] = at;
     }
     return clock;
   } catch {
@@ -125,8 +123,10 @@ function sameValues(a: Record<string, unknown>, b: Record<string, unknown>): boo
 
 /** The server's answer, read as untrusted input. */
 function accountCopy(raw: unknown): PlayerSettingsAccountCopy {
+  // Stryker disable next-line OptionalChaining: a null answer then throws a TypeError here instead of the Error below, and both callers (load and send, under run) catch either alike
   const groups = (raw as { groups?: unknown } | null)?.groups;
   if (!isRecord(groups)) {
+    // Stryker disable next-line StringLiteral: nothing reads the message: R634 raises nothing, and run's catch only says "error"
     throw new Error("not a settings answer");
   }
   const copy: PlayerSettingsAccountCopy = { groups: {} };
@@ -182,7 +182,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   /** Another tab's higher timestamp wins unless this sync intentionally lowered it. */
   const persist = (): void => {
     for (const [id, at] of Object.entries(readClock())) {
-      if (!lowered.has(id) && at > (clock[id] ?? 0)) clock[id] = at;
+      if (!lowered.has(id)) clock[id] = Math.max(at, clock[id] ?? 0);
     }
     lowered.clear();
     writeClock(clock);
@@ -211,7 +211,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
 
   const send = async (): Promise<void> => {
     if (owed.size === 0) {
-      setState({ phase: "saved", savedAt: state.savedAt ?? now() });
+      setState("saved");
       return;
     }
     const sent: Record<string, PlayerSettingsGroup> = {};
@@ -219,7 +219,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
       if (owed.has(group.id)) sent[group.id] = { at: clock[group.id] ?? 0, values: group.read() };
     }
     owed.clear();
-    setState({ phase: "syncing" });
+    setState("syncing");
     let answer: PlayerSettingsAccountCopy;
     try {
       answer = accountCopy(await options.api.save(options.token(), sent));
@@ -228,10 +228,11 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
       throw cause;
     }
     if (stopped) return;
-    // Use the server's lower timestamp for unchanged values, or a fast device resends forever.
+    // Use the server's lower timestamp for unchanged values, or a fast device resends forever. A group
+    // changed again while the request was out (its clock moved past what was sent) keeps its own time,
+    // or its next send would tie the server's and be refused (R634: "with this device's values").
     for (const [id, mine] of Object.entries(sent)) {
       const held = answer.groups[id];
-      // A group changed again while the write was out keeps its newer time, or the next write ties and is lost.
       if (held !== undefined && held.at < mine.at && clock[id] === mine.at && sameValues(held.values, mine.values)) {
         clock[id] = held.at;
         lowered.add(id);
@@ -239,11 +240,11 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     }
     persist();
     reconcile(answer);
-    setState({ phase: "saved", savedAt: now() });
+    setState("saved");
   };
 
   const load = async (): Promise<void> => {
-    setState({ phase: "syncing" });
+    setState("syncing");
     const copy = accountCopy(await options.api.load(options.token()));
     if (stopped) return;
     reconcile(copy);
@@ -260,7 +261,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
         await first();
       } catch {
         // R634: offline, a server error or an answer that is not one. The device keeps what it has.
-        if (!stopped) setState({ phase: "error" });
+        if (!stopped) setState("error");
         return;
       }
       while (again && !stopped && options.token() !== "") {
@@ -268,7 +269,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
         try {
           await send();
         } catch {
-          if (!stopped) setState({ phase: "error" });
+          if (!stopped) setState("error");
           return;
         }
       }
@@ -277,8 +278,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     });
   };
 
+  /** Called only by the debounce and `flushNow`, which `stop` clears and unhooks. */
   const kick = (): void => {
-    if (stopped) return;
     if (running !== null) {
       again = true;
       return;
@@ -287,7 +288,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   };
 
   const clearTimer = (): void => {
-    if (timer !== null) clearTimeout(timer);
+    clearTimeout(timer ?? undefined);
     timer = null;
   };
 
@@ -374,7 +375,7 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
     shared.sync.stop();
     shared = null;
     activeSync = null;
-    setState({ phase: "signedOut", savedAt: null });
+    setState("signedOut");
   }
   if (shared === null) {
     let readToken = token;
@@ -397,7 +398,7 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
     activeSync = sync;
   }
   const mine = shared;
-  if (mine.stopTimer !== null) clearTimeout(mine.stopTimer);
+  clearTimeout(mine.stopTimer ?? undefined);
   mine.stopTimer = null;
   mine.users += 1;
   mine.setToken(token);
@@ -411,7 +412,7 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
       mine.sync.stop();
       shared = null;
       activeSync = null;
-      setState({ phase: "signedOut", savedAt: null });
+      setState("signedOut");
     }, SETTINGS_SYNC_GRACE_MS);
   };
 }
@@ -457,6 +458,6 @@ export function __resetSettingsSyncForTests(): void {
   shared?.sync.stop();
   shared = null;
   activeSync = null;
-  state = { phase: "signedOut", savedAt: null };
+  state = { phase: "signedOut" };
   stateListeners.clear();
 }

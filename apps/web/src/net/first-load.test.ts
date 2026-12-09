@@ -25,11 +25,8 @@ const SOURCE = join(SRC, "patches/source.ts");
  * measurement (`vite build --mode development`, as CI builds it); the exact guards are the content
  * tests below. Putting `patches.json` back would add ~107.5 KB gzipped. A change that crosses it
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596
- * and #4039; lowered by #4130, #4180, #4222, #4435, #4428, #4444, #4517, #4714 and #6061, each of
- * which would cross it again if its moved data came back. #6061 (R6061000) moved the 404 play into
- * its own chunk: 372,952 bytes before, 371,615 after. `main`'s growth since (#6141's rope buzz, #6156's
- * vibration switch) brought it to 373,013 without the play (run 48251454278), so it is 92 × 4096 again,
- * `main`'s; the R6061000 content tests below are what keep the play out.
+ * and #4039; lowered by #4130, #4180, #4222, #4435, #4428, #4444, #4517 and #4714 (368,845 bytes;
+ * now 46 × 8192), each of which would cross it again if its moved data came back.
  */
 const FIRST_LOAD_GZIP_BUDGET_BYTES = 376_832;
 
@@ -226,18 +223,14 @@ it("#4714 the entry's static graph holds neither the cosmetic offers nor the mus
   }
 });
 
-it("R6061000 the entry's static graph holds no 404 play, which only its lazy chunk imports", () => {
+it("#6061 the entry's static graph holds no 404 screen", () => {
+  // `main.tsx` draws the 404's game through a lazy chunk; a static importer would pull it back.
   const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
   expect(reachable.size).toBeGreaterThan(100);
   for (const lazy of ["notfound/NotFoundPlay.tsx", "notfound/lost.ts", "game/ChoiceCard.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
-  const files = sources(SRC);
-  const namers = files.filter((path) => /NotFoundPlay\.tsx/u.test(readFileSync(path, "utf8")));
-  expect(namers.map((path) => relative(SRC, path))).toEqual(["routes/chunks.tsx"]);
-  const chunks = readFileSync(join(SRC, "routes/chunks.tsx"), "utf8");
-  expect(chunks).not.toMatch(/from\s+["'][^"']*NotFoundPlay\.tsx["']/u);
-  expect(chunks).toMatch(/import\(\s*["'][^"']*notfound\/NotFoundPlay\.tsx["']\s*\)/u);
+  expect(readFileSync(join(SRC, "main.tsx"), "utf8")).toMatch(/import\(\s*["']\.\/notfound\/NotFoundPlay\.tsx["']\s*\)/u);
 });
 
 it("#4714 only cards/versions.ts names the cosmetic offers' module, through a dynamic import", () => {
@@ -480,12 +473,13 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     }
   });
 
-  it("R6061000 the entry chunk and its preloads hold no 404 play", () => {
+  it("#6061 the entry chunk and its preloads hold no 404-screen text", () => {
     const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
-    // Class names found in `src` only in the 404 play and its stylesheet; each must be in some built script.
-    const playProbes = ["not-found-ways__hand", "not-found-lost__flavour"];
+    // Runtime strings found in `src` only in the 404 screen; each must be in some built script,
+    // or it would pass vacuously.
+    const notFoundProbes = ["Pick a card, any card.", "not-found-ways", "not-found-lost"];
     const scripts = [...builtScripts().values()];
-    for (const probe of playProbes) {
+    for (const probe of notFoundProbes) {
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }

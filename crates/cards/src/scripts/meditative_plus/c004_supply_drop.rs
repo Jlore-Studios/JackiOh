@@ -1,4 +1,4 @@
-//! Meditative+ #4 Jlockeed's Supply Drop (SPEC §8.9 row 4, BUILD M11 row M+ 4, R1181000, R1181001, R81,
+//! Meditative+ #4 Jlockeed's Supply Drop (SPEC §8.9 row 4, R1181000, R1181001, R81,
 //! R1431).
 //! Modes `combat` and `supplies` are declared in play (R81); arms a delayed "in N turns" (R1181000).
 //! Combat hits each enemy Unit and hero with Pierce and Lifesteal in one state check (R1181001, R59).

@@ -1,26 +1,25 @@
 // A media query the stylesheet also reads, followed live: one copy for every hook that follows one
 // (`phoneBar.ts`, `useOsReducedMotion.ts`, the Patch notes legend, the shortcut hints). A host without
-// `matchMedia` has no list and nothing to follow. One `MediaQueryList` is kept per query text, since
-// `useSyncExternalStore` reads the snapshot on every render of every card (#6062); what was kept is
-// dropped when `window.matchMedia` is a different function, which is what a test's swap does.
+// `matchMedia` has no list and nothing to follow. #6062: each query text's list is asked for once and
+// kept, since `useSyncExternalStore` reads it on every render of every card; everything kept is dropped
+// when `window.matchMedia` is a different function from the one it came from, as a test's swap makes it.
 
-let keptFor: Window["matchMedia"] | null = null;
 const kept = new Map<string, MediaQueryList>();
+let keptFrom: typeof window.matchMedia | null = null;
 
 /** `text`'s `MediaQueryList`, or null where the host has no `matchMedia` or it throws. */
 export function queryList(text: string): MediaQueryList | null {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return null;
-  const matchMedia = window.matchMedia;
-  if (keptFor !== matchMedia) {
+  if (keptFrom !== window.matchMedia) {
     kept.clear();
-    keptFor = matchMedia;
+    keptFrom = window.matchMedia;
   }
   const known = kept.get(text);
   if (known !== undefined) return known;
   try {
-    const query = window.matchMedia(text);
-    kept.set(text, query);
-    return query;
+    const list = window.matchMedia(text);
+    kept.set(text, list);
+    return list;
   } catch {
     return null;
   }
