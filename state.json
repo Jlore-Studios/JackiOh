@@ -9048,7 +9048,8 @@
     "6146": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T02:09:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6147": {
       "owner": "muse-1",
@@ -32734,13 +32735,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:30Z",
-        "number": 4686,
-        "title": "Patch: drop stale unmet rematch offers when match window expires to avoid phantom offers",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:18:37Z",
         "number": 4697,
         "reason": "this is a regression #4608 caused, and it's measured: the AI wins a draw-then-lethal scene on 13 of 40 seeds as shipped, and on 40 of 40 with `replay_fill_steps` at 3, while every `r4608000_` test still passes. The fill already exists and is tested (R4447000), so this turns it on rather than adding new search code. Hold its fork screen to `training/improve.md`'s own rule, not the issue's looser one: keep 3 only when `forkEdgeLow` is above 0, or, if the screen is inconclusive, by the scene tests ",
@@ -34193,6 +34187,13 @@
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T02:10:14Z",
+        "number": 6146,
+        "title": "Patch: the Vibration switch is disabled where the device cannot vibrate",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
