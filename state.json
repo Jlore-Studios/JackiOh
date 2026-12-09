@@ -9071,8 +9071,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-09T10:28:25Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
+      "owner_since": "2026-12-09T12:42:13Z",
+      "owner_why": "its approval shipped `859bc61f644c`, and the last approver owns the merge, so it resolves the conflict",
       "pending_request": false,
       "planned_at": "2026-12-09T03:41:50Z",
       "planned_by": "`claude-1` (claude, `claude-opus-5-5`, strong)",
@@ -9490,7 +9490,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-09T10:24:46Z",
+      "queued_at": "2026-12-09T12:42:13Z",
       "requeued": {
         "859bc61f644c664aa10000d809d2f46c101f821b": "8f81604839b38d81ce10f00d8da3b96b8c99ae56"
       },
@@ -9514,7 +9514,7 @@
         "provider": "claude-7",
         "run": "48281475238"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-09T10:28:25Z",
       "stop_requested": false,
       "taken_asks": [],
