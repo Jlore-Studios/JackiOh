@@ -11395,6 +11395,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6209": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35297,14 +35300,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:58:00Z",
-        "number": 4770,
-        "reason": "confirmed. Edwin Van'Spacechief's script declares `condition_met` and `cry` but no `preview`, though its Cry computes its gain from the cards played earlier this turn, and \u00a710.8 has every card whose text computes a number from the board carry it as `preview` (R280). Quickstriker counts the same thing and already previews it, so this is a small fix that copies an existing hook, and players stop counting their earlier plays by hand.",
-        "title": "Patch: Edwin Van'Spacechief previews its Combo gain",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T20:42:09Z",
         "number": 4779,
         "reason": "the bug class is already here. Kept scripts have been re-keyed by hand six times in eight days, and two keys are stale on `main` today. #4356 (#4353's Balance Changes V) merged with v0.6.8c and v0.6.8d already in `patches.json`, yet its rows in `crates/cards/src/history.rs` stop at `v0.6.8b`, so a v0.6.8c or v0.6.8d replay where one of those six cards acted folds under today's script and is refused as `rules_changed`. No check can see this, since the merge queue ships versions under a PR that is",
@@ -36752,6 +36747,13 @@
         "at": "2026-12-09T11:39:37Z",
         "number": 6203,
         "title": "Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T12:58:31Z",
+        "number": 6209,
+        "title": "Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
