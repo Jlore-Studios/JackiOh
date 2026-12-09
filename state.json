@@ -8671,15 +8671,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T20:57:36Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-09T02:18:53Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 3: no code change. Only red check is almanac.test.tsx timeouts (30s) under the harness web run; --changed selects 184 files because haptics.ts is widely imported. Haptics+Clock tests (79) and spec check re-run green.\n## Log\n- pass 3: listed changed-selected tests (184), re-ran touched tests green.\n",
-        "provider": "claude-6",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git status --short | head\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -rln \\\"haptics/haptics\\\\|from \\\\\\\"./haptics\\\\|haptics.ts\\\" --include=*.ts --include=*.tsx . | grep -v test | head -20; grep -n \\\"^import\\\" routes/almanac.test.tsx |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6141 && timeout 300 pnpm exec vitest list --project web --changed origin/main --filesOnly 2>&1 | tail -40\"}\n- Bash: {\"command\": \"timeout 300 pnpm exec vitest list --project web --changed origin/main --filesOnly 2>&1 | wc -l; pnpm exec vitest list --project web --changed origin/main --filesOnly 2>&1 | grep -c alman\u2026\n- Bash: {\"command\": \"git log --oneline -8 -- apps/web/src/routes/almanac.test.tsx; git log --oneline -5 -- apps/web/src/haptics/haptics.ts; nproc; free -g | head -2\"}\n- Bash: {\"command\": \"timeout 900 pnpm --dir apps/web test src/haptics src/game/Clock.test.tsx 2>&1 | tail -12; cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 1000000}\n- Bash: {\"command\": \"printf '%s\\\\n' '## State' 'Pass 3: no code change. Only red check is almanac.test.tsx timeouts (30s) under the harness web run; --changed selects 184 files because haptics.ts is widely i\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a short buzz when your own turn clock enters its last seconds\"} --> Closes #6125 ## What changed A touch device now buzzes once, with a new `rope` haptic moment, when the viewer's own running turn clock reads 10 seconds or less (`CLOCK_ALARM_SHARP_FROM_\u2026"
-      },
       "interruptions": 0,
       "issue": 6125,
       "kind": "review",
