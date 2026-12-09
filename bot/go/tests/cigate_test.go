@@ -204,10 +204,11 @@ func TestCigate_ItCountsTheRunsGoingPastABurstOfOtherRuns(t *testing.T) {
 			"event", event, "head_branch", fmt.Sprintf("branch-%d", id)))
 	}
 	w.waiting(10, "pull_request", 2)
-	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for a slot", cigate.Tick(w.ctx))
+	held := 3*cigate.QueueJobs + 3*cigate.FullJobs // three merge-queue builds and three full runs
+	assertIn(t, fmt.Sprintf("started 0 of 1 waiting run(s); 1 wait for room (%d of %d job(s) budgeted)", held, cigate.Budget), cigate.Tick(w.ctx))
 	going, _ := cigate.Read(w.ctx)
-	assertEqual(t, going.All, 6)
-	assertEqual(t, going.Rung, [3]int{0, 1, 2})
+	assertEqual(t, len(going.Holding), 6)
+	assertEqual(t, going.Rung, [3]int{0, cigate.FullJobs, 2 * cigate.FullJobs})
 	assertEqual(t, w.approved(), []string{})
 }
 
