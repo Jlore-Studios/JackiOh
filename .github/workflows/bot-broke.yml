@@ -15,8 +15,9 @@
 #
 # Every hour it also counts the runs of any workflow that ended as a startup failure in the last
 # hour (#6029): GitHub could not start them, so they open no issue of their own and sit unseen in the
-# Actions list, as 1,300 runs blocked by a lapsed `pull_request_target` policy did on 2026-12-07 and
-# 12-08 (infra/README.md, "pull_request_target"). Any there are open one issue for a person, labelled
+# Actions list, as the runs GitHub refused for want of a `pull_request_target` policy did from
+# 2026-12-02, 1,392 of them on 12-07 and 12-08 (infra/README.md, "pull_request_target"). Any there are
+# open one issue for a person, labelled
 # `human` and `priority:high`, naming each workflow and event; while it is open, a later hour comments
 # on it only for a workflow and event it does not name yet.
 #

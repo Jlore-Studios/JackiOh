@@ -167,8 +167,9 @@ others. Terraform cannot hold it yet, as the GitHub provider has no resource for
 a label or assignment on a pull request waits for the next sweep. Nothing that fails to start opens
 an issue of its own, so `bot-broke.yml` counts the runs of every workflow that ended as a startup
 failure each hour and opens one issue, "Workflows GitHub could not start", labelled `human` and
-`priority:high`, naming each workflow and event (the policy lapsed unseen on 2026-12-02, and 1,300
-runs failed before anyone looked).
+`priority:high`, naming each workflow and event (GitHub has refused these runs since the evening of
+2026-12-02, most likely because the policy was never set, and it went unseen for five days: 1,392
+runs failed on 12-07 and 12-08 before anyone looked).
 
 ## The runner gate
 
