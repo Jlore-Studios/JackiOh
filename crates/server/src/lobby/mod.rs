@@ -1044,8 +1044,11 @@ async fn begin_game(
         LobbySettings::Coop { .. } => "Your teammate is playing another game right now.",
         LobbySettings::TwoVTwo => "A player is playing another game right now.",
     };
-    let refusal = |taken: &Taken| {
-        if taken.profile == host_id {
+    // [[R6244000]]: `start_coop_match` runs on its own task, so its busy refusal must own what it
+    // reads; each door below moves its own copy.
+    let refusal_host = host_id.clone();
+    let refusal = move |taken: &Taken| {
+        if taken.profile == refusal_host {
             in_game(&taken.seat)
         } else {
             conflict("busy", others_word)
@@ -1103,7 +1106,7 @@ async fn begin_game(
                             b2_choice: &choices[at(b[1])],
                         }),
                     },
-                    |taken| refusal(&taken),
+                    move |taken| refusal(&taken),
                 )
                 .await?;
                 match outcome {
