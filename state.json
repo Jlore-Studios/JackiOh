@@ -9547,32 +9547,13 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "spec/rulings/R5687002.md"
-          ],
-          "from": "859bc61f644c664aa10000d809d2f46c101f821b",
-          "main": "fb57a0a8b456a70a4605483ea373ec22a77355bb"
-        },
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "48304401160",
-            "tier": "strong"
-          }
-        ],
-        "sha": "0e3211c6a231e6b7e3459f5358bc8614e2a0559c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "ed3fbf763c54f554b6cca4445cff1f13e89355d0",
+        "tiers": {}
       }
     },
     "6162": {
