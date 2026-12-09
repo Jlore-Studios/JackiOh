@@ -12945,15 +12945,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6254": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48386039242",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-09T19:34:31Z",
-        "until": "2026-12-09T20:04:31Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T19:34:20Z",
         "difficulty": "medium",
@@ -12972,10 +12965,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; sed -n 655,675p crates/server/src/lobby/mod.rs; sed -n 210,225p crates/server/src/social/friends.rs; sed -n 222,236p crates/server/src/api/http\u2026\n- Grep: {\"pattern\": \"refusalOf|messageOf\", \"path\": \"/home/runner/work/_temp/work/item-6254/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; cat net/errors.ts | head -60; grep -n \\\"refusalOf\\\" -r . | head; sed -n 95,115p lobby/LobbyScreen.tsx 2>/dev/null; grep -rn \\\"lobb\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; grep -rn \\\"fn not_found\\\\|fn conflict\\\" crates/server/src | head; grep -rn \\\"sentence\\\\|capital\\\" apps/web/src/net/api*.ts apps/web/src/net/*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; sed -n 130,150p crates/server/src/social/mod.rs; sed -n 55,80p crates/server/src/lobby/mod.rs; grep -n \\\"errorBodyOf\\\" -A25 apps/web/src/net/ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; grep -n \\\"^ it(\\\\|^describe\\\\|^ describe\\\\|crates/server\\\" i18n/i18n.test.ts | head -60; grep -rn \\\"crates/server/src\\\" --include=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 165,200p i18n/i18n.test.ts; sed -n 318,346p i18n/i18n.test.ts; sed -n 4420,4440p i18n/zh-CN.json; tail -5 i18n/zh-CN.json; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; grep -n \\\"takeInviteRefusal\\\\|inviteRefusal\\\" lobby/LobbyScreen.tsx together/TogetherRoute.tsx | head; sed -n 250,264p lobby/Lobby\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; grep -n \\\"env.rs\\\\|server/src\\\" scripts/ci-scope.sh | head -20; sed -n 525,546p apps/web/src/lobby/LobbyScreen.test.tsx; sed -n 596,628p apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; grep -n \\\"setError\\\\|messageOf\\\\|refus\\\\|t(error\\\\|t(message\\\" lobby/LobbyPanel.tsx | head -20; grep -n \\\"refusal(\\\\|setLocale\\\\|^\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 1,56p lobby/LobbyPanel.test.tsx; sed -n 80,100p lobby/LobbyPanel.tsx; grep -n \\\"error\\\" lobby/LobbyPanel.tsx | sed -n 1,20p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; grep -n \\\"joinLobby\\\\|failed\\\\|could not be read\\\\|lobby is closed\\\" lobby/LobbyScreen.tsx lobby/api.ts | head -20; sed -n 28,34p \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 120,145p lobby/LobbyScreen.tsx; grep -n \\\"full\\\\|/join\\\" ../../../crates/server/src/lobby/mod.rs | head -20; grep -n \\\"expo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; grep -rn \\\"enterLobby\\\" apps/web/src --include=*.tsx --include=*.ts | grep -v test | head; sed -n 925,940p crates/server/src/lobby/mod.rs; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 348,364p lobby/LobbyScreen.tsx; grep -n \\\"enter\\\\b\\\\|enter:\\\" lobby/testids.ts; grep -n \\\"export function refusal\\\" -A8 tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; echo \\\"Plan draft: add 3 zh-CN keys (This lobby is full. / no player has that username / a new server is taking over; try again); tests in i18n\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: three JSON keys and web unit tests in one app, no engine, AI, cross-crate contract, migration or large diff.\"} --> ## Goal A reader in Chinese sees three server refusals in Chinese: `This lobby is full.`, `no player has that username` a\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-09T19:27:03Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -12988,9 +12980,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-09T19:22:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48386039242",
+      "run_id": "pending:bcf7adea-1796845035",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T19:27:03Z",
+      "started_at": "2026-12-09T19:37:41Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13145,9 +13137,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:37:00Z",
+    "at": "2026-12-09T19:37:41Z",
     "url": "",
-    "what": "build #6250 on muse-3"
+    "what": "build #6254 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-09T19:19:22Z",
