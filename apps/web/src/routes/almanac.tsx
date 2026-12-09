@@ -73,7 +73,7 @@ export default function AlmanacRoute(): ReactElement {
   const cardText = useCardText();
 
   const pool = useMemo(
-    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined),
+    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale),
     [catalog, filter, sort, winRates.rates, locale],
   );
   const detailDef = detailCardId === null ? undefined : catalog.cards[detailCardId];
