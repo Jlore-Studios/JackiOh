@@ -13118,11 +13118,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-09T20:54:10Z",
+        "at": "2026-12-09T21:55:20Z",
         "difficulty": "hard",
-        "provider": "claude-1",
-        "tier": "medium",
-        "why": "Rule 2: it changes the AI's evaluation (`crates/ai/src/evaluate.rs` and `config.rs`), and a keep needs a screen against the committed control."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "rule 2, the AI: the item is about how crates/ai/src/evaluate.rs prices a card, even though the measured deliverable is tests and a ruling note"
       },
       "failures": 0,
       "forced": false,
