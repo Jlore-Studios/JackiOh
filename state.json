@@ -8938,6 +8938,13 @@
     "6142": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T00:35:00Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one TOML count plus a pin update a person applies"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
