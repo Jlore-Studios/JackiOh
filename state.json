@@ -32695,12 +32695,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6148": {
-        "at": "2026-12-09T02:22:12Z",
-        "why": "Confirmed: the Duos pass list judges the teammate on spendable_mana alone (crates/ai/src/duos.rs:265, :279, :284), but the engine's can_pay also counts an awake Impact Reactor (credit.rs:66-68, R3548004), and Reactor is dealt to the AI (ai/src/config.rs:1633); a small fix whose scene tests fail on main."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
@@ -32709,7 +32704,8 @@
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:32:10Z",
       "2026-12-09T00:03:16Z",
-      "2026-12-09T02:10:10Z"
+      "2026-12-09T02:10:10Z",
+      "2026-12-09T02:22:14Z"
     ],
     "decided": [
       {
