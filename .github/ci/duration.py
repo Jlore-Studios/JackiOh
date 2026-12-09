@@ -67,8 +67,12 @@ RUNNER_MINUTES_CEILING = 170
 # pieces that make up most of a build's jobs. `full` itself must be on too.
 FULL_SCOPE_PREFIXES = ("rust_",)
 FULL_SCOPE_LINES = ("full", "clippy", "web", "e2e")
-# super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`.
-EXEMPT_PREFIXES = ("e2e component (chrome", "e2e all (")
+# super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`, and the
+# daily checks a pull request runs at their daily size when its diff touches them (#6013, #6014):
+# the daily fuzz's quarters and the daily tests of the sources it changes, slow by design.
+EXEMPT_PREFIXES = (
+    "e2e component (chrome", "e2e all (", "rust (fuzz, daily size ", "rust (daily tests, changed)",
+)
 # The conclusions of a job that ran to an end.
 ENDED = ("success", "failure", "timed_out")
 # GitHub's own services, timed out of a job: its checkout and its artifact moves (#3737, #3815).

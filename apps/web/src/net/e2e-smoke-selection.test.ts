@@ -36,6 +36,7 @@ interface World {
 
 interface Script {
   SMOKE: string[];
+  newSpecs: (added: string[], dir: string, suffix: string) => string[];
   SMOKE_EXTRA_BUDGET_S: number;
   specWeight: (spec: string) => number;
   shardSpecs: (specs: string[], k: number, count: number, weight?: (spec: string) => number) => string[];
@@ -214,6 +215,44 @@ describe("e2e-smoke-selection", () => {
     expect(printed).toContain("cypress/component/pack-opening.cy.tsx");
     expect(printed).toContain("cypress/component/audio-recipes.cy.tsx");
     expect(run({}).stdout).toBe("");
+  });
+
+  const ADDED = [
+    "e2e/cypress/e2e/99-b.cy.ts",
+    "e2e/cypress/e2e/98-a.cy.ts",
+    "e2e/cypress/e2e/sub/x.cy.ts",
+    "e2e/cypress/e2e/notes.md",
+    "e2e/cypress/component/new-panel.cy.tsx",
+    "e2e/cypress/component/helper.tsx",
+    "apps/web/src/a.cy.ts",
+  ];
+
+  it("#6014 the specs a pull request adds are the spec files directly in the two spec folders, by name", () => {
+    expect(script.newSpecs(ADDED, "cypress/e2e", ".cy.ts")).toEqual(["98-a.cy.ts", "99-b.cy.ts"]);
+    expect(script.newSpecs(ADDED, "cypress/component", ".cy.tsx")).toEqual(["new-panel.cy.tsx"]);
+    expect(script.newSpecs(["apps/web/src/game/board.ts"], "cypress/e2e", ".cy.ts")).toEqual([]);
+  });
+
+  it("#6014 CLI --new and --component-new print the added specs from JACKIOH_ADDED_PATHS, and nothing for none", () => {
+    const run = (mode: string, added: string, ...more: string[]) =>
+      spawnSync(process.execPath, [SCRIPT, mode, ...more], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_SMOKE_DIFF: "", JACKIOH_ADDED_PATHS: added },
+        encoding: "utf8",
+      });
+    const e2e = run("--new", ADDED.join("\n"));
+    expect(e2e.status, e2e.stderr).toBe(0);
+    expect(e2e.stdout).toBe("cypress/e2e/98-a.cy.ts,cypress/e2e/99-b.cy.ts");
+    expect(run("--component-new", ADDED.join("\n")).stdout).toBe("cypress/component/new-panel.cy.tsx");
+    // A changed path that is not added is not new: JACKIOH_CHANGED_PATHS is not read.
+    const none = spawnSync(process.execPath, [SCRIPT, "--new"], {
+      cwd: E2E,
+      env: { ...process.env, JACKIOH_SMOKE_DIFF: "", JACKIOH_ADDED_PATHS: "", JACKIOH_CHANGED_PATHS: ADDED.join("\n") },
+      encoding: "utf8",
+    });
+    expect([none.status, none.stdout]).toEqual([0, ""]);
+    // No shard and count: every run plays all of them.
+    expect(run("--new", "", "1", "3").status).toBe(2);
   });
 
   it("#6013 CLI --smoke adds the mapped spec on exactly one shard with JACKIOH_CHANGED_PATHS", () => {
