@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
 const (
@@ -180,17 +179,18 @@ func TestBotToken_SpecFoldIsTheDailyCheck(t *testing.T) {
 	assertIn(t, "exit 1", last)
 }
 
-// The issue goes to the people the bot's questions go to, never to the bot.
+// The issue goes to the people the repository variable HUMAN_ALERT_ASSIGNEES lists (#6078), never to
+// the bot: the action holds no login (human_alert_test.go), and each caller passes the variable.
 func TestBotToken_TheIssueIsAssignedToPeopleNeverTheBot(t *testing.T) {
 	action := readText(t, filepath.Join(config.RepoRoot, botTokenAction, "action.yml"))
 	night := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, ".harness", "config.json")))
-	people := pyjson.Strings(night.Get("decision_assignees"))
-	assertIn(t, "    default: "+strings.Join(people, " ")+"\n", action)
+	assertIn(t, "  assignees:\n", action)
+	assertIn(t, "        ASSIGNEES: ${{ inputs.assignees }}\n", action)
 	assertNotIn(t, night.Str("bot_login"), action)
 	script := readText(t, filepath.Join(config.RepoRoot, botTokenAction, "check.sh"))
-	// It assigns ASSIGNEES alone.
+	// It assigns ASSIGNEES alone, commas or spaces between the logins.
 	assertEqual(t, strings.Count(script, "--add-assignee"), 1)
-	assertIn(t, `for who in $ASSIGNEES; do`, script)
+	assertIn(t, `for who in ${ASSIGNEES//,/ }; do`, script)
 	assertIn(t, "TITLE='`BOT_GITHUB_TOKEN` was refused'", script)
 	assertIn(t, `--label human --label "priority:high"`, script)
 	assertIn(t, "GH_TOKEN: ${{ github.token }}", action)

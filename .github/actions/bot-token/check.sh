@@ -24,9 +24,10 @@
 # token that expires within EXPIRY_WARN_DAYS opens the same issue without failing.
 #
 # The issue is written with the run's own token (GH_TOKEN), never the bot's, labelled `human` and
-# `priority:high` and assigned to ASSIGNEES (.harness/config.json's decision_assignees), never the
-# bot. While it is open, a workflow comments on it once: a hidden marker per workflow and cause says
-# which have.
+# `priority:high` and assigned as it opens to ASSIGNEES, the logins the repository variable
+# HUMAN_ALERT_ASSIGNEES lists (#6078), commas or spaces between them, never the bot; with none it
+# opens all the same and the run warns. While it is open, a workflow comments on it once: a hidden
+# marker per workflow and cause says which have.
 #
 # Env: TOKEN (the bot's token), GH_TOKEN (the run's), DAILY, ASSIGNEES, and GitHub's own
 # GITHUB_REPOSITORY, GITHUB_WORKFLOW_REF, GITHUB_JOB, GITHUB_RUN_ID, GITHUB_SERVER_URL,
@@ -119,10 +120,12 @@ report() {
   url=$(gh issue create -R "$REPO" --title "$TITLE" --label human --label "priority:high" --body "$body")
   echo "opened $url"
   local who
-  for who in $ASSIGNEES; do
+  for who in ${ASSIGNEES//,/ }; do
     gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" ||
       echo "::warning::could not assign ${url##*/} to @$who"
   done
+  [ -n "${ASSIGNEES//[, ]/}" ] ||
+    echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
 }
 
 refuse() {

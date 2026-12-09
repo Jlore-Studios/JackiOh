@@ -175,6 +175,7 @@ jobs:
         uses: ./.bot-token/.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       # The script pushes with the checkout's credentials. Moving production past a change to
       # .github/workflows is refused to the Actions token, so the bot's token (it has the `workflow`
       # scope) does the moving: here, and as PROMOTE_TOKEN below. The script's header says more.
@@ -226,6 +227,7 @@ jobs:
         uses: ./.bot-token/.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - uses: actions/checkout@v4
         with:
           ref: main

@@ -66,6 +66,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           daily: "true"
       - uses: ./.github/actions/setup
         with:
@@ -142,6 +143,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BRANCH_URL: ${{ github.server_url }}/${{ github.repository }}/tree/${{ steps.open.outputs.branch }}
           SHA: ${{ steps.open.outputs.head || github.sha }}
@@ -172,11 +175,23 @@ jobs:
           fi
           body=$(printf '%s\n' "$what" "" "$next")
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          # #6078: an issue for a person names one as it becomes theirs; a refused login leaves the others'.
+          people() {
+            [ "$who" = human ] || return 0
+            local login
+            for login in ${ASSIGNEES//,/ }; do
+              gh issue edit "$1" --repo "$REPO" --add-assignee "$login" || echo "::warning::could not assign $login to #$1"
+            done
+            [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so #$1 waits on a person and names none (#6078)"
+          }
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
             [ "$who" = "bot:build" ] || gh issue edit "$open" --repo "$REPO" --add-label "$who"
+            people "$open"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body" --label "$who" --label "difficulty:medium" --label "priority:high"
+            url=$(gh issue create --repo "$REPO" --title "$title" --body "$body" --label "$who" --label "difficulty:medium" --label "priority:high")
+            echo "opened $url"
+            people "${url##*/}"
           fi
 
       # The check above went on past a refusal so the fold could go up; the run still ends red.

@@ -31,7 +31,7 @@ Every workflow that reads `BOT_GITHUB_TOKEN` checks it before its first step tha
 (`.github/actions/bot-token`, whose `check.sh` says which call proves what; #6012), and spec-fold
 checks it every day as well. A token that is refused (expired, revoked, its scopes cut, or its
 account no longer able to push) opens one issue, titled "`BOT_GITHUB_TOKEN` was refused", labelled
-`human` and `priority:high` and assigned to both owners, never the bot; each other workflow that
+`human` and `priority:high` and assigned to the logins `HUMAN_ALERT_ASSIGNEES` lists, never the bot; each other workflow that
 meets it comments there once, and the workflow opens no failure issue of its own. Fourteen days
 before a token with an expiry date runs out, spec-fold's daily check opens the same issue. To fix it:
 
@@ -110,5 +110,5 @@ GitHub's runners have no IPv6.
 | --- | --- | --- |
 | `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
-| `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to (#6078). Unset, such an issue opens assigned to nobody and its run warns | winrates-refresh |
+| `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to as it opens (#6078; `infra/github.tf` holds it, and `bot/go/tests/human_alert_test.go` the workflows to it). Unset, such an issue opens assigned to nobody and its run warns | bot-broke, bot-commands, bot-night, bot-status, cf-spend, claude-3-cap, db-size, gather, gather-production, patches-ship, promote-production, promote-staging, releases, spec-fold, sweep, winrates-refresh |
 | `PIPELINE_OWNER` | `true` in the one repository that runs the pipeline; every workflow but ci, pr-title and voice starts only where it is set ([infra/README.md](../infra/README.md), The pipeline owner). Unset, a fork or a mirror runs CI alone | bot-broke, bot-cache, bot-commands, bot-night, bot-status, cf-spend, ci-duration, claude-3-cap, claude-wake, code-audit, comments, cutover, db-size, deploy-staging, gather-production, gather, hygiene-delete, hygiene, lock-conversations, mutants, patches-ship, promote-production, promote-staging, releases, spec-fold, squishy-commands, squishy-run, super, sweep, triage, winrates-refresh |

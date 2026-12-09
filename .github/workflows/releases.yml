@@ -91,6 +91,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       # Both halves: the Rust's for the WASM module the script loads.
       - uses: ./.github/actions/setup
 

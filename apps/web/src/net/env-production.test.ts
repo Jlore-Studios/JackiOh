@@ -279,19 +279,24 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // A gh stand-in.
     writeFileSync(
       join(dir, "gh"),
-      `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
+      `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; [ "$1" = --add-assignee ] && echo "assignee $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
     );
     chmodSync(join(dir, "gh"), 0o755);
     writeFileSync(join(dir, "failed.md"), '- gather day 2026-11-30 was not filed: relation "public.card_tallies" does not exist\n');
-    const alert = (open: string): string[] => {
+    const alert = (open: string, assignees = ""): string[] => {
       writeFileSync(join(dir, "calls"), "");
       execFileSync("sh", [GATHER_ALERT, "Gather: a day of gather games was not filed", join(dir, "failed.md")], {
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, REPO: "o/r", OPEN: open },
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, REPO: "o/r", OPEN: open, ASSIGNEES: assignees },
+        stdio: ["ignore", "pipe", "ignore"],
       });
       return readFileSync(join(dir, "calls"), "utf8").trim().split("\n");
     };
-    expect(alert("")).toEqual(["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"]);
+    const opened = ["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"];
+    expect(alert("")).toEqual(opened);
     expect(alert("42")).toEqual(["issue list", "issue comment"]);
+    // #6078: the issue names the people HUMAN_ALERT_ASSIGNEES lists as it opens, one login a call.
+    expect(alert("", "ann,bo")).toEqual([...opened, "issue edit", "assignee ann", "issue edit", "assignee bo"]);
+    expect(alert("42", "ann,bo")).toEqual(["issue list", "issue comment"]);
     // A schema behind its own site's branch is named as the cause (#6017).
     expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind its own site's branch/u);
   });
