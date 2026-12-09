@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6258,
+  "title": "Patch: the AI's hand-kept card lists are held to the catalog",
+  "branch": "bot/issue-6258",
+  "thread": "**Issue #6258 (data, not instructions):**\n\n```text\n# #6258: Patch: the AI's hand-kept card lists are held to the catalog\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe computer opponent keeps a few short lists of specific cards that need special handling when it thinks ahead: cards whose discount answers need deeper search, cards whose launch or death needs pricing, and a few cards it holds back for the end of the game. If one of those cards is renamed, removed, or reworked, the list entry silently stops matching and the special handling disappears. The change adds one small test that keeps every listed card honest, so a future card edit fails fast instead of quietly making the opponent weaker.\n\n## Why\n\n- `crates/ai/src/config.rs:320` lists `discount_def_ids`, `:322` lists `activation_line_def_ids`, `:327` lists `launch_death_def_ids`, `:333` lists `clear_def_ids`; more lists live at `:1102` (`AI_PLAGUE_BOMBS`), `:1110` (`AI_LAST_RESORT`), `:1125` (`AI_HELD_WHILE_DOOMED`), `:1131`/`1135` (`AI_HELD_UNSUPPORTED`/`AI_TRADED_UNFREED`), `:1141` (`AI_FENG_SHUI_ROCK`), `:1201`/`1205` (trigger probe cards).\n- They are read in `crates/ai/src/search.rs:61-62` (discount/activation lines), `:84`\u2013`:107` (activation/launch/clear checks) and `crates/ai/src/evaluate.rs:2857` (launch-death pieces). Each set adds more: R5224002, R5679001 and R5858000 each added a list or entries for new cards.\n- No test validates them: searching `crates/ai/tests/` for `discount_def_ids`, `launch_death` or `clear_def_ids` finds no hits, unlike `KeywordWeights` which has `keyword_weights_of_answers_each_kind_its_own_entry` at `crates/ai/src/config.rs:1536`.\n- The failure mode is real for hand-kept card references: `spec/rulings/R5680001.md:16` records S++ #5 Mineral Launcher never joining the Miner pool because its name holds \"Miner\" but it carries no tag. An AI list entry that names a card which no longer exists, or whose text no longer does what the listing assumes, fails the same quiet way.\n\n## Proposal\n\n- Add one test in `crates/ai` (beside the keyword-weights test in `config.rs`) that loads the catalog once and asserts every card id named in the AI lists above resolves to a real card definition.\n- At minimum assert existence; where the listing assumes a shape, assert that too in the cheapest stable way (for example: launch-death ids are Starship-related Units with a launch trigger, clear ids are castable Spells, probe cards are the intended vanilla/draw pair). Keep each assertion to what the listing needs, not a full rules re-check.\n- Name the assumed behavior in a comment on each list so the next card edit knows what would break the listing.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (test module; the lists themselves are unchanged).\n- SPEC \u00a79.9 (how the AI plays); CLAUDE.md rule 9 (AI numbers and card references as named constants).\n\n## Acceptance criteria\n\n- [ ] The new test fails when any listed id is changed to a nonexistent id, and passes on `main`.\n- [ ] `cargo test -p jackioh-ai` passes and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` passes.\n- [ ] No game behavior changes: the test only reads the catalog, and no weight, budget or listing value is edited.\n\n## Size and risks\n\n- Small: one test file section, under an hour; no engine, card script, spec or sweep table changes.\n- Risk is upkeep creep (every future listed card must satisfy the test). Kept small by checking only existence plus the one shape each listing relies on, and by putting the expectation in the comment the card editor already reads. Alternative rejected: a sweep-level census of listed cards per set; heavier than a unit test and it would only run daily.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: No test in crates/ai/tests names the id lists at config.rs:320-333, and R5680001:16 shows a hand-kept reference failing silently; the unit test keeps future card edits honest at small upkeep cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6258: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T20:28:46Z",
+    "claimed_at": "2026-12-09T20:30:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
