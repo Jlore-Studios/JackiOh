@@ -155,7 +155,11 @@
       "feedback_since": "2026-12-09T06:56:59Z",
       "issue": 6175,
       "kind": "revise",
-      "merge_owner": "claude-squishy",
+      "merge_owner_gave_up": {
+        "at": "2026-12-09T08:37:47Z",
+        "provider": "claude-squishy",
+        "sha": "52231364ebc1f44d9335c8f209dd4397b29bac1a"
+      },
       "votes": {
         "approvals": [
           "claude"
