@@ -12588,13 +12588,16 @@
     "what": "plan #6240 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T17:54:27Z",
+    "at": "2026-12-09T18:05:58Z",
     "notes": [
-      "delivered review #6161 on claude-1 (run 48351605262): approved",
-      "delivered review #6229 on muse-4 (run 48338297106): approved",
-      "started suggest on muse-4 (run 48368121478)",
+      "delivered suggest on claude-8 (run 48364371720): suggested",
+      "delivered suggest on claude-4 (run 48364210824): suggested",
+      "delivered suggest on claude-4 (run 48364032536): suggested",
+      "started revise #6161 on claude-1 (run 48370550747)",
+      "started plan #6240 on claude-3 (run 48370729512)",
       "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
+      "#6240: typed it Task",
+      "#6231: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13300,7 +13303,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T17:54:27Z",
+  "loop_tick": "2026-12-09T18:05:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
