@@ -8999,15 +8999,8 @@
       "taken_asks": []
     },
     "6151": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48213503889",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-09T02:49:09Z",
-        "until": "2026-12-09T03:19:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T02:48:58Z",
         "difficulty": "medium",
@@ -9026,10 +9019,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6151/e2e/scripts/shard-specs.mjs\"}\n- Bash: {\"command\": \"ls .bot-plan.md 2>&1; wc -l apps/web/src/net/e2e-smoke-selection.test.ts; ls e2e/support | head -50\"}\n- Bash: {\"command\": \"cd e2e; grep -n \\\"support/\\\" cypress/e2e/50-*.cy.ts | head; grep -rn \\\"busyBoard\\\" cypress --include=*.ts -l; grep -rln \\\"decks/\\\\|fixtures\\\" support | head; grep -n \\\"import\\\\|from\\\" su\u2026\n- Bash: {\"command\": \"cd apps/web/src/net; sed -n 1,60p e2e-smoke-selection.test.ts; grep -n \\\"fixture\\\\|^ it(\\\\|^describe\\\\|^ describe\\\" e2e-smoke-selection.test.ts | sed -n 1,80p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151/apps/web/src/net; grep -n \\\"fixture\\\\|^ it(\\\\|^describe\\\\|^ describe\\\\|^import\\\\|^function\\\\|^const\\\" e2e-smoke-selection.test.ts | sed -n 1,100\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151/e2e; grep -rn \\\"support/\\\" cypress/e2e/*.cy.ts | grep -o 'support/[A-Za-z0-9_.-]*' | sort | uniq -c; grep -rn \\\"support/.*\\\\.ts\\\\\\\"\\\" cypress/e2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151/e2e; for f in fixtures/decks/*.json; do k=$(basename $f .json); grep -nH \\\"$k\\\" support/*.ts support/tasks/* 2>/dev/null; done | head -20; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151/e2e; grep -rn \\\"decks/[0-9]\\\" cypress/e2e/*.cy.ts | grep -o \\\"[0-9a-z-]*\\\\.cy\\\\.ts:[0-9]*:.*decks/[0-9a-z-]*\\\\.json\\\" | head -20; grep -rn \\\"08-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151; grep -n \\\"fixture\\\" e2e/README.md | head -10; grep -rn \\\"#5924\\\" --include=*.md . 2>/dev/null | grep -v node_modules | head -5; ls spec/pending\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151; sed -n 64,82p e2e/README.md; grep -n \\\"(#5924)\\\\|5924\\\" e2e/scripts/*.mjs crates/tools/src/changed.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6151; echo \\\"Plan draft: edit e2e/scripts/shard-specs.mjs (fixtureSpecs path form + support imports, readWorld support), tests in e2e-smoke-selection\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One build script (`e2e/scripts/shard-specs.mjs`), its test file and one README paragraph; none of the five hard lines holds (no engine, AI, cross-crate, migration or 40-file change).\"} --> ## Goal When a pull request edits an `e2e/fixtures/decks/<key>.json\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-09T02:29:27Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -9042,9 +9034,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-09T02:23:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48213503889",
+      "run_id": "pending:ebbb6027-1796784831",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T02:29:27Z",
+      "started_at": "2026-12-09T02:54:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9052,9 +9044,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T02:53:37Z",
+    "at": "2026-12-09T02:54:19Z",
     "url": "",
-    "what": "build #6150 on claude-7"
+    "what": "build #6151 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T02:36:46Z",
