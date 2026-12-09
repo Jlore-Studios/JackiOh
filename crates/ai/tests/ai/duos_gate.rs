@@ -1,12 +1,10 @@
-//! B32 (#936, #1760): the Duos gate at smoke size. The Easy AI team (both seats on `duos_decide`)
-//! against a random-policy team has to win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games,
-//! and against a greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR.
-//! No action of either team may be refused, no AI action may come off a fallback path (#1385) and no AI
-//! seat's search may catch a panic (#1429); a failure names each such game's seed, which
-//! `duos_gate_game(n, "gate", opponent)` replays. A seat that passes its first card first, before
-//! anything else, still clears the random floor and fails the greedy one: the reason the greedy matchup
-//! exists. It plays whole Duos games, so it runs in `ai_slow.rs` rather than the `ai` binary, and daily
-//! (`#[ignore]`).
+//! B32 (#936, #1760): the Duos gate at smoke size. The Easy AI team (both seats on `duos_decide`) against a
+//! random-policy team must win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games, and against a
+//! greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR. No action may be
+//! refused, none may come off a fallback path (#1385), and no AI seat's search may catch a panic (#1429); a
+//! failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
+//! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
+//! It plays whole Duos games, so it runs in `ai_slow.rs`, daily (`#[ignore]`).
 
 use jackioh_ai::{
     AI_GATE_BUDGET, AiOptions, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DuosDecision, DuosGateGame,
@@ -30,7 +28,6 @@ fn b32_the_easy_ai_team_beats_a_greedy_team_in_at_least_its_floor_of_the_smoke_g
     assert_the_gate_passes(DuosOpponent::Greedy);
 }
 
-/// The gate's clean run against `opponent`: its floor of wins, nothing refused, no fallback, no panic.
 fn assert_the_gate_passes(opponent: DuosOpponent) {
     register_cards();
     let played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE)
@@ -82,8 +79,8 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
     assert!(report.passes());
 }
 
-/// #1760's weakened pass heuristic: once per round in its duel, before anything else, the seat passes
-/// the first card the wrapper lets it pass, whatever it is worth; otherwise it decides as the AI does.
+/// #1760's weakened pass heuristic: once per round in its duel, before anything else, the seat passes the
+/// first card the wrapper lets it pass; otherwise it decides as the AI does.
 fn passes_its_first_card_first(
     state: &DuosState,
     seat: DuosSeat,
@@ -107,7 +104,6 @@ fn passes_its_first_card_first(
     }
 }
 
-/// The smoke games' gate run against `opponent` with the AI team on `passes_its_first_card_first`.
 fn weakened_run(opponent: DuosOpponent) -> DuosGateReport {
     register_cards();
     let played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE)
@@ -137,8 +133,7 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
     assert!(!report.passes(), "{report:?}");
 }
 
-/// A run of DUOS_GATE_GAMES_SMOKE games against `opponent`, every one won, with nothing refused and no
-/// fallback.
+/// A run of DUOS_GATE_GAMES_SMOKE games against `opponent`, every one won, nothing refused, no fallback.
 fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
     (1..=DUOS_GATE_GAMES_SMOKE)
         .map(|n| DuosGateGame {
@@ -210,7 +205,7 @@ fn b32_a_search_panic_fails_the_duos_gate_report_even_with_every_game_won() {
 #[test]
 fn b32_a_starved_ai_team_counts_its_fallbacks_and_fails_the_duos_gate() {
     register_cards();
-    // No node to search with: `decide`'s search scores nothing, so it falls back (decide.rs step 7).
+    // No node to search with: `decide`'s search scores nothing and falls back (decide.rs step 7).
     let starved = SearchBudget {
         nodes: 0,
         lethal_nodes: 0,

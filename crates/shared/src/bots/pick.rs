@@ -15,7 +15,6 @@ use crate::series::{
     pick_deck, seat_index, trio_deck, unwon_slots,
 };
 
-/// Games are numbered from one (`SeriesGame.game_no`), as in `series`.
 const FIRST_GAME: i32 = 1;
 
 fn picking_for(series: &SeriesRow) -> i32 {
@@ -31,8 +30,7 @@ fn side_of(series: &SeriesRow, seat: SeriesSeat) -> &SeriesSide {
 }
 
 /// R641000: when the bot in `seat` makes its pick: `BOT_PICK_DELAY_MIN_MS` to `BOT_PICK_DELAY_MAX_MS`
-/// after the pick phase opened (its deadline less `SERIES_PICK_SECONDS`), uniformly. `None` outside a
-/// pick phase.
+/// after the pick phase opened (its deadline less `SERIES_PICK_SECONDS`), uniformly; `None` outside one.
 pub fn pick_due_at(series: &SeriesRow, seat: SeriesSeat) -> Option<i64> {
     if series.status != SeriesStatus::Picking {
         return None;
@@ -52,8 +50,8 @@ pub fn pick_due_at(series: &SeriesRow, seat: SeriesSeat) -> Option<i64> {
     Some(opened + BOT_PICK_DELAY_MIN_MS + i64::from(rng.int(i32::try_from(span).unwrap_or(1))))
 }
 
-/// R641000: whether the bot in `seat` picks at `now`: its pick is not in (R332's automatic pick
-/// counts as one), its delay has passed and the pick clock has not run out (R333).
+/// R641000: whether the bot in `seat` picks at `now`: its pick is not in (R332's automatic pick counts as
+/// one), its delay has passed and the pick clock has not run out (R333).
 pub fn pick_is_due(series: &SeriesRow, seat: SeriesSeat, now: i64) -> bool {
     let (Some(due), Some(deadline)) = (pick_due_at(series, seat), series.pick_deadline) else {
         return false;
@@ -61,9 +59,9 @@ pub fn pick_is_due(series: &SeriesRow, seat: SeriesSeat, now: i64) -> bool {
     side_of(series, seat).pick.is_none() && now >= due && now < deadline
 }
 
-/// R641000: the deck its rule picks. A deck's pace is the mean cost (`query_cost`, R65) of its cards;
-/// on the play (its side goes first in the next game, R335) the rule takes the fastest deck that has
-/// not won, and on the draw the slowest, ties going to the lower slot. `None` when every deck has won.
+/// R641000: the deck its rule picks. A deck's pace is the mean cost (`query_cost`, R65) of its cards; on the
+/// play (R335) the rule takes the fastest deck that has not won, on the draw the slowest, ties to the lower
+/// slot. `None` when every deck has won.
 pub fn rule_slot(series: &SeriesRow, seat: SeriesSeat, defs: &CardDefs) -> Option<usize> {
     let trio = &side_of(series, seat).trio;
     let pace = |slot: usize| -> f64 {
@@ -116,8 +114,8 @@ pub fn pick_slot(series: &SeriesRow, seat: SeriesSeat, defs: &CardDefs) -> Optio
     }
 }
 
-/// R641000: the bot's pick as a transition: `pick_slot` through `pick_deck` (R331), for the game the
-/// pick phase is for, so it is sealed and refused exactly as a person's is.
+/// R641000: the bot's pick as a transition (`pick_slot` through `pick_deck`, R331), sealed and refused
+/// exactly as a person's is.
 pub fn bot_pick(
     series: &SeriesRow,
     seat: SeriesSeat,

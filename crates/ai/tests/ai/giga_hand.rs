@@ -1,14 +1,12 @@
-//! R5309000: the AI's hand probes set a card that enters GIGA where a play would anchor it. A hand
-//! card's turn-hook price (R2477000) is probed with the card spawned on a sandbox first (R923001); a
-//! GIGA card fills four zones from its anchor (R3546000), so it is set at the leftmost lane it fits,
-//! else at the leftmost its Tribute can clear (R391), those Units removed first. A card without GIGA
-//! is set where it was.
+//! R5309000: the AI's hand probes set a card that enters GIGA where a play would anchor it. A hand card's
+//! turn-hook price (R2477000) is probed with the card spawned on a sandbox first (R923001); a GIGA card
+//! fills four zones from its anchor (R3546000), so it is set at the leftmost lane it fits, else at the
+//! leftmost its Tribute can clear (R391), those Units removed first. A card without GIGA is set as before.
 //!
-//! The cards: Airblast Drill (S+ #52), a (4) GIGA Field Spell with Tribute 1, "End of turn: Fill your hand
-//! with random Minerals and Resources"; Pneumatic Drill (S+ #54), a (2) Field Spell without GIGA, "End of
-//! turn: Add a random Mineral or Resource"; Mr. Vanilla (core-008) and a textless (2) Field Spell stand-in in
-//! the way; and two test-only GIGA tokens, "End of turn: Draw a card": a (4) Unit and a (4) Field Spell, which
-//! stands where Laser Drill (S+ #53) stood before R5888007.
+//! The cards: Airblast Drill (S+ #52), a (4) GIGA Field Spell with Tribute 1; Pneumatic Drill (S+ #54), a
+//! (2) Field Spell without GIGA; Mr. Vanilla and a textless (2) Field Spell in the way; and two test-only
+//! GIGA tokens, "End of turn: Draw a card": a (4) Unit and a (4) Field Spell, in Laser Drill (S+ #53)'s
+//! place since R5888007.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -19,16 +17,13 @@ const LASER_DRILL: &str = "stinkyscapeplus-053";
 const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const PNEUMATIC_DRILL: &str = "stinkyscapeplus-054";
 const VANILLA: &str = "core-008";
-/// A textless Field Spell, so a backrow card with no turn hook of its own.
 const FILLER: &str = "stand-in (2) Field Spell";
 const LIBRARY: [&str; 4] = [VANILLA; 4];
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
-/// A test-only (4) 2/6 GIGA Unit token, "End of turn: Draw a card".
 const GIGA_DRAWER: &str = "ai-test-giga-drawer";
 /// A test-only (4) GIGA Field Spell token.
 const GIGA_FIELD_DRAWER: &str = "ai-test-giga-field-drawer";
 
-/// The AI's turn with `hand`, its `field` and `backrow`, and a Mr. Vanilla in the human's hand.
 fn board(seed: &str, hand: Value, field: Value, backrow: Value) -> GameState {
     register_cards();
     scenario(json!({
@@ -40,14 +35,12 @@ fn board(seed: &str, hand: Value, field: Value, backrow: Value) -> GameState {
     .clone()
 }
 
-/// The AI's turn-hook prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<TurnHookPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = turn_hook_prices(state, AI, &counter);
     (prices, counter.used())
 }
 
-/// The price of `def_id`'s face `radiant`, if it is priced.
 fn price_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> Option<f64> {
     prices
         .iter()
@@ -55,7 +48,6 @@ fn price_of(prices: &[TurnHookPrice], def_id: &str, radiant: bool) -> Option<f64
         .map(|entry| entry.price)
 }
 
-/// A Mr. Vanilla in each of `lanes` of the unit row.
 fn vanillas(lanes: &[i32]) -> Value {
     lanes
         .iter()
@@ -63,7 +55,6 @@ fn vanillas(lanes: &[i32]) -> Value {
         .collect()
 }
 
-/// A textless Field Spell in each of `lanes` of the backrow.
 fn fillers(lanes: &[i32]) -> Value {
     lanes
         .iter()
@@ -71,7 +62,6 @@ fn fillers(lanes: &[i32]) -> Value {
         .collect()
 }
 
-/// The two tokens on top of the real catalog and scripts, for this thread.
 fn install_giga_drawers() {
     register_cards();
     let unit = json!({
@@ -130,7 +120,6 @@ fn r5309000_a_hand_giga_field_spell_is_priced_with_a_card_in_its_way() {
     install_giga_drawers();
     for radiant in [false, true] {
         let hand = json!([{ "def": GIGA_FIELD_DRAWER, "radiant": radiant }]);
-        // A Unit in the first lane's span, one in the second's, and a backrow card in the second's.
         for (field, backrow) in [
             (vanillas(&[1]), json!([])),
             (vanillas(&[2]), json!([])),
@@ -143,7 +132,6 @@ fn r5309000_a_hand_giga_field_spell_is_priced_with_a_card_in_its_way() {
                 price.is_some_and(|price| price > 0.0),
                 "radiant {radiant}, field {field}, backrow {backrow}: {price:?}"
             );
-            // A spawn at the anchor and one firing of its end-of-turn hook.
             assert_eq!(used, 2, "radiant {radiant}, field {field}, backrow {backrow}");
         }
     }
@@ -175,7 +163,6 @@ fn r5309000_a_hand_giga_with_no_fit_and_no_tribute_is_not_priced() {
 #[test]
 fn r5309000_a_hand_airblast_drill_is_priced_by_clearing_the_unit_its_tribute_pays() {
     for radiant in [false, true] {
-        // Lane 2's span is free but for the Unit in lane 3; every other anchor holds a backrow card.
         let state = board(
             "r5309000-airblast",
             json!([{ "def": AIRBLAST_DRILL, "radiant": radiant }]),
@@ -188,16 +175,13 @@ fn r5309000_a_hand_airblast_drill_is_priced_by_clearing_the_unit_its_tribute_pay
             price.is_some_and(|price| price > 0.0),
             "radiant {radiant}: {price:?}"
         );
-        // The Unit's remove, the spawn and one firing.
         assert_eq!(used, 3, "radiant {radiant}");
-        // The probe ran on a sandbox copy: the Unit still stands.
         assert_eq!(active_units_of(&state, AI).len(), 1);
     }
 }
 
 #[test]
 fn r5309000_a_tribute_frees_only_the_seats_own_units() {
-    // Each anchor's span holds a backrow card, which no Tribute empties.
     let state = board(
         "r5309000-airblast",
         json!([AIRBLAST_DRILL]),
@@ -211,7 +195,6 @@ fn r5309000_a_tribute_frees_only_the_seats_own_units() {
 
 #[test]
 fn r5309000_a_tribute_never_pays_with_more_units_than_it_asks() {
-    // Every anchor's span holds two Units, and Tribute 1 pays for one.
     let state = board(
         "r5309000-airblast",
         json!([AIRBLAST_DRILL]),
@@ -259,8 +242,8 @@ fn r5309000_a_hand_pneumatic_drill_is_priced_as_before() {
 #[test]
 fn r5309000_the_ai_plays_laser_drill_where_the_probe_could_not_set_it() {
     register_cards();
-    // A Unit in lane 1, so the first open backrow zone is no fit; a (4) 3/4 beside the drill, which
-    // the AI plays instead while the drill reads as a blank card.
+    // A Unit in lane 1, so the first open backrow zone is no fit; a (4) 3/4 beside the drill, which the AI
+    // plays instead while the drill reads as a blank card.
     let s = scenario(json!({
         "seed": "r5309000-scene",
         "active": AI,

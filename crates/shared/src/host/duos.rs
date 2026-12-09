@@ -1,24 +1,24 @@
-//! The Duos co-op match host's decisions as one pure state machine (#3101's second part; fullsend SPEC
+//! The Duos co-op match host's decisions as one pure state machine (fullsend SPEC
 //! S4 to S6, B35 to B40, §13), the 1v1 machine's twin (`duel.rs`): the same `step(host, event, now) ->
-//! (host, outputs)`, the same shapes of event and output, on a `DuosState` of two duels and four seats —
-//! a1 and a2 are people, and b1 and b2 the AI's or, in a 2v2 from a private lobby (R3731002), two
-//! more people (`DuosTeamB`).
+//! (host, outputs)` and shapes of event and output, on a `DuosState` of two duels and four seats: a1 and
+//! a2 are people, b1 and b2 the AI's or, in a 2v2 from a private lobby (R3731002), two more people
+//! (`DuosTeamB`).
 //!
-//! What the machine decides, and what stays the host's:
+//! The machine decides:
 //!
 //!  - which clock runs (the mulligan clock over the four mulligans, the round clock, a prompt clock for a
-//!    person outside its round, a disconnect grace and the hard ceiling) and what an expiry hands the AI:
-//!    a lapsed mulligan keeps the hand (§13.2, R268), a lapsed round answers the prompts and ends the turn
-//!    of every round seat (B38), a lapsed prompt answers that prompt alone, a lapsed grace hands the seat
-//!    to the AI until its person is back (B37, no loss by disconnect);
+//!    person outside its round, a disconnect grace, the hard ceiling) and what an expiry hands the AI: a
+//!    lapsed mulligan keeps the hand (§13.2, R268), a lapsed round answers the prompts and ends the turn of
+//!    every round seat (B38), a lapsed prompt answers that prompt alone, a lapsed grace hands the seat to
+//!    the AI until its person is back (B37, no loss by disconnect);
 //!  - the AI protocol: when a seat owes the game something it plays (the AI team's b1 and b2 always, a
-//!    person's seat in the mode an expiry forced or past its grace), the pause before it acts (B36), the move it falls back
-//!    on, what a refused or unwritten move comes to, and the ceiling's retry (R776000, R1047000);
+//!    person's seat in the mode an expiry forced or past its grace), the pause before it acts (B36), the
+//!    fallback move, what a refused or unwritten move comes to, and the ceiling's retry (R776000, R1047000);
 //!  - the order every view, clock and teammate frame goes out in, and the game's end (B40, R1253000).
 //!
-//! The host owns its sockets, its store, its abuse guards, the pings (B39), its watchers (R2881000) and
-//! the AI's search itself: the machine asks for it (`DuosHostOutput::Decide`) and is told what it came
-//! to (`DuosHostEvent::Decided`), so every AI call is one separate, deadline-bounded step.
+//! The host keeps its sockets, store, abuse guards, pings (B39), watchers (R2881000) and the AI's search:
+//! the machine asks (`DuosHostOutput::Decide`) and is told the result (`DuosHostEvent::Decided`), so every
+//! AI call is one separate, deadline-bounded step.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -59,7 +59,7 @@ pub enum DuosTeamB {
 }
 
 impl DuosTeamB {
-    /// Whether team B is the AI team (what a row or a setup without the field means).
+    /// Whether team B is the AI team (what a row or setup without the field means).
     pub fn is_ai(&self) -> bool {
         *self == DuosTeamB::Ai
     }
@@ -88,8 +88,8 @@ pub fn slot(seat: DuosSeat) -> usize {
     }
 }
 
-/// R1047000: when a match created at `created_at` reaches the hard ceiling (§9.5, R79). Derived from the row
-/// and never stored, so a rebuilt host keeps the match's own deadline.
+/// R1047000: when a match created at `created_at` reaches the hard ceiling (§9.5, R79); derived, never
+/// stored, so a rebuilt host keeps the match's own deadline.
 pub fn ceiling_at(created_at: i64) -> i64 {
     match_ceiling_at(created_at)
 }
@@ -111,7 +111,6 @@ pub fn owes_mulligan(state: &DuosState, seat: DuosSeat) -> bool {
         .is_some_and(|duel| mulligan_owed(duel).contains(&seat.player()))
 }
 
-/// Whether `seat` owes an answer: a prompt or its mulligan.
 pub fn owes_answer(state: &DuosState, seat: DuosSeat) -> bool {
     held_prompt(state, seat).is_some() || owes_mulligan(state, seat)
 }
@@ -147,9 +146,9 @@ fn hand_ids(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// R4813000: whether `body`, decided for `seat` when its hand was `hand`, is decided again once the game has
-/// moved past the state it was decided on: a pass, which reads the teammate's duel, or an end of turn once
-/// the seat's hand has changed (a card passed to it may be one it can play).
+/// R4813000: whether `body`, decided for `seat` when its hand was `hand`, is decided again once the game
+/// moved on: a pass (which reads the teammate's duel), or an end of turn once the seat's hand changed (a
+/// card passed to it may be playable).
 fn decide_again_when_stale(
     state: &DuosState,
     seat: DuosSeat,
@@ -180,8 +179,8 @@ pub fn ai_forbidden(body: &DuosActionBody) -> bool {
     }
 }
 
-/// Fallback move when the AI yields no playable action: `EndTurn` if legal, else an answer, else the first
-/// legal action not forbidden.
+/// Fallback move when the AI yields no playable action: `EndTurn` if legal, else an answer, else the
+/// first legal action not forbidden.
 pub fn fallback(legal: &[DuosActionBody]) -> Option<DuosActionBody> {
     let allowed = || legal.iter().filter(|body| !ai_forbidden(body));
     allowed()
@@ -269,7 +268,7 @@ pub fn without_search(
     }
 }
 
-/// What a seat is sent. The host encodes it for its own transport; a seat's `View` holds `view_for` of that
+/// What a seat is sent; the host encodes it for its transport. A seat's `View` holds `view_for` of that
 /// seat and nothing else (B23, CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
@@ -289,9 +288,9 @@ pub enum DuosSeatMessage {
         #[cfg_attr(feature = "ts", ts(optional))]
         forecast: Option<CombatForecast>,
     },
-    /// S6: the deadline the seat is playing against (its round's, its prompt's, or the mulligans'), every
-    /// person's disconnect grace, and the host's `now` to measure them by. R3731002: team B's graces only
-    /// while one runs, which only a 2v2's people's can.
+    /// S6: the deadline the seat plays against (its round's, prompt's or the mulligans'), every person's
+    /// grace, and the host's `now` to measure them by. R3731002: team B's graces only while one runs,
+    /// which only a 2v2's people's can.
     Clock {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
@@ -369,8 +368,8 @@ pub enum DuosLetGo {
 }
 
 /// An event the host feeds the machine. `Connected`, `Left` and nothing else stand for one fact the host
-/// learns at once; the rest are the host's turns, one at a time, in order (the machine awaits the log
-/// between an action and its `Logged`).
+/// learns at once; the rest are the host's turns, in order (the machine awaits the log between an action
+/// and its `Logged`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -379,8 +378,8 @@ pub enum DuosLetGo {
 )]
 #[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuosHostEvent {
-    /// The host is up (a new one, or one made from a checkpoint): the clocks are brought up to date with
-    /// the game and a game already over is ended or the AI is driven.
+    /// The host is up (new, or from a checkpoint): clocks are brought up to date with the game, and a game
+    /// already over is ended or the AI is driven.
     Arm,
     /// The person at `seat` has a socket.
     Connected { seat: DuosSeat },
@@ -402,8 +401,8 @@ pub enum DuosHostEvent {
     Logged { outcome: LogOutcome },
     /// A timer the machine set came due.
     TimerFired { key: TimerKey, id: u32 },
-    /// The AI's search, as [`DuosHostOutput::Decide`] asked for it. `failed`: the search threw, and no
-    /// fallback is played for it.
+    /// The AI's search, as [`DuosHostOutput::Decide`] asked. `failed`: the search threw; no fallback is
+    /// played for it.
     Decided {
         seat: DuosSeat,
         body: Option<DuosActionBody>,
@@ -454,9 +453,8 @@ pub enum DuosHostOutput {
         message: String,
     },
     /// Every view and clock of a change has been sent: where watchers' views are recorded (R2881000).
-    /// `views` is each person's view as it was sent, clock included, none for a person with no socket; it
-    /// is for a host in the same process, and is not serialized (a caller that gets none builds the view
-    /// itself).
+    /// `views` is each person's view as sent, clock included, none for a person with no socket; for a host
+    /// in the same process, not serialized (a caller handed none builds the view itself).
     Pushed {
         #[serde(skip)]
         #[cfg_attr(feature = "ts", ts(skip))]
@@ -470,8 +468,8 @@ pub enum DuosHostOutput {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
     },
-    /// R1253000, R1047001: a server action's `reduce` panicked: the match ends as a ceiling draw. Record
-    /// it, then let the match go.
+    /// R1253000, R1047001: a server action's `reduce` panicked: the match ends as a ceiling draw. Record it,
+    /// then let the match go.
     CeilingDraw {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
@@ -502,7 +500,6 @@ pub struct DuosSetup {
     pub game: DuosState,
     /// Whether the store already holds the result (a rebuilt host on a finished match).
     pub finished: bool,
-    /// The log's next seq.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub next_seq: i64,
     /// The nonce, seat and seq of every row already in the log (§9.3).
@@ -512,7 +509,7 @@ pub struct DuosSetup {
     pub team_b: DuosTeamB,
 }
 
-/// One row of the log, as the machine remembers it: whose nonce it was and where it landed.
+/// One row of the log as the machine remembers it: its nonce's seat and where it landed.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -576,7 +573,7 @@ struct DuosAwaiting {
     origin: DuosOrigin,
 }
 
-/// Who an applied action is for, so the right thing follows its answer.
+/// Who an applied action is for.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -602,7 +599,7 @@ enum DuosOrigin {
     },
 }
 
-/// The Duos host's state: the checkpoint. Serializable, with the `DuosState` inside it.
+/// The Duos host's state: the checkpoint, serializable with the `DuosState` inside.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -626,7 +623,7 @@ pub struct DuosHost {
     awaiting: Option<DuosAwaiting>,
 
     // The people (B37)
-    /// R3731002: who plays team B, which says whose seats are people's (`DuosTeamB::people`).
+    /// R3731002: who plays team B, hence whose seats are people's (`DuosTeamB::people`).
     #[serde(default)]
     team_b: DuosTeamB,
     /// By `slot`: whether the person's socket is open (never an AI team's seat).
@@ -649,7 +646,7 @@ pub struct DuosHost {
     // The AI's seats (B36 to B38)
     forced: [Option<DuosForced>; 4],
     ai_busy: [bool; 4],
-    /// Each seat's AI stream cursor; a rebuilt host starts them again.
+    /// Each seat's AI stream cursor; a rebuilt host restarts them.
     ai_cursor: [u32; 4],
     ai_jobs: [Option<DuosJob>; 4],
     /// The id of the timer that holds each seat's pause before it acts.
@@ -668,7 +665,6 @@ pub struct DuosHost {
     out: Vec<DuosHostOutput>,
 }
 
-/// The machine's one function: `host` and `event` in, the next `host` and its outputs out.
 pub fn step_duos(mut host: DuosHost, event: DuosHostEvent, now: i64) -> (DuosHost, Vec<DuosHostOutput>) {
     let outputs = host.step(event, now);
     (host, outputs)
@@ -724,7 +720,6 @@ impl DuosHost {
         (host, Vec::new())
     }
 
-    /// One event in, its outputs out.
     pub fn step(&mut self, event: DuosHostEvent, now: i64) -> Vec<DuosHostOutput> {
         match event {
             DuosHostEvent::Arm => self.on_arm(now),
@@ -769,7 +764,6 @@ impl DuosHost {
         self.team_b
     }
 
-    /// `seat`'s `slot` when a person plays it.
     fn person(&self, seat: DuosSeat) -> Option<usize> {
         self.team_b.person(seat)
     }
@@ -779,12 +773,11 @@ impl DuosHost {
         &self.game
     }
 
-    /// The log's next seq.
     pub fn next_seq(&self) -> i64 {
         self.next_seq
     }
 
-    /// #4169: the nonce of the log's newest row, which a checkpoint is keyed by (`acks` is in log order).
+    /// The nonce of the log's newest row, which a checkpoint is keyed by (`acks` is in log order).
     pub fn last_nonce(&self) -> Option<&str> {
         self.acks.last().map(|(nonce, _)| nonce.as_str())
     }
@@ -827,8 +820,8 @@ impl DuosHost {
             .map(|(_, armed)| armed.deadline)
     }
 
-    /// `seat`'s view with the `clock_ms` deadline filled in outside the engine (R79): what its socket is
-    /// shown, and (R2881000) what its watchers are.
+    /// `seat`'s view with the `clock_ms` deadline filled in outside the engine (R79): what its socket and
+    /// (R2881000) its watchers are shown.
     pub fn view_for(&self, seat: DuosSeat, now: i64) -> DuosView {
         let mut view = duos_view_for(&self.game, seat);
         view.own.clock_ms = self
@@ -837,14 +830,13 @@ impl DuosHost {
         view
     }
 
-    /// What `seat` may send now.
     pub fn legal(&self, seat: DuosSeat) -> Vec<DuosActionBody> {
         duos_legal_actions(&self.game, seat)
     }
 
-    /// R3477000: what each attack `seat` is offered now would do, read from its duel's face-up board
-    /// alone (`combat_forecast`, R3100000). Duos offers fewer of a duel's attacks than the duel allows
-    /// (`duos_legal_actions`), so only the entries of the attacks `legal` lists are kept, in its order.
+    /// R3477000: what each attack `seat` is offered would do, read from its duel's face-up board alone
+    /// (`combat_forecast`, R3100000). Only the attacks `legal` lists are kept, in its order (Duos offers
+    /// fewer than a duel allows, `duos_legal_actions`).
     pub fn forecast(&self, seat: DuosSeat) -> CombatForecast {
         let legal = self.legal(seat);
         let mut forecast = combat_forecast(&self.game.duels[seat.duel()], seat.player());
@@ -880,7 +872,6 @@ impl DuosHost {
         self.emit(DuosHostOutput::Note { note });
     }
 
-    /// Whether the person at `seat` has an open socket.
     fn here(&self, seat: DuosSeat) -> bool {
         self.person(seat).is_some_and(|index| self.connected[index])
     }
@@ -892,8 +883,7 @@ impl DuosHost {
         self.emit(DuosHostOutput::Send { seat, message });
     }
 
-    /// B35: view and legal actions.
-    /// Returns the view as it was sent, `None` when the seat is not here.
+    /// B35: view and legal actions; returns the view as sent, `None` when the seat is not here.
     fn push_view(&mut self, seat: DuosSeat, now: i64) -> Option<Box<DuosView>> {
         if !self.here(seat) {
             return None;
@@ -938,7 +928,7 @@ impl DuosHost {
         self.send(seat, message);
     }
 
-    /// Everything a seat that (re)joins needs: its view, its clock and its teammate.
+    /// Everything a (re)joining seat needs: view, clock and teammate.
     fn push_seat(&mut self, seat: DuosSeat, now: i64) {
         let _sent = self.push_view(seat, now);
         self.push_clock(seat, now);
@@ -961,7 +951,7 @@ impl DuosHost {
         }
     }
 
-    /// B37: the person in `seat` is away; the AI takes the seat when the grace runs out.
+    /// B37: the person in `seat` is away; the AI takes the seat when the grace ends.
     fn start_grace(&mut self, seat: DuosSeat, now: i64) {
         let Some(index) = self.person(seat) else { return };
         if self.grace[index].is_some() || self.ai_playing[index] || self.finished {
@@ -971,7 +961,7 @@ impl DuosHost {
         self.grace[index] = Some(armed);
     }
 
-    /// Syncs mulligan, round and prompt clocks with the state (armed once per instance).
+    /// Syncs the mulligan, round and prompt clocks with the state (armed once per instance).
     fn sync_clocks(&mut self, now: i64) {
         let over = self.finished || self.stopped || self.game.result.is_some();
 
@@ -985,7 +975,7 @@ impl DuosHost {
             self.cancel(TimerKey::DuosMulligan, old);
         }
 
-        // B38: a round with a person's seat runs the round clock: every round of a 2v2 (R3731002).
+        // B38: a round with a person's seat runs the round clock (every round of a 2v2, R3731002).
         let round = self.game.round;
         let with_people = !over
             && round >= 1
@@ -1007,7 +997,7 @@ impl DuosHost {
             self.cancel(TimerKey::DuosRound, old.map(|(_, armed)| armed));
         }
 
-        // A prompt held outside the person's own round (inside one, the round clock covers it, B38).
+        // A prompt held outside the person's own round (inside it the round clock covers it, B38).
         for &seat in self.team_b.people() {
             let Some(index) = self.person(seat) else { continue };
             let held = if over { None } else { held_prompt(&self.game, seat) };
@@ -1032,7 +1022,7 @@ impl DuosHost {
         }
     }
 
-    /// Every clock goes: the match is over, or the host is.
+    /// Every clock goes: the match or the host is over.
     fn drop_clocks(&mut self) {
         let old = self.mulligan.take();
         self.cancel(TimerKey::DuosMulligan, old);
@@ -1081,9 +1071,8 @@ impl DuosHost {
 
     fn on_attached(&mut self, seat: DuosSeat, now: i64) {
         let Some(index) = self.person(seat) else { return };
-        // B37, R744, R3767000: a socket that dropped while it was being seated is already gone
-        // (`Left` ran before this `Attached`), so its grace, `ai_playing` and the seat-back note
-        // are left alone.
+        // B37, R744, R3767000: a socket that dropped while being seated is already gone (`Left` ran before
+        // this `Attached`): its grace, `ai_playing` and seat-back note are left alone.
         if self.here(seat) {
             let old = self.grace[index].take();
             self.cancel(TimerKey::DuosGrace { seat }, old);
@@ -1091,8 +1080,8 @@ impl DuosHost {
                 self.note(DuosNote::SeatBack { seat });
             }
         }
-        // B35: the seat's view and legal actions, its clock, and its teammate. R2881000: and the watcher
-        // count, which a socket that was away missed.
+        // B35: the seat's view, legal actions, clock and teammate; R2881000: and the watcher count a socket
+        // that was away missed.
         self.push_seat(seat, now);
         self.emit(DuosHostOutput::Greeting {
             seat,
@@ -1256,8 +1245,8 @@ impl DuosHost {
 
     // Applying an action (B35, B40)
 
-    /// The one path every action takes — a person's and the AI's alike: reduce, ask for one gapless log
-    /// row, and on the row's `Logged` push.
+    /// The one path every action takes, a person's and the AI's: reduce, ask for one gapless log row, push
+    /// on the row's `Logged`.
     fn apply(&mut self, seat: DuosSeat, nonce: String, body: DuosActionBody, origin: DuosOrigin, now: i64) {
         if let Some(answer) = self.begin_apply(seat, nonce.clone(), body, &origin, now) {
             self.resolve(origin, nonce, answer, now);
@@ -1378,7 +1367,7 @@ impl DuosHost {
         self.resolve(origin, nonce, answer, now);
     }
 
-    /// An action has its answer: say it, and let what follows from where it came go on.
+    /// An action has its answer: say it and let what follows from its origin go on.
     fn resolve(&mut self, origin: DuosOrigin, nonce: String, answer: ActionAnswer, now: i64) {
         self.emit(DuosHostOutput::Answer {
             nonce: nonce.clone(),
@@ -1387,8 +1376,8 @@ impl DuosHost {
         match origin {
             DuosOrigin::Seat => {}
             DuosOrigin::Ceiling => {
-                // R776000: a row the store did not take. The ceiling runs out again, and the action is
-                // derived again then.
+                // R776000: a row the store did not take: the ceiling runs out again and derives the action
+                // again.
                 if answer.is_internal() && !self.stopped && !self.finished {
                     self.note(DuosNote::CeilingRetrying);
                     let old = self.ceiling.take();
@@ -1439,8 +1428,7 @@ impl DuosHost {
                 });
                 match answer {
                     ActionAnswer::MatchOver => {}
-                    // A deleted match row takes no more rows: the host lets go rather than retrying for
-                    // ever, which the store says.
+                    // A deleted match row takes no more rows: the host lets go rather than retry for ever.
                     ActionAnswer::Panicked | ActionAnswer::NotRecorded => self.emit(DuosHostOutput::CheckRow),
                     _ => self.drive_ai_after(DUOS_AI_STEP_DELAY_MS, now),
                 }
@@ -1492,8 +1480,7 @@ impl DuosHost {
         self.emit(DuosHostOutput::Record { result, at: now });
     }
 
-    /// R1253000, R1047001: ends the match as a ceiling draw (B40) after a server action's `reduce`
-    /// panicked.
+    /// R1253000, R1047001: ends the match as a ceiling draw (B40) after a server action's `reduce` panicked.
     fn end_as_ceiling_draw(&mut self, now: i64) {
         if self.finished || self.stopped {
             return;
@@ -1550,20 +1537,17 @@ impl DuosHost {
         }
     }
 
-    /// `drive_ai` once `ms` have passed: an AI seat whose move could not be written decides again at that
-    /// pace.
+    /// `drive_ai` once `ms` have passed, for an AI seat whose move could not be written.
     fn drive_ai_after(&mut self, ms: i64, now: i64) {
         if self.ai_retry.is_none() {
             self.ai_retry = Some(self.fx.set(TimerKey::DuosAiRetry, now + ms.max(0)));
         }
     }
 
-    /// The pause is over: the decision `seat` owes, on the state as it stands now and the log's next seq.
-    /// A mulligan kept whole, or a turn simply ended, needs no search and is played at once; the rest asks
-    /// the host for the AI's.
+    /// The pause is over: the decision `seat` owes, on the state now and the log's next seq. A mulligan
+    /// kept whole or a turn simply ended needs no search and is played at once; the rest asks the host.
     fn start_job(&mut self, seat: DuosSeat, now: i64) {
         let index = slot(seat);
-        // A match that ended, or a host that stopped, while the seat paused has nothing to decide.
         if self.finished || self.stopped {
             self.ai_busy[index] = false;
             return;
@@ -1607,9 +1591,8 @@ impl DuosHost {
         }
     }
 
-    /// The AI's search came back (or threw): what it found, or the job's fallback, is played, unless it is a
-    /// pass, or an end of turn once the seat's hand has changed, decided on a state since moved past, which is
-    /// decided again (R4813000).
+    /// The AI's search came back (or threw): what it found, or the job's fallback, is played, unless it is
+    /// decided again as stale (R4813000).
     fn on_decided(
         &mut self,
         seat: DuosSeat,
@@ -1627,15 +1610,15 @@ impl DuosHost {
         } else {
             (body.filter(|body| !ai_forbidden(body)).or(job.fallback), cursor)
         };
-        // R4813000: decided on a state the game has since moved past, a pass, or an end of turn the seat's
-        // hand has outgrown, is played as nothing found: the seat decides again on the state as it stands.
+        // R4813000: decided on a state since moved past, a pass or an end of turn the seat's hand has
+        // outgrown is played as nothing found: the seat decides again.
         let stale = self.next_seq != job.version;
         let body = body.filter(|body| !(stale && decide_again_when_stale(&self.game, seat, body, &job.hand)));
         self.on_ai_move(seat, job.version, cursor, Some(job.mode), body, now);
     }
 
-    /// Plays the AI's move for `seat` if it is still in the mode it was decided in, else decides again: a
-    /// person back is never played for (B37, B38). A refused move decides again (R1452), a fresh one falls
+    /// Plays the AI's move for `seat` if it is still in the mode it was decided in, else decides again (a
+    /// person back is never played for, B37, B38). A refused move decides again (R1452), a fresh one falls
     /// back once; a failed write is decided again after `BOT_WRITE_RETRY_MS`.
     fn on_ai_move(
         &mut self,

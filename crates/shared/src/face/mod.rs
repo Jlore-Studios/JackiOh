@@ -1,16 +1,12 @@
-//! What a card face prints, worked out in Rust (#3106, Part B of #2956): the face model and everything it
-//! decides, in the reader's words, as data a client lays out. The browser calls it through
-//! `jackioh-wasm-core`'s `face` body, Roblox through the same body in the C module, and neither restates a
-//! rule of what a face says (README.md, the host contract).
+//! What a card face prints, worked out in Rust (#3106, Part B of #2956), as data a client lays out; called by
+//! the browser through `jackioh-wasm-core`'s `face` body and by Roblox through the same body in the C module
+//! (README.md, the host contract).
 //!
-//! Inputs: the catalog (the engine's registered one, and the match's own definitions the view carries), a
-//! `FaceSource` or the cards a `PlayerView` lists, and a locale. The model sees only what `view_for` gives
-//! (CLAUDE.md rule 7), so it cannot reveal a hidden card. Output: final text as spans (`types::Span`): plain
-//! words, a keyword with its glossary entry, a number with whether it moved up or down from the printed one,
-//! a reference to a card, the words a Radiant face adds. No HTML, Markdown or CSS: a client maps spans to its
-//! markup and decides nothing. Layout, art, animation and audio stay in the clients.
-//!
-//! The face and glossary strings of every locale are compiled in (`build.rs`, `data/`), not the clients'.
+//! Inputs: the catalog (the engine's, and the match's own definitions the view carries), a `FaceSource` or
+//! the cards a `PlayerView` lists, and a locale. The model sees only what `view_for` gives (CLAUDE.md rule
+//! 7), so it cannot reveal a hidden card. Output: text as spans (`types::Span`): plain words, keywords with
+//! their glossary entry, numbers with their direction from the printed one, card references, the words a
+//! Radiant face adds; no HTML, Markdown or CSS. Every locale's strings are compiled in (`build.rs`, `data/`).
 
 pub mod chinese;
 pub mod data;
@@ -41,7 +37,7 @@ pub use model::{ALL_TRIBES, Lookup, face_model};
 pub use types::{DefMap, FaceModel, FaceSource, Locale, RichText, Span};
 pub use words::Words;
 
-/// A stretch of a text by UTF-16 code units, as a JavaScript string counts them: `start` inclusive, `end` exclusive.
+/// A stretch of a text by UTF-16 code units, as JavaScript counts them: `end` exclusive.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -54,8 +50,8 @@ pub struct Utf16Range {
     pub end: i32,
 }
 
-/// One call of the face model: a tagged union in (`FaceCall`), one out (`FaceAnswer`), so a host has two
-/// types to read for the whole body (README.md, host contract 2).
+/// One call of the face model: a tagged union in (`FaceCall`), one out (`FaceAnswer`) (README.md, host
+/// contract 2).
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[cfg_attr(
     feature = "ts",
@@ -64,8 +60,6 @@ pub struct Utf16Range {
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum FaceCall {
-    /// One card as printed (the collection, a preview) or as a host built its source: `defs` are definitions
-    /// the catalog does not hold.
     Card {
         source: FaceSource,
         #[serde(default)]
@@ -74,7 +68,7 @@ pub enum FaceCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         defs: Option<DefMap>,
     },
-    /// One card the view lists: the face in play the view says it has (R243).
+    /// One card the view lists: its face in play (R243).
     Live {
         card: LiveCard,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,30 +85,26 @@ pub enum FaceCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         defs: Option<DefMap>,
     },
-    /// Every face a view shows, by instance id.
     View {
         view: Box<PlayerView>,
         #[serde(default)]
         locale: Locale,
     },
-    /// A card an event or a prompt names.
     Named {
         view: Box<PlayerView>,
         named: NamedCard,
         #[serde(default)]
         locale: Locale,
     },
-    /// Words from the engine or a card with their glossary terms in bold: a prompt's detail, a quest's text.
     Text {
         text: String,
         #[serde(default)]
         locale: Locale,
     },
-    /// What a newer text adds to an older and what it loses, by word (R277, R388).
+    /// R277, R388: what a newer text adds and an older loses.
     WordDiff { before: String, after: String },
 }
 
-/// What a [`FaceCall`] answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -131,14 +121,12 @@ pub enum FaceAnswer {
     Faces { faces: IndexMap<String, FaceModel> },
     /// `text`.
     Rich { text: RichText },
-    /// `wordDiff`, by UTF-16 code units.
     Diff {
         added: Vec<Utf16Range>,
         removed: Vec<Utf16Range>,
     },
 }
 
-/// The UTF-16 offset of each character offset of `chars`, for a client that slices strings as JavaScript does.
 fn utf16_ranges(chars: &[char], ranges: &[diff::TextRange]) -> Vec<Utf16Range> {
     let mut at = Vec::with_capacity(chars.len() + 1);
     let mut units = 0_i32;

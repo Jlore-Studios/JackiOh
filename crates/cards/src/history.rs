@@ -348,6 +348,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (c084_going_long::ID, "v0.5.7", c084_going_long::script_v0_5_11),
     (c080_aluneth::ID, "v0.5.7", c080_aluneth::script_v0_5_11),
     (c001_bobs_plan::ID, "v0.5.7", c001_bobs_plan::script_v0_5_11),
+    (
+        c001_bobs_plan::ID,
+        "fragment:bob-s-plan-discovers-a-wincon-and-every-wincon-card-gets-a",
+        c001_bobs_plan::script_kept_5720,
+    ),
     (c026_zolarketh::ID, "v0.5.7", c026_zolarketh::script_v0_5_11),
     (c050_beam_v3::ID, "v0.5.7", c050_beam_v3::script_v0_5_11),
     (c051_repeater_v3::ID, "v0.5.7", c051_repeater_v3::script_v0_5_11),
@@ -1887,6 +1892,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
         "fragment:felinors-vs-humans-balance-changes-ii",
         crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5482,
+    ),
+    // #5720 (R5720001): the deck's Felinors as their owner knows them.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:bob-s-plan-discovers-a-wincon-and-every-wincon-card-gets-a",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_kept_5720,
     ),
     (
         crate::scripts::classic_plus::c054_book_of_books::ID,

@@ -1,9 +1,8 @@
-//! R1452 (SPEC §9.12): bot seat rules. Think time limits, R188 guard, fallback move.
-//! R639000: think time scaling, mulligan and draw responses.
-//! R2660000: concedes only facing an unstoppable lethal; R2660001: offers a draw while well behind.
-//! R747000: skill roll vs miss; R2214000: beginner misses vs §10.7 random policy.
-//! `jackioh_shared::bots::decide` is the decision the host runs when the machine asks; the pace, the aim
-//! and the moment the move goes are the machine's (`tests/duel.rs`).
+//! R1452 (SPEC §9.12): bot seat rules: think time, R188 guard, fallback move. R639000: think time scaling,
+//! mulligan and draw responses. R2660000: concedes only facing an unstoppable lethal; R2660001: offers a
+//! draw while well behind. R747000: skill roll vs miss; R2214000: beginner misses vs §10.7 random policy.
+//! `jackioh_shared::bots::decide` is the decision the host runs when the machine asks; the pace, aim and
+//! timing are the machine's (`tests/duel.rs`).
 
 use jackioh_ai::{
     AI_SKILL_MAX, AI_SKILL_MIN, AiOptions, AiStyle, decide_styled, plays_best, skill_miss_action,
@@ -36,7 +35,6 @@ mod harness {
         Rng, SetName,
     };
 
-    /// The catalog every call here reads; the server's calls take the match's pinned one.
     #[derive(Clone, Copy, Default)]
     pub struct Pinned;
 
@@ -87,7 +85,6 @@ mod harness {
         jackioh_shared::host::bot::fallback_action(state, seat)
     }
 
-    /// A random deck dealt from `seed`, as a player's All Random deal is.
     pub fn deal_random_deck(seed: &str, lean: Option<SetName>) -> Vec<String> {
         jackioh_cards::register_all();
         build_ai_deck(
@@ -108,7 +105,6 @@ use harness::{
     reduce,
 };
 
-/// The catalog's playable ids (no tokens), sliced into two disjoint decks.
 fn decks() -> (Vec<String>, Vec<String>) {
     jackioh_cards::register_all();
     let pool: Vec<String> = jackioh_cards::CATALOG
@@ -120,7 +116,6 @@ fn decks() -> (Vec<String>, Vec<String>) {
     (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
-/// A plain move's think time: not a lethal one, on a board of seven legal actions.
 fn think(action_kind: ActionType, first_in_turn: bool) -> ThinkFor {
     ThinkFor {
         action_kind,
@@ -138,12 +133,9 @@ fn r1452_a_think_time_stays_inside_its_bounds_and_the_clock() {
         let cursor = rng.cursor();
         let free = think_ms(&mut rng, &think(ActionType::Play, first), &THINK_MODEL, 1.0, None);
         assert!((BOT_THINK_MIN_MS..=BOT_THINK_MAX_MS).contains(&free), "{free}");
-        // Two draws a think time (Box–Muller).
         assert_eq!(rng.cursor(), cursor + 2);
     }
 
-    // The same draws at twice the speed multiple wait at least as long; at the clock's edge the
-    // wait leaves BOT_CLOCK_MARGIN_MS.
     for at in 0..100u32 {
         let slow = think_ms(
             &mut Rng::new("think-speed", at * 2),
@@ -170,7 +162,6 @@ fn r1452_a_think_time_stays_inside_its_bounds_and_the_clock() {
         );
         assert!((BOT_THINK_MIN_MS..=3_000).contains(&tight), "{tight}");
     }
-    // With less than the margin and the minimum left, the bot moves at once rather than time out.
     let edge = BOT_CLOCK_MARGIN_MS + BOT_THINK_MIN_MS / 2;
     assert_eq!(
         think_ms(
@@ -215,7 +206,7 @@ fn r1452_r188_forbids_a_concession_a_draw_offer_an_accepted_draw_and_an_emote() 
         ActionBody::Concede,
         ActionBody::OfferDraw,
         ActionBody::AnswerDraw { accept: true },
-        // R1127: a bot's emotes come from its persona, never from its moves.
+        // R1127: emotes come from the persona.
         ActionBody::Emote {
             emote: jackioh_engine::wire::EmoteId::Greetings,
         },
@@ -242,7 +233,6 @@ fn r1452_the_fallback_move_answers_the_mulligan_ends_the_turn_and_never_concedes
         ),
     )
     .state;
-    // Both mulligans open: each seat's fallback is its keep.
     for seat in PLAYER_IDS {
         let body = fallback_action(Pinned, &state, seat).expect("a mulligan is owed");
         assert!(matches!(body, ActionBody::Mulligan { .. }), "{body:?}");
@@ -254,7 +244,6 @@ fn r1452_the_fallback_move_answers_the_mulligan_ends_the_turn_and_never_concedes
         assert!(result.error.is_none(), "{:?}", result.error);
         state = result.state;
     }
-    // The first turn: the active seat ends it; neither seat's fallback is ever one R188 forbids.
     assert_eq!(
         fallback_action(Pinned, &state, state.active),
         Some(ActionBody::EndTurn)
@@ -307,22 +296,17 @@ fn r639000_think_time_grows_with_legal_actions_and_on_lethal() {
         )
     };
     let exact = |ln_ms: f64| ln_ms.exp().round() as i64;
-    // At the fit's own complexity, the fit's mean; each unit of ln(legal) above it adds the slope.
     assert_eq!(at(ActionType::Play, 7, false), exact(8.0));
     assert_eq!(
         at(ActionType::Play, 20, false),
         exact(8.0 + 0.5 * (20f64.ln() - 7f64.ln()))
     );
     assert_eq!(at(ActionType::Play, 1, false), exact(8.0 - 0.5 * 7f64.ln()));
-    // No legal action counts as one.
     assert_eq!(at(ActionType::Play, 0, false), at(ActionType::Play, 1, false));
-    // A lethal decision takes the shift on top.
     assert_eq!(at(ActionType::Play, 7, true), exact(8.0 + 0.7));
     assert!(at(ActionType::Play, 20, false) > at(ActionType::Play, 7, false));
     assert!(at(ActionType::Play, 7, true) > at(ActionType::Play, 7, false));
-    // A kind with no fit takes its own prior, centered on the priors' complexity.
     assert_eq!(at(ActionType::Concede, 1, false), exact(8.5 - 0.5 * 1.5));
-    // The shipped model leans the same way.
     let shipped = |legal_count, lethal| {
         think_ms(
             &mut Rng::new("think-shipped", 0),
@@ -349,7 +333,6 @@ fn r639000_a_mulligan_draws_the_mulligan_prior() {
         legal_count,
         lethal: false,
     };
-    // While no fit holds the mulligan, its prior is the one drawn: one standard normal, two draws.
     if THINK_TIME_FITS.iter().all(|fit| fit.action_kind != "mulligan") {
         let prior = BOT_THINK_PRIORS
             .iter()
@@ -392,8 +375,7 @@ fn r2660001_never_played_is_only_an_emote() {
     assert!(never_played(&ActionBody::Emote {
         emote: jackioh_engine::wire::EmoteId::Greetings,
     }));
-    // A ladder bot's concession, its draw answer either way (R639000) and its draw offer (R2660001) are
-    // played.
+    // A ladder bot's concession, draw answer either way (R639000) and draw offer (R2660001) are played.
     for body in [
         ActionBody::OfferDraw,
         ActionBody::Concede,
@@ -405,8 +387,7 @@ fn r2660001_never_played_is_only_an_emote() {
     }
 }
 
-/// A game on `seed` past both mulligans (each seat keeps its hand), ended turn by turn until it is
-/// at least `turn` and the first seat's: the active seat's main phase.
+/// A game on `seed` past both mulligans, ended turn by turn to at least `turn`, the first seat's main phase.
 fn opened_at(seed: &str, turn: i32) -> GameState {
     let decks = decks();
     let mut state = begin_game(
@@ -435,7 +416,6 @@ fn opened_at(seed: &str, turn: i32) -> GameState {
     state
 }
 
-/// One move a bot owes, as the host asks `decide` for it.
 struct Job {
     state: GameState,
     seat: PlayerId,
@@ -445,12 +425,10 @@ struct Job {
     own_turn_start: bool,
 }
 
-/// What the host runs for a job: the decision, with no wall-clock cap.
 fn play(job: Job) -> BotChoice {
     play_clocked(job, None, None)
 }
 
-/// `play` under a host's clock: its hard stop and its wrap-up (R3498000).
 fn play_clocked(
     job: Job,
     should_stop: Option<&dyn Fn() -> bool>,
@@ -473,13 +451,11 @@ fn play_clocked(
     )
 }
 
-/// The job for `seat`'s move on `state`, its R639000 rolls on `seed`, at the weakest strength's search
-/// and style with full skill: the search always runs.
+/// The job for `seat`'s move on `state`, R639000 rolls on `seed`, weakest search and style, full skill.
 fn job(state: &GameState, seat: PlayerId, seed: &str, own_turn_start: bool) -> Job {
     job_at(state, seat, seed, own_turn_start, AI_SKILL_MAX)
 }
 
-/// `job` at `skill` (R747000), the weakest strength's search and style otherwise.
 fn job_at(state: &GameState, seat: PlayerId, seed: &str, own_turn_start: bool, skill: f64) -> Job {
     Job {
         state: state.clone(),
@@ -494,7 +470,6 @@ fn job_at(state: &GameState, seat: PlayerId, seed: &str, own_turn_start: bool, s
     }
 }
 
-/// The first of the seeds `{prefix}-{k}` that `wanted` holds for.
 fn seed_where(prefix: &str, wanted: impl Fn(&str) -> bool) -> String {
     (0..10_000)
         .map(|k| format!("{prefix}-{k}"))
@@ -502,7 +477,6 @@ fn seed_where(prefix: &str, wanted: impl Fn(&str) -> bool) -> String {
         .unwrap_or_else(|| panic!("no {prefix} seed"))
 }
 
-/// A scenario on the real cards with the bot, p1, on its own turn as `p1`, facing `p2`.
 fn facing(p1: Value, p2: Value) -> GameState {
     jackioh_cards::register_all();
     scenario(json!({ "seed": "facing", "active": "p1", "p1": p1, "p2": p2 }))
@@ -510,10 +484,9 @@ fn facing(p1: Value, p2: Value) -> GameState {
         .clone()
 }
 
-/// R738, R639000: the aim a bot shows is the one a person's client would. An attack runs from its unit's
-/// zone to its target's, a play from its card's place in the hand to the last target it declares, an
-/// Activate from its unit and a hero power from the hero; a random attack, a play declaring no target
-/// (none, or only a mode) and every other move show none.
+/// R738, R639000: a bot's aim is the one a person's client shows: an attack runs from its unit's zone to its
+/// target's, a play from its card's hand place to its last declared target, an Activate from its unit, a hero
+/// power from the hero; a random attack, a targetless play and every other move show none.
 #[test]
 fn r738_a_bots_aim_runs_from_its_moves_source_to_the_last_target_it_declares() {
     jackioh_cards::register_all();
@@ -554,7 +527,6 @@ fn r738_a_bots_aim_runs_from_its_moves_source_to_the_last_target_it_declares() {
     );
     assert_eq!(bot_aim(&state, bot, &attack(RANDOM_ATTACK_TARGET)), None);
 
-    // The second card of the hand, so its place is not the first card's.
     let card = state.players[bot].hand[1].id.clone();
     let from_hand = AimEnd::Hand {
         player: bot,
@@ -591,7 +563,6 @@ fn r738_a_bots_aim_runs_from_its_moves_source_to_the_last_target_it_declares() {
         tributes: None,
     };
     assert_eq!(bot_aim(&state, bot, &activate), aim(zone(bot), hero(other)));
-    // A hero's power stands in no zone, so its aim starts at the hero.
     let power = ActionBody::ActivatePower {
         instance_id: "heroic-power".to_owned(),
         targets: Some(at_their_hero),
@@ -602,7 +573,6 @@ fn r738_a_bots_aim_runs_from_its_moves_source_to_the_last_target_it_declares() {
 
 #[test]
 fn r2660000_a_bot_facing_an_unstoppable_lethal_concedes_at_its_turn_start_and_only_then() {
-    // A Tempo Timmy 3/3 and a Mr. Vanilla 4/4 swing for 7 at a bot on 6 with nothing to stop them.
     let bot = PlayerId::P1;
     let state = facing(
         json!({ "health": 6 }),
@@ -615,11 +585,9 @@ fn r2660000_a_bot_facing_an_unstoppable_lethal_concedes_at_its_turn_start_and_on
     let gives_up = seed_where("concede", |seed| concedes(seed, bot, || true, &BOT_CONCEDE_FIT));
     let plays_on = seed_where("stay", |seed| !concedes(seed, bot, || true, &BOT_CONCEDE_FIT));
 
-    // At its turn's start, the bot whose temper gives up concedes, without a search.
     let conceded = play(job(&state, bot, &gives_up, true));
     assert_eq!(conceded.body, Some(ActionBody::Concede));
     assert_eq!(conceded.ai_cursor, 0, "no search ran");
-    // Past its turn's start it plays on, and so does one whose temper never gives up.
     for (seed, own_turn_start) in [(&gives_up, false), (&plays_on, true)] {
         let played = play(job(&state, bot, seed, own_turn_start));
         assert!(
@@ -632,13 +600,10 @@ fn r2660000_a_bot_facing_an_unstoppable_lethal_concedes_at_its_turn_start_and_on
 
 #[test]
 fn r2660000_a_bot_far_behind_with_no_unstoppable_lethal_plays_on() {
-    // A conceder by its temper, on its last points: before R2660000 it gave up on the deficit alone.
     let bot = PlayerId::P1;
     let gives_up = seed_where("concede", |seed| concedes(seed, bot, || true, &BOT_CONCEDE_FIT));
     for (p1, p2) in [
-        // Nothing on the opponent's board to kill it.
         (json!({ "health": 1 }), json!({})),
-        // A 4/4 that Midrange Menace's Taunt walls.
         (
             json!({ "health": 3, "field": ["core-019"] }),
             json!({ "field": ["core-008"] }),
@@ -660,9 +625,8 @@ fn r2660000_a_bot_far_behind_with_no_unstoppable_lethal_plays_on() {
     }
 }
 
-/// R639000: where a seat stands reads the board as the side whose turn it is swinging next. On a board
-/// where each side holds the same unit, each threatening the other's hero, the seat whose turn it is
-/// stands ahead and the other behind.
+/// R639000: where a seat stands reads the board as the side whose turn it is swinging next: with the same
+/// unit on each side threatening the other's hero, the seat on turn stands ahead and the other behind.
 #[test]
 fn r639000_on_a_mirrored_board_the_seat_whose_turn_it_is_stands_ahead() {
     let side = json!({ "field": ["core-008"] });
@@ -700,11 +664,9 @@ fn r2660001_a_bot_well_behind_offers_a_draw_at_its_turn_start_by_its_own_roll() 
     let offers = seed_where("offer", offering);
     let holds = seed_where("hold", |seed| !offering(seed));
 
-    // At its turn's start, the bot whose roll offers offers, without a search.
     let offered = play(job(&state, bot, &offers, true));
     assert_eq!(offered.body, Some(ActionBody::OfferDraw));
     assert_eq!(offered.ai_cursor, 0, "no search ran");
-    // Past its turn's start it plays on, and so does one whose roll holds.
     for (seed, own_turn_start) in [(&offers, false), (&holds, true)] {
         let played = play(job(&state, bot, seed, own_turn_start));
         assert!(
@@ -713,7 +675,6 @@ fn r2660001_a_bot_well_behind_offers_a_draw_at_its_turn_start_by_its_own_roll() 
             played.body
         );
     }
-    // R36: one offer a turn. Once the engine has the bot's offer, the same roll offers no second.
     let after = reduce(
         Pinned,
         &state,
@@ -743,7 +704,6 @@ fn r639000_a_bot_answers_a_draw_offer_by_its_own_roll_not_the_searchs_decline() 
     let state = offered.state;
     let behind = standing(&state, bot, "premise", bot).behind;
     assert!(behind > 0.0, "PREMISE: the bot stands behind ({behind})");
-    // `decide` declines every offer (R188); the bot's answer is its roll's, either way.
     for accept in [true, false] {
         let seed = seed_where("draw", |seed| {
             let standing = standing(&state, bot, seed, bot);
@@ -754,8 +714,7 @@ fn r639000_a_bot_answers_a_draw_offer_by_its_own_roll_not_the_searchs_decline() 
     }
 }
 
-/// `state` with a Trap the opponent of `seat` controls set face-down in its first backrow lane: a
-/// card of its library, made a Trap, which `redact` hides from `seat` as a placeholder.
+/// `state` with a face-down Trap set in the first backrow lane of `seat`'s opponent, which `redact` hides.
 fn with_face_down_trap(mut state: GameState, seat: PlayerId) -> GameState {
     let opp = seat.opponent();
     let trap = jackioh_cards::CATALOG
@@ -774,7 +733,6 @@ fn with_face_down_trap(mut state: GameState, seat: PlayerId) -> GameState {
     state
 }
 
-/// States at each turn start of game with random legal moves.
 fn random_turn_starts(seed: &str) -> Vec<GameState> {
     jackioh_cards::register_all();
     let decks = (
@@ -818,7 +776,6 @@ fn random_turn_starts(seed: &str) -> Vec<GameState> {
 
 #[test]
 fn r639000_a_face_down_enemy_card_stops_neither_the_standing_read_nor_the_bots_turn() {
-    // Evaluates determinized world, reading at each turn start.
     let mut hidden = 0;
     for game in 0..12 {
         let seed = format!("hidden-game-{game}");
@@ -840,7 +797,6 @@ fn r639000_a_face_down_enemy_card_stops_neither_the_standing_read_nor_the_bots_t
         "PREMISE: turn starts facing a face-down card: {hidden}"
     );
 
-    // With a Trap set against it, the bot's turn start plays a move.
     let state = opened_at("seed-play-hidden", BOT_CONCEDE_FIT.min_turn);
     let bot = state.active;
     let state = with_face_down_trap(state, bot);
@@ -848,7 +804,6 @@ fn r639000_a_face_down_enemy_card_stops_neither_the_standing_read_nor_the_bots_t
     assert!(played.body.is_some(), "the turn start played nothing");
     assert!(played.ai_cursor > 0, "the search ran");
 
-    // And so does a draw answer with the Trap set.
     let person = bot.opponent();
     let mut state = with_face_down_trap(opened_at("seed-play-hidden-draw", 1), bot);
     if state.active != person {
@@ -871,9 +826,8 @@ fn r639000_a_face_down_enemy_card_stops_neither_the_standing_read_nor_the_bots_t
 
 #[test]
 fn r639000_r2660001_an_even_board_reads_level_though_its_deficit_does_not() {
-    // Both seats have only ended their turns: no board, both heroes whole. The seed is the first
-    // whose seats cast nothing on draw by then (Core #27 Blood Ridden Glowy Jelly Bean costs its
-    // hero health, R58), so nothing has hurt a hero or reached a graveyard.
+    // Both seats have only ended their turns, on the first seed whose seats cast nothing on draw (Core #27
+    // Blood Ridden Glowy Jelly Bean costs its hero health, R58): no board, both heroes whole.
     let seed = seed_where("seed-even", |seed| {
         let state = opened_at(seed, BOT_CONCEDE_FIT.min_turn);
         PLAYER_IDS.iter().all(|&seat| {
@@ -884,13 +838,10 @@ fn r639000_r2660001_an_even_board_reads_level_though_its_deficit_does_not() {
     let state = opened_at(&seed, BOT_CONCEDE_FIT.min_turn);
     let bot = state.active;
     let read = standing(&state, bot, "even", bot);
-    // R1442's deficit counts the enemy hero's health against the seat, so an even board reads
-    // about that far behind on it; the standing's `behind` is centered on the even board.
+    // R1442's deficit counts the enemy hero's health, so an even board reads far behind; `behind` is not.
     assert!(read.deficit > 20.0, "PREMISE: {read:?}");
     assert!(read.behind.abs() < 6.0, "{read:?}");
 
-    // A bot that offers a draw at any lead the opponent holds offers only while it trails its
-    // opponent: never with the opponent on its last point, and at once with its own hero there.
     let any_lead = DrawOfferRule {
         chance_per_turn: 1.0,
         min_behind: f64::MIN_POSITIVE,
@@ -917,12 +868,10 @@ fn r639000_r2660001_an_even_board_reads_level_though_its_deficit_does_not() {
     assert!(offers_draw("even", bot, losing.turn, &trailing, &any_lead));
 }
 
-/// The AI stream `job_at` gives the bot on `seed`.
 fn ai_stream(seed: &str, seat: PlayerId) -> Rng {
     Rng::new(&format!("{seed}:bot-ai:{seat}"), 0)
 }
 
-/// AI move decision at weakest strength search and style.
 fn ai_move(state: &GameState, seat: PlayerId, rng: Rng) -> (Option<ActionBody>, u32) {
     let strength = BOT_STRENGTHS[0];
     let mut options = AiOptions {
@@ -944,8 +893,7 @@ fn r747000_bot_seat_applies_strength_skill() {
     let state = opened_at("seed-skill", 1);
     let bot = state.active;
 
-    // Skill 0.0 plays the skill miss (R2214000) on the bot's own stream, with no search and no roll
-    // drawn.
+    // Skill 0.0 plays the skill miss (R2214000) on the bot's own stream, with no search and no roll drawn.
     let seed = "skill-zero";
     let mut stream = ai_stream(seed, bot);
     let missed = skill_miss_action(&state, bot, &mut stream);
@@ -954,8 +902,6 @@ fn r747000_bot_seat_applies_strength_skill() {
     assert_eq!(played.body, missed);
     assert_eq!(played.ai_cursor, stream.cursor());
 
-    // Skill 1.0 decides exactly as the search does, on a stream no roll was drawn from, and the same
-    // job reproduces.
     let seed = "skill-full";
     let (decided, cursor) = ai_move(&state, bot, ai_stream(seed, bot));
     let first = play(job_at(&state, bot, seed, false, AI_SKILL_MAX));
@@ -965,8 +911,6 @@ fn r747000_bot_seat_applies_strength_skill() {
     assert_eq!(first.ai_cursor, cursor);
     assert_eq!(second, first);
 
-    // In between, one roll of the stream says which: a decision it keeps from the AI searches on
-    // the stream after the roll, one it does not is the miss's on that stream.
     for keeps in [false, true] {
         let seed = seed_where("skill-roll", |seed| {
             plays_best(0.5, &mut ai_stream(seed, bot)) == keeps
@@ -1034,12 +978,10 @@ fn r639000_a_bot_that_shows_as_a_bot_declines_a_draw_offer_whatever_its_roll() {
     );
 }
 
-/// R639000: the bot's choice says when its move is a lethal one, which its think time takes the shift
-/// on, and not when it is not.
+/// R639000: the bot's choice says when its move is a lethal one, which its think time takes the shift on.
 #[test]
 fn r639000_a_bots_choice_marks_a_lethal_move_lethal_and_no_other() {
     let bot = PlayerId::P1;
-    // Its search never passes a lethal over (R1452), so a lethal is always played as one.
     let sure = |state: &GameState| {
         let job = job(state, bot, "lethal", false);
         Job {
@@ -1050,7 +992,6 @@ fn r639000_a_bots_choice_marks_a_lethal_move_lethal_and_no_other() {
             ..job
         }
     };
-    // A Tempo Timmy 3/3 and a Mr. Vanilla 4/4 swing for 7 at a hero on 6, then at a full one.
     let lethal = facing(
         json!({ "field": ["core-011", "core-008"] }),
         json!({ "health": 6 }),
@@ -1073,8 +1014,6 @@ fn r747000_a_random_bot_still_answers_a_draw_offer_by_its_own_roll() {
     );
     assert!(offered.error.is_none(), "{:?}", offered.error);
     let state = offered.state;
-    // The skill miss declines an offer as the search does (R2214000), and the bot's roll turns it into
-    // its answer (R639000), whatever the skill.
     for accept in [true, false] {
         let seed = seed_where("skill-draw", |seed| {
             let standing = standing(&state, bot, seed, bot);
@@ -1101,7 +1040,6 @@ fn r2214000_a_strength_zero_miss_is_legal_and_replays() {
         let seat = state.active;
         let seed = format!("r2214000-legal-{at}");
         let played = play(job_at(state, seat, &seed, false, skill));
-        // The bot's move is the miss on its own stream, from cursor 0: no roll and no search.
         let mut stream = ai_stream(&seed, seat);
         assert_eq!(
             skill_miss_action(state, seat, &mut stream),
@@ -1135,7 +1073,6 @@ fn r747000_strength_seed_ratings_match_skill_curve() {
             expected_elo_for_skill(strength.skill),
             "strength {index}: its seed rating is the curve's at its skill"
         );
-        // Weakest first: each strength is more skilled than the one before.
         if let Some(before) = last {
             assert!(strength.skill > before, "strength {index}");
         }
@@ -1145,7 +1082,6 @@ fn r747000_strength_seed_ratings_match_skill_curve() {
 
 #[test]
 fn r747000_expected_elo_reads_the_table_by_straight_lines() {
-    // The table spans the whole range, and a higher skill is never worth fewer points.
     assert_eq!(SKILL_ELO_TABLE.first().map(|row| row.0), Some(AI_SKILL_MIN));
     assert_eq!(SKILL_ELO_TABLE.last().map(|row| row.0), Some(AI_SKILL_MAX));
     for pair in SKILL_ELO_TABLE.windows(2) {
@@ -1155,7 +1091,6 @@ fn r747000_expected_elo_reads_the_table_by_straight_lines() {
             "{pair:?}: a higher skill is worth more Elo"
         );
     }
-    // A row is read as it is, the middle of two rows as their mean, an end as the end it is past.
     for &(skill, elo) in SKILL_ELO_TABLE {
         assert_eq!(expected_elo_for_skill(skill), elo);
     }
@@ -1163,7 +1098,6 @@ fn r747000_expected_elo_reads_the_table_by_straight_lines() {
         let middle = expected_elo_for_skill((pair[0].0 + pair[1].0) / 2.0);
         assert!((middle - (pair[0].1 + pair[1].1) / 2.0).abs() < 1e-9, "{pair:?}");
     }
-    // The reference, full skill, is the table's anchor.
     assert_eq!(expected_elo_for_skill(AI_SKILL_MAX), SKILL_ELO_ANCHOR);
     let (_, lowest) = SKILL_ELO_TABLE[0];
     let (_, highest) = SKILL_ELO_TABLE[SKILL_ELO_TABLE.len() - 1];
@@ -1174,8 +1108,6 @@ fn r747000_expected_elo_reads_the_table_by_straight_lines() {
 
 #[test]
 fn r3103000_a_bot_that_does_not_pass_for_a_person_never_concedes_offers_or_answers_a_draw_by_a_habit() {
-    // A conceder by its temper, doomed at its turn's start: hidden, it gives up; not hidden, R188 holds for
-    // its seat as for its search, and it plays on.
     let bot = PlayerId::P1;
     let state = facing(
         json!({ "health": 6 }),
@@ -1209,7 +1141,6 @@ fn r3103000_a_bot_that_does_not_pass_for_a_person_never_concedes_offers_or_answe
         "{:?}",
         plain.body
     );
-    // Nor does it offer a draw or answer one by a habit, on its own turn's start or any other.
     assert_ne!(plain.body, Some(ActionBody::OfferDraw));
 }
 

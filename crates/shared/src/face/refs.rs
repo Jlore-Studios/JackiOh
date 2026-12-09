@@ -1,14 +1,13 @@
 //! Where a card's text names another card (SPEC §10.10, R279). The catalog lists the cards and tokens a
-//! card's text names (`CardDef.refs`), and `crates/cards/tests/cross/references.rs` proves the list with
-//! one naming rule, which this module reads the same way. Presentation only (CLAUDE.md rule 7): the faces a
-//! reference shows are printed catalog faces, public by §5.1.
+//! text names (`CardDef.refs`); `crates/cards/tests/cross/references.rs` proves the list with one naming
+//! rule, which this module reads the same way. Presentation only (CLAUDE.md rule 7); shown faces are
+//! printed catalog faces, public by §5.1.
 
 use jackioh_engine::wire::CardDef;
 
 use super::text::find_from;
 
-/// A name in a text that points at a card: [start, end) in characters, the card's id, and whether the
-/// name points at its Radiant face.
+/// A name in a text that points at a card: [start, end) in characters, the card's id, and whether Radiant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefMatch {
     pub start: usize,
@@ -18,24 +17,21 @@ pub struct RefMatch {
 }
 
 const PLURAL: char = 's';
-/// The word before a name that points it at the Radiant face, in English.
 pub const RADIANT_WORD: &str = "Radiant ";
 
-/// R903: one named alias — "Coin" names The Coin, which M #27's texts call by the short name.
+/// R903: "Coin" names The Coin (M #27's texts use the short name).
 fn aliases_of(name: &str) -> &'static [&'static str] {
     if name == "The Coin" { &["Coin"] } else { &[] }
 }
 
 /// Rules phrases that hold a card's name without naming it (R961): "Jade Counter" holds "Jade" (Meditative
-/// #39.2), which names nothing inside it; "Fortify Mind" (M #22.1) holds "Fortify" (Training Grounds #12)
-/// and still names itself (R2198004).
+/// #39.2); "Fortify Mind" (M #22.1) holds "Fortify" (Training Grounds #12) and still names itself (R2198004).
 const RULES_PHRASES: [&str; 2] = ["Jade Counter", "Fortify Mind"];
 
 fn is_word_char(c: Option<&char>) -> bool {
     c.is_some_and(|c| c.is_ascii_alphanumeric() || *c == '\'' || *c == '-')
 }
 
-/// A card's name before its trailing parenthesis, full-width in Chinese (R1301): `/\s*[(（].*[)）]\s*$/` taken out.
 fn bare_name(name: &str) -> String {
     let chars: Vec<char> = name.chars().collect();
     let Some(last) = chars.iter().rposition(|c| !c.is_whitespace()) else {
@@ -56,7 +52,6 @@ fn bare_name(name: &str) -> String {
     chars[..from].iter().collect()
 }
 
-/// A card's names in a text: its name, and its name before a parenthesis (full-width in Chinese, R1301).
 pub fn names_of(def: &CardDef) -> Vec<String> {
     let bare = bare_name(&def.name);
     let mut out = if bare == def.name {
@@ -68,8 +63,7 @@ pub fn names_of(def: &CardDef) -> Vec<String> {
     out
 }
 
-/// Whether the match at [start, end) lies inside a rules phrase, which reads as the phrase's word. A match
-/// that is the whole phrase is not inside it (R2198004).
+/// Whether the match at [start, end) lies inside a rules phrase (the whole phrase is not, R2198004).
 fn inside_rules_phrase(text: &[char], start: usize, end: usize) -> bool {
     RULES_PHRASES.iter().any(|phrase| {
         let phrase: Vec<char> = phrase.chars().collect();
@@ -84,7 +78,6 @@ fn inside_rules_phrase(text: &[char], start: usize, end: usize) -> bool {
     })
 }
 
-/// Every whole-word occurrence of `name` (plural included) in `text`, as [start, end) pairs.
 fn occurrences(text: &[char], name: &[char]) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let mut from = 0;
@@ -104,10 +97,9 @@ fn occurrences(text: &[char], name: &[char]) -> Vec<(usize, usize)> {
     found
 }
 
-/// The names in `text` that point at one of `refs`, in text order and never overlapping: where two names
-/// start at the same place the longer wins, and a name inside another name's stretch is not a name of its
-/// own. `radiant_word` is the word before a name that points it at the Radiant face: a Chinese text
-/// (R1301) writes "光辉" right before the name, with no space.
+/// The names in `text` that point at one of `refs`, in order, never overlapping: of two starting together
+/// the longer wins; one inside another is none. `radiant_word` precedes a name pointing at the Radiant face
+/// (a Chinese text, R1301, writes "光辉" right before it).
 pub fn find_refs(text: &[char], refs: &[CardDef], radiant_word: &str) -> Vec<RefMatch> {
     let radiant_word: Vec<char> = radiant_word.chars().collect();
     let mut candidates: Vec<RefMatch> = Vec::new();
@@ -202,8 +194,8 @@ mod tests {
         assert_eq!(names_of(&def("t-5", "The Coin")), vec!["The Coin", "Coin"]);
     }
 
-    /// R961, R2198004: a name inside a rules phrase names nothing ("Jade" in "Jade Counter", at the text's start
-    /// too), a name that is the whole phrase names its card, and the name outside the phrase still names its own.
+    /// R961, R2198004: a name inside a rules phrase names nothing, a name that is the whole phrase names its
+    /// card, a name outside still names its own.
     #[test]
     fn r961_a_name_inside_a_rules_phrase_names_nothing_and_the_whole_phrase_itself() {
         let jade = def("m-39", "Jade");
@@ -229,8 +221,7 @@ mod tests {
         );
     }
 
-    /// R279: a name at the text's start, two names apart and two that touch are each a name; a hyphen joins a word, so
-    /// a name after one is inside it.
+    /// R279: a name at the text's start, two apart and two touching are each a name; a hyphen joins a word.
     #[test]
     fn r279_names_at_the_start_apart_or_touching_are_names_and_a_hyphen_joins_a_word() {
         let ghoul = def("t-1", "Ghoul Token");
@@ -255,7 +246,6 @@ mod tests {
         );
     }
 
-    /// A name that is all parenthesis has nothing before it.
     #[test]
     fn a_name_that_is_all_parenthesis_has_no_bare_name() {
         assert_eq!(bare_name("(Edition)"), "");

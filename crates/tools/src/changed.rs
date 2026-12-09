@@ -1,24 +1,23 @@
-//! The cards a pull request changes, for `cargo jackioh fuzz`'s gate (#3113): the ids the gate deals
-//! into both decks of a forced wave (#2387's `--cards`) and whose fused pairs it plays (#2381).
-//! It also serves `cargo jackioh changed-cards` (#5099): the subcommand `shard-specs.mjs --smoke` reads
-//! to add the e2e specs whose seeded games deal or name those cards.
-//! It also names the fixture decks under `e2e/fixtures/decks/` a pull request adds or edits (#5924).
+//! The cards a pull request changes, for `cargo jackioh fuzz`'s gate (#3113): the ids the gate deals into
+//! both decks of a forced wave (#2387's `--cards`) and whose fused pairs it plays (#2381). It also serves
+//! `cargo jackioh changed-cards` (#5099): the subcommand `shard-specs.mjs --smoke` reads to add the e2e
+//! specs whose seeded games deal or name those cards, and the fixture decks under `e2e/fixtures/decks/` a
+//! pull request adds or edits (#5924).
 //!
-//! `classify` names "the cards that play differently" (R1365000), but it needs the base's build and the
-//! base's history, and the `rust (checks, fuzz 200)` job has a one-commit checkout and only the head's
-//! binary. A card of a set that has not shipped is no change to it either (R1420), and a new card of such
-//! a set is exactly what the gate should deal. So this reads the change itself, from two places:
+//! `classify` names "the cards that play differently" (R1365000) but needs the base's build and history,
+//! and the `rust (checks, fuzz 200)` job has a one-commit checkout and only the head's binary; an
+//! unshipped set's card is no change to it (R1420), yet is what the gate should deal. So this reads the
+//! change itself, from two places:
 //!
-//!   1. The diff of the pull request, when `HEAD` is its merge commit (`rust (classify)` takes the base
-//!      the same way, #3071): a card script whose code changed, as `catalog loc` counts it, and a
-//!      catalog entry added or changed in a field that plays (`WORDING_FIELDS` is no change, a removed
-//!      card has nothing to deal). Held sets count: no `ships` filter.
+//!   1. The pull request's diff, when `HEAD` is its merge commit (`rust (classify)` takes the base the
+//!      same way, #3071): a card script whose code changed, as `catalog loc` counts it, and a catalog
+//!      entry added or changed in a field that plays (not `WORDING_FIELDS`). Held sets count.
 //!   2. The pending fragments' claims, `cards` and `plays` (R1366000): `classify --claims` (R1370000)
-//!      holds those to what `classify` names, and `plays` carries the cards an engine change moves. With
-//!      a base, a fragment it already held unchanged is an earlier pull request's, not this one's.
+//!      holds those to what `classify` names. With a base, a fragment it already held unchanged is an
+//!      earlier pull request's.
 //!
-//! Together that is a superset of what `classify` names. Nothing here fails the gate: a base the clone
-//! lacks and cannot fetch is a warning, and the fragments' cards are played alone.
+//! Nothing here fails the gate: a base the clone lacks and cannot fetch is a warning, and the fragments'
+//! cards are played alone.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -31,40 +30,30 @@ use crate::classify::{CATALOG_PATH, WORDING_FIELDS, code_changed, script_id, sho
 use crate::patches::patches_io::{Catalog, ChangeKind, NamedFragment, PendingFragment, diff_catalogs};
 use crate::patches::{git, repo_root};
 
-/// Where the card scripts live, whose diff names a card.
 const SCRIPTS_DIR: &str = "crates/cards/src/scripts";
 
-/// Where the e2e specs live, whose diff names a spec for the smoke run (#5562).
 const SPECS_DIR: &str = "e2e/cypress/e2e";
 
-/// Where the e2e fixture decks live, whose diff names the specs that play them for the smoke run (#5924).
 const FIXTURES_DIR: &str = "e2e/fixtures/decks";
 
-/// The characters of a commit's name a note shows.
 const SHORT_SHA: usize = 7;
 
-/// What a pull request changed, as the gate reads it.
 #[derive(Debug, Default, PartialEq, Serialize)]
 pub(crate) struct Changed {
-    /// The changed catalog ids, sorted, none twice. Some may be no card a deck can hold (a token, a
-    /// card the change removed): `Forcing::from_changed` leaves those out.
+    /// The changed catalog ids, sorted; some may be no deckable card (`Forcing::from_changed` drops them).
     pub ids: Vec<String>,
-    /// The sorted file names under `e2e/cypress/e2e/` (e.g. `56-board-notices-overlay.cy.ts`)
-    /// whose `.cy.ts` the pull request adds or code-changes (#5562).
+    /// The sorted `.cy.ts` names under `e2e/cypress/e2e/` the pull request adds or code-changes (#5562).
     pub specs: Vec<String>,
-    /// The sorted file names under `e2e/fixtures/decks/` (e.g. `08-reserves-a.json`) the pull request
-    /// adds or modifies (#5924); `shard-specs.mjs` maps each to the specs quoting its deck id.
+    /// The sorted `.json` names under `e2e/fixtures/decks/` the pull request adds or modifies (#5924);
+    /// `shard-specs.mjs` maps each to the specs quoting its deck id.
     pub fixtures: Vec<String>,
-    /// Where they came from, one line each.
     pub notes: Vec<String>,
-    /// Set when the base could not be read, so the diff's cards are missing.
     pub warning: Option<String>,
 }
 
-/// The cards the change at `root`'s `HEAD` touches: the fragments' claims, and with a base to read the
-/// diff against, the scripts and catalog entries that moved. Where the base is known, a fragment it
-/// already held and the pull request left alone is an earlier pull request's claim, which stands until
-/// `patches ship` (R1370000), and is not this change's.
+/// The cards the change at `root`'s `HEAD` touches: the fragments' claims, and with a base, the scripts
+/// and catalog entries that moved. A fragment the base held, untouched, is an earlier pull request's
+/// (R1370000).
 pub(crate) fn changed_cards(root: &Path) -> Changed {
     let mut fragments = fragments_in(root);
     let mut changed = Changed::default();
@@ -121,9 +110,7 @@ pub struct Args {
     json: bool,
 }
 
-/// The cards a pull request changes, none unless `HEAD` is its merge commit and its base reads:
-/// `changed_cards` alone falls back to every pending fragment's cards, which in the merge queue's
-/// one-parent commit and on `main` no pull request changed (#5099).
+/// The cards a pull request changes: none unless `HEAD` is its merge commit and its base reads (#5099).
 pub(crate) fn pull_request_cards(root: &Path) -> Changed {
     if merge_base(root).is_none() {
         return Changed {
@@ -177,8 +164,6 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The pending fragments in the work tree, by file name. A file that is no fragment is passed over:
-/// `patches check` names it.
 fn fragments_in(root: &Path) -> Vec<NamedFragment> {
     let Ok(listing) = fs::read_dir(root.join(PENDING_DIR)) else {
         return Vec::new();
@@ -199,9 +184,7 @@ fn fragments_in(root: &Path) -> Vec<NamedFragment> {
     fragments
 }
 
-/// The base of a pull request's merge commit: `HEAD`'s first parent, when it has exactly two. A push to
-/// `main`, a merge queue's commit or a branch of one's own has none, and so reads the fragments alone.
-/// `cat-file -p` names the parents even where the clone is shallow and does not hold them.
+/// The base of a pull request's merge commit: `HEAD`'s first parent, when it has exactly two.
 fn merge_base(root: &Path) -> Option<String> {
     let commit = git(root, &["cat-file", "-p", "HEAD"], &[]).ok()?;
     let parents: Vec<&str> = commit
@@ -215,7 +198,6 @@ fn merge_base(root: &Path) -> Option<String> {
     }
 }
 
-/// Makes `sha` readable: a shallow checkout holds one commit, so the base is fetched, itself alone.
 fn ensure_commit(root: &Path, sha: &str) -> anyhow::Result<()> {
     if git(root, &["cat-file", "-e", &format!("{sha}^{{commit}}")], &[]).is_ok() {
         return Ok(());
@@ -228,7 +210,6 @@ fn ensure_commit(root: &Path, sha: &str) -> anyhow::Result<()> {
     .map(|_| ())
 }
 
-/// The card ids whose script's code or whose catalog entry changed between `base` and `HEAD`.
 fn since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
     let listing = git(
         root,
@@ -259,10 +240,8 @@ fn since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
     Ok(ids)
 }
 
-/// The file names under `e2e/cypress/e2e/` whose `.cy.ts` the pull request adds or whose
-/// code changed between `base` and `HEAD` (#5562). `--diff-filter=AM` already leaves deletions
-/// out, and `code_changed` leaves edits that only touch comments out. Matched by full file
-/// name, never by two-letter prefix: two `56-` specs exist.
+/// The `.cy.ts` names under `e2e/cypress/e2e/` added or code-changed since `base` (#5562). Matched by
+/// full name: two `56-` specs exist.
 fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
     let listing = git(
         root,
@@ -294,10 +273,8 @@ fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>>
     Ok(specs)
 }
 
-/// The file names under `e2e/fixtures/decks/` whose `.json` the pull request adds or modifies between
-/// `base` and `HEAD` (#5924). `--diff-filter=AM` leaves deletions out. Any content change counts,
-/// whitespace included: JSON has no comments. Matched by full file name, which `check-fixtures.mjs`
-/// holds to the deck's `id`.
+/// The `.json` names under `e2e/fixtures/decks/` added or modified since `base` (#5924), whitespace
+/// included. Matched by full file name, which `check-fixtures.mjs` holds to the deck's `id`.
 fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
     let listing = git(
         root,
@@ -321,8 +298,6 @@ fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<Strin
         .collect())
 }
 
-/// The catalog entries `after` adds or changes in a field that plays, as `classify`'s stage 1 reads
-/// them (R1365000): a removed entry has nothing to deal, and a wording field plays no differently.
 fn catalog_changes(before: Option<&str>, after: Option<&str>) -> anyhow::Result<BTreeSet<String>> {
     let Some(after) = after else {
         return Ok(BTreeSet::new());
@@ -355,7 +330,6 @@ mod tests {
     const SCRIPT: &str = "crates/cards/src/scripts/core/c001.rs";
     const ZEROS: &str = "0000000000000000000000000000000000000000";
 
-    /// A directory under the system temp dir, removed when dropped.
     struct TempRepo(PathBuf);
 
     impl TempRepo {
@@ -374,7 +348,6 @@ mod tests {
             &self.0
         }
 
-        /// `git args` in the repo, as a test author with no config of their own.
         fn git(&self, args: &[&str]) -> String {
             let output = Command::new("git")
                 .args([
@@ -403,7 +376,6 @@ mod tests {
             fs::write(path, text).expect("a fixture file");
         }
 
-        /// Commits everything as it stands and names the commit.
         fn commit(&self, message: &str) -> String {
             self.git(&["add", "-A"]);
             self.git(&["commit", "-q", "-m", message]);
@@ -417,7 +389,6 @@ mod tests {
         }
     }
 
-    /// One card's catalog entry, fields in the order a catalog writes them.
     fn entry(id: &str, cost: i32, flavor: &str) -> String {
         format!(r#""{id}": {{ "id": "{id}", "name": "Card {id}", "cost": {cost}, "flavor": "{flavor}" }}"#)
     }
@@ -432,7 +403,6 @@ mod tests {
         )
     }
 
-    /// A repo whose one commit holds Core #1's script and a catalog of it and one more card.
     fn base_repo() -> (TempRepo, String) {
         let repo = TempRepo::new();
         repo.write(
@@ -444,7 +414,6 @@ mod tests {
         (repo, base)
     }
 
-    /// The ids `since_base` names for the work tree's next commit.
     fn named_after(repo: &TempRepo, base: &str) -> BTreeSet<String> {
         repo.commit("change");
         since_base(repo.path(), base).expect("the diff reads")
@@ -454,8 +423,6 @@ mod tests {
         ids.iter().map(|id| (*id).to_string()).collect()
     }
 
-    /// A pending fragment's text claiming `cards` and `plays`, each a comma-separated list of quoted
-    /// ids, or "".
     fn fragment(cards: &str, plays: &str) -> String {
         format!(r#"{{ "title": "t", "sources": "s", "notes": "n", "cards": [{cards}], "plays": [{plays}] }}"#)
     }

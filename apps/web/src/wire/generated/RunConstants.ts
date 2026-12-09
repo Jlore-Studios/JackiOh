@@ -2,40 +2,4 @@
 import type { RunPresetDeck } from "./RunPresetDeck";
 import type { RunTier } from "./RunTier";
 
-/**
- * The run's numbers the screens show, so the client states none (CLAUDE.md rule 9): `config.rs`'s
- * own values.
- */
-export type RunConstants = { 
-/**
- * `RUN_SLOT_LADDER`: each level's slots, from level 1.
- */
-slotLadder: Array<[number, number, number, number, number, number]>, 
-/**
- * `RUN_STARTER_SIZE`.
- */
-starterSize: number, 
-/**
- * `RUN_STARTER_ARTIFACTS_MAX`.
- */
-starterArtifactsMax: number, 
-/**
- * `RUN_STARTER_ARTIFACT_POINTS`.
- */
-starterArtifactPoints: number, 
-/**
- * `RUN_TIER_POINTS`: an artifact's points by its tier.
- */
-tierPoints: Array<[RunTier, number]>, 
-/**
- * `RUN_CAMPFIRE_MAX_HP`: the max HP a campfire's rest adds.
- */
-campfireMaxHp: number, 
-/**
- * `RUN_CAMPFIRE_REMOVE`: the cards a campfire removes.
- */
-campfireRemove: number, 
-/**
- * `RUN_PRESET_DECKS`: the named starting decks the start screen offers.
- */
-presets: Array<RunPresetDeck>, };
+export type RunConstants = { slotLadder: Array<[number, number, number, number, number, number]>, starterSize: number, starterArtifactsMax: number, starterArtifactPoints: number, tierPoints: Array<[RunTier, number]>, campfireMaxHp: number, campfireRemove: number, presets: Array<RunPresetDeck>, };

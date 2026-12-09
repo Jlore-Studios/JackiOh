@@ -2,19 +2,12 @@
 import type { PlayerId } from "./PlayerId";
 import type { SeriesViewDeck } from "./SeriesViewDeck";
 
-/**
- * `SeriesView.you`.
- */
 export type SeriesViewYou = { seat: PlayerId, wins: number, trioName: string, 
 /**
  * `won`: the deck has won a game in this series and is locked (R330). `games`: games it played.
  */
-decks: Array<SeriesViewDeck>, 
+decks: Array<SeriesViewDeck>, pick: number | null, 
 /**
- * Your sealed pick for the next game, or null (R331).
- */
-pick: number | null, 
-/**
- * R332: your pick was made for you, because one deck is left that has not won.
+ * R332: your pick was made for you (one unwon deck left).
  */
 autoPick: boolean, };
