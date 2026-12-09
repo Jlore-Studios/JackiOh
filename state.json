@@ -8793,6 +8793,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-09T01:13:43Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "48203263811",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
