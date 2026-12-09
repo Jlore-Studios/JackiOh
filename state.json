@@ -9575,6 +9575,11 @@
       "owner": "claude-4",
       "owner_since": "2026-12-09T05:33:58Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-09T08:02:14Z",
+        "interrupt": "usage",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "planned_at": "2026-12-09T06:36:11Z",
       "planned_by": "`claude-4` (claude, `claude-opus-5-5`, strong)",
@@ -9584,7 +9589,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-09T05:31:39Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "48251041248",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T07:19:30Z",
