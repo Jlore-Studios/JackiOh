@@ -9530,25 +9530,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-3",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/tools/tests/acceptance.rs"
+            "spec/rulings/R5687002.md"
           ],
-          "from": "f7711ed6fb39656a527ef99421469c69f71f5b0e",
-          "main": "6ced5a2001a851f70998a717327711a682d1ac50"
+          "from": "859bc61f644c664aa10000d809d2f46c101f821b",
+          "main": "fb57a0a8b456a70a4605483ea373ec22a77355bb"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "48281475238",
+            "provider": "claude-3",
+            "run": "48304401160",
             "tier": "strong"
           }
         ],
-        "sha": "859bc61f644c664aa10000d809d2f46c101f821b",
+        "sha": "0e3211c6a231e6b7e3459f5358bc8614e2a0559c",
         "tiers": {
           "claude": "strong"
         }
