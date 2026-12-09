@@ -10539,6 +10539,13 @@
     "6191": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T09:24:11Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No line of the rule holds: crates/ai/src/sweep.rs is sweep tooling (classify.rs lists it as Area::Internal), so no AI decision or search, engine rule or migration changes, and the change is about 12 files. The cross-layer contract is one optional, serde-defaulted JSON key per struct."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
