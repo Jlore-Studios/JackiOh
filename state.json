@@ -12092,6 +12092,9 @@
         "sha": "61f4cfe65c3ba61d49663b7e5aa90f17f1c98971",
         "tiers": {}
       }
+    },
+    "6224": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36038,14 +36041,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:34Z",
-        "number": 4829,
-        "reason": "no leak or misbuilt flag is cited. The accept-path test would be gated on `preview`, which no test build turns on, so it would run nowhere. The refusal test guards the C module that ports use, not the browser module players load, which the issue leaves untested. That's a guard against something that hasn't happened.",
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-25T02:04:37Z",
         "number": 4818,
         "reason": "confirmed. The default `QuestsPanel` holds `reread` from `useQuests` and passes it as `onRetry` but not as `onArrived`, so when the next quest falls due the page asks the player to reopen it, while the landing bookmark (`landing.tsx:487`) refreshes by itself. The quests page is where Replace lives (R2210000), so the stale page blocks the one decision it exists for. The fix is one prop and a test.",
@@ -37491,6 +37486,13 @@
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T14:52:02Z",
+        "number": 6224,
+        "title": "Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
