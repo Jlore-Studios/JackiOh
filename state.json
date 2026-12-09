@@ -10007,15 +10007,15 @@
     "what": "build #6276 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T23:33:18Z",
+    "at": "2026-12-09T23:42:27Z",
     "notes": [
-      "delivered suggest on muse-4 (run 48427598787): suggested",
-      "delivered suggest on muse-2 (run 48427398473): suggested",
-      "started plan #6274 on muse-2 (run 48431928448)",
-      "started plan #6276 on muse-3 (run 48432009269)",
-      "nothing more to start: nothing is queued",
-      "#6276: typed it Task",
-      "#6274: typed it Task"
+      "delivered plan #6276 on muse-3 (run 48432009269): planned",
+      "delivered plan #6274 on muse-2 (run 48431928448): planned",
+      "delivered plan #6272 on muse-1 (run 48430530539): planned",
+      "started build #6272 on muse-1 (run 48433462394)",
+      "started build #6274 on muse-2 (run 48433539123)",
+      "started build #6276 on muse-3 (run 48433616870)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10719,7 +10719,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T23:33:18Z",
+  "loop_tick": "2026-12-09T23:42:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
