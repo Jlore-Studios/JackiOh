@@ -33142,14 +33142,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:44Z",
-        "number": 4692,
-        "reason": "real rules bugs on shipped cards, confirmed in `crates/engine/src/effects/plague.rs`. The placement prompt itself is fine: it is a `PromptKind::Target` prompt, and `open_prompt` already filters its options through `targeting_point::targetable_options`, which asks `evasive_bars`. The random branch (a random cast, or while Mayor acts) skips that filter and draws with a plain `sink.rng.int`. So it can place a Spell's counter on an Evasive card (R452 and R1200: a random target draws from the legal o",
-        "title": "Patch: Plague Counter placement prompts refuse Evasive cards and Mayor draws them with Lucky",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:30:53Z",
         "number": 4687,
         "reason": "one bug of this class has shipped (#4623's forced Windfast stand-in), and it is fixed now, with tests that fail without the fix. That is one case, not a recurring class. The proposal also has the monitor call `restrictions::attack_restriction` itself, which restates the engine's check rather than judging from events, against the monitor's own \"an oracle, not the fix restated\" rule, so a bug inside that function would pass it. Worth revisiting if a second attack-restriction bug gets through.",
@@ -34597,6 +34589,14 @@
         "title": "Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T04:50:43Z",
+        "number": 6157,
+        "reason": "Its claim that both the bot and people hit this fails: no bot gate or prompt runs --in-diff and its runner has no cargo-mutants, and a person runs it before pushing, when committed new files are already in the diff; the test also drags mutants.sh, kept off ci.yml on purpose (ci-scope.sh:50-58), into per-PR CI",
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35634,6 +35634,14 @@
         "number": 6147,
         "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T04:50:43Z",
+        "number": 6157,
+        "reason": "Its claim that both the bot and people hit this fails: no bot gate or prompt runs --in-diff and its runner has no cargo-mutants, and a person runs it before pushing, when committed new files are already in the diff; the test also drags mutants.sh, kept off ci.yml on purpose (ci-scope.sh:50-58), into per-PR CI",
+        "salvage": "Alone, scripts/mutants.sh:400 can append untracked, non-ignored .rs files (git ls-files -o --exclude-standard) as /dev/null hunks, as its header's 'working tree included' (:10-12) promises, leaving mutants.sh on ci-scope's skip list for mutants.yml's own PR run.",
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
         "why": "rejected by the judge"
       }
     ],
