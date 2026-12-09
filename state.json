@@ -8957,15 +8957,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6148": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48218397968",
-        "model": "claude-opus-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-09T03:41:10Z",
-        "until": "2026-12-09T04:11:10Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T03:40:58Z",
         "difficulty": "hard",
@@ -8984,10 +8977,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "infinite_mana_freed\\\" crates/ai/src/evaluate.rs | head\", \"description\": \"Read rustfmt config and evaluate infinite mana fns\"}\n- Bash: {\"command\": \"grep -m1 '^title' spec/rulings/R6124000.md spec/rulings/R5974000.md; grep -rn \\\"pending\\\" crates/tools/src/spec*.rs 2>/dev/null | head -5; ls crates/tools/src | head -40\", \"description\":\u2026\n- Bash: {\"command\": \"grep -n \\\"crates/ai\\\" crates/tools/src/classify.rs crates/tools/src/claims.rs | head -20\", \"description\": \"Check classify handling of AI changes\"}\n- Bash: {\"command\": \"sed -n 295,330p crates/tools/src/classify.rs; grep -n \\\"Area::Ai =>\\\" -B2 -A8 crates/tools/src/classify.rs | head -60\", \"description\": \"Read classify AI area mapping\"}\n- Bash: {\"command\": \"grep -n \\\"diff.ai\\\\|\\\\.ai {\\\\|if .*\\\\.ai\\\\b\\\" crates/tools/src/classify.rs | head -20; grep -n \\\"fn claims\\\\|needs a fragment\\\\|no fragment\\\" crates/tools/src/claims.rs | head -20\", \"des\u2026\n- Bash: {\"command\": \"sed -n 755,800p crates/tools/src/classify.rs; sed -n 1400,1415p crates/tools/src/classify.rs; sed -n 1,24p crates/tools/src/claims.rs\", \"description\": \"Read classify kind logic and claim\u2026\n- Bash: {\"command\": \"tail -3 /tmp/scratch-6148/run1.log\", \"description\": \"Check scratch build progress\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6148/.bot-plan.md\", \"content\": \"# Draft plan #6148 (opus planner, run 2) \\u2014 in progress\\n\\n## Found so far\\n- duos.rs passes_of: now-branch `mate_\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && cargo fmt --check -p jackioh-ai 2>&1 | head -80\", \"description\": \"Check rustfmt diff on scratch edits\"}\n- Bash: {\"command\": \"until grep -q '^exit' /tmp/scratch-6148/run1.log; do sleep 5; done; tail -40 /tmp/scratch-6148/run1.log\", \"description\": \"Wait for scratch test run to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='crates/ai/tests/ai/duos.rs'\\ns=open(p).read()\\nfor seed in ['\\\"duos-ai-teammate-reactor\\\"','\\\"duos-ai-teammate-dormant-reactor\\\"']:\\n\u2026\n- Bash: {\"command\": \"cp /tmp/scratch-6148/src/crates/ai/src/duos.rs /tmp/scratch-6148/duos-fixed.rs && cp crates/ai/src/duos.rs /tmp/scratch-6148/src/crates/ai/src/duos.rs && cd /tmp/scratch-6148/src && CARG\u2026\n- Bash: {\"command\": \"cp /tmp/scratch-6148/duos-fixed.rs /tmp/scratch-6148/src/crates/ai/src/duos.rs && cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\nold_doc=\\\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// seat cannot. The teammate affords it this turn by the engine's `can_pay`, cre\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// now affords any price then, and a Dormant giver counts for nothing (R6148000)\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && CARGO_TARGET_DIR=/tmp/scratch-6148/target cargo clippy -p jackioh-ai --all-targets -- -D warnings > /tmp/scratch-6148/clippy.log 2>&1; echo exit $? >> /tmp/sc\u2026\n- said: Meanwhile, the final test code as it stands in the scratch copy:\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && diff -u /home/runner/work/_temp/work/item-6148/crates/ai/tests/ai/duos.rs crates/ai/tests/ai/duos.rs\", \"description\": \"Show scratch test diff against main\"}\n- Grep: {\"pattern\": \"duos_decide|duos_decision|duos_passes\", \"path\": \"/home/runner/work/_temp/work/item-6148\", \"output_mode\": \"files_with_matches\", \"glob\": \"!**/target/**\"}\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|#\\\\[test\\\\]\\\\|ignore\\\" crates/ai/tests/ai/duos_gate.rs | head -30; grep -rn \\\"duos\\\" crates/wasm/src/*.rs 2>/dev/null | grep -i \\\"decide\\\\|pass\\\" | head\", \"description\": \u2026\n- Bash: {\"command\": \"until grep -q '^exit' /tmp/scratch-6148/clippy.log; do sleep 5; done; tail -8 /tmp/scratch-6148/clippy.log\", \"description\": \"Wait for scratch clippy to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && cat > spec/rulings/R6148000.md <<'EOF'\\n---\\nid: R6148000\\ntitle: \\\"The Duos AI counts infinite mana when it judges what a seat can afford, this turn and, for\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='spec/rulings/R6148000.md'\\ns=open(p).read()\\ns=s.replace(\\\"and the card may be destroyed or kept asleep before then.\\\",\\\"and the card\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6148/.bot-plan.md\", \"content\": \"# Draft plan #6148 (opus planner, run 2) \\u2014 nearly final\\n\\nVerified in a scratch copy (/tmp/scratch-6148, not thi\u2026\n- Bash: {\"command\": \"until grep -q '^exit' /tmp/scratch-6148/spec.log; do sleep 5; done; tail -15 /tmp/scratch-6148/spec.log\", \"description\": \"Wait for scratch spec check to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && python3 -I - <<'EOF'\\np='crates/ai/tests/ai/duos.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" let mut state = round_two(\\\"duos-ai-ended-reactor\\\", duos_ai_team(Difficult\u2026\n- Bash: {\"command\": \"cd /tmp/scratch-6148/src && diff -u /home/runner/work/_temp/work/item-6148/crates/ai/tests/ai/duos.rs crates/ai/tests/ai/duos.rs | sed -n '/^@@ -1152/,$p'; diff -u /home/runner/work/_tem\u2026\n- Bash: {\"command\": \"cat /tmp/scratch-6148/src/spec/rulings/R6148000.md; echo; cat /tmp/scratch-6148/src/spec/pending/6148.md; rm -rf /tmp/scratch-6148 && echo removed\", \"description\": \"Print final ruling te\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6148/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Rule 2, the AI: it changes the Duos AI's pass decisions in crates/ai/s\u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md; git status --porcelain\", \"description\": \"Count plan words and confirm worktree clean\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI: it changes the Duos AI's pass decisions in crates/ai/src/duos.rs\"} --> ## Goal `passes_of` in `crates/ai/src/duos.rs` judges what the teammate can afford with `spendable_mana`, which counts crystals and credit but not infinite mana. The fix m\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-09T03:06:56Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -9000,9 +8992,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-09T02:22:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48218397968",
+      "run_id": "pending:9e3165e3-1796787756",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T03:06:56Z",
+      "started_at": "2026-12-09T03:43:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9147,9 +9139,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T03:33:00Z",
+    "at": "2026-12-09T03:43:03Z",
     "url": "",
-    "what": "revise #6141 on muse-2"
+    "what": "build #6148 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-09T03:30:46Z",
