@@ -12700,6 +12700,13 @@
     "6235": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T17:15:56Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is a client-only two-line helper change plus tests"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
