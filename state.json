@@ -3401,12 +3401,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-09T06:49:18Z",
+        "at": "2026-12-09T12:00:57Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "carried_from": "c05f77423162a7a267199e7b350d423fcf66c21e",
+        "carried_from": "a88e44761580210e1f8696543ac7158d381e2ea8",
         "resolved_by": "`claude` (strong)",
-        "sha": "a88e44761580210e1f8696543ac7158d381e2ea8"
+        "sha": "c29ef7320f1f55d90578013b3ce5cb47d26d1f67"
       },
       "died": 0,
       "difficulty": "hard",
@@ -3418,6 +3418,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
         "at": "2026-12-09T07:43:43Z",
         "provider": "claude-6",
