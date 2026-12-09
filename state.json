@@ -9037,7 +9037,8 @@
     "6150": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T02:23:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6151": {
       "owner": "muse-2",
@@ -32751,14 +32752,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:28Z",
-        "number": 4696,
-        "reason": "confirmed. `DuelHost::on_attached` (`crates/shared/src/host/duel.rs:727`) calls `clear_grace` without reading `connected[home]`. So the `Disconnect` that `on_socket_gone` queues starts the grace, and the `Attach` queued behind it cancels it, leaving the seat empty with no countdown. The co-op host does the same, and the AI never takes the seat. It's the mid-attach branch #4529 added for #4509 this week, shipped doing the opposite of what its comment and `crates/server/README.md` promise, with no",
-        "title": "Patch: a match socket that drops while it is being seated starts its seat's disconnect grace, in 1v1 and co-op, instead of its own arrival cancelling it",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:30:38Z",
         "number": 4693,
         "reason": "it is reachable (a Nerf may add Crater to a card in hand, `TUNE_NERF_HAND_KEYWORDS`, a GIGA one included), but what Crater should lock on a GIGA Unit is unruled. R783010 locks \"its own unit zone\", and a GIGA's span includes the other row's zones, so \"all four\" would also lock backrow zones. That is a design call on a rare interaction. Rule it first, and the fix is small.",
@@ -34206,6 +34199,13 @@
         "at": "2026-12-09T02:22:58Z",
         "number": 6149,
         "title": "Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T02:23:44Z",
+        "number": 6150,
+        "title": "Patch: the fuzz changed-cards summary names the changed cards it could not force",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
