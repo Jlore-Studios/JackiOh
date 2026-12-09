@@ -806,3 +806,13 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-09T05:03:03Z,48231755728,claude-1,claude-opus-5-5,review,6159,hard,approved,,3.5,8,3453,194840,0.4678,1,1,,,1.1,,none,,1
 2026-12-09T05:02:55Z,48230464524,muse-2,muse-spark-1.3-contributor,review,6141,medium,approved,,8.8,0,0,0,,1,1,4,4,1.9,muse-2,none,,1
 2026-12-09T05:10:08Z,48223083421,claude-1,claude-opus-5-5,build,6149,hard,built,,39.4,72,23300,3145213,1.8974,63,68,,,80.8,claude-1,fresh,,1
+2026-12-09T05:23:31Z,48234328571,claude-8,claude-opus-5-5,suggest,,,suggested,,5.7,112,30114,4177125,2.6288,39,44,,,,,none,,2
+2026-12-09T05:24:15Z,48234158138,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,5.8,0,0,0,,1,1,4,4,,,none,,1
+2026-12-09T05:29:14Z,48233987099,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,10.9,0,0,0,,2,2,4,4,,,none,,2
+2026-12-09T05:40:49Z,48236904245,muse-4,muse-spark-1.3-contributor,plan,6167,medium,planned,,2.3,0,0,0,,2,2,4,4,1.8,,none,other,1
+2026-12-09T05:40:36Z,48236818634,muse-2,muse-spark-1.3-contributor,plan,6166,medium,planned,,0.9,0,0,0,,2,2,4,4,2.3,,none,,1
+2026-12-09T05:34:48Z,48234244010,claude-1,claude-opus-5-5,suggest,,,suggested,,17.7,60,22599,3474138,14.9012,2,35,,,,,none,,2
+2026-12-09T05:30:03Z,48234073118,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,13.5,0,0,0,,1,2,4,4,,,none,,2
+2026-12-09T05:30:24Z,48230544027,muse-1,muse-spark-1.3-contributor,review,6156,medium,approved,,32.3,0,0,0,,1,1,4,4,1.6,,none,,1
+2026-12-09T05:55:13Z,48238823899,muse-1,muse-spark-1.3-contributor,plan,6169,medium,planned,,1.4,0,0,0,,2,2,4,4,3.9,,none,,1
+2026-12-09T05:52:54Z,48236992865,claude-4,claude-opus-5-5,plan,6168,medium,planned,,14.3,96,44380,3524681,1.2654,3,7,,,2.3,,fresh,other,1
