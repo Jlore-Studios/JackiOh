@@ -78,17 +78,12 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::prelude::INFLATION_CHANCE_KEY;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_5_11o;
-    use crate::{degrade_number, filler, scenario, under_kept, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
 
     const STIMMY: &str = "stinkyscape-153";
-    const NONO: &str = "stinkyscape-099"; // No-No Words
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
+    const NONO: &str = "stinkyscape-099";
 
     const SEEDS: usize = 20;
 

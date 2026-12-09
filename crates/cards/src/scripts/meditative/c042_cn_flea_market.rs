@@ -45,21 +45,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
+    use super::ROCK;
 
     /// The AI generated cards of the sets that ship (§7, R1421): C+ T-AI-1 to T-AI-10, M+ #1.1 to
-    /// #1.5 (#1187, #1563, #2521), Stinkyscape's T-AI-1 to T-AI-10 (#1884) and Stinkyscape+'s T-AI-1 to
+    /// #1.6 (#1187, #1563, #2521, #5720), Stinkyscape's T-AI-1 to T-AI-10 (#1884) and Stinkyscape+'s T-AI-1 to
     /// T-AI-7 (#3573).
     fn ai_ids() -> Vec<String> {
         let mut ids: Vec<String> = (1..=10).map(|n| format!("classicplus-t-ai-{n:02}")).collect();
-        ids.extend((1..=5).map(|n| format!("meditativeplus-001-{n}")));
+        ids.extend((1..=6).map(|n| format!("meditativeplus-001-{n}")));
         ids.extend((1..=10).map(|n| format!("stinkyscape-t-ai-{n:02}")));
         ids.extend((1..=7).map(|n| format!("stinkyscapeplus-t-ai-{n:02}")));
         ids

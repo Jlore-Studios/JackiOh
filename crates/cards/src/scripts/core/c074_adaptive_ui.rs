@@ -68,13 +68,7 @@ pub fn script_v0_1_0d() -> CardScripts {
 // #74: each hero starts below HERO_HEALTH so the heal shows.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const X_REFUSAL: &str = "X must be at least 1";
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
@@ -82,8 +76,6 @@ mod tests {
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
-    use crate::js;
 
 /// The X values `legal_actions` offers p1's Adaptive UI (R348).
     fn offered_x(s: &Scenario) -> Vec<i64> {

@@ -32,11 +32,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, card_def, launch_starship};
-    use jackioh_engine::testkit::*;
-
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
+    use crate::testing::*;
 
     fn added_on_launch(seed: &str, radiant: bool) -> Vec<CardDef> {
         let (mut s, ship) = built_starship(

@@ -107,27 +107,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GLITCH: &str = "classic-018";
     const NUMBERS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
+    const REPLENISH: &str = "core-010";
     const TWO_TRAP: &str = "classic-052"; // Final Gambit: a Trap nothing here fires
-    const MENACE: &str = "core-019"; // Midrange Menace
     const FIELD_SPELL_2: &str = "stand-in (2) Field Spell";
     const FIELD_SPELL_3: &str = "stand-in (3) Field Spell";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, Tribute 1
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
+    const DIVIDEND: &str = "core-024";
     const BILLY: &str = "classicplus-069"; // Buff Billy: an X card on the field is one with `CardInstance.x` set (§2.3)
     const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: your Traps are free
 

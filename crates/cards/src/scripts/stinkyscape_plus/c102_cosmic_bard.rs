@@ -117,15 +117,11 @@ pub fn script_kept_4832() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
 
     const CHEAP: &str = "stand-in (0) Spell"; // a play that does nothing: the Combo's earlier card
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     const SPELL: &str = "stand-in (2) Spell"; // a library card that is no Unit
     const DEAR: &str = "stand-in (3) 3/3";
     const FREE_UNIT: &str = "stand-in (0) 1/1";

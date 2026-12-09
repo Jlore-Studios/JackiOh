@@ -60,21 +60,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RCTA: &str = "meditative-035";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BROTHER: &str = "classicplus-076"; // Brother Lar
+    const VANILLA: &str = "core-008";
+    const BROTHER: &str = "classicplus-076";
     // Untagged Trap, set face-down; it answers a Unit play, so it stays set under this Spell (#60
     // Bear Honeypot answers any (1) Cost play and would leave the field before the Spell resolved).
-    const SHEEPISH: &str = "core-041";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({

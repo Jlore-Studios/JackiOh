@@ -136,19 +136,11 @@ pub fn script_v0_6_9i() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, THAT_UNIT_LABEL};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{preview_seen, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const EVOLUTIONARY: &str = "stinkyscapeplus-003"; // High Evolutionary: Cry: evolve a friendly permanent; evolutions twice.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const OTHER: &str = "stand-in (2) 5/5 R10/10";
 
     fn board(seed: &str, radiant: bool, field: Value, hand: Value) -> Scenario {

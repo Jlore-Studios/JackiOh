@@ -28,21 +28,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const DREAM: &str = "core-023"; // Reoccurring Dream
-    const RECYCLING: &str = "core-039"; // Recycling Initiative
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter
+    const SHREDDER: &str = "core-013";
+    const DREAM: &str = "core-023";
+    const RECYCLING: &str = "core-039";
+    const VANILLA: &str = "core-008";
+    const BREAD_AND_BUTTER: &str = "core-018";
     const BREAD_TOKEN: &str = "core-t-bread";
-    const FILING: &str = "meditative-009"; // Joint Filing
-    const PEA: &str = "meditative-013"; // Gatling Pea
+    const FILING: &str = "meditative-009";
+    const PEA: &str = "meditative-013";
     const SPARE: &str = "core-010"; // Rapid Replenish: never played, it keeps the turn open (R82)
 
     /// A side with mana to play and a stocked library, so no turn auto-ends (§2.5) or fatigues.

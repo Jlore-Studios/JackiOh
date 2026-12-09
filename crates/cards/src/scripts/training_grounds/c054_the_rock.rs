@@ -30,7 +30,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const ROCK: &str = "traininggrounds-054"; // Legacy: The Rock: Human. Tribute 1, Indestructible.
     const TIMMY: &str = "core-011"; // Tempo Timmy: a plain unit: a body to tribute or to attack with
@@ -69,7 +69,6 @@ mod tests {
     mod the_rock {
         use super::*;
 
-
         #[test]
         fn r81_r90_the_tribute_travels_in_the_play_actions_own_list_so_the_card_declares_no_targets() {
             crate::register_all();
@@ -77,7 +76,6 @@ mod tests {
             assert!(scripts.base.targets.is_empty());
             assert!(scripts.base.modes.is_empty());
         }
-
 
         #[test]
         fn build_row_66_refuses_the_play_with_no_unit_on_the_board_to_tribute_s6_3() {
@@ -125,7 +123,6 @@ mod tests {
             s.expect_in_zone(on_field.as_ref().expect("setup: p1 holds The Rock in lane 1"), "graveyard");
         }
 
-
         #[test]
         fn s4_4_step_4_indestructible_takes_no_damage_at_all_and_the_attacker_takes_the_full_10_back() {
             let mut s = board(json!({ "p1": { "field": [TIMMY] }, "p2": { "field": [ROCK] } }));
@@ -166,7 +163,6 @@ mod tests {
             s.expect_in_zone(ROCK, "field");
             s.expect_stats(ROCK, json!({ "maxHealth": 10 }));
         }
-
 
         #[test]
         fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {

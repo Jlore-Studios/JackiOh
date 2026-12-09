@@ -46,24 +46,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const NOSE: &str = "classic-015";
-    const FILLER: &str = "core-005"; // Stockpile: filler to discard, or to keep a hand from auto-ending (§2.5).
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const POINTMASTER: &str = "core-020"; // Pointmaster
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
+    const POINTMASTER: &str = "core-020";
 
     const DECK: [&str; 3] = [VANILLA, TIMMY, POINTMASTER];
-
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

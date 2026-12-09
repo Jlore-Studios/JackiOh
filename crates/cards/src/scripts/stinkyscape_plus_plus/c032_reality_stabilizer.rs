@@ -12,15 +12,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
-    const SURGERY: &str = "core-063"; // Plastic Surgery
+    const SURGERY: &str = "core-063";
     const BODY: &str = "stand-in (1) 1/1";
     const ATTACKER: &str = "stand-in (1) 3/3";
 

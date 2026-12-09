@@ -87,17 +87,12 @@ pub fn script_v0_6_6h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::def_ids;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself; a non-Unit
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no Death.
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
+    const SAINTESS: &str = "core-081";
     const CUBE: &str = "core-022"; // Carnivorous Cube: a Cry and a Death.
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: a Cry and no Death.
 
     fn holding(radiant: bool, graveyard: Value, field: Value) -> Scenario {
         crate::scenario(json!({
@@ -107,7 +102,7 @@ mod tests {
     }
 
     const LAR: &str = "classicplus-076"; // Brother Lar: a Death that summons a Ping.
-    const PING: &str = "classicplus-076-1"; // Brother Ping
+    const PING: &str = "classicplus-076-1";
 
     fn pings(s: &Scenario) -> usize {
         (1..=5).filter_map(|lane| s.unit(P1, lane)).filter(|unit| unit.def_id == PING).count()

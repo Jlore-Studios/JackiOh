@@ -60,15 +60,11 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_5_11o;
-    use crate::{filler, scenario, under_kept_as};
-
-    const P1: PlayerId = PlayerId::P1;
 
     const COMMANDER: &str = "stinkyscape-045";
-    const FILLER: &str = "core-005";
 
     fn cores(s: &Scenario) -> Vec<(bool, i32, Option<i32>)> {
         s.hand(P1)

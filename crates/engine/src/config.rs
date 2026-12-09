@@ -192,6 +192,8 @@ pub const CAST_ON_DRAW_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R3558007: deck casts per action, bounded as above: a card returning to its deck casts once per card it
 /// could hold.
 pub const DECK_CAST_ACTION_CAP: i32 = LIBRARY_CAP;
+/// R5865010: Cast on Discard casts per action.
+pub const CAST_ON_DISCARD_ACTION_CAP: i32 = LIBRARY_CAP;
 
 /// `{ base, radiant }`: a number by the face that prints it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -644,6 +646,10 @@ pub const UNLUCKY_TUNED_FLOOR: i32 = 0;
 pub const DURABILITY_PER_USE: i32 = 1;
 /// R5236001: Durability at which Activates are refused and a non-Unit leaves the field (R5236002).
 pub const DURABILITY_SPENT_OUT: i32 = 0;
+/// R5865000, R5865001: Crit X is a chance out of this, less the misses spent.
+pub const CRIT_SURE_AT: i32 = 100;
+/// R5865000: a crit's multiplier.
+pub const CRIT_MULTIPLIER: i32 = 2;
 /// R1160 (Meditative #84, ME-TUNEMULT): no multiplier, each row moves once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: Volatility's base face doubles Buffs and Nerfs on it.

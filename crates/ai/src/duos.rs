@@ -32,8 +32,8 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::{
     Action, ActionBody, ActionType, CardInstance, CostOptions, GameState, OffFieldZone, PlayerId, Rng, Zone,
-    effective_cost, legal_actions, mana_per_turn_of, natural_mana_on, needs_zone, open_zones,
-    reduce_unpiloted, refresh_mana_with_bonus, room_in, row_for_card, spendable_mana,
+    can_pay, effective_cost, has_infinite_mana, legal_actions, mana_per_turn_of, natural_mana_on, needs_zone,
+    open_zones, reduce_unpiloted, refresh_mana_with_bonus, room_in, row_for_card,
 };
 use serde::{Deserialize, Serialize};
 
@@ -216,9 +216,12 @@ fn duel_fallback(legal: &[DuosActionBody]) -> Option<DuosActionBody> {
 /// The cards `seat` should pass now (at the end of its own turn), best first: ids of its hand cards
 /// (B28). A card qualifies when its teammate can play it this turn, whether or not the seat can play
 /// it itself, or, with the team's `pass_cost` 0, when the teammate can afford it next turn and the
-/// seat cannot. The this-turn ones come first, ranked by the teammate's best bounded follow-up
-/// (R1127000), and are named only when worth passing (R1723000), a card the seat can play itself only
-/// past R2827000's own-use hurdle beside it.
+/// seat cannot. This turn's price is the engine's `can_pay`, credit and infinite mana counted
+/// (R3548004); next turn is read as the field stands, so a side with infinite mana acting on its field
+/// now affords any price then, and a Dormant giver counts for nothing (R6148000). The this-turn ones
+/// come first, ranked by the teammate's best bounded follow-up (R1127000), and are named only when
+/// worth passing (R1723000), a card the seat can play itself only past R2827000's own-use hurdle
+/// beside it.
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String> {
     // `redact` and `determinize` run on the true duel, as in `decide`; a failure there is no pass.
     catch_unwind(AssertUnwindSafe(|| passes_of(state, seat))).unwrap_or_default()
@@ -262,9 +265,13 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         .collect();
     let mate_probe = mate_probe(mate_duel, mate.player());
     let mate_acts = open_round_seat(state, mate);
-    let mate_now = spendable_mana(mate_duel, mate.player());
     let mate_next = next_turn_mana(mate_duel, mate.player());
     let own_next = next_turn_mana(&probe, player);
+
+    // R6148000: infinite mana acting on a field now pays that side's next turn too; a Dormant giver's
+    // flag sleeps (R3548004), so it counts for nothing.
+    let mate_free = has_infinite_mana(mate_duel, mate.player());
+    let own_free = has_infinite_mana(&probe, player);
 
     // (the teammate's price, hand index, id): the plays the teammate can make this round, whether
     // or not the seat can play them itself (R2827000), then (pass cost 0 only) the cards it can pay
@@ -276,12 +283,16 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         let (receiving, given) = received(&probe, card, &mate_probe, mate.player());
         let mate_cost = own_cost(&receiving, &given);
         if mate_acts
-            && mate_cost <= mate_now
+            && can_pay(mate_duel, mate.player(), mate_cost)
             && (has_zone_for(&probe, card, mate_duel, mate.player())
                 || mate_can_play(&receiving, &given, mate.player()))
         {
             now.push((mate_cost, index, card.id.clone()));
-        } else if rules.pass_cost == 0 && mate_cost <= mate_next && cost > own_next {
+        } else if rules.pass_cost == 0
+            && (mate_cost <= mate_next || mate_free)
+            && cost > own_next
+            && !own_free
+        {
             later.push((mate_cost, index, card.id.clone()));
         }
     }

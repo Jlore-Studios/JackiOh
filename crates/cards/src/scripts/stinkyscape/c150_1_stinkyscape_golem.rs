@@ -18,12 +18,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::prelude::dormant_starship_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::{js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";

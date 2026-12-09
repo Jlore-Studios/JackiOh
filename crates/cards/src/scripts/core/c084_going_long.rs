@@ -55,18 +55,12 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GOING_LONG: &str = "core-084"; // Going Long: a Field Spell, embiggen 4, no Quickdraw (#2521)
     const SPECIESIST: &str = "core-002"; // Speciesist: set by `six_one()` (it prints differently since patch v0.3.10)
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: a Spell, "Destroy target backrow card; Lock its zone"
     const STOCKPILE: &str = "core-005"; // Stockpile: the spare card that keeps a turn meaningful (§2.5)
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no Taunt — a body of p1's so §2.5 never auto-ends the turn
 
@@ -84,13 +78,7 @@ mod tests {
     }
 
     fn damage_to(s: &Scenario, target_id: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id: to, amount, .. } if to == target_id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id: to, amount, .. } if to == target_id => *amount)
     }
 
     fn healed_count(s: &Scenario) -> usize {

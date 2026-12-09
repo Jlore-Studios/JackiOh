@@ -36,16 +36,12 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const SPECIESIST: &str = "core-002"; // Speciesist
-    const FILLER: &str = "core-005"; // Stockpile
+    const FLAGBEARER: &str = "classicplus-046";
+    const BIG_FELINOR: &str = "core-043";
+    const VANILLA: &str = "core-008";
+    const SPECIESIST: &str = "core-002";
 
     fn cattail(s: &Scenario, player: PlayerId) -> CardInstance {
         must(
