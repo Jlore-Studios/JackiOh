@@ -12101,9 +12101,14 @@
     "what": "review #6223 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T14:29:55Z",
+    "at": "2026-12-09T14:38:24Z",
     "notes": [
-      "delivered build #6218 on claude-4 (run 48319554044): blocked",
+      "delivered build #6210 on muse-2 (run 48314148320): built",
+      "delivered build #6209 on muse-1 (run 48313986069): built",
+      "started review #6222 on muse-2 (run 48327148331)",
+      "started review #6223 on muse-1 (run 48327328918)",
+      "nothing more to start: nothing is queued",
+      "#6213: closed, so `bot:merging` is off",
       "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12810,7 +12815,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T14:29:55Z",
+  "loop_tick": "2026-12-09T14:38:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
