@@ -71,20 +71,6 @@ func TestLanes_NoPlannerMeansNoAvoidance(t *testing.T) {
 	assertEqual(t, note, "")
 }
 
-// Since #2748 nothing builds at weak, so an item stays with its medium planner, the weak one
-// free or not, and one still rated `easy` is medium.
-func TestLanes_TheWeakOneNeverTakesAnItemFromItsPlanner(t *testing.T) {
-	pool := testsupport.MakeConfig(testsupport.Config{Machine: []string{"muse", "lite"}}).Pool
-	muse, lite := pool.Get("muse"), pool.Get("lite")
-	for _, difficulty := range []string{"medium", "easy"} {
-		seat, note := lanesSeat(pool, []*providers.Provider{muse, lite}, difficulty, "muse", "")
-		assertEqual(t, lanesSeatID(t, seat), []any{"muse", "medium"})
-		assertIn(t, "one lane, one owner", note)
-	}
-	seat, _ := lanesSeat(pool, []*providers.Provider{lite}, "medium", "", "")
-	assertTrue(t, seat == nil, seat)
-}
-
 // A revision that answers a final audit is its auditor's own fix (#2748, section 4): the audit
 // made the auditor's subscription its owner, which fixes it on its seat of the audit's tier,
 // though Muse comes first in the medium tier's order. Handed off (no owner now), it goes to the

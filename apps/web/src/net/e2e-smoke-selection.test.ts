@@ -15,6 +15,7 @@ const SCRIPT = join(E2E, "scripts/shard-specs.mjs");
 interface ReachedInfo {
   how: "names" | "deals" | "edited";
   cards: string[];
+  decks?: string[];
 }
 
 interface Selection {
@@ -38,7 +39,8 @@ interface Script {
   specWeight: (spec: string) => number;
   shardSpecs: (specs: string[], k: number, count: number, weight?: (spec: string) => number) => string[];
   smokeSpecs: (specs: string[]) => string[];
-  smokeSelection: (every: string[], ids: string[], edited: string[], count: number, world: World) => Selection;
+  smokeSelection: (every: string[], ids: string[], edited: string[], count: number, world: World, fixtures?: string[]) => Selection;
+  fixtureSpecs: (fixtures: string[], specs: string[], world: World) => Map<string, string[]>;
   reachedSpecs: (ids: string[], specs: string[], world: World) => Map<string, ReachedInfo>;
   readWorld: (root: string, ids: string[]) => World;
 }
@@ -68,8 +70,8 @@ describe("e2e-smoke-selection", () => {
     return stubPath;
   }
 
-  function select(ids: string[], edited: string[] = [], count = 4): Selection {
-    return script.smokeSelection(every, ids, edited, count, script.readWorld(E2E, ids));
+  function select(ids: string[], edited: string[] = [], count = 4, fixtures: string[] = []): Selection {
+    return script.smokeSelection(every, ids, edited, count, script.readWorld(E2E, ids), fixtures);
   }
 
   it("#5099 with core-077 changed, selection includes 29 and 03 alongside SMOKE specs", () => {
@@ -226,6 +228,68 @@ describe("e2e-smoke-selection", () => {
     expect(res.added).not.toContain(heavy);
     expect(res.left).toContain(heavy);
     expect(res.specs).toEqual(script.smokeSpecs(every));
+  });
+
+  it("#5924 editing 08-reserves-a.json reaches spec 08 and leaves it to the daily run", () => {
+    const res = select([], [], 4, ["08-reserves-a.json"]);
+    expect(res.reached.get("08-turn-cap-draw.cy.ts")?.how).toBe("edited");
+    expect(res.left).toContain("08-turn-cap-draw.cy.ts");
+    expect(res.added).not.toContain("08-turn-cap-draw.cy.ts");
+    expect(res.specs).toEqual(script.smokeSpecs(every));
+  });
+
+  it("#5924 editing 08-do-nothing-b.json selects the four quoting specs, not the spec its field names", () => {
+    const res = select([], [], 4, ["08-do-nothing-b.json"]);
+    for (const spec of ["17-card-showcase-and-hovers.cy.ts", "21-radiant-marks.cy.ts", "25-overflow-animations.cy.ts", "43-preview-counted.cy.ts"]) {
+      expect(res.added).toContain(spec);
+      expect(res.reached.get(spec)?.how).toBe("edited");
+      expect(res.reached.get(spec)?.decks).toEqual(["08-do-nothing-b"]);
+    }
+    expect(res.reached.has("08-turn-cap-draw.cy.ts")).toBe(false);
+  });
+
+  it("#5924 a fixture no spec quotes selects nothing, and no fixtures select exactly SMOKE", () => {
+    for (const fixtures of [["zz-unquoted.json"], []]) {
+      const res = select([], [], 4, fixtures);
+      expect(res.specs).toEqual(script.smokeSpecs(every));
+      expect(res.added).toEqual([]);
+      expect(res.left).toEqual([]);
+    }
+  });
+
+  it("#5924 a fixture-reached spec outranks a names or deals match and 46/47 never join", () => {
+    const mini = [...script.smokeSpecs(every), "33-almanac.cy.ts", "46-menus-fit-one-screen.cy.ts"];
+    const base = script.readWorld(E2E, ["core-077"]);
+    const world: World = {
+      ...base,
+      sources: { ...base.sources, "33-almanac.cy.ts": `"core-077" "zz-fixture-deck"`, "46-menus-fit-one-screen.cy.ts": `"zz-fixture-deck"` },
+    };
+    const res = script.smokeSelection(mini, ["core-077"], [], 4, world, ["zz-fixture-deck.json"]);
+    expect(res.reached.get("33-almanac.cy.ts")?.how).toBe("edited");
+    expect(res.reached.get("33-almanac.cy.ts")?.decks).toEqual(["zz-fixture-deck"]);
+    expect(res.reached.has("46-menus-fit-one-screen.cy.ts")).toBe(false);
+    expect(res.added).toEqual(["33-almanac.cy.ts"]);
+  });
+
+  it("#5924 CLI with a fixtures list adds the quoting specs on every shard", () => {
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":[],"fixtures":["08-do-nothing-b.json"]}'\n`);
+    const run = (k: number) =>
+      spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_BIN: stub },
+        encoding: "utf8",
+      });
+
+    const res1 = run(1);
+    expect(res1.stderr).toContain("smoke: + 17-card-showcase-and-hovers.cy.ts");
+    expect(res1.stderr).toContain("fixture 08-do-nothing-b");
+    const runs = [1, 2, 3, 4].map(run);
+    for (const res of runs) expect(res.status).toBe(0);
+
+    const all = runs.flatMap((res) => res.stdout.trim().split(","));
+    const quoting = ["17-card-showcase-and-hovers.cy.ts", "21-radiant-marks.cy.ts", "25-overflow-animations.cy.ts", "43-preview-counted.cy.ts"];
+    const smokeFiles = script.smokeSpecs(every);
+    expect(all.sort()).toEqual([...smokeFiles, ...quoting].map((s) => `cypress/e2e/${s}`).sort());
   });
 
   it("#5562 CLI with specs but no ids still adds the edited spec on every shard", () => {

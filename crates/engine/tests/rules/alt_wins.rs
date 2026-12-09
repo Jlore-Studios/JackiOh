@@ -3,10 +3,11 @@
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::script::{Effect, EngineSink};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 
-use crate::rules::fixtures::harness::{new_game, put, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
 /// Apply, drain prompts, run the state check to its game-end point.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
@@ -52,7 +53,7 @@ mod r848_held_conditions {
     fn r848_a_condition_lasts_and_any_one_kept_wins() {
         let mut state = new_game("alt-win-basic", None);
         // Health 30 meets a 30 threshold at once.
-        hold(&mut state, "health", 30, PlayerId::P1);
+        hold(&mut state, "health", 30, P1);
         let kept: Vec<String> = state.players.p1.mods.iter().map(|m| m.id.clone()).collect();
         assert_eq!(kept.len(), 1, "the condition is kept");
         let result = state.result.expect("a met condition wins");
@@ -61,9 +62,9 @@ mod r848_held_conditions {
 
         // Any one held condition wins: an unmet graveyard need beside a met one.
         let mut state = new_game("alt-win-two", None);
-        hold(&mut state, "graveyard", 100, PlayerId::P1);
+        hold(&mut state, "graveyard", 100, P1);
         assert!(state.result.is_none(), "an unmet condition wins nothing");
-        hold(&mut state, "health", 30, PlayerId::P1);
+        hold(&mut state, "health", 30, P1);
         assert_eq!(state.players.p1.mods.len(), 2, "both conditions are kept");
         let result = state.result.expect("any one kept win wins");
         assert_eq!(result.winner, Winner::P1);
@@ -73,10 +74,10 @@ mod r848_held_conditions {
     #[test]
     fn r848_the_badge_shows_progress_on_both_seats() {
         let mut state = new_game("alt-win-badge", None);
-        hold(&mut state, "health", 100, PlayerId::P1);
+        hold(&mut state, "health", 100, P1);
         assert!(state.result.is_none());
-        for viewer in [PlayerId::P1, PlayerId::P2] {
-            let seen = labels(&state, viewer, PlayerId::P1);
+        for viewer in [P1, P2] {
+            let seen = labels(&state, viewer, P1);
             assert!(
                 seen.contains(&"You win at 100 hero Health (30/100)".to_string()),
                 "progress on p1's side for {viewer}: {seen:?}"
@@ -92,26 +93,16 @@ mod r849_board_condition {
     fn r849_the_board_needs_both_totals() {
         // One 2/2: attack and health short of 3.
         let mut attack_short = new_game("alt-win-board-attack", None);
-        put(
-            &mut attack_short,
-            "fx-1",
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        hold(&mut attack_short, "board", 3, PlayerId::P1);
+        put_at(&mut attack_short, "fx-1", slot(P1, Row::Units, 1));
+        hold(&mut attack_short, "board", 3, P1);
         assert!(attack_short.result.is_none(), "2 attack is short of 3");
 
         // Two 2/2s: both totals 4 meet a 4 threshold.
         let mut both_met = new_game("alt-win-board-both", None);
         for lane in [1, 2] {
-            put(
-                &mut both_met,
-                "fx-1",
-                slot(PlayerId::P1, Row::Units, lane),
-                Default::default(),
-            );
+            put_at(&mut both_met, "fx-1", slot(P1, Row::Units, lane));
         }
-        hold(&mut both_met, "board", 4, PlayerId::P1);
+        hold(&mut both_met, "board", 4, P1);
         let result = both_met.result.expect("4/4 meets 4");
         assert_eq!(result.winner, Winner::P1);
         assert_eq!(result.reason, GameOverReason::AltWin);
@@ -126,7 +117,7 @@ mod r850_the_game_end_point {
         let mut state = new_game("alt-win-loss-first", None);
         state.players.p1.hero.health = 0;
         // The hero check runs first, beating even an outright held win.
-        run_settled(&mut state, &[win_game(json_as(json!({})))], PlayerId::P1);
+        run_settled(&mut state, &[win_game(json_as(json!({})))], P1);
         assert_eq!(state.players.p1.won_by_effect, Some(true), "the win is held");
         let result = state.result.expect("a hero at 0 ends the game");
         assert_eq!(result.winner, Winner::P2);
@@ -140,7 +131,7 @@ mod r850_the_game_end_point {
         let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-            for controller in [PlayerId::P1, PlayerId::P2] {
+            for controller in [P1, P2] {
                 let mut ctx = make_context(
                     &mut sink,
                     None,
@@ -167,7 +158,7 @@ mod r850_the_game_end_point {
     #[test]
     fn r850_win_game_wins_at_the_closing_check_with_won_by_effect() {
         let mut state = new_game("won-by-effect", None);
-        run_settled(&mut state, &[win_game(json_as(json!({})))], PlayerId::P1);
+        run_settled(&mut state, &[win_game(json_as(json!({})))], P1);
         let result = state.result.expect("win_game wins");
         assert_eq!(result.winner, Winner::P1);
         assert_eq!(result.reason, GameOverReason::WonByEffect);
@@ -178,7 +169,7 @@ mod r850_the_game_end_point {
     fn r850_no_condition_leaves_the_state_json_unchanged() {
         let mut state = new_game("alt-win-quiet", None);
         let before = serde_json::to_value(&state).expect("a state serializes");
-        run_settled(&mut state, &[], PlayerId::P1);
+        run_settled(&mut state, &[], P1);
         assert_eq!(before, serde_json::to_value(&state).expect("a state serializes"));
     }
 }

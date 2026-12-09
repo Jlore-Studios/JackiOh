@@ -52,10 +52,6 @@ func startMessage(assignment *Assignment, cfg *config.Config, chained bool) stri
 		steps = append(steps, "build it")
 	}
 	steps = append(steps, "run the repository's checks")
-	if assignment.SelfCheck() {
-		steps = append(steps, fmt.Sprintf("have the builder check its own change, up to %d times",
-			cfg.MaxSelfCheckRounds))
-	}
 	var end string
 	if assignment.Review != nil && chained {
 		reviewer := assignment.Review
@@ -362,9 +358,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	}
 	if chains {
 		planned.Set("own_review_next", true)
-	}
-	if kind == "review" && record.Truthy("self_check_findings") {
-		planned.Set("self_check_findings", record.Get("self_check_findings"))
 	}
 	if record.Truthy("handoff") {
 		planned.Set("handoff", record.Get("handoff"))

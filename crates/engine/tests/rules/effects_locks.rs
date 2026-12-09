@@ -8,11 +8,12 @@ use jackioh_engine::effects::counters::{lock, unlock};
 use jackioh_engine::effects::locks::{
     lock_lane, lock_played_zone, lock_random_zone, unlock_all, unlock_random_zone,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{eater, flush, leak, lockdown, playing, unlocker};
-use crate::rules::fixtures::harness::{Bench, act_result, events_of_type, in_hand, put, slot};
+use crate::rules::fixtures::harness::{Bench, act_result, events_of_type, in_hand, put_at, slot};
 
 struct Played {
     state: GameState,
@@ -22,7 +23,7 @@ struct Played {
 
 /// `def_id` played from p1's hand (Radiant if asked, mana flushed) via `reduce`, into `zone` if named.
 fn play(state: &mut GameState, def_id: &str, zone: Option<(Row, i32)>, radiant: bool) -> Played {
-    let Some(card) = in_hand(state, def_id, PlayerId::P1, 1).into_iter().next() else {
+    let Some(card) = in_hand(state, def_id, P1, 1).into_iter().next() else {
         panic!("no card");
     };
     if radiant {
@@ -30,7 +31,7 @@ fn play(state: &mut GameState, def_id: &str, zone: Option<(Row, i32)>, radiant: 
             .expect("the card is in the hand")
             .radiant = true;
     }
-    flush(state, PlayerId::P1, 10);
+    flush(state, P1, 10);
     let mut body = json!({ "type": "play", "instanceId": card.id, "playerId": "p1" });
     if let Some((row, lane)) = zone {
         body["zone"] = json!({ "row": row, "lane": lane });
@@ -48,7 +49,7 @@ fn play(state: &mut GameState, def_id: &str, zone: Option<(Row, i32)>, radiant: 
 
 fn locked_zones(state: &GameState) -> Vec<String> {
     let mut zones = Vec::new();
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         for row in [Row::Units, Row::Backrow] {
             for zone in slots_of(player, row) {
                 if is_locked(state, zone) {
@@ -66,7 +67,7 @@ fn apply_as_p1(bench: &mut Bench, state: &mut GameState, effect: Effect, self_: 
         &mut engine,
         self_,
         HookOptions {
-            controller: Some(PlayerId::P1),
+            controller: Some(P1),
             ..Default::default()
         },
     );
@@ -92,13 +93,10 @@ mod b5_e20_lock_a_lane {
             locked_zones(&out.state),
             vec!["p1:units:3", "p1:backrow:3", "p2:units:3", "p2:backrow:3"]
         );
-        assert_eq!(
-            id_at(&out.state, slot(PlayerId::P1, Row::Units, 3)),
-            Some(out.id.clone())
-        );
+        assert_eq!(id_at(&out.state, slot(P1, Row::Units, 3)), Some(out.id.clone()));
         assert_eq!(events_of_type(&out.events, GameEventType::Locked).len(), 4);
         // Both seats read the Locks (public, §10.8).
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&out.state, viewer);
             assert!(view.you.locks.units[2]);
             assert_eq!(events_of_type(&view.events, GameEventType::Locked).len(), 4);
@@ -108,7 +106,7 @@ mod b5_e20_lock_a_lane {
     #[test]
     fn the_radiant_face_locks_only_the_enemy_side_of_the_lane_a_zone_locked_already_emits_nothing_more() {
         let mut state = playing("lock-lane-radiant");
-        state.players[PlayerId::P2].locks.backrow[1] = true;
+        state.players[P2].locks.backrow[1] = true;
         let out = play(&mut state, &eater.id, Some((Row::Units, 2)), true);
         assert_eq!(locked_zones(&out.state), vec!["p2:units:2", "p2:backrow:2"]);
         assert_eq!(
@@ -127,7 +125,7 @@ mod b5_e20_lock_a_lane {
             &mut engine,
             None,
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );
@@ -144,30 +142,20 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
     #[test]
     fn lockdown_locks_the_zone_of_each_permanent_played_either_player_s_and_never_a_spell_s() {
         let mut state = playing("lock-played");
-        put(
-            &mut state,
-            &lockdown.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &lockdown.id, slot(P2, Row::Backrow, 1));
         let unit = play(&mut state, &plain.id, Some((Row::Units, 4)), false);
         let mut state = unit.state;
         assert_eq!(locked_zones(&state), vec!["p1:units:4"]);
-        assert_eq!(
-            id_at(&state, slot(PlayerId::P1, Row::Units, 4)),
-            Some(unit.id.clone())
-        );
+        assert_eq!(id_at(&state, slot(P1, Row::Units, 4)), Some(unit.id.clone()));
         // A Locked zone takes no further play.
-        let Some(next) = in_hand(&mut state, &plain.id, PlayerId::P1, 1).into_iter().next() else {
+        let Some(next) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             return;
         };
-        assert!(
-            !legal_zones_for(&state, PlayerId::P1, &next, &[]).contains(&ZoneChoice {
-                row: Row::Units,
-                lane: 4,
-                player: None,
-            })
-        );
+        assert!(!legal_zones_for(&state, P1, &next, &[]).contains(&ZoneChoice {
+            row: Row::Units,
+            lane: 4,
+            player: None,
+        }));
         let spell = play(&mut state, &leak.id, None, false);
         let ours: Vec<String> = locked_zones(&spell.state)
             .into_iter()
@@ -212,9 +200,9 @@ mod b5_e20_lock_a_random_zone {
         let run = |seed: &str| -> (Vec<String>, String) {
             let mut state = playing(seed);
             for lane in 1..=5 {
-                state.players[PlayerId::P2].locks.units[lane - 1] = true;
+                state.players[P2].locks.units[lane - 1] = true;
             }
-            state.players[PlayerId::P2].locks.backrow[0] = true;
+            state.players[P2].locks.backrow[0] = true;
             let out = play(&mut state, &leak.id, None, false);
             (locked_zones(&out.state), hash_state(&out.state))
         };
@@ -233,8 +221,8 @@ mod b5_e20_lock_a_random_zone {
     fn locks_nothing_and_draws_nothing_when_every_zone_of_the_scope_is_locked() {
         let mut state = playing("lock-random-none");
         for lane in 1..=5 {
-            state.players[PlayerId::P2].locks.units[lane - 1] = true;
-            state.players[PlayerId::P2].locks.backrow[lane - 1] = true;
+            state.players[P2].locks.units[lane - 1] = true;
+            state.players[P2].locks.backrow[lane - 1] = true;
         }
         let mut sink = Bench::new(&state);
         let cursor = sink.rng.cursor();
@@ -252,17 +240,12 @@ mod b5_e20_lock_a_random_zone {
     fn an_occupied_zone_is_a_fair_pick_a_lock_evicts_nothing() {
         let mut state = playing("lock-random-occupied");
         for lane in 1..=5 {
-            state.players[PlayerId::P2].locks.backrow[lane - 1] = true;
+            state.players[P2].locks.backrow[lane - 1] = true;
         }
         for lane in 2..=5 {
-            state.players[PlayerId::P2].locks.units[lane - 1] = true;
+            state.players[P2].locks.units[lane - 1] = true;
         }
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let mut sink = Bench::new(&state);
         apply_as_p1(
             &mut sink,
@@ -270,11 +253,8 @@ mod b5_e20_lock_a_random_zone {
             lock_random_zone(json_as(json!({ "side": "enemy" }))),
             None,
         );
-        assert!(is_locked(&state, slot(PlayerId::P2, Row::Units, 1)));
-        assert_eq!(
-            id_at(&state, slot(PlayerId::P2, Row::Units, 1)),
-            Some(unit.id.clone())
-        );
+        assert!(is_locked(&state, slot(P2, Row::Units, 1)));
+        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), Some(unit.id.clone()));
     }
 }
 
@@ -284,8 +264,8 @@ mod b5_e20_unlock {
     #[test]
     fn r68_unlock_every_zone_opens_each_locked_zone_once_in_r68_s_walk_and_the_zones_take_plays_again() {
         let mut state = playing("unlock-all");
-        state.players[PlayerId::P1].locks.units[1] = true;
-        state.players[PlayerId::P2].locks.backrow[4] = true;
+        state.players[P1].locks.units[1] = true;
+        state.players[P2].locks.backrow[4] = true;
         let mut out = play(&mut state, &unlocker.id, None, false);
         assert_eq!(locked_zones(&out.state), Vec::<String>::new());
         assert_eq!(
@@ -296,25 +276,20 @@ mod b5_e20_unlock {
                 { "type": "unlocked", "player": "p2", "row": "backrow", "lane": 5 },
             ])
         );
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             assert_eq!(
                 events_of_type(&view_for(&out.state, viewer).events, GameEventType::Unlocked).len(),
                 2
             );
         }
-        let Some(next) = in_hand(&mut out.state, &plain.id, PlayerId::P1, 1)
-            .into_iter()
-            .next()
-        else {
+        let Some(next) = in_hand(&mut out.state, &plain.id, P1, 1).into_iter().next() else {
             return;
         };
-        assert!(
-            legal_zones_for(&out.state, PlayerId::P1, &next, &[]).contains(&ZoneChoice {
-                row: Row::Units,
-                lane: 2,
-                player: None,
-            })
-        );
+        assert!(legal_zones_for(&out.state, P1, &next, &[]).contains(&ZoneChoice {
+            row: Row::Units,
+            lane: 2,
+            player: None,
+        }));
     }
 
     #[test]
@@ -327,7 +302,7 @@ mod b5_e20_unlock {
                 &mut engine,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -351,9 +326,9 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
     /// and unit zone 4 Locked), its events and rng draws.
     fn unlock_once(seed: &str, scope: Value) -> (Vec<String>, Vec<GameEvent>, u32) {
         let mut state = playing(seed);
-        state.players[PlayerId::P1].locks.units[1] = true;
-        state.players[PlayerId::P2].locks.backrow[4] = true;
-        state.players[PlayerId::P2].locks.units[3] = true;
+        state.players[P1].locks.units[1] = true;
+        state.players[P2].locks.backrow[4] = true;
+        state.players[P2].locks.units[3] = true;
         let mut sink = Bench::new(&state);
         let cursor = sink.rng.cursor();
         apply_as_p1(&mut sink, &mut state, unlock_random_zone(json_as(scope)), None);
@@ -395,7 +370,7 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
     #[test]
     fn r900_r129_opens_nothing_and_draws_nothing_when_no_zone_of_the_scope_is_locked() {
         let mut state = playing("unlock-random-none");
-        state.players[PlayerId::P1].locks.units[1] = true;
+        state.players[P1].locks.units[1] = true;
         let mut sink = Bench::new(&state);
         let cursor = sink.rng.cursor();
         apply_as_p1(
@@ -422,13 +397,8 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
     #[test]
     fn r900_an_occupied_zone_is_a_fair_pick_and_its_card_stays() {
         let mut state = playing("unlock-random-occupied");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        state.players[PlayerId::P2].locks.units[0] = true;
+        let unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        state.players[P2].locks.units[0] = true;
         let mut sink = Bench::new(&state);
         apply_as_p1(
             &mut sink,
@@ -437,9 +407,6 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
             None,
         );
         assert_eq!(locked_zones(&state), Vec::<String>::new());
-        assert_eq!(
-            id_at(&state, slot(PlayerId::P2, Row::Units, 1)),
-            Some(unit.id.clone())
-        );
+        assert_eq!(id_at(&state, slot(P2, Row::Units, 1)), Some(unit.id.clone()));
     }
 }

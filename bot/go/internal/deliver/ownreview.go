@@ -253,8 +253,7 @@ func (x *Deliverer) OwnReview(number int, status string) {
 	}
 	rounds, _ := x.rounds()
 	x.ownRounds(number, reserved, false)
-	fields := pyjson.New("failures", 0,
-		"self_check_findings", py.Or(x.Result.Get("self_check_findings"), []any{}))
+	fields := pyjson.New("failures", 0)
 	if pushed && record.Truthy("ci_fixed_head") && pyjson.Equal(record.Get("ci_fixed_head"), x.Result.Get("start")) {
 		fields.Set("ci_fixed_head", head) // the head its CI fix ends at (`events.fixCI`'s strikes)
 	}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -151,7 +152,7 @@ func limits(raw any, where string) *Limits {
 
 var providerKeys = []string{"enabled", "cli", "family", "model", "effort", "tier", "secret", "schedule",
 	"limits", "quiet_check", "roles", "env", "note", "login", "runs_on",
-	"self_check", "extra_models", "off_from", "off_reason", "usage_since",
+	"extra_models", "off_from", "off_reason", "usage_since",
 	"lanes", "build_last", "off_hours", "fix_effort",
 	"review_effort", "build_effort", "start_headroom", "fill_in", "last_hour", "late_week", "hard_cap"}
 
@@ -159,6 +160,9 @@ func tier(value any, where string) string {
 	found := ""
 	if pyjson.Truthy(value) {
 		found = py.Str(value)
+	}
+	if why, ok := RetiredTiers[found]; ok {
+		configError("%s: the %s tier is retired: %s", where, py.Repr(found), why)
 	}
 	if !slices.Contains(Tiers, found) {
 		configError("%s: %s is not one of %s", where, py.Repr(found), strings.Join(Tiers, ", "))
@@ -265,6 +269,11 @@ func tiersOf(raw any) *pyjson.Object {
 	if !ok {
 		configError("%s: expected an object with %s", where, strings.Join(Tiers, ", "))
 	}
+	for _, name := range slices.Sorted(maps.Keys(RetiredTiers)) {
+		if obj.Has(name) {
+			configError("%s: the %s tier is retired: %s", where, py.Repr(name), RetiredTiers[name])
+		}
+	}
 	if unknown := unknownKeys(obj, Tiers); len(unknown) > 0 {
 		configError("%s: unknown tiers %s", where, strings.Join(unknown, ", "))
 	}
@@ -303,6 +312,11 @@ func provider(name string, raw any) *Provider {
 	obj, ok := mapping(raw)
 	if !ok {
 		configError("%s: expected an object", where)
+	}
+	for _, key := range slices.Sorted(maps.Keys(RetiredKeys)) {
+		if obj.Has(key) {
+			configError("%s.%s: retired: %s", where, key, RetiredKeys[key])
+		}
 	}
 	if unknown := unknownKeys(obj, providerKeys); len(unknown) > 0 {
 		configError("%s: unknown keys %s", where, strings.Join(unknown, ", "))
@@ -421,7 +435,6 @@ func provider(name string, raw any) *Provider {
 	p.UsageSince = usageSince(obj.Get("usage_since"), where+".usage_since")
 	p.Lanes = lanes(obj.GetOr("lanes", 1), where+".lanes")
 	p.FillIn = fillIn(obj.Get("fill_in"), where+".fill_in")
-	p.SelfCheck = pyjson.Truthy(obj.GetOr("self_check", false))
 	p.BuildLast = pyjson.Truthy(obj.GetOr("build_last", false))
 	p.OffHours = offHours(obj.Get("off_hours"), where+".off_hours")
 	p.FixEffort = py.OrStr(obj.Get("fix_effort"), "")

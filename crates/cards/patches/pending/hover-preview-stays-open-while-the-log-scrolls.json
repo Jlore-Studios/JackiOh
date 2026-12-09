@@ -1,0 +1,17 @@
+{
+  "title": "Hover preview stays open while the log scrolls",
+  "sources": "issue #5815, R5815000",
+  "notes": "A card's hover preview closed on any scroll in the page, so the log keeping its newest line in view closed it; a scroll now closes it only when the scrolled box holds the card.",
+  "player": {
+    "title": "Card previews stay open",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card's hover preview no longer closes when the game log scrolls to a new line."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

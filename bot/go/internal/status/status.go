@@ -414,11 +414,7 @@ func ProviderLines(ctx *hctx.Context, state *pyjson.Object, held *pyjson.Object)
 		}
 		var seats []string
 		for _, seat := range cfg.Pool.Seats(provider) {
-			text := fmt.Sprintf("`%s` %s", seat.Model, seat.Tier)
-			if seat.SelfCheck {
-				text += ", self-check"
-			}
-			seats = append(seats, text)
+			seats = append(seats, fmt.Sprintf("`%s` %s", seat.Model, seat.Tier))
 		}
 		lines = append(lines, fmt.Sprintf("  - `%s` (%s: %s; "+
 			"%s): %s. "+
@@ -628,9 +624,8 @@ func Report(ctx *hctx.Context) string {
 		"An item's `difficulty:medium|hard` (medium until rated) sets the weakest "+
 		"tier that may build it, and three failures of its own raise it a step. A "+
 		"change merges once "+
-		"%s approved it. A self-checking builder "+
-		"checks itself up to %d times first. Auto-merge "+
+		"%s approved it. Auto-merge "+
 		"%s.", py.Str(cycles.GetOr("medium", 3)), py.Str(cycles.GetOr("hard", 10)), reviewrule.Summary,
-		cfg.MaxSelfCheckRounds, autoMerge))
+		autoMerge))
 	return strings.Join(lines, "\n")
 }

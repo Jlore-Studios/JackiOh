@@ -9476,8 +9476,8 @@ stinkyscapeplus-106: # Spectre
     hit: Ghost round!
   zh:
     name: 幽灵
-    base: 灵活，巨型，不可摧毁，风怒，远程，穿透
-    radiant: 灵活，巨型，不可摧毁，风怒，远程，穿透
+    base: 巨型，不可摧毁，风怒，远程，穿透
+    radiant: 巨型，不可摧毁，风怒，远程，穿透
 stinkyscapeplus-107: # Fuse
   flavour: Short fuse, long reach, no apologies.
   voice:

@@ -12,7 +12,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 use crate::rules::fixtures::combat::{
     charger, deft_duelist, pacifist, plain, rusher, stacker, taunter, zero_attack,
 };
-use crate::rules::fixtures::harness::{act_result, events_of_type, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_result, events_of_type, new_game, put_at, slot};
 
 const PROPERTY_SEED: u32 = 20260922;
 /// P1, P2 and P4 build a board and apply a few effects: cheap.
@@ -246,7 +246,7 @@ fn build(base: &GameState, board: &Board) -> (GameState, IndexMap<String, Snapsh
             };
             let lane = index as i32 + 1;
             let def = bodies.get(spec.body).cloned().unwrap_or_else(|| plain.clone());
-            let body = put(&mut state, &def.id, slot(player, Row::Units, lane), json!({}));
+            let body = put_at(&mut state, &def.id, slot(player, Row::Units, lane));
             {
                 let held = find_instance_mut(&mut state, &body.id).expect("on the field");
                 held.position = Some(spec.position);

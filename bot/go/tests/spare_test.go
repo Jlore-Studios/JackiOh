@@ -90,14 +90,14 @@ func TestSpare_AnAccountInsideItsStartHeadroomCountsNone(t *testing.T) {
 
 // The AWS boxes have room of their own. Their models are medium ones, which take no hard issue.
 // Muse fills gpt's and agy's lanes on the night box while they cannot start work; a lane it
-// fills counts once. The tests' weak seat takes no work, so `lite` counts none.
+// fills counts once. The tests' own subscription, `lite`, counts its six.
 func TestSpare_AFillInsLanesCountOnceAndTheBoxesTakeMediumWork(t *testing.T) {
 	ctx := spareNight(0, 20, testsupport.AllMachine...)
 	flowUpdate(ctx, func(s *pyjson.Object) {
 		hstate.Item(s, 50).Update(pyjson.New("provider", "muse", "kind", "build", "run_id", "50",
 			"runs_on", "night-vm-muse-fill"))
 	}, "state")
-	assertEqual(t, spareOf(ctx, pyjson.New("50", "muse")), []string{"muse 4", "agy 1"})
+	assertEqual(t, spareOf(ctx, pyjson.New("50", "muse")), []string{"muse 4", "agy 1", "lite 6"})
 	assertEqual(t, spareOf(spareNight(0, 20, "muse"), pyjson.New()), []string{"muse 6"})
 	assertEqual(t, spareOf(spareNight(0, 3, "muse"), pyjson.New()), []string{"muse 3"})
 }
@@ -202,8 +202,10 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 		"🔍 a survey may run here | "+
 		"the night box and the Muse box | 5 | 5 | 📭 nothing queued |\n"+
 		"| `agy` | ❌ **NOT WORKING** | ⚫ **off**: switched off | the night box | 1 | 0 | — |\n", section)
-	assertIn(t, "| **All** | ❌ **20 NOT WORKING** | **Queue 10 more issues**: 5 hard or medium, 5 medium | "+
-		"| **20** | **10** | |", section)
+	// The tests' own subscription is a machine one this test leaves off: its six lanes are free, none spare.
+	assertIn(t, "| `lite` | ❌ **NOT WORKING** | ⚫ **off**: switched off | `night-vm-lite` | 6 | 0 | — |", section)
+	assertIn(t, "| **All** | ❌ **26 NOT WORKING** | **Queue 10 more issues**: 5 hard or medium, 5 medium | "+
+		"| **26** | **10** | |", section)
 	assertIn(t, "<sub>Working?: ❌ **NOT WORKING** on every row, since a row is the lanes left free once "+
 		"the planner has handed out all it can start", section)
 	assertIn(t, "Queued, as it falls for it: on a spare lane, each queued item in the first state that "+

@@ -911,7 +911,7 @@ func newDashboardRunners(t *testing.T) *dashboardRunners {
 	// The tests' weak subscription has runners on the night box that take no slot of their own, as
 	// the committed weak one's did until #2129.
 	patch(t, &dashboard.BoxSlots, []dashboard.BoxSlot{
-		{Place: "night box", Owners: []string{"gpt", "agy", "muse"}, Extras: []string{testsupport.Weak}},
+		{Place: "night box", Owners: []string{"gpt", "agy", "muse"}, Extras: []string{testsupport.Lite}},
 		{Place: "Muse box", Owners: []string{"muse", "muse", "muse"}, Extras: []string{}}})
 	ago := dashboardAgo
 

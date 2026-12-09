@@ -10,6 +10,7 @@ use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::state::VoteTally;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 use jackioh_engine::wire::Ballot;
@@ -17,8 +18,8 @@ use jackioh_engine::wire::Ballot;
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, setup_catalog};
 
-const FLOORED: PlayerId = PlayerId::P2;
-const OTHER: PlayerId = PlayerId::P1;
+const FLOORED: PlayerId = P2;
+const OTHER: PlayerId = P1;
 
 fn handicaps(p1: Option<Handicap>, p2: Option<Handicap>) -> PerPlayerOpt<Handicap> {
     PerPlayerOpt { p1, p2 }
@@ -41,7 +42,7 @@ fn created(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 /// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState {
     let mut state = begin_game(&created(seed, p1, p2)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -411,7 +412,7 @@ mod r2201000_r2201001_hashes_and_replays {
             ..HUMAN_HANDICAP
         };
         let with_unset = created("r2201000-plain", Some(unset), Some(unset));
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             assert!(
                 with_unset.players[player].handicap.is_none(),
                 "a hold of false stores nothing"

@@ -9,9 +9,10 @@
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::subsystems::combo_index::GRADES;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{matches_object, new_game, put, sink_for, slot};
+use crate::rules::fixtures::harness::{matches_object, new_game, put_at, sink_for, slot};
 
 /// A test-only definition at catalog `index` (3701 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
@@ -97,7 +98,7 @@ fn game(seed: &str) -> GameState {
     all.extend(scripts());
     register_scripts(all);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -120,20 +121,10 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_a_face_down_trap_and_field_trap_read_in_full_by_their_controller_carry_unrevealed_true() {
         let mut state = game("r371-own");
-        put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &field_trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &field_trap().id, slot(P1, Row::Backrow, 2));
 
-        let mine = view_for(&state, PlayerId::P1).you.backrow;
+        let mine = view_for(&state, P1).you.backrow;
         assert!(matches_object(
             &entry_json(&public_card(mine.first())),
             &json!({ "faceDown": false, "defId": trap().id, "unrevealed": true })
@@ -144,7 +135,7 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
         ));
 
         // Exactly where the other seat sees a back: the mark and R33's marker agree.
-        let theirs = view_for(&state, PlayerId::P2).opponent.backrow;
+        let theirs = view_for(&state, P2).opponent.backrow;
         assert_eq!(entry_json(&theirs[0])["faceDown"], json!(true));
         assert_eq!(entry_json(&theirs[1])["faceDown"], json!(true));
         assert!(
@@ -157,25 +148,15 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_a_field_spell_and_a_field_trap_that_has_fired_are_public_so_neither_carries_the_mark() {
         let mut state = game("r371-public");
-        put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let fired = put(
-            &mut state,
-            &field_trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
+        let fired = put_at(&mut state, &field_trap().id, slot(P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &fired.id)
             .expect("the fired trap")
             .face_up = Some(true);
 
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let row = if viewer == PlayerId::P1 {
+            let row = if viewer == P1 {
                 &view.you.backrow
             } else {
                 &view.opponent.backrow
@@ -191,14 +172,9 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
     #[test]
     fn r371_r33_the_mark_follows_control_a_stolen_face_down_trap_is_unrevealed_for_its_thief() {
         let mut state = game("r371-steal");
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let hidden = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
         assert_eq!(
-            public_card(view_for(&state, PlayerId::P2).you.backrow.first()).unrevealed,
+            public_card(view_for(&state, P2).you.backrow.first()).unrevealed,
             Some(true)
         );
 
@@ -209,7 +185,7 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
                     &mut sink,
                     None,
                     HookOptions {
-                        controller: Some(PlayerId::P1),
+                        controller: Some(P1),
                         ..Default::default()
                     },
                 );
@@ -221,14 +197,14 @@ mod r371_the_controllers_view_marks_a_face_down_trap_as_unrevealed {
 
         assert_eq!(
             find_instance(&state, &hidden.id).map(|card| card.controller),
-            Some(PlayerId::P1)
+            Some(P1)
         );
         assert!(matches_object(
-            &entry_json(&public_card(view_for(&state, PlayerId::P1).you.backrow.first())),
+            &entry_json(&public_card(view_for(&state, P1).you.backrow.first())),
             &json!({ "defId": trap().id, "unrevealed": true })
         ));
         assert_eq!(
-            entry_json(&view_for(&state, PlayerId::P2).opponent.backrow[0])["faceDown"],
+            entry_json(&view_for(&state, P2).opponent.backrow[0])["faceDown"],
             json!(true)
         );
     }
@@ -240,12 +216,7 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_counters_grade_letter_names_each_grade_1_6_as_e_d_c_b_a_s_on_both_seats() {
         let mut state = game("r372-letters");
-        let card = put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let card = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
         for (at, letter) in GRADES.iter().enumerate() {
             let grade = at as i32 + 1;
             find_instance_mut(&mut state, &card.id)
@@ -253,11 +224,11 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
                 .counters
                 .grade = Some(grade);
             assert_eq!(
-                entry_json(&public_card(view_for(&state, PlayerId::P1).you.backrow.first()).counters),
+                entry_json(&public_card(view_for(&state, P1).you.backrow.first()).counters),
                 json!({ "grade": grade, "gradeLetter": letter })
             );
             assert_eq!(
-                entry_json(&public_card(view_for(&state, PlayerId::P2).opponent.backrow.first()).counters),
+                entry_json(&public_card(view_for(&state, P2).opponent.backrow.first()).counters),
                 json!({ "grade": grade, "gradeLetter": letter })
             );
         }
@@ -270,14 +241,9 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_a_card_with_no_grade_counter_carries_neither_number_nor_letter() {
         let mut state = game("r372-none");
-        put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 1));
         assert_eq!(
-            entry_json(&public_card(view_for(&state, PlayerId::P1).you.backrow.first()).counters),
+            entry_json(&public_card(view_for(&state, P1).you.backrow.first()).counters),
             json!({})
         );
     }
@@ -285,19 +251,10 @@ mod r372_a_grades_letter_and_a_worded_value_travel_in_the_view {
     #[test]
     fn r372_preview_of_carries_a_values_display_word_and_drops_an_empty_one() {
         let mut state = game("r372-display");
-        put(
-            &mut state,
-            &worded().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        put_at(&mut state, &worded().id, slot(P1, Row::Backrow, 1));
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let side = if viewer == PlayerId::P1 {
-                &view.you
-            } else {
-                &view.opponent
-            };
+            let side = if viewer == P1 { &view.you } else { &view.opponent };
             let entry = public_card(side.backrow.first());
             assert_eq!(
                 serde_json::to_value(&entry.preview).expect("serializes"),
