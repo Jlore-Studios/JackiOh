@@ -139,8 +139,7 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty, so every set that ships is dealt: Meditative+, Training Grounds
-        // (#2204), Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
+        // The AI's soft gate is empty, so every set that ships is dealt (R3574000, R5223002, R5678002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -159,6 +158,7 @@ mod build_ai_deck_b22 {
                 "Meditative+",
                 "Stinkyscape",
                 "Stinkyscape+",
+                "Stinkyscape++",
                 "Training Grounds"
             ]
         );
@@ -1206,8 +1206,8 @@ mod r1390_the_ai_decks_soft_gate {
 
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
-    /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (Meditative,
-    /// Stinkyscape+, Felinors vs Humans; R5222000, R5223002) and Stinkyscape++, gated now (R5677000).
+    /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (R5223002,
+    /// R5678002).
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
@@ -1527,42 +1527,73 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R5677000, R1390: Stinkyscape++ ships gated: the AI's decks hold none of it at any tier, a lean on it
-    /// leans on Felinors vs Humans, and a player's random deck (`gatedSets: []`) holds it.
+    /// R5678002, R5677000: Stinkyscape++ shipped gated until wave 2's sweep of record measured the AI on it;
+    /// now the AI's decks are dealt from it at every tier, every card the shadow ban leaves, and a lean on it
+    /// leans on it.
     #[test]
-    fn r5677000_r1390_the_gate_holds_stinkyscape_plus_plus_and_the_ai_decks_are_dealt_none_of_it() {
+    fn r5678002_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_plus_plus_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::StinkyscapePlusPlus));
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::StinkyscapePlusPlus]);
+        assert!(AI_DECK_GATED_SETS.is_empty());
         assert_eq!(
             ungated_lean(Some(SetName::StinkyscapePlusPlus), AI_DECK_GATED_SETS),
-            Some(SetName::FelinorsVsHumans)
+            Some(SetName::StinkyscapePlusPlus)
         );
-        let mut player = 0;
+        let mut dealt = 0;
         for (tier, size, base) in ai_rules() {
             for n in 1..=GATE_SEEDS {
-                let seed = format!("r5677000:{tier}:{n}");
+                let seed = format!("r5678002:{tier}:{n}");
                 let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
                 assert_eq!(deck.len(), size as usize, "{seed}");
-                assert_eq!(of_set(&deck, SetName::StinkyscapePlusPlus), 0, "{seed}: {deck:?}");
-                let mut open = base.clone();
-                open["banned"] = json!([]);
-                open["gatedSets"] = json!([]);
-                let dealt = build_ai_deck(&mut create_rng(&seed, 0), size, &options(open));
-                player += of_set(&dealt, SetName::StinkyscapePlusPlus);
+                assert!(
+                    deck.iter().all(|id| !SHADOW_BAN_IDS.contains(&id.as_str())),
+                    "{seed}: a shadow-banned card dealt: {deck:?}"
+                );
+                dealt += of_set(&deck, SetName::StinkyscapePlusPlus);
             }
         }
-        assert!(player > 0, "no player's random deck held a Stinkyscape++ card");
-        let leaning = build_ai_deck(
-            &mut create_rng("r5677000:lean", 0),
-            DECK_SIZE,
-            &options(json!({ "leanSet": "Stinkyscape++" })),
-        );
-        assert_eq!(of_set(&leaning, SetName::StinkyscapePlusPlus), 0, "{leaning:?}");
-        assert!(
-            of_set(&leaning, SetName::FelinorsVsHumans) >= lean_floor(DECK_SIZE),
-            "{leaning:?}"
-        );
+        assert!(dealt > 0, "no AI deck held a Stinkyscape++ card");
+        for n in 1..=GATE_SEEDS {
+            let seed = format!("r5678002:lean:{n}");
+            let leaning = build_ai_deck(
+                &mut create_rng(&seed, 0),
+                DECK_SIZE,
+                &options(json!({ "leanSet": "Stinkyscape++" })),
+            );
+            assert!(
+                of_set(&leaning, SetName::StinkyscapePlusPlus) >= lean_floor(DECK_SIZE),
+                "{seed}: {leaning:?}"
+            );
+        }
+    }
+
+    /// R5678004: the frozen fixture pool deals only from `FIXTURE_SETS`, so neither a gate lift nor a later
+    /// set re-deals a seeded fixture's games (the gate's smoke games, the e2e practice games through
+    /// `PracticeConfig::ai_banned`).
+    #[test]
+    fn r5678004_the_fixture_pool_deals_from_its_frozen_sets_whatever_the_gate() {
+        use jackioh_ai::{
+            AI_GATE, AI_GATE_BUDGET, FIXTURE_SETS, Matchup, fixture_game_config, fixture_gated_sets,
+        };
+        register_cards();
+        let gated = fixture_gated_sets();
+        assert!(gated.contains(&SetName::StinkyscapePlusPlus));
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
+        for set in SetName::ALL {
+            assert_ne!(FIXTURE_SETS.contains(set), gated.contains(set), "{set:?}");
+        }
+        for matchup in Matchup::ALL {
+            for n in 1..=AI_GATE.full_seeds[*matchup] {
+                let config = fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
+                for deck in [&config.decks.0, &config.decks.1] {
+                    assert!(
+                        deck.iter().all(|id| FIXTURE_SETS.contains(&def_of(None, id).set)),
+                        "{}: a card outside the fixture pool's sets: {deck:?}",
+                        config.seed
+                    );
+                }
+            }
+        }
     }
 
     /// R5223002, R5222000: at every tier, and a lean on Felinors vs Humans leans on it.

@@ -131,6 +131,14 @@
       "row": "Unlucky X"
     },
     {
+      "id": "Crit",
+      "label": "Crit",
+      "rule": "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit",
+      "section": "§6.1",
+      "aliases": [],
+      "row": "Crit X"
+    },
+    {
       "id": "Woozy",
       "label": "Woozy",
       "rule": "Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur",

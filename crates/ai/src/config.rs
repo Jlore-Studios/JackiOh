@@ -1481,10 +1481,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// R1390: the soft gate: the sets the AI's randomized decks are never dealt from, whatever ships or a
 /// thread previews (R1420): `build_ai_deck`'s default `gated_sets`, while a player's random deck
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
-/// ungated set instead. Each set stays gated until a sweep measures the AI on it: Meditative until #732,
-/// Stinkyscape until R1885000, Stinkyscape+ until R3574000, Felinors vs Humans from R5222000 to R5223002.
-/// Stinkyscape++ is gated from its release (R5677000) until wave 2's sweep of record (#5678).
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::StinkyscapePlusPlus];
+/// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
+/// R5223002, R5678002).
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's

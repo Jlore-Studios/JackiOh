@@ -635,8 +635,7 @@ fn r3100000_a_lessons_every_snapshot_holds_the_forecast() {
     assert_eq!(forecast, jackioh_engine::combat_forecast(lesson.state(), P2));
 }
 
-/// R3477000: its test plays `practice-r3477000-<n>` from the 8th up to the first game that gives the human an
-/// attack to forecast.
+/// R3477000: the seeds its test tries for the first game giving the human an attack to forecast.
 const R3477000_SEEDS: std::ops::Range<u32> = 8..40;
 
 #[test]
@@ -706,7 +705,7 @@ fn r1705005_a_lesson_seats_the_human_under_the_tutorial_handicap_and_the_pool_ho
 
 // R668: the save and its resume
 
-/// R668: its save test plays `practice-r668-<n>` from the 6th up to the first game that lasts its steps.
+/// R668: the seeds its save test tries for the first game that lasts its steps.
 const R668_SEEDS: std::ops::Range<u32> = 6..40;
 const R668_BEFORE_SAVE: usize = 24;
 const R668_AFTER_SAVE: usize = 6;
@@ -833,7 +832,7 @@ fn r668_a_lesson_is_never_saved_a_finished_game_clears_the_save_and_a_run_leaves
 // R3476000: a dungeon run's unfinished fight waits where it stood
 
 /// R3476000: whether the run fight dealt on `seed` is still undecided after the test's walk (24 steps, then
-/// six turns each seat); the first seed that outlasts it is taken (#848).
+/// six turns each seat).
 fn run_fight_outlasts_its_walk(seed: &str) -> bool {
     let mut session = Session::start(&run_config(seed)).expect("starts");
     session.answer_mulligans();
@@ -1219,7 +1218,7 @@ fn with_game(session: &Session, change: impl FnOnce(&mut serde_json::Value)) -> 
 }
 
 /// R677: whether the game dealt on `seed` leaves the human, once the seats are swapped, on turn in the AI's
-/// former seat and the AI owing an action once it ends; the first such seed is taken (#848).
+/// former seat and the AI owing an action once it ends.
 fn r677_swaps_with_the_human_on_turn(seed: &str) -> bool {
     let mut session = started(seed, P2);
     while session.ai_turn() {}
@@ -1676,8 +1675,8 @@ fn r2575000_r2560000_every_decision_the_machine_asks_for_carries_the_practice_cl
     }
 }
 
-// R1563006: Meditative+ #20 KY's Competition's question sequence has `KY_COMPETITION_SECONDS` from its first
-// question, kept by its host as a timer (`host::clock`); the machine answers Stop for the human at its lapse.
+// R1563006: KY's Competition's question sequence has `KY_COMPETITION_SECONDS`, kept by its host as a timer
+// (`host::clock`); the machine answers Stop for the human at its lapse.
 
 const COMPETITION: &str = "meditativeplus-020";
 
@@ -1926,7 +1925,8 @@ fn r1373_a_leaned_random_deck_holds_its_sets_floor() {
     assert_ne!(leaned.decks.1, plain.decks.1);
 }
 
-/// B38, R187: the AI's deck is its own deal for its difficulty's handicap, under its mana cap and ban list.
+/// B38, R187, R5678004: the AI's deck is its own deal for its difficulty's handicap, under its mana cap and
+/// ban list, and with a ban list only from the frozen fixture pool's sets.
 #[test]
 fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
     jackioh_cards::register_all();
@@ -1947,6 +1947,7 @@ fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: Some(banned),
+                gated_sets: Some(jackioh_ai::fixture_gated_sets()),
                 ..AiDeckOptions::default()
             },
         )

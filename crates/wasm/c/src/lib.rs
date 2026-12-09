@@ -916,8 +916,8 @@ pub extern "C" fn choose_action(
 }
 
 /// Every rules, AI and run number a client reads, as one JSON object: `AI_BUDGET`, `AI_GATE_BUDGET`,
-/// `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `AI_DECK`, `RUN` and each constant of `engineConfig.ts` by name
-/// (`DECK_SIZE`, …). A host restates none (CLAUDE.md rule 9).
+/// `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `FIXTURE_GATED_SETS`, `AI_DECK`, `RUN` and each constant of
+/// `engineConfig.ts` by name (`DECK_SIZE`, …). A host restates none (CLAUDE.md rule 9).
 #[unsafe(no_mangle)]
 pub extern "C" fn constants() -> i32 {
     answer(wasm_core::constants())

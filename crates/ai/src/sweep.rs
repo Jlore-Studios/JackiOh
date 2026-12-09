@@ -130,10 +130,15 @@ pub fn retimed_over_limit(ms: f64) -> bool {
 }
 
 /// R5248000: what a finished game adds to the tallies: its errors, and 1 if still running at maxActions
-/// (a game a throw ended is already an error).
-pub fn record_counts(record: &MatchRecord) -> (i32, i32) {
+/// (a game a throw ended is already an error). R5679004: only `ai_seat`'s refused actions count; the
+/// greedy seat plays on a world it guessed, so its refusals are its guesses, not the card's errors.
+pub fn record_counts(record: &MatchRecord, ai_seat: PlayerId) -> (i32, i32) {
     let errors = record.thrown.len() as i32
-        + record.rejected.len() as i32
+        + record
+            .rejected
+            .iter()
+            .filter(|refused| refused.seat == ai_seat)
+            .count() as i32
         + record.fallbacks
         + record.sim_panics as i32;
     let capped = i32::from(record.result.is_none() && record.thrown.is_empty());
@@ -731,7 +736,7 @@ fn play_sweep_game(
 
     match played {
         Ok(record) => {
-            let (record_errors, capped) = record_counts(&record);
+            let (record_errors, capped) = record_counts(&record, ai_seat);
             errors += record_errors;
             capped_games += capped;
             timeouts += capped;

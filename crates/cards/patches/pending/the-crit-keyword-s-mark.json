@@ -1,0 +1,17 @@
+{
+  "title": "The Crit keyword's mark",
+  "sources": "#5865",
+  "notes": "Tracker #5865 (R5865000): the Vainglorious set's Crit X keyword gets the client's keyword mark, glyph and Chinese term; no card prints it yet, so no card plays or looks different.",
+  "player": {
+    "title": "Crit in the glossary",
+    "new": [
+      "The glossary explains Crit X: each hit has an X% chance to deal double damage with Pierce, likelier after every miss."
+    ],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

@@ -29,7 +29,7 @@ use jackioh_ai::{
 };
 /// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so they exist in test builds.
 #[cfg(test)]
-use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, run_fixture_gate_games};
+use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets, run_fixture_gate_games};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::{
@@ -191,6 +191,7 @@ fn fixture_gate_deck(seed: &str, seat: PlayerId, handicap: &Handicap) -> Vec<Str
         &AiDeckOptions {
             mana_cap: Some(handicap.mana_cap),
             banned: Some(FIXTURE_BANNED_IDS.iter().map(|id| id.to_string()).collect()),
+            gated_sets: Some(fixture_gated_sets()),
             ..AiDeckOptions::default()
         },
     )
@@ -432,8 +433,7 @@ fn play_measure_matchup(matchup: Matchup, played: &[i32]) -> GateReport {
     play_gate_with(matchup, played, run_tuning_gate_games)
 }
 
-/// Issue #1113: `play_gate` through `fixture_game_config`: the seeded fixtures' games, dealt from the
-/// frozen fixture pool.
+/// Issue #1113: `play_gate` on the seeded fixtures' games (`fixture_game_config`).
 #[cfg(test)]
 fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> GateReport {
     play_gate_with(matchup, played, run_fixture_gate_games)
@@ -562,8 +562,8 @@ fn check_game_config(matchup: Matchup) -> Result<()> {
     Ok(())
 }
 
-/// Issue #1113: `fixture_game_config` seats the subject and its opponent as the matchup says, every deck
-/// from the frozen fixture pool (`build_ai_deck` under `FIXTURE_BANNED_IDS`).
+/// Issue #1113, R5678004: `fixture_game_config` seats the subject and its opponent as the matchup says,
+/// every deck from the frozen fixture pool (`FIXTURE_BANNED_IDS`, `FIXTURE_SETS`).
 #[cfg(test)]
 fn check_fixture_game_config(matchup: Matchup) -> Result<()> {
     let name = matchup_name(matchup);
@@ -1008,20 +1008,34 @@ fn pinned_position(text: &str) -> Result<(GameState, PlayerId, Rng)> {
     Ok((state, seat, Rng::new(seed, cursor)))
 }
 
-/// The yardstick: a fixed piece of engine work, random-policy games played through `reduce`.
-pub(crate) fn yardstick_ms() -> Result<f64> {
+/// R5678003: the yardstick's decks, one pair a game, frozen before Stinkyscape++'s gate lifted, so no gate,
+/// ban or new set redeals the work `calibration_ref_ms` measures.
+const YARDSTICK_DECKS: &str = include_str!("../../ai/tests/fixtures/yardstick-decks.json");
+
+/// Random-policy games on the gate's seeds, dealt `YARDSTICK_DECKS`.
+pub(crate) fn yardstick_configs() -> Result<Vec<MatchConfig>> {
     let random = parse_matchup("ai-vs-random")?;
-    let started = Instant::now();
-    for n in 1..=AI_GATE.calibration_games {
-        let config = game_config(random, n, AI_BUDGET, AI_GATE.seed_series);
-        let both_random = MatchConfig {
+    let decks: Vec<(Vec<String>, Vec<String>)> =
+        serde_json::from_str(YARDSTICK_DECKS).context("yardstick-decks.json")?;
+    Ok((1..=AI_GATE.calibration_games)
+        .zip(decks)
+        .map(|(n, decks)| MatchConfig {
+            decks,
             controllers: PerPlayer {
                 p1: SeatController::Random,
                 p2: SeatController::Random,
             },
-            ..config
-        };
-        play_match(&both_random, &mut MatchHooks::default());
+            ..game_config(random, n, AI_BUDGET, AI_GATE.seed_series)
+        })
+        .collect())
+}
+
+/// The yardstick: a fixed piece of engine work, random-policy games played through `reduce`.
+pub(crate) fn yardstick_ms() -> Result<f64> {
+    // The deal stays inside the timing, where `calibration_ref_ms` was measured with it.
+    let started = Instant::now();
+    for config in &yardstick_configs()? {
+        play_match(config, &mut MatchHooks::default());
     }
     Ok(started.elapsed().as_secs_f64() * MS_PER_SECOND)
 }
@@ -1386,6 +1400,41 @@ mod tests {
      {
         jackioh_cards::register_all();
         check_game_config(parse_matchup("ai-vs-random").unwrap()).unwrap();
+    }
+
+    /// R5678003: the yardstick plays its frozen decks (`yardstick-decks.json`), not what the gate deals now.
+    #[test]
+    fn r5678003_the_yardstick_plays_its_frozen_decks_whatever_the_gate_deals() {
+        use jackioh_engine::SetName;
+        jackioh_cards::register_all();
+        let random = parse_matchup("ai-vs-random").unwrap();
+        let configs = yardstick_configs().unwrap();
+        assert_eq!(configs.len(), AI_GATE.calibration_games as usize);
+        for (n, config) in (1..).zip(&configs) {
+            let dealt = game_config(random, n, AI_BUDGET, AI_GATE.seed_series);
+            assert_eq!(config.seed, dealt.seed, "game {n}");
+            assert_eq!(config.handicaps, dealt.handicaps, "game {n}");
+            assert!(
+                matches!(config.controllers.p1, SeatController::Random),
+                "game {n}"
+            );
+            assert!(
+                matches!(config.controllers.p2, SeatController::Random),
+                "game {n}"
+            );
+            for (frozen, live) in [
+                (&config.decks.0, &dealt.decks.0),
+                (&config.decks.1, &dealt.decks.1),
+            ] {
+                assert_eq!(frozen.len(), live.len(), "game {n}");
+                assert!(
+                    frozen.iter().all(|id| jackioh_cards::CATALOG
+                        .get(id.as_str())
+                        .is_some_and(|def| def.set != SetName::StinkyscapePlusPlus)),
+                    "game {n}: {frozen:?}"
+                );
+            }
+        }
     }
 
     #[test]
