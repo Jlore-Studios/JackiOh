@@ -11771,14 +11771,26 @@
       }
     },
     "6217": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse-3",
+      "owner_since": "2026-12-09T13:37:08Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-09T13:37:03Z",
       "requested_by": "squishy-squooby",
-      "stop_requested": false
+      "run_id": "pending:d80409e8-1796823391",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T13:37:08Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "6218": {
       "failures": 0,
@@ -11793,9 +11805,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T13:36:14Z",
+    "at": "2026-12-09T13:37:08Z",
     "url": "",
-    "what": "build #6210 on muse-2"
+    "what": "plan #6217 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T13:12:28Z",
