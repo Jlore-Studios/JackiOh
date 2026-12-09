@@ -11845,9 +11845,11 @@
         "by": "`muse` (medium)",
         "sha": "2f854114d9ad27a0270ed266fcbac925d46c6174"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T13:36:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T14:38:00Z",
         "family": "muse",
@@ -11857,6 +11859,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Shop's panels follow the React hooks rules, with no suppressions\"} -->\n- Player-visible behavior is unchanged; the Shop's three panels now satisfy the React hooks lint without any entry in the suppressions list.\n- ## What changed\n- - [Shop.tsx](/home/runner/work/_temp/work/item-6210/apps/web/src/shop/Shop.tsx): the read effect's `reading` boolean became a `readKey`/`readDone` derivation (same shape #5884 used in `PackOpening.tsx`), so Try again still disables the button synchronously and kept reads still draw at once; the `op\u2026\n- - [TokenPicker.tsx](/home/runner/work/_temp/work/item-6210/apps/web/src/shop/TokenPicker.tsx): the same two conversions, folding `opening` with `withOpeningBars` and keeping the null skip so a fold that lands before the first read does not clobber it.\n- - [CosmeticPacks.tsx](/home/runner/work/_temp/work/item-6210/apps/web/src/shop/CosmeticPacks.tsx): the same read-state conversion; `readChoice` inlined into the settled effect under its cancel flag and into `open` unguarded, so the settled effect's deps are honestly `[token, settled]`; `useMemo(cha\u2026\n- - `eslint-suppressions.json`: the three `apps/web/src/shop/` entries removed by the prune command only; the `FxLayer.tsx` and `DeckWorkshop.tsx` entries are byte-identical.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/shop/ src/routes/shop.test.tsx src/packs/`: 6 files, 272 tests passed, including the R2125000 kept-read and Try-again tests and the R3211000 folding tests, all unchanged.\n- - `pnpm exec eslint apps/web apps/edge apps/admin e2e`: clean, exit 0, with no inline directive added anywhere.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - No new tests: every behavior the refactor moves was already pinned, and all pins stayed green.\n- ## Decisions\n- None needed beyond the plan: I followed it exactly, including the sequencing check (#6203's rebuild is in history as `1cc6d52e40`, so the planned line targets held). The only judgment call was keeping the plan's stale-read behavior verbatim (an old answer sets `readDone` to its own key, which still\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6210 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6210/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6210,
       "kind": "review",
       "live": "reviewing",
