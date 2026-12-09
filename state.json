@@ -9156,9 +9156,14 @@
     "what": "revise #6141 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-09T03:23:35Z",
+    "at": "2026-12-09T03:30:46Z",
     "notes": [
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
+      "delivered review #6136 on claude-4 (run 48219664290): approved",
+      "started revise #6141 on muse-2 (run 48221734830)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "#5939: closed, so `bot:merging` is off",
+      "runner gate: started 1 of 5 waiting run(s) (run 48218086079 on bot/issue-5966); 4 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9864,7 +9869,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T03:23:35Z",
+  "loop_tick": "2026-12-09T03:30:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
