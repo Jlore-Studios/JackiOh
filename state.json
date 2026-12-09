@@ -9003,6 +9003,13 @@
     "6256": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48418883743",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-09T22:42:16Z",
+        "until": "2026-12-09T23:12:16Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-09T21:59:47Z",
