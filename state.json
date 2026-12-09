@@ -11324,6 +11324,13 @@
     "6208": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48307855763",
+        "model": "claude-opus-5-5",
+        "provider": "claude-7",
+        "since": "2026-12-09T14:01:31Z",
+        "until": "2026-12-09T14:31:31Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
