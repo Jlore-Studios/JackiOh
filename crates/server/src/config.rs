@@ -1252,6 +1252,8 @@ pub const PACK_PRICE_JLORE: i32 = 100;
 /// §14.3, R3212000: the most packs one Open all (`POST /api/packs/open-all`) opens: each pack writes about
 /// seven ledger rows carrying its opening's log (tens of KB), so twenty keeps one statement to a few MB.
 pub const PACKS_OPEN_ALL_MAX: usize = 20;
+/// §14.3, R5817000: the most packs of one kind one `POST /api/packs/buy` takes: a full buy costs that many prices and opens in one Open all. Exported.
+pub const PACKS_BUY_MAX: usize = 20;
 /// §14.14, R3013000: the total plays of one card from hand, in games that pay rewards, reaching each
 /// proficiency level, lowest first: the first in a game or two, the last a season's commitment to one
 /// card. Level n unlocks stamp n (R3013001).

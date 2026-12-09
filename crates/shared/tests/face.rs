@@ -810,6 +810,37 @@ fn r3134002_start_of_game_is_no_term_so_no_card_prints_it_as_one() {
 }
 
 #[test]
+fn r5721000_cant_be_attacked_is_no_term_in_either_locale() {
+    use jackioh_shared::face::glossary::{entry, row_of, terms_in};
+    // Evasive replaced it (R3543002): neither the English glossary nor the Chinese table names it any more.
+    assert!(entry("Can't be attacked").is_none());
+    assert!(row_of("Can't be attacked").is_none());
+    let text: Vec<char> = "Can't be attacked".chars().collect();
+    assert!(terms_in(&text).is_empty());
+    // No catalog face, in either locale, bolds the words as a term: they print as plain text.
+    ready();
+    for (id, _) in registered_catalog() {
+        // Glitch's words are corrupted wherever a lookup answers for it (`face/glitch.rs`).
+        if id == jackioh_engine::config::GLITCH_DEF_ID {
+            continue;
+        }
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let face = printed(id, radiant, locale);
+                let terms: Vec<&str> = flatten(&face.text.spans)
+                    .into_iter()
+                    .filter_map(|span| match span {
+                        Span::Keyword { entry, .. } => Some(entry.id.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                assert!(!terms.contains(&"Can't be attacked"), "{id} {radiant} {locale:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     use jackioh_shared::face::{data::ShortForm, short::short_form_of};
     // Issues #3138, #3139 and #3140, and R3134001's Radiant Cry and Aura.
@@ -2149,4 +2180,28 @@ fn r5693000_no_card_or_face_is_written_twice() {
         ])
     );
     assert_eq!(repeated_keys("{ not json"), None);
+}
+
+#[test]
+fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
+    use jackioh_shared::face::long::{LONG_TEXTS_JSON, long_text_order_problems, written_ids};
+    ready();
+    let catalog = registered_catalog();
+    let ids = written_ids(LONG_TEXTS_JSON).expect("long-texts.json has its texts");
+    assert_eq!(long_text_order_problems(&ids, catalog), Vec::<String>::new());
+    let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+    let found = long_text_order_problems(&owned(&["core-024", "classic-006", "core-031"]), catalog);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("core-031: a card of Core filed after classic-006"),
+        "{found:?}"
+    );
+    assert_eq!(
+        long_text_order_problems(
+            &owned(&["core-024", "core-999", "core-031", "classic-006"]),
+            catalog
+        ),
+        Vec::<String>::new()
+    );
+    assert_eq!(written_ids("{ \"texts\": [] }"), None);
 }

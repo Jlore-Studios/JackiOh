@@ -8,9 +8,10 @@
 //!
 //! Test-only definitions, registered over the fixture catalog.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, put, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
 /// A test-only definition; `index` is its catalog index (3711 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
@@ -78,7 +79,7 @@ fn game(seed: &str) -> GameState {
     );
     register_scripts(all);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -105,33 +106,13 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_preview_names_only_the_cards_its_viewer_reads_and_still_counts_every_one() {
         let mut state = game("r1447-preview");
-        let count = put(
-            &mut state,
-            &counter().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let mine = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let open = put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        let count = put_at(&mut state, &counter().id, slot(P1, Row::Backrow, 1));
+        let mine = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 2));
+        let theirs = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
+        let open = put_at(&mut state, &field_spell().id, slot(P2, Row::Backrow, 2));
 
         // The controller reads its own face-down trap, never the other seat's.
-        let own = preview_on(view_for(&state, PlayerId::P1).you.backrow.first());
+        let own = preview_on(view_for(&state, P1).you.backrow.first());
         assert_eq!(own.len(), 1);
         assert_eq!(own[0].value, 4);
         assert_eq!(
@@ -141,13 +122,13 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
 
         // The other seat reads the count's card, its own trap and the open Field Spell: the count is
         // the same, and the controller's face-down trap is not named.
-        let other = preview_on(view_for(&state, PlayerId::P2).opponent.backrow.first());
+        let other = preview_on(view_for(&state, P2).opponent.backrow.first());
         assert_eq!(other[0].value, 4);
         assert_eq!(
             other[0].ids.as_deref(),
             Some(&[count.id.clone(), theirs.id.clone(), open.id.clone()][..])
         );
-        let serialized = serde_json::to_string(&view_for(&state, PlayerId::P2)).expect("serializes");
+        let serialized = serde_json::to_string(&view_for(&state, P2)).expect("serializes");
         assert!(
             !serialized.contains(&format!("\"{}\"", mine.id)),
             "p2's view names p1's face-down trap"
@@ -157,17 +138,12 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_down_card_is_listed_for_neither_seat_until_it_is_face_up() {
         let mut state = game("r1447-power");
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let hidden = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
         give_power(&mut state, &hidden.id);
 
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let hero = if viewer == PlayerId::P2 {
+            let hero = if viewer == P2 {
                 &view.you.hero
             } else {
                 &view.opponent.hero
@@ -175,7 +151,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
             assert!(hero.power.is_none(), "{viewer} sees a face-down card's power");
             assert!(hero.powers.is_empty(), "{viewer} sees a face-down card's power");
             let serialized = serde_json::to_string(&view).expect("serializes");
-            if viewer == PlayerId::P1 {
+            if viewer == P1 {
                 assert!(
                     !serialized.contains(&format!("\"{}\"", hidden.id)),
                     "p1's view names p2's face-down trap"
@@ -187,9 +163,9 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
         find_instance_mut(&mut state, &hidden.id)
             .expect("on the field")
             .face_up = Some(true);
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let hero = if viewer == PlayerId::P2 {
+            let hero = if viewer == P2 {
                 &view.you.hero
             } else {
                 &view.opponent.hero
@@ -204,16 +180,11 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
     #[test]
     fn r1447_a_heroic_power_on_a_face_up_field_spell_is_listed_for_both_seats_as_before() {
         let mut state = game("r1447-open-power");
-        let open = put(
-            &mut state,
-            &field_spell().id,
-            slot(PlayerId::P1, Row::Backrow, 3),
-            json!({}),
-        );
+        let open = put_at(&mut state, &field_spell().id, slot(P1, Row::Backrow, 3));
         give_power(&mut state, &open.id);
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = view_for(&state, viewer);
-            let hero = if viewer == PlayerId::P1 {
+            let hero = if viewer == P1 {
                 &view.you.hero
             } else {
                 &view.opponent.hero

@@ -900,10 +900,15 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, R1580000): the four panels, each folding the answer of a spend (a buy's, an
-                        opening's) that it shows, and the page reading the rest once, when the opening scene closes
-                        (R3211000), and at its foot one "Odds & pity" link to /purchases (R1665000); the scene's close
-                        has the open screen and the next read the owned cosmetics again; the page never scrolls, its body does
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
+                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+                        (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
+                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        categories' panels, all kept mounted with the inactive ones hidden, each folding the
+                        answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
+                        once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
+                        /purchases (R1665000); the scene's close has the open screen and the next read the owned
+                        cosmetics again; the page never scrolls, only the category body does (R1579000)
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
@@ -932,7 +937,11 @@ routes/DevTools.tsx     R1300000: a dev account's own tools on /account (XP, Jlo
                         its answer or refusal; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
-                        by routes/shop.tsx): the packs held, each a physical pack (`PackObject.tsx`, #1663: a
+                        by routes/shop.tsx): the packs held, in the held-packs tray under Card packs
+                        (`HeldPacksTray.tsx`, #5820: a collapsed entry naming the total, opened a shelf of one
+                        stack per kind, the chosen one brought forward with Open and Open all; the top bar's
+                        badge and a buy's "Open now" open it through its module store, `openTray`), each a
+                        physical pack (`PackObject.tsx`, #1663: a
                         foil wrapper with crimped seals, its set's emblem and colors, a sheen and a tilt
                         that follow the pointer, a press and a tear, the shelf and the scene drawing the
                         same object), and the scene that opens one (`POST /api/packs/open`; Open all is one
@@ -952,9 +961,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
                         routes/shop.tsx): the Jlore shop buys set and global packs at
-                        `GET /api/packs`' price (`POST /api/packs/buy`), each shelved as a PackObject that
-                        flies into the held count when bought, the button disabled with the shortfall shown
-                        when the wallet (`GET /api/wallet`) is short; the token picker shows both token
+                        `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
+                        with its name, price chip and held count, and the newest shipped set as the Featured hero
+                        (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
+                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
+                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
+                        flies a copy of the pack into the top bar's held-packs badge and shows a short
+                        confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
                         bars as filling bars and the cycle's next step (`GET /api/tokens`),
                         the tokens held, with a link to the Collection, where each is spent from a locked
                         item's preview (R1953001, R2730000); the
@@ -968,7 +982,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         that lands hands the page its answer (`onChanged`), which folds it into the panels that show it
                         (`bought`, `opened`, `opening`), and the page reads what no answer carries once, when the
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
-                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the look)
+                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
+                        look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
+                        Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.

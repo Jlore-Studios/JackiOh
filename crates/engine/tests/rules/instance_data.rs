@@ -3,11 +3,12 @@
 //! Degrade pause at a target prompt, round-trip as JSON and resume identically; fixture games, round-tripped
 //! before every action, fold back from their logs (§9.3).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_with_nonce, ids, in_hand, live, put, round_trip, run_effect, set_library, slot,
+    act, act_with_nonce, ids, in_hand, live, put_at, round_trip, run_effect, set_library, slot,
 };
 use crate::rules::fixtures::instance_data::{
     CONSTANT_STEP, body, constant, instance_deck, instance_game, military, nerfer, numbered, numbered_body,
@@ -25,9 +26,9 @@ fn player_input(player: PlayerId, action: ActionBody) -> ActionInput {
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&instance_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
-    state = act(&state, player_input(PlayerId::P1, ActionBody::Mulligan { keep }));
+    state = act(&state, player_input(P1, ActionBody::Mulligan { keep }));
     let keep = ids(&state.players.p2.hand);
-    state = act(&state, player_input(PlayerId::P2, ActionBody::Mulligan { keep }));
+    state = act(&state, player_input(P2, ActionBody::Mulligan { keep }));
     state.players.p1.mana = ManaState {
         current: 4,
         max: 4,
@@ -38,7 +39,7 @@ fn playing(seed: &str) -> GameState {
 
 /// One effect by p1 in its own context, the rng cursor written back.
 fn run(state: &mut GameState, effect: &Effect) -> Vec<GameEvent> {
-    run_effect(state, effect.clone(), PlayerId::P1)
+    run_effect(state, effect.clone(), P1)
 }
 
 fn play_of(
@@ -46,13 +47,13 @@ fn play_of(
     card: &CardInstance,
     pick: Option<&dyn Fn(&ActionBody) -> bool>,
 ) -> ActionInput {
-    let play = plays_in(state, PlayerId::P1, &card.id)
+    let play = plays_in(state, P1, &card.id)
         .into_iter()
         .find(|action| pick.is_none_or(|pick| pick(action)));
     let Some(play) = play else {
         panic!("no play for {}", card.def_id)
     };
-    player_input(PlayerId::P1, play)
+    player_input(P1, play)
 }
 
 /// Whether a play's targets, as JSON, hold `id`.
@@ -106,7 +107,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
     #[test]
     fn e38_a_buff_and_a_keyword_given_to_a_hand_card_are_on_it_when_it_is_played() {
         let mut state = playing("e38-hand");
-        let card = first(in_hand(&mut state, &plain.id, PlayerId::P1, 1));
+        let card = first(in_hand(&mut state, &plain.id, P1, 1));
         run(
             &mut state,
             &effects::buff(json_as(
@@ -119,7 +120,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
                 json!({ "target": { "of": "instance", "instanceId": card.id }, "keyword": { "kind": "Rush" } }),
             )),
         );
-        let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
+        let HandView::Cards(hand) = view_for(&state, P1).you.hand else {
             panic!("own hand is a list")
         };
         // R243: its owner sees it as it now is.
@@ -141,7 +142,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
     #[test]
     fn e38_given_in_a_deck_they_ride_the_draw_into_the_hand_and_a_recruit_onto_the_field() {
         let mut state = playing("e38-deck");
-        let library = set_library(&mut state, PlayerId::P1, &[plain.id.clone(), body.id.clone()]);
+        let library = set_library(&mut state, P1, &[plain.id.clone(), body.id.clone()]);
         let (Some(first), Some(second)) = (library.first().cloned(), library.get(1).cloned()) else {
             panic!("no card")
         };
@@ -161,7 +162,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
             // A bare draw: unlike `run`, no cursor write-back.
             let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-            draw::draw(&mut sink, PlayerId::P1, 1);
+            draw::draw(&mut sink, P1, 1);
         }
         let first = live(&state, &first.id);
         assert_eq!(first.zone.z(), ZoneName::Hand);
@@ -180,13 +181,8 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
     #[test]
     fn e38_they_go_when_the_card_leaves_the_field_r78_and_when_a_hand_card_reaches_a_graveyard_r215() {
         let mut state = playing("e38-reset");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let held = first(in_hand(&mut state, &plain.id, PlayerId::P1, 1));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let held = first(in_hand(&mut state, &plain.id, P1, 1));
         for card in [&unit, &held] {
             run(
                 &mut state,
@@ -244,7 +240,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
                 .iter()
                 .any(|event| matches!(event, GameEvent::KeywordGranted { .. }))
         );
-        let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
+        let HandView::Cards(hand) = view_for(&state, P1).you.hand else {
             panic!("own hand is a list")
         };
         let seen = hand
@@ -258,7 +254,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert_eq!(tuning::numbered_sum(&shown, KeywordKind::Lucky), Some(2));
         let count = state.players.p1.hand.len();
         assert_eq!(
-            serde_json::to_value(&view_for(&state, PlayerId::P2).opponent.hand).expect("a view serializes"),
+            serde_json::to_value(&view_for(&state, P2).opponent.hand).expect("a view serializes"),
             json!({ "count": count })
         );
 
@@ -270,7 +266,7 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert_eq!(tuning::numbered_sum(&keywords, KeywordKind::Lucky), Some(2));
 
         let room = config::HAND_CAP - state.players.p1.hand.len() as i32;
-        in_hand(&mut state, &body.id, PlayerId::P1, room);
+        in_hand(&mut state, &body.id, P1, room);
         run(&mut state, &rider);
         let burned = state
             .players
@@ -300,21 +296,16 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
             .expect("the card is in the hand");
         assert_eq!(query::lucky_on(&state, &card), 2);
         assert_eq!(query::given_lucky_on(&card), 1);
-        let printed_only = first(in_hand(&mut state, &numbered_body.id, PlayerId::P1, 1));
+        let printed_only = first(in_hand(&mut state, &numbered_body.id, P1, 1));
         assert_eq!(query::given_lucky_on(&printed_only), 0);
     }
 
     #[test]
     fn r440_a_scope_over_the_field_a_hand_and_a_deck_reports_its_public_cards_only() {
         let mut state = playing("e38-military");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let hand_units = in_hand(&mut state, &body.id, PlayerId::P1, 2);
-        let spell = first(in_hand(&mut state, &military.id, PlayerId::P1, 1));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let hand_units = in_hand(&mut state, &body.id, P1, 2);
+        let spell = first(in_hand(&mut state, &military.id, P1, 1));
         let before = state.applied.len();
         let play = play_of(&state, &spell, None);
         state = act(&state, play);
@@ -358,8 +349,8 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
     #[test]
     fn r386_kys_constants_base_face_sets_a_random_number_on_the_chosen_hand_card_to_3() {
         let mut state = playing("constant-base");
-        let spell = first(in_hand(&mut state, &constant.id, PlayerId::P1, 1));
-        let target = first(in_hand(&mut state, &numbered.id, PlayerId::P1, 1));
+        let spell = first(in_hand(&mut state, &constant.id, P1, 1));
+        let target = first(in_hand(&mut state, &numbered.id, P1, 1));
         let before = state.applied.len();
         let names_target = |action: &ActionBody| targets_name(action, &target.id);
         let play = play_of(&state, &spell, Some(&names_target));
@@ -380,15 +371,15 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
         };
         assert_eq!(*instance_id, target.id);
         assert_eq!(*value, 3);
-        assert_eq!(*hidden_from, Some(vec![PlayerId::P2]));
+        assert_eq!(*hidden_from, Some(vec![P2]));
     }
 
     #[test]
     fn r386_the_radiant_faces_discover_pauses_survives_json_and_resumes_to_the_same_state_in_the_live_game_and_a_copy()
      {
         let mut state = playing("constant-radiant");
-        let spell = first(in_hand(&mut state, &constant.id, PlayerId::P1, 1));
-        let target = first(in_hand(&mut state, &numbered.id, PlayerId::P1, 1));
+        let spell = first(in_hand(&mut state, &constant.id, P1, 1));
+        let target = first(in_hand(&mut state, &numbered.id, P1, 1));
         find_instance_mut(&mut state, &spell.id).expect("in hand").radiant = true;
         let names_target = |action: &ActionBody| targets_name(action, &target.id);
         let play = play_of(&state, &live(&state, &spell.id), Some(&names_target));
@@ -405,7 +396,7 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
                 option.label
             );
         }
-        let other = view_for(&state, PlayerId::P2);
+        let other = view_for(&state, P2);
         assert_eq!(
             serde_json::to_value(&other.pending).expect("a view serializes"),
             json!({ "forYou": false, "pendingFor": "p1" })
@@ -414,7 +405,7 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
         let copy = round_trip(&state);
         let option = pending.options.first().expect("no option");
         let answer = player_input(
-            PlayerId::P1,
+            P1,
             ActionBody::Answer {
                 choice_id: pending.id.clone(),
                 selection: vec![option.selection.clone()],
@@ -440,8 +431,8 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
     #[test]
     fn r386_a_degrade_after_a_target_prompt_resumes_the_same_from_a_json_copy() {
         let mut state = playing("nerf-pause");
-        let victim = put(&mut state, &body.id, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let spell = first(in_hand(&mut state, &nerfer.id, PlayerId::P1, 1));
+        let victim = put_at(&mut state, &body.id, slot(P2, Row::Units, 2));
+        let spell = first(in_hand(&mut state, &nerfer.id, P1, 1));
         let play = play_of(&state, &spell, None);
         state = act(&state, play);
         let pending = state.pending.clone().expect("expected the target prompt");
@@ -454,7 +445,7 @@ mod classic_plus_41_and_a_degrade_after_a_prompt_pauses_and_replays_r113_s9_3_r3
             .expect("expected the victim offered");
         let copy = round_trip(&state);
         let answer = player_input(
-            PlayerId::P1,
+            P1,
             ActionBody::Answer {
                 choice_id: pending.id.clone(),
                 selection: vec![option.selection.clone()],
@@ -494,7 +485,7 @@ struct PlayedOut {
 /// state.
 fn play_out(seed: &str) -> PlayedOut {
     register_instance_fixtures();
-    let decks = (instance_deck(PlayerId::P1), instance_deck(PlayerId::P2));
+    let decks = (instance_deck(P1), instance_deck(P2));
     let created = create_game(&CreateGameOptions {
         seed: seed.to_string(),
         decks: decks.clone(),

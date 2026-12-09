@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::spell_def;
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, live, put, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, live, put_at, run_as_p1 as run, set_library, slot};
 use crate::rules::fixtures::instance_data::{body, instance_main_phase as game, stoic};
 
 const P1: PlayerId = PlayerId::P1;
@@ -78,7 +78,7 @@ mod r921_transform_riders_md_b10 {
     fn r921_cost_override_prices_only_hand_or_deck_replacements_and_chinese_marks_any() {
         // On the field the price is refused and the flag lands.
         let mut state = game("riders-field");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             transform(json_as(

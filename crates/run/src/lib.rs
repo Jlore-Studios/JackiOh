@@ -2,8 +2,9 @@
 //! around plain games, the way the engine's `duos` wraps two of them. No card and no rule of a game
 //! knows about a run. `README.md` is this crate's contract.
 //!
-//! Every rule here is the plan's (its DR sections), every number a constant in `config.rs`, and the
-//! mode has no spec section yet. The content is data the caller passes in (`RunContent`).
+//! The rules are spec §15 and, for the Infinite Assault (`assault`), §16; each rule carries the tag of
+//! the plan section (`DR…`, `IA…`) it came from, and every number is a constant in `config.rs`.
+//! The content is data the caller passes in (`RunContent`).
 //!
 //! Like the engine's `reduce`, `run_reduce` takes no rng: it rebuilds it from `(seed, rng_cursor)` and
 //! writes the cursor back, so a run file (`RunFile`: its setup, the unlocks it started from and its

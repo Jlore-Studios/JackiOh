@@ -23,7 +23,7 @@ use crate::rules::fixtures::generation::{
     playing, replayed, slime, slop, x_unit,
 };
 use crate::rules::fixtures::harness::{
-    Bench, ids, input, json_of, live, live_mut, matches_object, put, round_trip, set_library, slot,
+    Bench, ids, input, json_of, live, live_mut, matches_object, put_at, round_trip, set_library, slot,
 };
 
 fn run(state: &mut GameState, sink: &mut Bench, effect: Effect, self_: Option<&CardInstance>) {
@@ -104,7 +104,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
     fn r468_a_short_list_is_spelled_out_r179_a_card_fused_onto_again_and_again_switches_to_a_digest_once_the_list_outgrows_the_cap()
      {
         let mut state = playing("fuse-digest").state;
-        let kept = put(&mut state, &slime.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &slime.id, slot(P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
 
         let ingredient = phantom(&mut state, &slime.id);
@@ -199,7 +199,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         fused.name = "Gen slime + Gen slime".to_string();
         fused.ingredients = Some(json_as(json!([{ "defId": slime.id }, { "defId": slime.id }])));
         state.transient_defs.insert(id.clone(), fused);
-        let card = put(&mut state, &id, slot(P1, Row::Units, 1), json!({}));
+        let card = put_at(&mut state, &id, slot(P1, Row::Units, 1));
         // Without the state a digest is no fused id: its list is unknown here.
         assert!(fused_id_specs(None, &id).is_none());
         assert!(registered_scripts().get(id.as_str()).is_none());
@@ -247,7 +247,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
     #[test]
     fn r468_every_fused_definition_keeps_its_ingredient_list_and_sums_its_ingredients_lines_of_code_e36() {
         let mut state = playing("fuse-loc").state;
-        let kept = put(&mut state, &fuse_a.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &fuse_a.id, slot(P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
         let ingredient = phantom(&mut state, &fuse_b.id);
         let result = must(
@@ -265,7 +265,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
         );
         assert_eq!(def.loc, Some(17));
 
-        let other = put(&mut state, &body.id, slot(P1, Row::Units, 2), json!({}));
+        let other = put_at(&mut state, &body.id, slot(P1, Row::Units, 2));
         let ingredient = phantom(&mut state, &fuse_b.id);
         let plain = must(
             fuse_in(
@@ -276,7 +276,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
             "a fusion",
         );
         assert_eq!(def_of(Some(&state), &plain.def_id).loc, Some(7));
-        let none = put(&mut state, &body.id, slot(P1, Row::Units, 3), json!({}));
+        let none = put_at(&mut state, &body.id, slot(P1, Row::Units, 3));
         let ingredient = phantom(&mut state, &body.id);
         let bare = must(
             fuse_in(
@@ -296,7 +296,7 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
     #[test]
     fn r469_the_id_marks_it_with_a_star_and_the_base_form_carries_its_radiant_face_and_text() {
         let mut state = playing("fuse-radiant-ingredient").state;
-        let kept = put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let ingredient = phantom(&mut state, &fuse_a.id);
         let result = must(
             fuse_fresh(
@@ -335,7 +335,7 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
     #[test]
     fn r469_its_radiant_script_runs_on_the_base_form_a_radiant_slime_triples_on_a_base_card() {
         let mut state = playing("fuse-radiant-script").state;
-        let kept = put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let ingredient = phantom(&mut state, &slime.id);
         fuse_fresh(
             &mut state,
@@ -350,8 +350,8 @@ mod r469_an_ingredient_fused_on_its_radiant_face_goes_into_both_fused_forms {
     fn r469_fuse_cards_radiant_ingredients_the_opponents_played_card_fused_into_your_permanent_as_a_radiant_copy_classic_plus_74()
      {
         let mut state = playing("fuse-twice-forward").state;
-        let trap = put(&mut state, &field_trap.id, slot(P1, Row::Backrow, 1), json!({}));
-        let played = put(&mut state, &fuse_a.id, slot(P2, Row::Units, 1), json!({}));
+        let trap = put_at(&mut state, &field_trap.id, slot(P1, Row::Backrow, 1));
+        let played = put_at(&mut state, &fuse_a.id, slot(P2, Row::Units, 1));
         let mut sink = Bench::new(&state);
         run(
             &mut state,
@@ -540,7 +540,7 @@ mod r470_a_fusion_keeps_a_hand_or_deck_card_where_it_is_and_its_cost_doesnt_chan
      {
         let mut state = playing("fuse-into-refusals").state;
         let mut sink = Bench::new(&state);
-        let on_field = put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let on_field = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let held = hand_card(&mut state, &body.id, P1);
         let locked = hand_card(&mut state, &immutable.id, P1);
         let gy = new_instance(&mut state, &body.id, P1, Zone::Graveyard { player: P1 });
@@ -890,8 +890,8 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
     #[test]
     fn r1087_fused_animated_on_your_turn_animates_next_start_of_turn() {
         let mut run = animated_game("fused-turn");
-        let keep = put(&mut run.state, "fv-keep", slot(P1, Row::Backrow, 1), json!({}));
-        let turn = put(&mut run.state, "fv-turn", slot(P1, Row::Backrow, 2), json!({}));
+        let keep = put_at(&mut run.state, "fv-keep", slot(P1, Row::Backrow, 1));
+        let turn = put_at(&mut run.state, "fv-turn", slot(P1, Row::Backrow, 2));
         let mut sink = Bench::new(&run.state);
         let kept = must(
             fuse_in(
@@ -922,8 +922,8 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
     #[test]
     fn r1087_r2280001_a_fused_plain_animated_animates_the_kept_card_at_the_state_check() {
         let mut game = animated_game("fused-plain");
-        let keep = put(&mut game.state, "fv-keep", slot(P1, Row::Backrow, 1), json!({}));
-        let plain = put(&mut game.state, "fv-plain", slot(P1, Row::Backrow, 2), json!({}));
+        let keep = put_at(&mut game.state, "fv-keep", slot(P1, Row::Backrow, 1));
+        let plain = put_at(&mut game.state, "fv-plain", slot(P1, Row::Backrow, 2));
         let mut sink = Bench::new(&game.state);
         let kept = must(
             fuse_in(

@@ -1,12 +1,10 @@
 //! The rng verbs and two subsystem wrappers (SPEC §6.1 Lucky X, §6.3 Fuse/Rotate/Make Radiant, §3.1's
-//! rotation topology, §10.4, §10.7; R14, R32, R60, R77, R88, R102; BUILD M3-T1).
-//!
-//! `flipCoins` and `radiantChance` own randomness, so tests count draws too: the cursor is state (§10.7),
-//! and a sometimes-taken draw breaks §9.3's replay. `fuseCards` and `rotate` own nothing (R77, R14 are
-//! their subsystems'): each test leans on a rule only the subsystem implements.
-//!
-//! Golden numbers: the named seeds' sequences at cursor 0 (no test begins the game).
+//! rotation topology, §10.4, §10.7; R14, R32, R60, R77, R88, R102; BUILD M3-T1). `flipCoins` and
+//! `radiantChance` own randomness, so tests count draws: a sometimes-taken draw breaks §9.3's replay.
+//! `fuseCards` and `rotate` lean on their subsystems' rules (R77, R14). Golden numbers are the named seeds'
+//! sequences at cursor 0 (no test begins the game).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::catalog::registered_catalog;
@@ -21,7 +19,7 @@ use jackioh_engine::state::{CardInstance, GameState, find_instance, find_instanc
 use jackioh_engine::zones::{card_at, lock_zone};
 
 use super::fixtures::feng_shui::{FS, register_feng_shui};
-use super::fixtures::harness::{events_json, live, new_game, put, set_library, slot};
+use super::fixtures::harness::{events_json, live, new_game, put, put_at, set_library, slot};
 
 // Fixture cards, indexed above 1600 to clear other files'.
 
@@ -109,7 +107,7 @@ fn game(seed: &str) -> GameState {
     }
     register_catalog(catalog);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state
 }
 
@@ -162,7 +160,7 @@ fn with_self(card: &CardInstance) -> RunOptions {
 
 fn as_p1() -> RunOptions {
     RunOptions {
-        controller: Some(PlayerId::P1),
+        controller: Some(P1),
         ..Default::default()
     }
 }
@@ -199,12 +197,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
     #[test]
     fn s8_1_takes_exactly_coins_draws_and_buffs_plus_1_attack_per_heads_plus_1_max_health_per_tails() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
         assert_eq!(stats_of(&state, &unit), (1, 1));
 
         let ran = run(
@@ -233,12 +226,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
     #[test]
     fn r1440_a_flipper_with_lucky_1_takes_two_draws_a_coin_and_keeps_heads() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &unit.id)
             .expect("gary is on the field")
             .granted_keywords
@@ -289,7 +277,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         let unit = put(
             &mut state,
             &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
+            slot(P1, Row::Units, 1),
             json!({ "radiant": true }),
         );
 
@@ -340,12 +328,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         assert_eq!(state.rng_cursor, 0);
 
         // A fizzle is total: a later unit gets the saved draws.
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             &[coins(json!({
@@ -364,12 +347,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         let flips = |seed: &str, cursor: u32| -> AttackHealth {
             let mut state = game(seed);
             state.rng_cursor = cursor;
-            let unit = put(
-                &mut state,
-                &gary().id,
-                slot(PlayerId::P1, Row::Units, 1),
-                json!({}),
-            );
+            let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
             run(
                 &mut state,
                 &[coins(json!({
@@ -392,12 +370,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
     #[test]
     fn r2652001_flip_coins_reports_every_coin_once_before_its_buff() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
 
         let ran = run(
             &mut state,
@@ -421,7 +394,6 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
         );
         let order: Vec<GameEventType> = ran.events.iter().map(GameEvent::event_type).collect();
         assert_eq!(order, vec![GameEventType::Rolled, GameEventType::Buffed]);
-        // Still five draws.
         assert_eq!(draws(&ran), 5);
     }
 
@@ -429,12 +401,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
     #[test]
     fn r2652001_with_lucky_1_each_coin_reports_both_draws_and_keeps_the_first_heads() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &unit.id)
             .expect("gary is on the field")
             .granted_keywords
@@ -494,12 +461,7 @@ mod r32_flip_coins_s8_1_c4_s10_4_layer_4_s10_7 {
     #[test]
     fn s6_3_a_card_that_pays_nothing_for_a_side_of_the_coin_still_flips_it() {
         let mut state = game("coins-a");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
 
         // Heads only: "coins-a" flips H H T T T, the tails ignored.
         let ran = run(
@@ -534,12 +496,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
     #[test]
     fn s8_1_takes_exactly_one_draw_tails_at_cursor_0_grants_rush() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
 
         let ran = run(&mut state, &[rider()], with_self(&unit));
 
@@ -557,12 +514,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
     #[test]
     fn r2652001_flip_coin_keyword_reports_its_one_coin_before_the_keyword() {
         let mut state = game("coins-known");
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
 
         let ran = run(&mut state, &[rider()], with_self(&unit));
 
@@ -579,12 +531,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
     fn s8_1_heads_at_cursor_1_grants_divine_shield() {
         let mut state = game("coins-known");
         state.rng_cursor = 1;
-        let unit = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
 
         let ran = run(&mut state, &[rider()], with_self(&unit));
 
@@ -612,12 +559,7 @@ mod r32_r130_flip_coin_keyword_s8_1_c4_s10_4_s10_7 {
     fn s9_3_the_same_seed_and_cursor_grant_the_same_keyword_twice() {
         let granted = |seed: &str| -> Vec<Keyword> {
             let mut state = game(seed);
-            let unit = put(
-                &mut state,
-                &gary().id,
-                slot(PlayerId::P1, Row::Units, 1),
-                json!({}),
-            );
+            let unit = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
             run(&mut state, &[rider()], with_self(&unit));
             live(&state, &unit.id).granted_keywords.clone()
         };
@@ -649,7 +591,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn s8_2_rolls_once_per_non_radiant_library_card_and_flags_the_ones_that_hit() {
         let mut state = game("eug-b");
-        let library = set_library(&mut state, PlayerId::P1, &bodies(6));
+        let library = set_library(&mut state, P1, &bodies(6));
 
         let ran = run(
             &mut state,
@@ -673,7 +615,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn r177_s8_c42_rolls_every_remaining_card_a_radiant_one_too_and_cues_every_success_on_a_hidden_card() {
         let mut state = game("eug-b");
-        let library = set_library(&mut state, PlayerId::P1, &bodies(6));
+        let library = set_library(&mut state, P1, &bodies(6));
         // Two flagged up front: #42 is no random pick (R60), so they roll too.
         let already_radiant: [usize; 2] = [0, 2];
         for at in already_radiant {
@@ -704,7 +646,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     fn s6_1_lucky_1_takes_two_rolls_a_card_and_keeps_the_success_so_c42s_radiant_face_flags_more() {
         let plain = || -> (Ran, GameState, Vec<CardInstance>) {
             let mut state = game("eug-b");
-            let library = set_library(&mut state, PlayerId::P1, &bodies(6));
+            let library = set_library(&mut state, P1, &bodies(6));
             let ran = run(
                 &mut state,
                 &[chance(json!({ "zone": "library", "chance": 0.3 }))],
@@ -714,7 +656,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
         };
         let lucky = || -> (Ran, GameState, Vec<CardInstance>) {
             let mut state = game("eug-b");
-            let library = set_library(&mut state, PlayerId::P1, &bodies(6));
+            let library = set_library(&mut state, P1, &bodies(6));
             let ran = run(
                 &mut state,
                 &[chance(json!({ "zone": "library", "chance": 0.4, "lucky": 1 }))],
@@ -739,7 +681,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn s6_1_lucky_takes_its_extra_rolls_but_never_invents_a_success() {
         let mut state = game("eug-c");
-        let library = set_library(&mut state, PlayerId::P1, &bodies(4));
+        let library = set_library(&mut state, P1, &bodies(4));
 
         // Chance 0 hits nothing however many rolls are kept, yet rolls.
         let ran = run(
@@ -756,7 +698,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn s8_2_a_card_an_earlier_effect_in_the_same_list_exiled_is_never_rolled() {
         let mut state = game("eug-b");
-        let library = set_library(&mut state, PlayerId::P1, &bodies(6));
+        let library = set_library(&mut state, P1, &bodies(6));
         let doomed = library.get(2).cloned().expect("expected a third library card");
 
         // #42's order: exile, then chance over the rest (§4.5, R59: the state check waits for the list).
@@ -772,7 +714,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
         );
 
         let doomed_now = live(&state, &doomed.id);
-        assert_eq!(doomed_now.zone, Zone::Exile { player: PlayerId::P1 });
+        assert_eq!(doomed_now.zone, Zone::Exile { player: P1 });
         // Five cards left, five rolls: none for the exiled card.
         assert_eq!(draws(&ran), 5);
         assert!(!doomed_now.radiant);
@@ -783,7 +725,7 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn s8_2_nothing_is_rolled_and_no_draw_is_taken_when_the_zone_holds_no_non_radiant_card() {
         let mut state = game("eug-d");
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+        set_library(&mut state, P1, &[] as &[&str]);
 
         let ran = run(
             &mut state,
@@ -798,8 +740,8 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
     #[test]
     fn reads_the_player_the_effect_names_so_enemy_rolls_the_opponents_library() {
         let mut state = game("eug-b");
-        let mine = set_library(&mut state, PlayerId::P1, &bodies(3));
-        let theirs = set_library(&mut state, PlayerId::P2, &bodies(3));
+        let mine = set_library(&mut state, P1, &bodies(3));
+        let theirs = set_library(&mut state, P2, &bodies(3));
 
         run(
             &mut state,
@@ -819,14 +761,9 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
             let mut state = game("eug-luck");
             // After `game()`, whose `new_game` resets the registry.
             register_feng_shui();
-            set_library(&mut state, PlayerId::P1, &bodies(6));
-            set_library(&mut state, PlayerId::P2, &bodies(6));
-            put(
-                &mut state,
-                &FS.judge.id,
-                slot(PlayerId::P1, Row::Backrow, 1),
-                json!({}),
-            );
+            set_library(&mut state, P1, &bodies(6));
+            set_library(&mut state, P2, &bodies(6));
+            put_at(&mut state, &FS.judge.id, slot(P1, Row::Backrow, 1));
             run(
                 &mut state,
                 &[chance(json!({ "zone": "library", "chance": 0.3 }))],
@@ -836,8 +773,8 @@ mod r32_r60_radiant_chance_s8_2_c42_s6_1_lucky_x_s10_7 {
                 },
             )
         };
-        assert_eq!(draws(&run_for(PlayerId::P1)), 12);
-        assert_eq!(draws(&run_for(PlayerId::P2)), 6);
+        assert_eq!(draws(&run_for(P1)), 12);
+        assert_eq!(draws(&run_for(P2)), 6);
     }
 }
 
@@ -864,24 +801,9 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
     #[test]
     fn r77_c85_radiant_fuses_one_ingredient_onto_every_target_one_fusion_at_a_time() {
         let mut state = game("fuse-each");
-        let played = put(
-            &mut state,
-            &alpha().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let first = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let second = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let played = put_at(&mut state, &alpha().id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &beta().id, slot(P1, Row::Units, 2));
+        let second = put_at(&mut state, &beta().id, slot(P1, Row::Units, 3));
 
         run(
             &mut state,
@@ -898,8 +820,8 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         assert_eq!(keys, vec!["t-1:rn-alpha+rn-beta", "t-2:rn-alpha+rn-beta"]);
 
         // Both targets survive fused in their lanes (R77 keeps the instance).
-        let kept_first = card_at(&state, slot(PlayerId::P1, Row::Units, 2)).cloned();
-        let kept_second = card_at(&state, slot(PlayerId::P1, Row::Units, 3)).cloned();
+        let kept_first = card_at(&state, slot(P1, Row::Units, 2)).cloned();
+        let kept_second = card_at(&state, slot(P1, Row::Units, 3)).cloned();
         assert_eq!(kept_first.as_ref().map(|c| c.id.clone()), Some(first.id.clone()));
         assert_eq!(
             kept_second.as_ref().map(|c| c.id.clone()),
@@ -928,24 +850,9 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
     #[test]
     fn s8_4_c85_base_picks_one_target_at_random_taking_exactly_one_draw_inside_apply() {
         let mut state = game("fuse-random");
-        let played = put(
-            &mut state,
-            &alpha().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let first = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let second = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let played = put_at(&mut state, &alpha().id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &beta().id, slot(P1, Row::Units, 2));
+        let second = put_at(&mut state, &beta().id, slot(P1, Row::Units, 3));
 
         // Building the effect draws nothing: the pick is in apply (§9.3, §10.7).
         let effect = fusing(json!({
@@ -969,18 +876,8 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
     #[test]
     fn s6_3_takes_no_draw_and_fuses_nothing_when_every_named_target_has_left_the_field() {
         let mut state = game("fuse-none");
-        let played = put(
-            &mut state,
-            &alpha().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let victim = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let played = put_at(&mut state, &alpha().id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &beta().id, slot(P1, Row::Units, 2));
         let gone_id = victim.id.clone();
         // The target leaves before the fusion resolves (R61: the trap fired, did nothing).
         state.players.p1.units[1] = None;
@@ -1123,18 +1020,8 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
     #[test]
     fn r77_c85_keeps_the_targets_instance_when_the_ingredients_are_cards_on_the_field() {
         let mut state = game("fuse-onto");
-        let victim = put(
-            &mut state,
-            &alpha().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let played = put(
-            &mut state,
-            &beta().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &alpha().id, slot(P1, Row::Units, 1));
+        let played = put_at(&mut state, &beta().id, slot(P1, Row::Units, 2));
         find_instance_mut(&mut state, &victim.id)
             .expect("the victim")
             .damage = 1;
@@ -1153,7 +1040,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         assert_eq!(
             now.zone,
             Zone::Field {
-                player: PlayerId::P1,
+                player: P1,
                 row: Row::Units,
                 lane: 1
             }
@@ -1161,7 +1048,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         assert_eq!(now.damage, 1);
         let view = unit_view(&state, &now);
         assert_eq!((view.attack, view.max_health, view.health), (3, 4, 3));
-        assert!(card_at(&state, slot(PlayerId::P1, Row::Units, 2)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Units, 2)).is_none());
         assert!(find_instance(&state, &played.id).is_none());
         assert!(state.players.p1.graveyard.is_empty());
     }
@@ -1209,32 +1096,17 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
     #[test]
     fn s3_1_moves_every_card_one_step_around_its_ring_control_changing_on_the_crossing() {
         let mut state = game("rotate-verb");
-        let lane1 = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let lane5 = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            json!({}),
-        );
-        let trap = put(
-            &mut state,
-            &backdrop().id,
-            slot(PlayerId::P1, Row::Backrow, 5),
-            json!({}),
-        );
+        let lane1 = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+        let lane5 = put_at(&mut state, &body().id, slot(P1, Row::Units, 5));
+        let trap = put_at(&mut state, &backdrop().id, slot(P1, Row::Backrow, 5));
 
         let ran = run(&mut state, &[turning("right")], as_p1());
 
         // The ring is the controller's lanes 1→5, then the opponent's 5→1, and back (§3.1).
         assert_eq!(where_is(&state, &lane1), "p1 units 2");
         assert_eq!(where_is(&state, &lane5), "p2 units 5");
-        assert_eq!(live(&state, &lane1.id).controller, PlayerId::P1);
-        assert_eq!(live(&state, &lane5.id).controller, PlayerId::P2);
+        assert_eq!(live(&state, &lane1.id).controller, P1);
+        assert_eq!(live(&state, &lane5.id).controller, P2);
         // R14: the backrow ring turned too.
         assert_eq!(where_is(&state, &trap), "p2 backrow 5");
 
@@ -1252,12 +1124,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
     #[test]
     fn s3_1_reads_left_and_right_from_the_rotating_players_seat_which_is_the_controller() {
         let mut state = game("rotate-seat");
-        let mine = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
 
         // Right is lane 1 to 2 for p1, the other way for p2: the ring is the rotator's.
         run(&mut state, &[turning("right")], as_p1());
@@ -1267,7 +1134,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
             &mut state,
             &[turning("right")],
             RunOptions {
-                controller: Some(PlayerId::P2),
+                controller: Some(P2),
                 ..Default::default()
             },
         );
@@ -1277,13 +1144,8 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
     #[test]
     fn r14_r831000_delegates_to_the_rotation_subsystem_where_a_locked_destination_takes_the_card() {
         let mut state = game("rotate-locked");
-        let blocked = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        lock_zone(&mut state, slot(PlayerId::P1, Row::Units, 2));
+        let blocked = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+        lock_zone(&mut state, slot(P1, Row::Units, 2));
 
         let ran = run(&mut state, &[turning("right")], as_p1());
 
@@ -1295,25 +1157,15 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
     #[test]
     fn s8_3_c52_picks_the_radiant_bounce_up_from_the_running_face_with_nothing_passed_for_it() {
         let mut state = game("rotate-radiant");
-        let crosser = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 5),
-            json!({}),
-        );
-        let stayer = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let crosser = put_at(&mut state, &body().id, slot(P1, Row::Units, 5));
+        let stayer = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
 
         // One hook for both faces, given only the direction; radiance is `ctx.radiant`.
         let ran = run(
             &mut state,
             &[turning("right")],
             RunOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 radiant: Some(true),
                 ..Default::default()
             },
@@ -1323,7 +1175,7 @@ mod r14_r88_rotate_s6_3_rotate_s3_1s_rotation_topology_s8_3_c52 {
         assert_eq!(where_is(&state, &crosser), "hand");
         let crossed = live(&state, &crosser.id);
         assert_eq!(crossed.cost_override, Some(0));
-        assert_eq!(crossed.controller, PlayerId::P1);
+        assert_eq!(crossed.controller, P1);
         assert!(events_json(&ran.events, "controlChanged").is_empty());
         assert_eq!(where_is(&state, &stayer), "p1 units 2");
     }
@@ -1344,7 +1196,7 @@ mod enemy_permanent_pool_draws {
                 &mut sink,
                 self_,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -1359,27 +1211,12 @@ mod enemy_permanent_pool_draws {
     /// p2: Units in lanes 1-2, backrow cards face-up in lane 1 and face-down in lane 2; p1: a Unit and a
     /// backrow card. p2's ids, R68 order.
     fn mixed_board(state: &mut GameState) -> Vec<String> {
-        put(state, &gary().id, slot(PlayerId::P1, Row::Units, 1), json!({}));
-        put(
-            state,
-            &backdrop().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let first = put(state, &gary().id, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let second = put(state, &body().id, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let shown = put(
-            state,
-            &backdrop().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let hidden = put(
-            state,
-            &backdrop().id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        put_at(state, &gary().id, slot(P1, Row::Units, 1));
+        put_at(state, &backdrop().id, slot(P1, Row::Backrow, 1));
+        let first = put_at(state, &gary().id, slot(P2, Row::Units, 1));
+        let second = put_at(state, &body().id, slot(P2, Row::Units, 2));
+        let shown = put_at(state, &backdrop().id, slot(P2, Row::Backrow, 1));
+        let hidden = put_at(state, &backdrop().id, slot(P2, Row::Backrow, 2));
         find_instance_mut(state, &hidden.id)
             .expect("the face-down card")
             .face_up = Some(false);
@@ -1404,12 +1241,7 @@ mod enemy_permanent_pool_draws {
     #[test]
     fn an_empty_enemy_board_pools_nothing() {
         let mut state = game("enemy-pool-empty");
-        put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
         let (ids, _) = pool_ids(&mut state, None);
         assert!(ids.is_empty());
     }
@@ -1419,18 +1251,8 @@ mod enemy_permanent_pool_draws {
         let mut state = game("enemy-pool-dormant");
         let expected = mixed_board(&mut state);
         // R4322000: a Dormant Unit and backrow card, stamped by hand (white-box).
-        let sleeper = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
-        let sleeping_trap = put(
-            &mut state,
-            &backdrop().id,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            json!({}),
-        );
+        let sleeper = put_at(&mut state, &body().id, slot(P2, Row::Units, 3));
+        let sleeping_trap = put_at(&mut state, &backdrop().id, slot(P2, Row::Backrow, 3));
         for id in [&sleeper.id, &sleeping_trap.id] {
             find_instance_mut(&mut state, id)
                 .expect("the Dormant card")
@@ -1443,36 +1265,11 @@ mod enemy_permanent_pool_draws {
     #[test]
     fn on_a_slashed_board_it_holds_only_the_sources_half() {
         let mut state = game("enemy-pool-slash");
-        let source = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let near = put(
-            &mut state,
-            &gary().id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        let near_back = put(
-            &mut state,
-            &backdrop().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &backdrop().id,
-            slot(PlayerId::P2, Row::Backrow, 5),
-            json!({}),
-        );
+        let source = put_at(&mut state, &gary().id, slot(P1, Row::Units, 1));
+        let near = put_at(&mut state, &gary().id, slot(P2, Row::Units, 2));
+        let near_back = put_at(&mut state, &backdrop().id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &body().id, slot(P2, Row::Units, 4));
+        put_at(&mut state, &backdrop().id, slot(P2, Row::Backrow, 5));
         // R3554003: the slash at lane 3 splits lanes 1-2 from 4-5.
         state.slashed_lane = Some(3);
         let source = live(&state, &source.id);

@@ -710,8 +710,8 @@ pub fn close_card_span(ctx: &EffectContext<'_>, from: usize) {
 }
 
 /// An effect a card deals with no effect list of its own ends (R5344007: a Feng Shui's hit on a play it
-/// punished, R983): the events since `from` were `source`'s, the card the engine's own immunity check reads
-/// as their source, or no card's when it has none.
+/// punished, R983; R5928000: a fatigue hit a Spell's draw deals): the events since `from` were `source`'s,
+/// the card the engine's own immunity check reads as their source, or no card's when it has none.
 pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Option<&CardInstance>) {
     let Some(from) = from else {
         return;

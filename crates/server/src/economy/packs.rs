@@ -21,7 +21,7 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, 
 use crate::app::App;
 use crate::config::{
     GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
+    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
     TIER_WEIGHT_TOTAL,
 };
 use crate::cosmetics::Cosmetic;
@@ -93,6 +93,22 @@ fn count_of(body: &Value) -> Result<usize, ApiError> {
                 "\"count\" must be a whole number from 1 to {PACKS_OPEN_ALL_MAX}"
             ))
         })
+}
+
+/// R5817000: how many packs one buy takes: a whole number from 1 to `PACKS_BUY_MAX`, defaulting to one.
+fn buy_count_of(body: &Value) -> Result<usize, ApiError> {
+    match body.get("count") {
+        None => Ok(1),
+        Some(value) => value
+            .as_u64()
+            .and_then(|count| usize::try_from(count).ok())
+            .filter(|count| (1..=PACKS_BUY_MAX).contains(count))
+            .ok_or_else(|| {
+                bad_request(format!(
+                    "\"count\" must be a whole number from 1 to {PACKS_BUY_MAX}"
+                ))
+            }),
+    }
 }
 
 fn no_pack_held() -> ApiError {
@@ -203,14 +219,16 @@ fn records_after(records: &mut PackRecords, pack: PackKind, opening: &PackOpenin
     records.counters.pity = opening.pity;
 }
 
-/// §14.3: buys a pack for `PACK_PRICE_JLORE` in one transaction; a wallet that cannot cover it is 409,
-/// writing nothing (§14.1). A keyed buy (R2124000) takes the account's lock first, so a retry racing its
-/// first try waits for it (after its turn, R2378000), then answers a committed key as it did then and
-/// keeps a new buy's answer in its transaction. A buy with no key takes no lock and keeps nothing.
+/// §14.3: buys `count` packs for `count` × `PACK_PRICE_JLORE` in one transaction (R5817000); a
+/// wallet that cannot cover the whole spend is 409, writing nothing (§14.1). A keyed buy (R2124000)
+/// takes the account's lock first, so a retry racing its first try waits for it (after its turn,
+/// R2378000), then answers a committed key as it did then and keeps a new buy's answer in its
+/// transaction. A buy with no key takes no lock and keeps nothing.
 pub async fn buy_pack_once(
     app: &App,
     profile_id: &str,
     pack: PackKind,
+    count: usize,
     request: Option<&RequestKey>,
 ) -> Result<Spent<BoughtPack>, ApiError> {
     let (item, key) = pack.inventory();
@@ -223,10 +241,11 @@ pub async fn buy_pack_once(
     if let Some(before) = replayed(&mut tx, profile_id, request).await? {
         return Ok(before);
     }
+    let total = i64::from(PACK_PRICE_JLORE) * i64::try_from(count).expect("PACKS_BUY_MAX fits an i64");
     let jlore = tx
         .economy_jlore_grant(&JloreGrant {
             profile_id: profile_id.to_string(),
-            delta: -i64::from(PACK_PRICE_JLORE),
+            delta: -total,
             reason: JloreReason::PackPurchase,
             reference: reference.clone(),
             dev: false,
@@ -234,19 +253,22 @@ pub async fn buy_pack_once(
         })
         .await?
         .ok_or_else(|| ApiError::new(ApiErrorCode::Conflict, "not enough Jlore for a card pack"))?;
-    let unopened = tx
-        .economy_inventory_grant(&InventoryGrant {
-            profile_id: profile_id.to_string(),
-            item,
-            key,
-            delta: 1,
-            reason: EconomyReason::PackPurchase,
-            reference,
-            dev: false,
-            at,
-        })
-        .await?
-        .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?;
+    let mut unopened = 0;
+    for _ in 0..count {
+        unopened = tx
+            .economy_inventory_grant(&InventoryGrant {
+                profile_id: profile_id.to_string(),
+                item,
+                key: key.clone(),
+                delta: 1,
+                reason: EconomyReason::PackPurchase,
+                reference: reference.clone(),
+                dev: false,
+                at,
+            })
+            .await?
+            .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?;
+    }
     let bought = BoughtPack {
         pack: pack.name().to_string(),
         jlore,
@@ -447,14 +469,17 @@ pub async fn get_packs(app: &Arc<App>, req: Req) -> ApiResult {
     })))
 }
 
-/// `POST /api/packs/buy` (`AuthLevel::Active`): `{ pack }`, with an optional `Idempotency-Key`
-/// (R2124000); [`buy_pack_once`], in the account's spend turn (R2378000).
+/// `POST /api/packs/buy` (`AuthLevel::Active`): `{ pack, count? }`, `count` packs of one kind (1 to
+/// `PACKS_BUY_MAX`, defaulting to one) in one spend (R5817000); [`buy_pack_once`], with an optional
+/// `Idempotency-Key` (R2124000), in the account's spend turn (R2378000). The key hashes the whole
+/// body, so `count` is keyed already.
 pub async fn post_buy(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let pack = pack_of(&req.body)?;
+    let count = buy_count_of(&req.body)?;
     let request = RequestKey::of(app, &req, "/api/packs/buy")?;
     let _turn = app.spends.claim(&profile.id).await?;
-    buy_pack_once(app, &profile.id, pack, request.as_ref())
+    buy_pack_once(app, &profile.id, pack, count, request.as_ref())
         .await?
         .answer()
 }

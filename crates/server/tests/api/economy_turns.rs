@@ -6,21 +6,17 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 use jackioh_server::app::App;
-use jackioh_server::config::{
-    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, SPEND_BUSY_RETRY_AFTER_MS,
-};
+use jackioh_server::config::{ECONOMY_SPENDS_RUNNING_MAX, SPEND_BUSY_RETRY_AFTER_MS};
 use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 
+use crate::support::common::{full, hold_turns, until_claims};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake_lock, fake_ref};
 
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
-const YIELDS: usize = 1_000;
-
 /// The test app with the economy on (R1302006), and the caller's profile id.
 async fn setup() -> (Arc<App>, String) {
     let mut app = built_app().await;
@@ -67,34 +63,7 @@ fn routes(seed: &str) -> Vec<(&'static str, String, Value, u16)> {
     ]
 }
 
-async fn until_claims(app: &App, profile_id: &str, claims: usize) {
-    for _ in 0..YIELDS {
-        if app.spends.claims(profile_id) == claims {
-            return;
-        }
-        tokio::task::yield_now().await;
-    }
-    panic!("{profile_id} has {} requests, not {claims}", app.spends.claims(profile_id));
-}
-
-async fn hold_turns(app: &Arc<App>, profile_id: &str, count: usize) -> watch::Sender<()> {
-    let (release, held) = watch::channel(());
-    for _ in 0..count {
-        let (app, mut held, profile_id) = (Arc::clone(app), held.clone(), profile_id.to_owned());
-        tokio::spawn(async move {
-            let _turn = app.spends.claim(&profile_id).await;
-            held.changed().await.ok();
-        });
-    }
-    until_claims(app, profile_id, count).await;
-    release
-}
-
-fn full() -> usize {
-    ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
-}
-
-fn assert_busy(what: &str, status: u16, body: &Value) {
+fn assert_busy_on(what: &str, status: u16, body: &Value) {
     assert_eq!(status, 429, "{what}: {body}");
     assert_eq!(body["error"]["code"], json!("rate_limited"), "{what}: {body}");
     assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{what}: {body}");
@@ -133,7 +102,7 @@ async fn r2378000_each_route_on_the_economy_lock_is_refused_past_the_waiting_tur
 
     for (method, path, body, _) in routes(&seed) {
         let (status, _, answer) = call(&app, method, &path, Some(TOKEN), body).await;
-        assert_busy(&format!("{method} {path}"), status, &answer);
+        assert_busy_on(&format!("{method} {path}"), status, &answer);
     }
     assert_eq!(fake_lock(&app).await.tables.economy, before, "a refused request writes nothing");
     assert_eq!(app.spends.claims(&p1), full(), "and takes no place");

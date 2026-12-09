@@ -1636,6 +1636,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "ids",
             "input",
             "by",
+            "put_at",
         ],
         statics: &["NONCE"],
         structs: &[&["events", "rng"]],

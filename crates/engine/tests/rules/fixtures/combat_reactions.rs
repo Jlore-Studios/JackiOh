@@ -1,7 +1,6 @@
 //! Test-only cards for Stinkyscape+ E6 (#3550, R3550000–R3550009): the set's small combat and reaction
 //! verbs, in engine verbs and flags so the engine never imports `crates/cards`. Ids `e6-` from 35500, clear
-//! of
-//! other fixtures'. R4022000 adds a lethal guard and cancel to meet the pool.
+//! of other fixtures'. R4022000 adds a lethal guard and cancel to meet the pool.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -20,9 +19,7 @@ pub const PIP_COINS: i32 = 3;
 /// A 2/9 that Can't attack, Ranged: "When an enemy unit is summoned attack it and lose 1 mana next turn"
 /// (Foreshadow's shape).
 pub const AMBUSHER: &str = "e6-ambusher";
-/// A vanilla 2/3.
 pub const PLAIN: &str = "e6-plain";
-/// A vanilla 0/30.
 pub const BIG: &str = "e6-big";
 /// A 1/9: "Can attack 3 times per turn. Can only attack the unit directly across from this" (Scorch's
 /// shape).
@@ -41,7 +38,6 @@ pub const POOL: &str = "e6-pool";
 pub const SEGMENT: &str = "e6-segment";
 /// A Field Trap: "All enemy Ranged attacks or Activates are countered" (Segment's Radiant face).
 pub const SEGMENT_ALL: &str = "e6-segment-all";
-/// A vanilla 3/3 Ranged.
 pub const RANGER: &str = "e6-ranger";
 /// A Spell: "Put a Unit on a performance improvement plan..." (PIP's shape).
 pub const PIP: &str = "e6-pip";
@@ -104,7 +100,6 @@ fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
-/// AMBUSHER's answer to an enemy arrival.
 fn ambusher() -> Script {
     Script {
         triggers: vec![
@@ -130,7 +125,6 @@ fn ambusher() -> Script {
     }
 }
 
-/// THAWER's answer to a freeze.
 fn thawer() -> Script {
     Script {
         triggers: vec![
@@ -180,7 +174,6 @@ fn slow() -> Script {
     }
 }
 
-/// COOLER's "zap": once a turn, 3-turn cooldown.
 fn cooler() -> Script {
     Script {
         activations: vec![ability(
@@ -196,7 +189,6 @@ fn cooler() -> Script {
     }
 }
 
-/// ZAPPER's "zap": once a turn, 1 to the enemy hero.
 fn zapper() -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -256,7 +248,6 @@ fn lethal_replacement(id: &str, instead: Value) -> ReplacementDef {
     }
 }
 
-/// GUARD's redirect of lethal hits.
 fn lethal_guard() -> Script {
     Script {
         replacements: vec![lethal_replacement("e6-guard", json!({ "redirect": "self" }))],
@@ -264,7 +255,6 @@ fn lethal_guard() -> Script {
     }
 }
 
-/// GAMBIT's cancel of a lethal hit on its hero.
 fn lethal_cancel() -> Script {
     Script {
         replacements: vec![lethal_replacement("e6-gambit", json!({ "cancel": true }))],
@@ -363,7 +353,6 @@ fn soul_read(radiant: bool) -> Script {
     }
 }
 
-/// BUNNY's Death: take a random enemy permanent.
 fn bunny() -> Script {
     Script {
         death: Some(hook(|ctx| {
@@ -503,7 +492,6 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` plus these cards and scripts.
 pub fn register_e6_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
