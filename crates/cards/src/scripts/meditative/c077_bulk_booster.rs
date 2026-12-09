@@ -3,7 +3,7 @@
 //! it; Bulk Booster is resolving, not in hand); "Fill" reads as C+ #42's reward wording. A full hand
 //! adds nothing and draws no rng.
 //! Pool: `add_random_from_catalog` over `{ rarity: Common }`: non-token Commons of every set that
-//! ships, never this card, repeats allowed, each on its base face at its printed cost.
+//! ships, never this card, no repeat until the pool runs out (R3563000), each on its base face at its printed cost.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;

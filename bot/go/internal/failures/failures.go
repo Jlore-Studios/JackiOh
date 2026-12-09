@@ -83,26 +83,8 @@ func checksCell(gates []any) string {
 	return "red: " + strings.Join(parts, ", ")
 }
 
-func reviewCell(review *pyjson.Object, selfChecks []any) string {
+func reviewCell(review *pyjson.Object) string {
 	var parts []string
-	if len(selfChecks) > 0 {
-		flagged := 0
-		var failed []string
-		for _, s := range pyjson.Objs(selfChecks) {
-			if s.Truthy("flagged") {
-				flagged++
-			}
-			if r, ok := s.Get("review").(*pyjson.Object); ok {
-				if e := py.OrStr(r.Get("error"), ""); e != "" {
-					failed = append(failed, e)
-				}
-			}
-		}
-		parts = append(parts, fmt.Sprintf("self check ×%d, %d flagged", len(selfChecks), flagged))
-		if len(failed) > 0 {
-			parts = append(parts, "**self-check call failed**: "+Cell(failed[len(failed)-1], 90))
-		}
-	}
 	switch {
 	case review == nil:
 		parts = append(parts, "no review")
@@ -259,7 +241,7 @@ func Why(cycles []*pyjson.Object, limit int, reason string /* = "" */) string {
 			}
 			lines = append(lines, fmt.Sprintf("| %s | %s | %s | %s |", py.Str(c.GetOr("n", "?")),
 				builderCell(c.Obj("builder")), checksCell(c.List("gates")),
-				reviewCell(review, c.List("self_check"))))
+				reviewCell(review)))
 		}
 		lines = append(lines, "", "</details>")
 	}

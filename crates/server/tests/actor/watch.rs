@@ -23,15 +23,15 @@ use jackioh_server::config::{
     MALFORMED_FRAMES_PER_WINDOW, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, SPECTATE_DELAY_MS,
     SPECTATORS_PER_MATCH, WATCH_HELLO_INTERVAL_MS, WS_IDLE_TIMEOUT_SECONDS,
 };
-use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput};
+use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
 use jackioh_server::economy::store::CardPicks;
 
 use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::{api, block};
-use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app};
+use crate::support::common::{api, api_expect, block, count, default_seat_loadout, start_live_match};
+use crate::support::deps::empty_test_app;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
 use crate::support::store::{Account, account, befriend, uuid};
@@ -41,35 +41,6 @@ const WATCH_PATH: &str = "/ws/watch";
 const BEFORE_THE_PLAYERS_ACT: Duration = Duration::from_secs(5);
 const DELAY_SLACK: Duration = Duration::from_secs(1);
 const IDLE_SLACK: Duration = Duration::from_secs(1);
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
-
-async fn start_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
-    install_test_cards();
-    let input: StartMatchInput = serde_json::from_value(json!({
-        "matchId": match_id,
-        "seed": format!("seed-{match_id}"),
-        "catalogVersion": TEST_CATALOG_VERSION,
-        "ranked": ranked,
-        "seats": [
-            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
-        ],
-    }))
-    .expect("a StartMatchInput");
-    app.matches.start(app, input).await.expect("the registry starts the match");
-    for profile_id in [&p1.id, &p2.id] {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
-        tx.commit().await.expect("commit");
-    }
-}
 
 struct World {
     app: Arc<App>,
@@ -123,7 +94,7 @@ async fn world_dressed(ranked: bool, dressed: bool) -> World {
         dress(&app, &friend, &rival).await;
     }
     let match_id = uuid(400);
-    start_match(&app, &match_id, &friend, &rival, ranked).await;
+    start_live_match(&app, &match_id, &friend, &rival, ranked).await;
     let p1 = create_fake_socket();
     let p2 = create_fake_socket();
     app.matches.attach(&app, &match_id, &friend.id, p1.socket()).await.expect("the friend attaches");
@@ -366,7 +337,7 @@ mod b50_watching_a_friend {
         let left = account(&w.app, 32, "Lee").await;
         let right = account(&w.app, 33, "Rae").await;
         let elsewhere = uuid(401);
-        start_match(&w.app, &elsewhere, &left, &right, false).await;
+        start_live_match(&w.app, &elsewhere, &left, &right, false).await;
 
         for match_id in [elsewhere, uuid(402)] {
             let watcher = w.watch_match(&match_id, &w.watcher).await;
@@ -385,7 +356,7 @@ mod b50_watching_a_friend {
         let watcher = account(&app, 13, "Wes").await;
         befriend(&app, &watcher, &friend).await;
         let match_id = "67e55044-10b1-426f-9247-bb680e5fe0d01";
-        start_match(&app, match_id, &friend, &rival, false).await;
+        start_live_match(&app, match_id, &friend, &rival, false).await;
         let p1 = create_fake_socket();
         let p2 = create_fake_socket();
         app.matches.attach(&app, match_id, &friend.id, p1.socket()).await.expect("the friend attaches");
@@ -606,9 +577,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
             let (w, _other, first, second) = two_watching().await;
             let (who, whom) = if friend_removes { (&w.friend, &w.watcher) } else { (&w.watcher, &w.friend) };
 
-            let (status, body) =
-                api(&w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null).await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null)
+                .await;
             settle().await;
 
             assert_let_go(&first).await;
@@ -646,8 +616,7 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
         w.p1.clear();
         w.p2.clear();
 
-        let (status, body) = api(&w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
         settle().await;
 
         assert_let_go(&watcher).await;
@@ -948,9 +917,8 @@ mod r1351000_a_block_mutes_the_players_emotes {
         settle().await;
         assert_eq!(w.p2.of_type("emote").len(), 1);
 
-        let (status, body) =
-            api(&w.app, "POST", "/api/blocks", &w.friend.token, json!({ "profileId": uuid(12) })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.friend.token, json!({ "profileId": uuid(12) }))
+            .await;
         settle().await;
 
         tokio::time::sleep(ms(EMOTE_WINDOW_MS)).await;
@@ -1040,19 +1008,7 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
         settle().await;
 
         let frames = watcher.frames();
-        let defaults = json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the Starship kinds.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        });
+        let defaults = default_seat_loadout();
         let mut friend = defaults.clone();
         friend["table"] = json!("table-felt");
         assert_eq!(frames.first(), Some(&json!({ "type": "loadouts", "p1": friend, "p2": defaults })));
@@ -1347,9 +1303,8 @@ mod r2990000_a_watchers_emotes {
         let hand = hand_of(&sender);
         // The watcher blocks the rival (uuid 12) and the other watcher blocks the watcher; neither ends
         // a watch (B46 ends one only between the watcher and its friend).
-        let (status, body) =
-            api(&w.app, "POST", "/api/blocks", &w.watcher.token, json!({ "profileId": uuid(12) })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.watcher.token, json!({ "profileId": uuid(12) }))
+            .await;
         block(&w.app, &vic, &w.watcher).await;
         settle().await;
         w.p1.clear();

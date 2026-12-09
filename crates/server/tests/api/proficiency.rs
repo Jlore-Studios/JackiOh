@@ -19,7 +19,7 @@ use jackioh_server::economy::quests::GameTally;
 use jackioh_server::economy::rewards::{GameMode, GameSummary, pay_game_rewards};
 use jackioh_server::economy::store::CardProficiency;
 
-use crate::support::common::record_store_calls;
+use crate::support::common::{profile_id_of, record_store_calls};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -37,17 +37,6 @@ async fn test_app() -> Arc<App> {
     let mut app = built_app().await;
     Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = true;
     app
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 fn token_of(app: &App) -> String {

@@ -203,7 +203,7 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(!s.card(&left).radiant);
 }
 
-/// The marks on card `id` while `hand` lists its cards; `None` while it is a count or lacks the card.
+/// `id`'s marks while `hand` lists its cards; `None` for a count or a missing card.
 fn listed_marks(hand: &HandView, id: &str) -> Option<Vec<CardMark>> {
     match hand {
         HandView::Cards(cards) => cards

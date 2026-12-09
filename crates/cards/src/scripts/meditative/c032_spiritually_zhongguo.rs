@@ -10,7 +10,7 @@
 //!   replaces every card in the caster's hand in place (R31, R671; an Immutable one too, R35), each at its
 //!   own printed cost and Radiant on the Radiant face (MD-B10, R921); only the kept scripts set
 //!   `costOverride`. Each is generated into a hand for R673's own Glitch roll.
-//! - Summon `units` random CN Units (repeats allowed, R60), each into the leftmost empty unlocked unit zone
+//! - Summon `units` random CN Units (no repeat until the pool runs out, R3563000), each into the leftmost empty unlocked unit zone
 //!   (R64); a full row takes fewer, drawing nothing for the rest (R129).
 
 use jackioh_engine::prelude::*;

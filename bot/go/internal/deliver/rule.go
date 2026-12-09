@@ -51,7 +51,7 @@ func (x *Deliverer) RuleMet(votes *pyjson.Object, difficulty string /* = "medium
 // as any other does (2026-11-02), and the two let the statistics and the spot-check tell them apart. Votes
 // recorded before #2748 name no `built_by` and keep the rule they were cast under (`review_rule.tiers`).
 func (x *Deliverer) Vote(pr int, head string, approve bool, builder bool, carried *pyjson.Object /* = None */) *pyjson.Object {
-	family, tier := x.Provider.Family, "weak"
+	family, tier := x.Provider.Family, "" // no reviewer seat: its vote counts toward no tier
 	if x.ReviewSeat != nil {
 		family, tier = x.ReviewSeat.Family(), x.ReviewSeat.Tier
 	}

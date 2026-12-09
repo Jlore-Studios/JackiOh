@@ -15,7 +15,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::{plain, spikey_pillow, taunter};
-use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put, set_library, slot};
+use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put_at, set_library, slot};
 use super::fixtures::scripts::{anti_oneshot, stockpile};
 use crate::rules::fixtures::harness::{json_of, live, live_mut, matches_object};
 
@@ -368,9 +368,9 @@ mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
     #[test]
     fn s6_3_resolve_target_reads_self_both_heroes_and_the_chosen_selections_in_order_r81() {
         let mut state = game("targets-resolve");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
-        let first = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
-        let second = put(&mut state, &taunter.id, slot(P2, Units, 2), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Units, 1));
+        let second = put_at(&mut state, &taunter.id, slot(P2, Units, 2));
 
         let options = RunOptions {
             controller: Some(P1),
@@ -674,7 +674,7 @@ mod s6_3_lose_health_r18_m3_t1 {
     fn r18_lose_health_lowers_the_hero_directly_no_armor_no_hero_cap_no_damage_event() {
         let mut state = game("lose-health");
         state.players.p2.hero.armor = 5;
-        put(&mut state, &anti_oneshot().id, slot(P2, Backrow, 1), json!({})); // caps each damage instance at 5
+        put_at(&mut state, &anti_oneshot().id, slot(P2, Backrow, 1)); // caps each damage instance at 5
 
         let events = run(
             &mut state,
@@ -855,7 +855,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
     #[test]
     fn s10_1_remember_stores_a_value_on_the_card_that_is_running_under_the_key_it_names() {
         let mut state = game("remember");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let as_self = || RunOptions {
             controller: Some(P1),
             self_: Some(self_card.clone()),
@@ -905,7 +905,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
 
         let pick = |seed: &str| -> Option<Value> {
             let mut state = game(seed);
-            let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+            let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
             run(
                 &mut state,
                 vec![remember_random(json_as(
@@ -925,7 +925,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
         assert_eq!(pick("remember-random"), first);
 
         let mut state = game("remember-random-empty");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![remember_random(json_as(json!({ "key": "power", "options": [] })))],
@@ -955,7 +955,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     #[test]
     fn r20_switching_a_named_unit_spends_no_exertion_and_flips_or_sets_the_position() {
         let mut state = game("switch-position");
-        let unit = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P2, Units, 1));
         let at_unit = || RunOptions {
             controller: Some(P1),
             targets: on_instance(&unit),
@@ -1005,7 +1005,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
         );
 
         // The running card may switch itself (§6.3); a hero pick does nothing.
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![switch_position_of(json_as(json!({ "target": { "of": "self" } })))],
@@ -1035,10 +1035,10 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     #[test]
     fn c48_switch_all_positions_flips_every_unit_or_one_sides_and_never_puts_spikey_pillow_in_defense() {
         let mut state = game("switch-all");
-        let mine = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
-        let also_mine = put(&mut state, &taunter.id, slot(P1, Units, 2), json!({}));
-        let pillow = put(&mut state, &spikey_pillow.id, slot(P1, Units, 3), json!({})); // neverDefense (§4.1)
-        let theirs = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Units, 1));
+        let also_mine = put_at(&mut state, &taunter.id, slot(P1, Units, 2));
+        let pillow = put_at(&mut state, &spikey_pillow.id, slot(P1, Units, 3)); // neverDefense (§4.1)
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Units, 1));
         live_mut(&mut state, &also_mine).position = Some(Position::Def);
 
         run(

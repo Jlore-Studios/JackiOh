@@ -7,20 +7,17 @@ use serde_json::{Value, json};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHALLENGE_TTL_MS, CHALLENGES_PER_HOUR, ROOM_CODE_LENGTH};
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
-use jackioh_server::db::store::{ChallengeState, StartMatchInput};
+use jackioh_server::db::store::ChallengeState;
 
 use jackioh_server::social::challenges::sweep;
 
-use crate::support::common::{api, code_is, millis};
-use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app};
-use crate::support::engine::{fake_deck, install_test_cards};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, millis, start_live_match};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
 const HOUR_MS: u64 = 3_600_000;
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
-    let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
 }
 
 fn random_room() -> Value {
@@ -38,9 +35,7 @@ async fn challenge(app: &Arc<App>, from: &Account, body: Value) -> (u16, Value) 
 }
 
 async fn listed(app: &Arc<App>, who: &Account) -> Value {
-    let (status, body) = api(app, "GET", "/api/challenges", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body
+    api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {
@@ -59,9 +54,7 @@ struct Pair {
 
 async fn pair() -> Pair {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let challenger = account(&app, 1, "Cass").await;
-    let friend = account(&app, 2, "Finn").await;
+    let (app, [challenger, friend]) = app_with_accounts(["Cass", "Finn"]).await;
     befriend(&app, &challenger, &friend).await;
     heartbeat(&app, &friend).await;
     heartbeat(&app, &challenger).await;
@@ -84,27 +77,6 @@ impl Pair {
         let theirs = listed(&self.app, &self.friend).await;
         len(&mine["incoming"]) + len(&mine["outgoing"]) + len(&theirs["incoming"]) + len(&theirs["outgoing"])
             == 0
-    }
-}
-
-async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account) {
-    install_test_cards();
-    let input: StartMatchInput = serde_json::from_value(json!({
-        "matchId": match_id,
-        "seed": format!("seed-{match_id}"),
-        "catalogVersion": TEST_CATALOG_VERSION,
-        "ranked": false,
-        "seats": [
-            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
-        ],
-    }))
-    .expect("a StartMatchInput");
-    app.matches.start(app, input).await.expect("the registry starts the match");
-    for profile_id in [&p1.id, &p2.id] {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
-        tx.commit().await.expect("commit");
     }
 }
 
@@ -200,7 +172,7 @@ mod b48_a_challenge_to_an_online_idle_friend {
     async fn b48_a_challenge_to_a_friend_in_a_match_is_409_busy() {
         let p = pair().await;
         let rival = account(&p.app, 3, "Rex").await;
-        live_match(&p.app, &uuid(600), &p.friend, &rival).await;
+        start_live_match(&p.app, &uuid(600), &p.friend, &rival, false).await;
         heartbeat(&p.app, &p.friend).await;
 
         let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &p.friend)).await;
@@ -529,8 +501,7 @@ mod r5352000_a_challenge_accept_outlives_its_request {
     }
 
     async fn current_match(p: &Pair, who: &Account) -> Value {
-        let (status, body) = api(&p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
         body["currentMatchId"].clone()
     }
 
@@ -639,8 +610,7 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         let (_, code) = p.challenged().await;
         let unknown = unknown_code(&p.app, &outsider).await;
 
-        let (status, body) = api(&p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
 
         assert!(!room_open(&p.app, &code).await);
         let (status, body) = join_room(&p.app, &outsider, &code, random_room()).await;

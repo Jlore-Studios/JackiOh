@@ -19,7 +19,7 @@ use super::fixtures::datacenter::{
 };
 use super::fixtures::field::{flush, playing, tower};
 use super::fixtures::harness::{
-    Bench, act_result, events_of_type, in_hand, new_game, put, set_library, slot,
+    Bench, act_result, events_of_type, in_hand, new_game, put_at, set_library, slot,
 };
 use super::fixtures::scripts::{fixture_catalog, scripts as fixture_scripts};
 
@@ -214,10 +214,10 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn r59_destroys_every_field_spell_on_both_sides_together_and_no_trap_or_field_trap() {
         let mut state = game("fire-all");
-        let mine = put(&mut state, &field.id, slot(P1, Backrow, 1), json!({}));
-        let theirs = put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
-        let kept_trap = put(&mut state, &trap.id, slot(P2, Backrow, 3), json!({}));
-        let kept_field_trap = put(&mut state, &field_trap.id, slot(P1, Backrow, 4), json!({}));
+        let mine = put_at(&mut state, &field.id, slot(P1, Backrow, 1));
+        let theirs = put_at(&mut state, &field.id, slot(P2, Backrow, 2));
+        let kept_trap = put_at(&mut state, &trap.id, slot(P2, Backrow, 3));
+        let kept_field_trap = put_at(&mut state, &field_trap.id, slot(P1, Backrow, 4));
         run(&mut state, fire("any", 1), P1);
         assert_eq!(
             [zone_of(&state, &mine), zone_of(&state, &theirs)],
@@ -232,9 +232,9 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn s4_4_one_hit_per_hero_of_damage_per_times_the_count_the_active_players_hero_first_r68() {
         let mut state = game("fire-hits");
-        put(&mut state, &field.id, slot(P1, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
+        put_at(&mut state, &field.id, slot(P1, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 2));
         let events = run(&mut state, fire("any", 1), P1);
         assert_eq!(hero_hits(&events, P1), vec![3]);
         assert_eq!(hero_hits(&events, P2), vec![3]);
@@ -252,10 +252,10 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn s4_4_e6_each_heros_hit_is_one_instance_a_per_hit_cap_of_1_caps_the_whole_sweep_at_1() {
         let mut state = game("fire-cap");
-        put(&mut state, &guard.id, slot(P1, Units, 1), json!({}));
-        put(&mut state, &field.id, slot(P1, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
+        put_at(&mut state, &guard.id, slot(P1, Units, 1));
+        put_at(&mut state, &field.id, slot(P1, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 2));
         run(&mut state, fire("any", 1), P1);
         assert_eq!(state.players.p1.hero.health, 30 - GUARD_CAP);
         assert_eq!(state.players.p2.hero.health, 27);
@@ -264,8 +264,8 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn r46_an_indestructible_field_spell_survives_and_doesnt_count() {
         let mut state = game("fire-hard");
-        let hard = put(&mut state, &hard_field.id, slot(P1, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 1), json!({}));
+        let hard = put_at(&mut state, &hard_field.id, slot(P1, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 1));
         let events = run(&mut state, fire("any", 1), P1);
         assert_eq!(zone_of(&state, &hard), ZoneName::Field);
         assert_eq!(hero_hits(&events, P1), vec![1]);
@@ -274,8 +274,8 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn r129_none_doomed_no_damage_at_all() {
         let mut state = game("fire-none");
-        put(&mut state, &hard_field.id, slot(P1, Backrow, 1), json!({}));
-        put(&mut state, &trap.id, slot(P2, Backrow, 1), json!({}));
+        put_at(&mut state, &hard_field.id, slot(P1, Backrow, 1));
+        put_at(&mut state, &trap.id, slot(P2, Backrow, 1));
         let events = run(&mut state, fire("any", 2), P1);
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
     }
@@ -283,9 +283,9 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn the_enemy_side_only_your_field_spells_stay_and_only_the_enemy_hero_is_hit() {
         let mut state = game("fire-enemy");
-        let mine = put(&mut state, &field.id, slot(P1, Backrow, 1), json!({}));
-        let theirs = put(&mut state, &field.id, slot(P2, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
+        let mine = put_at(&mut state, &field.id, slot(P1, Backrow, 1));
+        let theirs = put_at(&mut state, &field.id, slot(P2, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 2));
         let events = run(&mut state, fire("enemy", 2), P1);
         assert_eq!(zone_of(&state, &mine), ZoneName::Field);
         assert_eq!(zone_of(&state, &theirs), ZoneName::Graveyard);
@@ -296,7 +296,7 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn s4_5_a_destroyed_field_spell_that_prints_death_fires_it() {
         let mut state = game("fire-death");
-        put(&mut state, &dying_field.id, slot(P2, Backrow, 1), json!({}));
+        put_at(&mut state, &dying_field.id, slot(P2, Backrow, 1));
         run(&mut state, fire("any", 1), P1);
         // 1 from the fire; the dying Field Spell's Death hits its enemy, p1, for 3.
         assert_eq!(state.players.p1.hero.health, 30 - 1 - DYING_FIELD_DAMAGE);
@@ -307,13 +307,13 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     fn r588_r383_an_animated_field_spell_standing_in_a_unit_zone_is_a_unit_there_neither_destroyed_nor_counted()
      {
         let mut state = game("fire-animated");
-        let animated = put(&mut state, &animated_field.id, slot(P2, Backrow, 1), json!({}));
+        let animated = put_at(&mut state, &animated_field.id, slot(P2, Backrow, 1));
         assert!(animate_card(
             &mut Bench::new(&state).sink(&mut state),
             &animated,
             Default::default()
         ));
-        let backrow = put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
+        let backrow = put_at(&mut state, &field.id, slot(P2, Backrow, 2));
         let events = run(&mut state, fire("any", 1), P1);
         let standing = find_instance(&state, &animated.id).expect("the animated Field Spell");
         assert!(
@@ -329,7 +329,7 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     fn r418_r446_a_carrier_field_spell_holding_a_unit_is_destroyed_and_counted_and_the_unit_it_holds_is_not()
     {
         let mut begun = playing("fire-tower");
-        put(&mut begun, &tower.id, slot(P1, Backrow, 2), json!({}));
+        put_at(&mut begun, &tower.id, slot(P1, Backrow, 2));
         let rider = in_hand(&mut begun, &plain.id, P1, 1).into_iter().next();
         flush(&mut begun, P1, 10);
         let rider_id = rider.as_ref().map(|card| card.id.clone()).unwrap_or_default();
@@ -368,9 +368,9 @@ mod destroy_field_spells_and_hit_t_ai_6_datacenter_fire {
     #[test]
     fn r280_field_spells_doomed_is_the_count_the_sweep_hits_with_read_without_writing() {
         let mut state = game("fire-read");
-        put(&mut state, &field.id, slot(P1, Backrow, 1), json!({}));
-        put(&mut state, &hard_field.id, slot(P2, Backrow, 1), json!({}));
-        put(&mut state, &field.id, slot(P2, Backrow, 2), json!({}));
+        put_at(&mut state, &field.id, slot(P1, Backrow, 1));
+        put_at(&mut state, &hard_field.id, slot(P2, Backrow, 1));
+        put_at(&mut state, &field.id, slot(P2, Backrow, 2));
         let me = resolving(&mut state, P1);
         let reader = SweepReader {
             state: &state,

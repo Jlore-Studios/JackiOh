@@ -1,12 +1,13 @@
 //! The two cost-changing effects (BUILD M3-T1): R65's input order, read through `effectiveCost` alone, and
 //! R78: both travel with the card.
 
+use jackioh_engine::Row::Units;
 use jackioh_engine::effects::{PlayerModifierSpec, set_cost_mod, set_cost_override};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
-use jackioh_engine::{PlayerId::P1, Row::Units};
 
 use super::fixtures::combat::plain;
-use super::fixtures::harness::{Bench, events_of_type, new_game, put, slot};
+use super::fixtures::harness::{Bench, events_of_type, new_game, put_at, slot};
 use super::fixtures::scripts::x_bolt;
 use crate::rules::fixtures::harness::{json_of, live};
 
@@ -357,7 +358,7 @@ mod set_cost_override_s6_3_cost_r65_m3_t1 {
     fn r78_r766_cost_mod_and_cost_override_go_with_the_buffs_when_the_card_leaves_the_field_for_a_graveyard()
     {
         let mut state = new_game("cost-persists", None);
-        let unit = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let mut sink = Bench::new(&state);
 
         run(

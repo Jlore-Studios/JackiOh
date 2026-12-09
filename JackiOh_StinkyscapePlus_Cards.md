@@ -1080,7 +1080,6 @@ Transform a permanent into one that costs (2) more.
 
 **(4) Spectre**, **Unit, Mindustrial, Legendary, Stinkyscape+, \#106**  
 3/12  
-**Flexible**  
 **Indestructible**  
 **GIGA**  
 **Windfury**  
@@ -1088,7 +1087,6 @@ Transform a permanent into one that costs (2) more.
 **Pierce**  
 \~\~\~  
 6/24  
-**Flexible**  
 **Indestructible**  
 **GIGA**  
 **Windfury**  
