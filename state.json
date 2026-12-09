@@ -9885,15 +9885,11 @@
     "what": "review #6270 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T22:13:27Z",
+    "at": "2026-12-09T22:25:24Z",
     "notes": [
-      "delivered plan #6256 on claude-4 (run 48416666822): interrupted",
-      "delivered review #6267 on claude-8 (run 48413174164): approved",
-      "delivered build #6261 on muse-2 (run 48406350748): built",
-      "started review #6269 on muse-2 (run 48418474875)",
-      "started plan #6256 on claude-8 (run 48418883743)",
-      "nothing more to start: nothing is queued",
-      "#6268: closed, so `bot:merging` is off"
+      "delivered build #6262 on muse-1 (run 48410171340): built",
+      "started review #6270 on muse-1 (run 48420362912)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10597,7 +10593,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T22:13:27Z",
+  "loop_tick": "2026-12-09T22:25:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
