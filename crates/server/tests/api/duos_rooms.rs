@@ -1292,7 +1292,7 @@ mod r1566000_the_account_read_names_the_live_co_op_match {
 
 mod r6244000_a_coop_start_outlives_its_request {
     //! [[R6244000]]: a co-op start runs on its own task from its seat reserve, so a request cut off
-    //! mid-start still ends with the game started or the join undone, both seats held either way.
+    //! mid-start still ends with the game started, both seats held, or the join undone, seats free.
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Mutex, mpsc};
     use std::time::Duration;
