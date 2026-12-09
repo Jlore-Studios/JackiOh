@@ -1915,6 +1915,11 @@ struct ImmutableMark {
     own: bool,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
+    /// R6158000: the side whose pile or slot holds it as the step begins, which a restore of that side reaches.
+    side: PlayerId,
+    /// R6158000: whether its printed keywords (`layers::printed_keywords_of`, before any Buff) make it
+    /// Immutable, which no restore takes away.
+    printed: bool,
     text: TextRecord,
 }
 
@@ -1976,6 +1981,12 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                 zone,
                 own: immutable_by_keywords(state, placed.card, &own),
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
+                side: placed.zone.player(),
+                printed: immutable_by_keywords(
+                    state,
+                    placed.card,
+                    &crate::layers::printed_keywords_of(state, placed.card),
+                ),
                 text: TextRecord::of(placed.card),
             };
             Some((placed.card.id.clone(), mark))
@@ -2004,7 +2015,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
-/// summoned straight from a hand or library keeps its grants.
+/// summoned straight from a hand or library keeps its grants. R6158000: a card after a `rolledBack` of its
+/// side or a `glitched` in the step is judged by its printed keywords, as the snapshot may predate a Buff.
 fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
@@ -2035,6 +2047,8 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
     let mut unjudged: IndexSet<&str> = IndexSet::new();
     // R5166001: cards the step put through R78's reset (a hand or library summon keeps its grants).
     let mut wiped: IndexSet<&str> = IndexSet::new();
+    // R6158000: the sides a board restore or a Glitch has put back as they stood before.
+    let mut put_back: Vec<PlayerId> = Vec::new();
     for event in events {
         let (id, lawful) = match event {
             // R4609001: a Replace in a hand or library, or (R4783002) in an exile or graveyard it was sent
@@ -2076,6 +2090,15 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
                 unjudged.swap_remove(instance_id.as_str());
                 continue;
             }
+            GameEvent::RolledBack { sides, .. } => {
+                put_back.extend(sides.iter().copied());
+                continue;
+            }
+            // R676, R678: a Glitch re-deals the match or both fields.
+            GameEvent::Glitched { .. } => {
+                put_back.extend([PlayerId::P1, PlayerId::P2]);
+                continue;
+            }
             // R4783002: into a zone I23 does not judge.
             GameEvent::Exiled { instance_id, .. } | GameEvent::EnteredGraveyard { instance_id, .. } => {
                 wiped.insert(instance_id);
@@ -2091,7 +2114,9 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
         // R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept.
         let reset_away =
             reset.contains(id) && (mark.zone == ZoneName::Field || wiped.contains(id)) && !mark.reset_own;
-        if lawful || reset_away || released.contains(id) || !judged.contains(id) {
+        // R6158000: one past a restore of its side by its printed keywords: the snapshot may predate a Buff.
+        let restored_away = put_back.contains(&mark.side) && !mark.printed;
+        if lawful || reset_away || restored_away || released.contains(id) || !judged.contains(id) {
             continue;
         }
         found.push(format!(
