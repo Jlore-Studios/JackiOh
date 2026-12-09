@@ -11414,15 +11414,25 @@
     "what": "plan #6211 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-09T12:45:03Z",
+    "at": "2026-12-09T12:56:31Z",
     "notes": [
-      "delivered suggest on muse-4 (run 48302466708): suggested",
-      "delivered suggest on muse-3 (run 48302339037): suggested",
-      "started suggest on muse-3 (run 48305395099)",
-      "started suggest on muse-4 (run 48305550356)",
+      "#6208 needs a plan",
+      "#5764: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered suggest on claude-7 (run 48302697968): suggested",
+      "delivered suggest on claude-4 (run 48302584447): suggested",
+      "delivered suggest on muse-1 (run 48302212745): suggested",
+      "delivered review #6196 on muse-2 (run 48280939079): approved",
+      "started plan #6208 on claude-7 (run 48307855763)",
+      "started plan #6209 on muse-1 (run 48308009590)",
+      "started plan #6210 on muse-2 (run 48308167369)",
+      "started plan #6211 on claude-6 (run 48308329314)",
       "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days",
-      "runner gate: started 2 of 4 waiting run(s) (run 48298918584 on claude/perf-front-end-179681552229703, run 48302087806 on claude/issue-6027); 2 wait for a slot"
+      "#6211: typed it Task",
+      "#6210: typed it Task",
+      "#6209: typed it Task",
+      "#6208: typed it Bug",
+      "#6206: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12128,7 +12138,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T12:45:03Z",
+  "loop_tick": "2026-12-09T12:56:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
