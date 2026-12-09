@@ -9518,15 +9518,8 @@
       "taken_asks": []
     },
     "6167": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48236904245",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-09T05:42:45Z",
-        "until": "2026-12-09T06:12:45Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T05:42:34Z",
         "difficulty": "medium",
@@ -9545,10 +9538,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "in (`noEmbiggenPremium` live, 1/3 cards) |\n- | `crates/cards/src/scripts/meditative_plus/c024_bob_wisconsins_strongest_soldier.rs` | change | Header agrees; verify/complete twins (each mode base; Radiant all four in order; base take needs target) |\n- | `crates/cards/src/scripts/meditative_plus/c025_kys_intuition.rs` | change | Same header treatment; split tests; add twins (code Discover 1-of-3 added Radiant, Radiant face costs (0), full-hand burn) |\n- | `crates/cards/src/scripts/meditative_plus/c026_scratch_pad.rs` | change | Header agrees; verify/complete Radiant twin (scratch craft Radiant, self-exile both faces) |\n- Do not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, `.claude/`; `spec/history/`, `spec/INDEX.md`, `spec/CARDS.md` (daily job owns them); `crates/engine/`, `crates/ai/`, `apps/` (no engine or client change is in scope); no new lint or scan in `crates/tools/tests/acceptance.rs` (this is a one\u2026\n- ## Steps\n- 1. For each of the 33 files in order, open its \u00a78.9 row and its script side by side; check every number in the row's Tunes sentence against the `param` default or literal the hook reads (costs, counts, damage, thresholds, durations).\n- 2. Fix headers to the form `//! Meditative+ #N <Name> (SPEC \u00a78.9 row N, <R-ids>).` with the card name exactly as the row's Name cell and every ruling the Engine cell cites; drop the `BUILD M11 row` clause; keep `script_kept_*`/`script_v0_*` paragraphs untouched (replay history, `R767000`).\n- 3. Where code and row disagree, change the code (the row wins); where the row is ambiguous and the code must choose, write the ruling first (`spec/rulings/R6167xxx.md`, lowest free id; \u00a711 paragraph in new `spec/pending/6167.md`; proving test `r6167xxx_\u2026`), copying the `3f40e301b4` Eternal Return s\u2026\n- 4. Split each of the 17 flat test modules (`c002`, `c003`, `c005`, `c006`, `c007`, `c008`, `c009`, `c010`, `c011`, `c012`, `c013`, `c014`, `c015`, `c017`, `c018`, `c019`, `c025`) into `mod base` / `mod radiant`, copying the `mod base`/`mod radiant` split in `c001_bobs_plan.rs:224,461`; move each Ra\u2026\n- 5. Rename tests to what they prove: `fn r<R>_<behavior>` where a ruling governs (e.g. `c017`: `played_it_deals_2_to_a_declared_enemy_unit` becomes `r1180005_played_it_deals_2_to_a_declared_enemy_unit`; `damage_reads_through_param` becomes `r386_damage_reads_through_param`; `radiant_it_deals_4` beco\u2026\n- 6. Add each missing face twin using that file's existing helpers (`scenario`, `pick::`, `collect_events!`): base behavior already covered implies a Radiant test asserting the Radiant delta from the row (counts above), and vice versa; the five token files (`c001_1`\u2013`c001_5`) get their helpers' Radia\u2026\n- 7. For kept-script versions (`script_v0_*`, `script_kept_*`), leave existing `r767000` tests in place and do not add face twins for retired behavior.\n- 8. Run `cargo test -p jackioh-cards meditative_plus`, then `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings`, and `cargo jackioh spec check` if any ruling, R-id comment, row text, or pending file was added or cited.\n- ## Tests\n- - `cargo test -p jackioh-cards meditative_plus` \u2014 the whole set, base and Radiant.\n- - Per file while working, e.g. `cargo test -p jackioh-cards c017_dogpile`, `cargo test -p jackioh-cards c007_life_mage`, `cargo test -p jackioh-cards c015_book_of_potions`.\n- - New tests live in the file's own `#[cfg(test)] mod tests` (CLAUDE.md rule 6), named `r<R>_<behavior>` (ruling-governed) with `mod base` / `mod radiant` placement proving the face; key additions: `mod radiant` twin of `r1179003_adds_1_random_radiant_potion_card` asserting 2 Radiant potions (`c015`\u2026\n- - `cargo jackioh spec check` \u2014 only if step 3 or a header/ruling touch applies; never run `cargo jackioh spec index`.\n- ## Done when\n- - [ ] Each of the 33 headers names its \u00a78.9 row number, card name and rulings in the `Meditative+ #N` form.\n- - [ ] Every listed behavior in each row has a base-face test and a Radiant-face test, split into `mod base`/`mod radiant` with behavior-proving names.\n- - [ ] Every code-vs-row disagreement found is fixed to the row, with a same-patch ruling only where the row was ambiguous.\n- - [ ] `cargo test -p jackioh-cards meditative_plus` passes; `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are green; `cargo jackioh spec check` is green if rulings or R-ids were touched.\n- - [ ] No file outside the table changed; no test weakened, skipped, or deleted; no row edited beyond proven typos.\n- ## Risks\n- - Behavior fixes change live plays (that is the point), and any fix to a shipped card needs a kept script for old replays under `R767000`; copy the `script_v0_*` + `under_kept` pattern from `c001_bobs_plan.rs:125-161,366-391` and never break replays to fix the present.\n- - Random-pool tests (Bob's Plan, Potion Pouch, NA Tech, KY's Competition) must stay seed-deterministic: reuse the file's seed-search helpers, never hardcode a draw.\n- - KY's Competition and Jazakus/Scratch Pad touch engine subsystems (`subsystems::ky_competition`, ME-CRAFT prompts); test through `Scenario` prompts only, and do not change engine code to satisfy a card test.\n- - Crafted/transient cards (potions, fused cards, code-Discover picks) are not pool members; a new test asserting pool membership for one fails `catalog check` expectations, so assert absence where the row says transient.\n- ## Open questions\n- None. Every decision the task leaves open is settled by its own rules: row over code, ruling only for genuine ambiguity in the `R6167000` block, no new lint or scan, no engine or client changes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6167 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6167/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-09T05:33:16Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -9561,9 +9553,9 @@
       "provider": "muse-4",
       "queued_at": "2026-12-09T05:31:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48236904245",
+      "run_id": "pending:e463ba69-1796795238",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T05:33:16Z",
+      "started_at": "2026-12-09T05:47:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9621,9 +9613,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T05:47:04Z",
+    "at": "2026-12-09T05:47:44Z",
     "url": "",
-    "what": "build #6166 on muse-2"
+    "what": "build #6167 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-09T05:29:08Z",
