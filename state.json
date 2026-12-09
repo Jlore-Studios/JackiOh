@@ -11753,6 +11753,13 @@
     "6218": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48314470998",
+        "model": "claude-sonnet-5-5",
+        "provider": "claude-4",
+        "since": "2026-12-09T13:59:43Z",
+        "until": "2026-12-09T14:29:43Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
