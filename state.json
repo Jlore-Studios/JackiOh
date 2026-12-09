@@ -33963,7 +33963,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6274": {
+        "at": "2026-12-09T23:34:27Z",
+        "why": "Confirmed: the e2e lint block holds only the deckable-filter selector (eslint.config.js:198-206) with no focused-test rule, zero `.only` hits exist, and the ONLINE/built-artifact skips use describe.skip/skipIf; the plan must also add the SYNTAX_FIXTURES fixture eslint-config.test.ts:40 requires."
+      }
+    },
     "auto_approved": [
       "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
