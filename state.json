@@ -34369,7 +34369,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6192": {
+        "at": "2026-12-09T09:15:21Z",
+        "why": "I23's TextRecord (crates/engine/src/testkit/invariants.rs:1766) compares six text fields but never granted_keywords (state.rs:287) or grants (state.rs:471), the two lists behind four shipped Immutable fixes (R5113000, R5226000, R5653000 plus the text fix that bought I23)."
+      }
+    },
     "auto_approved": [
       "2026-12-08T09:12:54Z",
       "2026-12-08T09:12:54Z",
