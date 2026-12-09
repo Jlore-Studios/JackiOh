@@ -12723,6 +12723,13 @@
     "6236": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T17:14:55Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: three web files change by about 5 lines and one test, with no engine, AI, cross-crate contract, migration or large diff."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
