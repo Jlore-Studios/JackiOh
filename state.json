@@ -12917,15 +12917,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6252": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48385912613",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-09T19:46:25Z",
-        "until": "2026-12-09T20:16:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T19:46:13Z",
         "difficulty": "medium",
@@ -12944,10 +12937,9 @@
         "reason": "planned on sonnet",
         "trail": "\\|whenever\\\\|activate\\\" apps/web/src/audio/voiceData.ts |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; cat crates/cards/src/scripts/felinors_vs_humans/c041_icecream_vender.rs | head -60; ls crates/cards/src/scripts/felinors_vs_humans | head -20; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; cat spec/rulings/R5188000.md; echo ----; cat spec/rulings/R5189000.md 2>/dev/null | head -40; cat spec/rulings/R5189001.md | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"pub struct Script\\\" -A60 crates/engine/src/script.rs | head -110\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; ls crates/cards; ls crates/cards/data 2>/dev/null | head; grep -n \\\"TriggerDef\\\" crates/engine/src/script.rs | head; grep -rn \\\"hurt\\\" apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; head -c 1500 apps/web/src/audio/census-baseline.json; echo; grep -n \\\"CENSUS_RANGES\\\" -r apps/web/src --include=*.ts | head; grep -n \\\"census\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 25,60p apps/web/src/audio/sound-space.test.ts; grep -n \\\"felinors\\\" apps/web/src/audio/census-baseline.json | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(type(c), list(c)[:5] if isinstance(c,dict) else c[0])\\nc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json,collections\\nc=json.load(open('crates/cards/catalog.json'))\\nd=c['felinorsvshumans-001']; print(d)\\nx={k:v for \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json,re,glob,collections\\ncat=json.load(open('crates/cards/catalog.json'))\\nrows={}\\nfor f in sorted(glob.glob('crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 1,40p spec/rulings/R2783000.md | cut -c1-1800\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"whenever\\\\|Whenever\\\" crates/engine/src/hook_marks.rs | head -20; grep -rn \\\"\\\\\\\"whenever\\\\\\\"\\\" crates/engine/src --include=*.rs | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -rn \\\"HookKind::Whenever\\\" crates/engine/src --include=*.rs | head; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 1395,1445p crates/engine/src/triggers.rs; grep -n \\\"delayed\\\\|Delayed\\\" crates/engine/src/triggers.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 1092,1180p crates/engine/src/script.rs | grep -n \\\"pub \\\" \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"pub trap\\\\|pub traps\\\\|pub fn trap\\\\|trap:\\\" crates/engine/src/script.rs | head; python3 -I - <<'E'\\nimport re,glob,json,collections\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"has no\\\\|only a\\\\|Unit alone\\\\|kind\\\" apps/web/src/audio/voiceData.ts | head -40; python3 -I -c \\\"\\nimport json;c=json.load(open('cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -rn \\\"has no hurt\\\\|no \\\\${hook}\\\\|has no \\\" apps/web/src/audio/*.ts | grep -v test | head; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 255,300p apps/web/src/audio/soundTables.ts; grep -n \\\"HOOK_KINDS\\\" -B2 -A30 apps/web/src/audio/constants.ts | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"CARD_HOOKS\\\" apps/web/src/audio/constants.ts | head -3; grep -n \\\"startOfTurn\\\\|whenever\\\\|activate\\\\|hurt:\\\" apps/web/src/audio/cons\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; sed -n 200,260p apps/web/src/audio/card-audio.json5 | cut -c1-200; for h in hurt hit startOfTurn endOfTurn whenever activate; do echo \\\"== $h\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json,re,collections\\ncat=json.load(open('crates/cards/catalog.json'))\\ntxt=open('apps/web/src/audio/card-audio.json5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json\\nfor k,n,t,f,tok in json.load(open('/tmp/fvunits.json')):\\n print(k[-6:],n,t,f,'T' if tok else '')\\nE\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252/crates/cards/src/scripts/felinors_vs_humans; for f in c054* c060_1* c060_2* c068* c099* c109* c144* c145* c151* c155* c162* c192* c196* c197* c0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; python3 -I - <<'E'\\nimport json,re\\ncat=json.load(open('crates/cards/catalog.json'))\\nf=json.load(open('/tmp/fvhfields.json'))\\nfor k,v in cat.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"startOfTurn\\\" -B6 -A3 apps/web/src/audio/card-audio.json5 | sed -n 1,30p; grep -n 'felinorsvshumans-0\\\\(19\\\\|20\\\\|36\\\\|43\\\\)\\\"' -A6 a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; git show --stat ca01e48ee1 | head -30; ls crates/cards/patches | head; ls spec/pending | head; grep -n \\\"Patch\\\" docs/issues-and-patches.md | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -rln \\\"card-audio\\\" apps/web/src apps/web/scripts crates/tools/tests 2>/dev/null | head -20; grep -n \\\"card-audio\\\\|budget\\\\|gzip\\\" apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252; grep -n \\\"start_of_turn\\\\|end_of_turn\\\" crates/cards/src/scripts/felinors_vs_humans/c189*.rs crates/cards/src/scripts/felinors_vs_humans/c001*.\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6252/.bot-plan.md\", \"content\": \"Draft (planner, #6252): only apps/web/src/audio/card-audio.json5 changes. 141 Units get `hurt`; ~28 cards get startOfT\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one presentation data file (apps/web/src/audio/card-audio.json5), with no engine, AI, cross-crate, migration or 40-file change.\"} --> ## Goal Give every Felinors vs Humans (`felinorsvshumans-*`) **Unit** ent\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-09T19:26:24Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -12960,9 +12952,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-09T19:22:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48385912613",
+      "run_id": "pending:bcb0a720-1796845669",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T19:26:24Z",
+      "started_at": "2026-12-09T19:48:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13089,9 +13081,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:38:26Z",
+    "at": "2026-12-09T19:48:14Z",
     "url": "",
-    "what": "plan #6240 on claude-8"
+    "what": "build #6252 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-09T19:33:33Z",
