@@ -941,14 +941,15 @@ describe("the setup previews the chosen deck", () => {
     expect(screen.queryByTestId(practiceTestid.defsRetry)).toBeNull();
   });
 
-  it("#6060 the setup previews from the page's catalog and boots no host before a game starts, and an autostarted game asks for no catalog", async () => {
+  it("#6060 the setup previews from the page's catalog and boots one host that sends nothing before a game starts, and an autostarted game asks for no catalog", async () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
     fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
     expect(previewedIds()).not.toEqual([]);
     expect(host.catalogReads()).toBeGreaterThan(0);
-    expect(host.factory).not.toHaveBeenCalled();
+    // #6217: the setup boots its host while the player picks, and the waiting host sends nothing.
+    expect(host.factory).toHaveBeenCalledTimes(1);
     expect(host.requests).toEqual([]);
     cleanup();
 
@@ -957,6 +958,51 @@ describe("the setup previews the chosen deck", () => {
     renderRoute(autostarted);
     await screen.findByTestId("game");
     expect(autostarted.requests.filter((body) => body.type === "catalog")).toEqual([]);
+  });
+});
+
+describe("#6217 the setup pre-boots the practice worker", () => {
+  it("R6217000 the setup mounts one host and sends it nothing", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.requests).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(socketSpy).not.toHaveBeenCalled();
+  });
+
+  it("R6217000 Start reuses the mounted host", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(socketSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    // The game claims the mounted host: no second boot, and the one host starts once.
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.starts()).toHaveLength(1);
+    expect(host.disposals()).toBe(0);
+    // The board preloads its music over fetch, as before; nothing new reaches the site
+    // Worker: no /api/ request and no socket.
+    expect(
+      (fetchSpy.mock.calls as unknown[][]).filter((call) => String(call[0]).includes("/api/")),
+    ).toEqual([]);
+    expect(socketSpy).not.toHaveBeenCalled();
+  });
+
+  it("R6217000 leaving the setup without starting disposes the mounted host", async () => {
+    const host = routeHost();
+    const { unmount } = renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.disposals()).toBe(0);
+    unmount();
+    expect(host.disposals()).toBe(1);
+    expect(host.requests).toEqual([]);
   });
 });
 

@@ -215,6 +215,16 @@
   "stinkyscapeplus-t-terminus-starship-farthest-shore": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Farthest Shore
   "stinkyscapeplus-t-terminus-starship-nightfall-covenant": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Nightfall Covenant
   "stinkyscapeplus-t-terminus-starship-vacuum-psalm": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Vacuum Psalm
+  "stinkyscapeplus-t-terminus-starship-last-light": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Last Light
+  "stinkyscapeplus-t-terminus-starship-ashen-skiff": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Ashen Skiff
+  "stinkyscapeplus-t-terminus-starship-final-ferry": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Final Ferry
+  "stinkyscapeplus-t-terminus-starship-dusk-tender": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Dusk Tender
+  "stinkyscapeplus-t-terminus-starship-cinder-barge": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Cinder Barge
+  "stinkyscapeplus-t-terminus-starship-grave-horizon": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Grave Horizon
+  "stinkyscapeplus-t-terminus-starship-long-goodbye": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Long Goodbye
+  "stinkyscapeplus-t-terminus-starship-cold-sun": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Cold Sun
+  "stinkyscapeplus-t-terminus-starship-final-harvest": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Final Harvest
+  "stinkyscapeplus-t-terminus-starship-starless-hymn": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Starless Hymn
   "stinkyscapeplus-t-ai-01": { cast: { motif: "flight", palette: "Tech/hologram" } }, // Hallucinated Kiwi
   "stinkyscapeplus-t-ai-02": { cast: { motif: "tally", palette: "Tech/glitch" } }, // Data-Poisoned Plum
   "stinkyscapeplus-t-ai-03": "none: vanilla", // Jlockeed Loitering Munition

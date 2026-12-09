@@ -103,7 +103,7 @@ beforeEach(() => {
     createdAt: MADE_AT,
   });
   vi.mocked(getOwnRank).mockResolvedValue(rankBody());
-  vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextOffset: null });
+  vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextBefore: null });
   vi.mocked(getDailySettings).mockResolvedValue({ emailOn: true, hasEmail: true, vapidPublicKey: null, pushDevices: 0 });
 });
 
@@ -254,7 +254,7 @@ describe("R3733000 match history", () => {
   it("R3733000 match history lists recent games with Watch replay linking to /replays", async () => {
     vi.mocked(getReplays).mockResolvedValue({
       replays: [game("m1"), game("m2", { result: "loss", mode: "random" }), game("m3", { mode: null, result: "draw" })],
-      nextOffset: null,
+      nextBefore: null,
     });
     openAt("history");
 
@@ -271,7 +271,7 @@ describe("R3733000 match history", () => {
   });
 
   it("R3957000 a history row's date is one element the stylesheet keeps on one line", async () => {
-    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextBefore: null });
     openAt("history");
 
     const row = await screen.findByTestId(accountTestid.historyRow("m1"));
@@ -282,7 +282,7 @@ describe("R3733000 match history", () => {
   });
 
   it("R3957000 All replays is a button-secondary link, so it is --hit-min tall and takes no band", async () => {
-    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1")], nextBefore: null });
     openAt("history");
 
     await screen.findByTestId(accountTestid.historyRow("m1"));
@@ -294,7 +294,7 @@ describe("R3733000 match history", () => {
   it("R3733000 a queue opponent shows as /replays shows them: a name, or a deleted account", async () => {
     const named = game("m1");
     const gone = game("m2", { opponent: { profileId: "", username: "" } });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [named, gone], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [named, gone], nextBefore: null });
     openAt("history");
 
     const one = await screen.findByTestId(accountTestid.historyRow("m1"));
@@ -307,7 +307,7 @@ describe("R3733000 match history", () => {
 
   it("R3733000 lists only the newest ACCOUNT_HISTORY_ROWS games", async () => {
     const replays = Array.from({ length: ACCOUNT_HISTORY_ROWS + 3 }, (_, index) => game(`g${String(index)}`));
-    vi.mocked(getReplays).mockResolvedValue({ replays, nextOffset: 99 });
+    vi.mocked(getReplays).mockResolvedValue({ replays, nextBefore: "0_g2" });
     openAt("history");
 
     await screen.findByTestId(accountTestid.historyRow("g0"));
@@ -315,19 +315,19 @@ describe("R3733000 match history", () => {
   });
 
   it("R3733000 a game that cannot be shown names why instead of linking, and an empty history says so", async () => {
-    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1", { unavailable: "earlier_patch" })], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [game("m1", { unavailable: "earlier_patch" })], nextBefore: null });
     openAt("history");
     const row = await screen.findByTestId(accountTestid.historyRow("m1"));
     expect(within(row).queryByRole("link", { name: "Watch replay" })).toBeNull();
     cleanup();
 
-    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });
     openAt("history");
     expect(await screen.findByTestId(accountTestid.historyEmpty)).toHaveTextContent("No online game of yours is kept yet.");
   });
 
   it("R3733000 a failed history read says so with Try again, and the rest of the screen stays", async () => {
-    vi.mocked(getReplays).mockRejectedValueOnce(new Error("down")).mockResolvedValue({ replays: [game("m1")], nextOffset: null });
+    vi.mocked(getReplays).mockRejectedValueOnce(new Error("down")).mockResolvedValue({ replays: [game("m1")], nextBefore: null });
     openAt("history");
 
     expect(await screen.findByTestId(accountTestid.historyError)).toHaveAttribute("role", "alert");
@@ -343,7 +343,7 @@ describe("R3733000 the profile header", () => {
   it("R3733000 the header shows the last game's portrait, Member since and Copy", async () => {
     vi.mocked(getReplays).mockResolvedValue({
       replays: [game("m1", { seat: "p2", portraits: { p1: "gary", p2: "timmy" } }), game("m0")],
-      nextOffset: null,
+      nextBefore: null,
     });
     const writeText = vi.fn(async () => {});
     openAt("overview");
@@ -377,7 +377,7 @@ describe("R3733000 the profile header", () => {
   });
 
   it("R3733000 the header wears the default portrait before any game, and no Member since from an older server", async () => {
-    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });
     vi.mocked(getProfile).mockResolvedValue({
       id: "p1",
       email: "player1@example.com",

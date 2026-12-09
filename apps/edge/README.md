@@ -113,6 +113,11 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   with the server's `public, max-age=60`, expired by the data centre after a minute and never served
   stale while the server sleeps (R6190000 amends R6128000, #6190): its answer is the same for every
   reader, and the server marks it `public` for `PLAYER_STATS_CACHE_TTL_SECONDS`.
+- **A sleeping server's loading check is the Worker's** (R6165000, #6165). `GET /api/stats/loading`
+  (`isLoadingCheck`) reaches the server only when its container already runs (`Server.fetchIfAwake`),
+  so a load it runs still shows. While it sleeps, `loadingCheck` answers what a server just started
+  would: no load, none finished, no age, `steps` the server's `LOAD_STEPS` (`STATS_LOAD_STEPS`,
+  `config.test.ts`), `no-store`. A `/stats` visit whose figures the edge holds then wakes nothing.
 - **When it cannot reach the server** (#3618). A server that cannot boot, or that the Worker cannot reach,
   tells nobody itself, so the Worker raises `server.unreachable` (`src/alerts.ts`) when a request's start
   threw or outran `START_WAIT_MS`, and when the daily `/readyz` fails. It tells people as the server's own

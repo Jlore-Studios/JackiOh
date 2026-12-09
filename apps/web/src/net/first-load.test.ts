@@ -485,6 +485,19 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     }
   });
 
+  it("#6217 the entry chunk and its preloads hold no practice-worker text", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Runtime strings found in `src` only in the practice host and its worker (#6217: the setup
+    // boots the worker from the page's handed engine module, so the first load fetches no more);
+    // each must be in some built script, or it would pass vacuously.
+    const workerProbes = ["the practice worker could not start", "the practice engine could not be loaded"];
+    const scripts = [...builtScripts().values()];
+    for (const probe of workerProbes) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
   it("#4222 the practice worker's bundle holds no scene data", () => {
     const assets = join(BUILT, "assets");
     const scripts = readdirSync(assets).filter((name) => name.endsWith(".js"));

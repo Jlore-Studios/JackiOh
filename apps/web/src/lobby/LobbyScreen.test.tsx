@@ -2,11 +2,13 @@
 // closed and removed, and the classic room's join card, against a stubbed server.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
 
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
@@ -16,6 +18,7 @@ import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
 import { LOBBY_POLL_MS } from "./config.ts";
 import { COOP_DECK_KEY } from "./coopDeck.ts";
 import { holdInviteRefusal, takeInviteRefusal } from "./inviteRefusal.ts";
+import { LobbyInviteToast } from "./LobbyInviteToast.tsx";
 import { LobbyScreen, boardOf } from "./LobbyScreen.tsx";
 import { lobbyTestid } from "./testids.ts";
 
@@ -773,5 +776,63 @@ describe("R5801001 a refused pick puts the picker back", () => {
     expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(1);
     expect(picker.value).toBe("d-pyre");
     expect(screen.queryByText(/could not be read/i)).toBeNull();
+  });
+});
+
+describe("R6209000 taking a seat answers the lobby's invite", () => {
+  /** What the tab holds for the inbox, as the bell reads it. */
+  function Held(): ReactElement {
+    return (
+      <ul>
+        {useInvites().map((held) => (
+          <li key={held.code} data-testid="held-invite" data-code={held.code} />
+        ))}
+      </ul>
+    );
+  }
+
+  function invite(code: string, format: "duel" | "coop" | "2v2"): void {
+    act(() => {
+      noteInvite({ code, format, from: { profileId: "p-ana", username: "Ana#1" } });
+    });
+  }
+
+  afterEach(() => {
+    forgetInvites();
+  });
+
+  it("R6209000 taking a seat in the lobby drops its held invite, its toast with it, and keeps another lobby's invite", async () => {
+    invite(CODE, "duel");
+    invite("OTHER1", "coop");
+    serve([lobby()]);
+    render(
+      <>
+        <LobbyScreen token="tok-lobby" code={CODE} />
+        <LobbyInviteToast />
+        <Held />
+      </>,
+    );
+    expect(await screen.findByTestId(lobbyTestid.leave, undefined, SLOW)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual(["OTHER1"]);
+    }, SLOW);
+    const toasts = screen.getAllByTestId(lobbyTestid.inviteToast);
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]).toHaveTextContent("co-op lobby");
+  });
+
+  it("R6209000 reading the lobby without a seat leaves its invite and its toast", async () => {
+    invite(CODE, "duel");
+    serve([lobby({ you: null, seats: [seat(), seat({ role: "guest", player: BO })] })]);
+    render(
+      <>
+        <LobbyScreen token="tok-lobby" code={CODE} />
+        <LobbyInviteToast />
+        <Held />
+      </>,
+    );
+    expect(await screen.findByTestId(lobbyTestid.code, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
+    expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual([CODE]);
   });
 });

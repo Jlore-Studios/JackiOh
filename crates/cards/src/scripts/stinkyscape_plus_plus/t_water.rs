@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ T-water Water (R5680002, R692, R5683001, R5683002).
+//! SPEC §8.15 S++ T-water Water (R5680002, R692, R5683001, R5683002, R6216000).
 //! Bounce a declared Unit; Radiant, the Units beside it too.
 
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_to_aimed, bounce};
@@ -48,8 +48,9 @@ mod tests {
 
     use super::ID;
 
-    const CREDITS: i32 = 7;
-    const RADIANT_CREDITS: i32 = 14;
+    /// R6216000: a sale's draw from its range.
+    const CREDITS: std::ops::RangeInclusive<i32> = 6..=8;
+    const RADIANT_CREDITS: std::ops::RangeInclusive<i32> = 12..=16;
     const ONE: &str = "stand-in (1) 1/1";
     const TWO: &str = "stand-in (2) 2/2";
     const THREE: &str = "stand-in (3) 3/3";
@@ -100,12 +101,16 @@ mod tests {
         }
 
         #[test]
-        fn r2250001_played_it_pays_7_credits() {
+        fn r2250001_played_it_pays_6_to_8_credits() {
             let mut s = holding(false, json!({}), json!({ "field": [TWO] }));
             assert_eq!(credits(&s), None);
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
@@ -222,11 +227,15 @@ mod tests {
         }
 
         #[test]
-        fn r2250001_radiant_played_it_pays_14_credits() {
+        fn r2250001_radiant_played_it_pays_12_to_16_credits() {
             let mut s = holding(true, json!({}), json!({ "field": [TWO] }));
             let target = s.unit_at(P2, 1);
             s.play(ID, pick::targets(pick::instance(&target)));
-            assert_eq!(credits(&s), Some(RADIANT_CREDITS));
+            assert!(
+                credits(&s).is_some_and(|paid| RADIANT_CREDITS.contains(&paid)),
+                "{:?}",
+                credits(&s)
+            );
         }
 
         #[test]
@@ -258,7 +267,11 @@ mod tests {
         let mut s = holding(false, json!({}), json!({}));
         s.play(ID, json!({}));
         assert!(s.hand(P1).is_empty());
-        assert_eq!(credits(&s), Some(CREDITS));
+        assert!(
+            credits(&s).is_some_and(|paid| CREDITS.contains(&paid)),
+            "{:?}",
+            credits(&s)
+        );
     }
 
     #[test]

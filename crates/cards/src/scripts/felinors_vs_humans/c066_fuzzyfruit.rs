@@ -121,5 +121,14 @@ mod tests {
         fn r5263001_summons_a_random_1_cost_felinor_not_radiant_and_gives_it_plus_2_plus_2() {
             summons_a_one_cost_felinor_with_its_buff(true, 2);
         }
+
+        #[test]
+        fn a_full_unit_row_summons_and_buffs_nothing() {
+            let field = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
+            let mut s = board(true, "fuzzyfruit-full", field);
+            s.play(ID, json!({}));
+            assert!(summoned(&s).is_empty());
+            assert_eq!(s.last_count(GameEventType::Buffed), 0);
+        }
     }
 }

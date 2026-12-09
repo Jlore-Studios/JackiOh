@@ -187,6 +187,9 @@ mod tests {
             let backrow = backrow_cards(&s);
             assert_eq!(backrow.len(), 5);
             assert_eq!(of_def(&backrow, TRAP), 5, "all five from the deck");
+            for card in nonempty(backrow, "the recruited Traps") {
+                assert_ne!(card.face_up, Some(true), "{}: set face-down", card.id);
+            }
             assert_eq!(of_def(&s.pile(P1, "library"), TRAP), 1);
             assert_eq!(of_def(&s.hand(P1), TRAP), 0, "nothing is drawn");
         }

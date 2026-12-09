@@ -129,6 +129,17 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r57_a_radiant_spells_three_copies_are_radiant() {
+            let s = whispered(
+                "fvh039-radiant-r57",
+                true,
+                json!([{ "def": SPELL, "radiant": true }, UNIT]),
+            );
+            assert_eq!(s.pile(P1, "library").len(), 2 + 3);
+            assert_eq!(copies(&s), vec![(SPELL.to_string(), true); 3]);
+        }
+
+        #[test]
         fn r5256001_r5238004_three_copies_of_each_spell_in_your_deck() {
             let s = whispered("fvh039-radiant", true, json!([SPELL, UNIT]));
             assert_eq!(s.pile(P1, "library").len(), 2 + 3);

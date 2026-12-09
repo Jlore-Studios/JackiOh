@@ -2,10 +2,8 @@
 // canonical link, linked from the footer, served by public/_redirects (net/deploy-routes.test.ts reads
 // `paths`) and in the sitemap: every card through the deck builder's browse pane, read-only, asking
 // no server anything but the R654 public aggregates. Filter and sort semantics are filters.test.ts's.
-// The tests that open it through `App` are almanac.virtual.test.tsx's: with no layout, this file's grid
-// draws every card, which held such a test on the route's "Loading…" panel for seconds. Each card's procedural
-// picture is stubbed: no test here reads it (the art's own tests do), and painting ~1,000 of them took four of
-// every five seconds of a render, which ran R660 past its timeout in the merge queue on 2026-12-08.
+// The tests through `App` are almanac.virtual.test.tsx's: with no layout, this grid draws every card. Each
+// card's art is stubbed (#6162): no test here reads it, and painting ~1,000 ran R660 past its timeout.
 
 import type { CardDef, Tag } from "@jackioh/shared";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";

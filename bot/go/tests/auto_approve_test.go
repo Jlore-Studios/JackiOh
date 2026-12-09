@@ -163,7 +163,7 @@ func TestAutoApprove_TheJudgeReadsTheWindowAndItsWordLandsOnTheIssue(t *testing.
 	assertEqual(t, judge.Role, "judge")
 	assertIn(t, "## The latest decisions on suggestions", judge.Prompt)
 	for _, call := range r.Calls[:2] { // the survey's and the judge's rubric (#5784)
-		assertIn(t, "- **A speed-up nobody measured.**", call.Prompt)
+		assertIn(t, "- **A speed-up nobody measured**:", call.Prompt)
 		assertNotIn(t, "$rubric", call.Prompt)
 	}
 	assertIn(t, "#30 Patch: an old idea: came to nothing (rejected by @jgoetzmann). Why: nothing acts on it.",
@@ -283,7 +283,7 @@ func TestAutoApprove_TheSurveyAndTheJudgeShareOneRubric(t *testing.T) {
 	}
 	fragment := prompts.Fragment(rubric.Template)
 	assertTrue(t, strings.HasPrefix(fragment, "## What gets rejected"), fragment[:min(len(fragment), 40)])
-	assertIn(t, "- **A speed-up nobody measured.**", fragment)
+	assertIn(t, "- **A speed-up nobody measured**:", fragment)
 	for _, name := range []string{"suggest", "judge"} {
 		names, err := prompts.Placeholders(name, config.PromptsDir)
 		if err != nil {
