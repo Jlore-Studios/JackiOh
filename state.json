@@ -9068,6 +9068,8 @@
       }
     },
     "6145": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T00:37:34Z",
@@ -9081,8 +9083,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"CI: shard rust (test server) into four jobs\"} -->\n- Changed `scripts/ci-shards.toml`: `\"server\" = 1` becomes `\"server\" = 4`, with a dated comment citing the 11m 35s run (#6142), the 1,538 tests, and the `server api` precedent since #3585. No test is skipped or moved, and nothing under `.github/`, `bot/`, `crates/`, `apps/`, `e2e/`, or `spec/` is tou\u2026\n- How I tested it (all commands run, output seen):\n- - Listed the group exactly as CI does (`cargo test -p jackioh-server` with engine/cards at opt-level 1, `-- --skip api:: --list`): 1,538 `: test` lines \u2014 839 `store::`, 496 `actor::`, 47 `bots::`, 19 `loops::`.\n- - `python3 .github/ci/matrix.py matrix | grep \"rust (test server\"` prints exactly `server 1/4` through `server 4/4`, plus the unchanged `server api` and practice jobs, and no bare `server`.\n- - Partition check over the real list: shards hold 397/363/380/397 names, zero duplicates, and their union equals all runnable test names. The 1,538th line is a doctest (`crates/server/src/db/store.rs - db::store (line 5)`), which `matrix.py shard` excludes by design \u2014 ci.yml runs a group's doc test\u2026\n- - `cargo fmt --check` passes; `git status --porcelain -- apps/web/src/wire` is empty.\n- - `cd bot && python3 -m unittest tests.test_ci_matrix.ShardTests tests.test_ci_matrix.WorkflowTests`: 6 tests, OK.\n- - `python3 -m unittest tests.test_ci_matrix.MatrixTests`: 2 failures, both solely the stale pin \u2014 `test_the_committed_files_give_todays_jobs` diffs only on `server` becoming `server 1/4`\u2013`4/4`, and `test_a_count_splits_a_group_into_that_many_jobs` fails on `32 != 29` because the live matrix now yie\u2026\n- - `cargo jackioh spec check`: 3129 rulings, 7373 proofs, ok (no R-id cited, nothing new held).\n- Decisions not settled by the issue:\n- - Comment says 542 actor/bots/loops tests, not the plan's 543: I measured twice on this tree (`--test server` holds 544 tests, 542 under `actor|bots|loops::`, plus 2 `shared_helpers::`), so I wrote what I saw.\n- - Rejected a count of 2 (lands near 8 minutes with no headroom) and 8 (wastes runners; the job is partly compile-bound so extra shards buy nearly nothing), as the plan weighed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6142 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6142/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6142,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T01:39:13Z",
         "from_run": "48197703574",
         "gates": [
           {
@@ -9174,7 +9179,14 @@
         "source": "build",
         "until": "2026-12-09T02:08:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-09T01:38:13Z",
+      "run_id": "pending:fa91beb9-1796780321",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T01:39:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9188,9 +9200,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T01:27:52Z",
+    "at": "2026-12-09T01:39:13Z",
     "url": "",
-    "what": "review #6144 on muse-3"
+    "what": "review #6145 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T01:23:05Z",
