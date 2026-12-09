@@ -29,6 +29,7 @@ pub use crate::geometry::{
 pub use crate::giga::{enters_giga, is_giga, lanes_of, occupant_at};
 pub use crate::grants::*;
 pub use crate::graveyard_play::*;
+pub use crate::heroic::{MIGHTY, heroic_modes, heroic_options, mighty};
 pub use crate::kill_credit::*;
 pub use crate::layers::*;
 pub use crate::mana::*;

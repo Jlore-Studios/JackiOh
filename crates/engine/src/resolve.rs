@@ -188,6 +188,8 @@ pub struct CastOptions {
     pub aim_at: Option<String>,
     /// R3920001: a cast from the deck, no play (`deck_cast.rs`).
     pub from_deck: Option<bool>,
+    /// R5865010: a Cast on Discard, no play (`discard_cast.rs`).
+    pub from_discard: Option<bool>,
 }
 
 /// R70: a free cast that counts as a play (cost paid 0) and uses Echo: §10.5's pipeline past steps 1 and 2
