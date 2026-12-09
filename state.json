@@ -12926,6 +12926,13 @@
     "6254": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T19:34:20Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No rule line holds: three JSON keys and web unit tests in one app, no engine, AI, cross-crate contract, migration or large diff."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
