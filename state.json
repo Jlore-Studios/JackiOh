@@ -13561,17 +13561,9 @@
     "what": "revise #6173 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-09T21:27:41Z",
+    "at": "2026-12-09T21:38:58Z",
     "notes": [
-      "delivered plan #6262 on muse-1 (run 48406474740): planned",
-      "delivered review #6266 on claude-6 (run 48406236155): approved",
-      "delivered plan #6258 on claude-1 (run 48403976332): planned",
-      "started build #6258 on claude-1 (run 48410055409)",
-      "started build #6262 on muse-1 (run 48410171340)",
-      "started revise #6173 on claude-6 (run 48410300323)",
-      "nothing more to start: nothing is queued",
-      "#6265: closed, so `bot:merging` is off",
-      "#6249: closed, so `bot:merging` is off"
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -14275,7 +14267,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T21:27:41Z",
+  "loop_tick": "2026-12-09T21:38:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
