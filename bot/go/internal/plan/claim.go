@@ -142,6 +142,9 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		if written != "" && assignment.Action == "build" {
 			planned.Set("plan_in_issue", written)
 		}
+		if names[config.LabelPlanFirst] {
+			planned.Set("plan_first", true) // a person reads its plan before it is built (#6046)
+		}
 		by := record.Obj("difficulty_by")
 		planned.Set("rating", pyjson.New("difficulty", candidate.Difficulty,
 			"source", queue.RatingSource(names, record),

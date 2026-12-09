@@ -20,7 +20,7 @@
     ]
   },
   "max_turns": { "plan": 150, "build": 400, "fix": 300, "revise": 300, "review": 100, "suggest": 120 },
-  "call_timeout_minutes": 150,
+  "call_timeout_minutes": { "default": 150, "plan": 45 },
   "job_budget_minutes": 330,
   "min_minutes_for_a_call": 25,
   "max_review_cycles": { "hard": 10, "medium": 3 },

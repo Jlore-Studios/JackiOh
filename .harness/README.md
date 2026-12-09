@@ -20,7 +20,9 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   whose section the status loop draws (its switches are in [`.squishy/`](../.squishy/README.md));
   its `modes` give the night bot `fullsend` ([Fullsend](../bot/README.md#fullsend)).
 - `max_turns`: each role's turn cap. `call_timeout_minutes`, `job_budget_minutes`,
-  `min_minutes_for_a_call`: a call's and a run's time limits.
+  `min_minutes_for_a_call`: a call's and a run's time limits. `call_timeout_minutes` is one number
+  or one per role beside a `default`: a plan call stops at 45 minutes, every other at 150 ([The
+  plan](../bot/README.md#the-plan)).
 - `max_review_cycles`: build and review rounds per item, by difficulty. `max_failures`: failures
   before an item steps up ([Rating, strikes and the step
   up](../bot/README.md#rating-strikes-and-the-step-up)).
