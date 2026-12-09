@@ -72,9 +72,9 @@ describe("R3572001: the Stinkyscape+ set draws its own art", () => {
     expect(drawn.family).toBe(stinkySubject(tsunami.id, tsunami.name, tsunami.tags, tsunami.type).family);
     expect(drawn.family).not.toBe("swarm");
     expect(stinkySubject(swarmer.id, swarmer.name, swarmer.tags, swarmer.type).family).not.toBe("swarm");
-    // Its picture is the painter's under Tsunami's name; nor does its own name draw a swarm (R6216006).
+    // Its picture is the painter's under Tsunami's name, which its own name draws too, no swarm (R6216006).
     const painted = stinkyscapeSvg(swarmer.id, tsunami.name, swarmer.tags, swarmer.type, false);
-    expect(stinkyscapeSvg(swarmer.id, swarmer.name, swarmer.tags, swarmer.type, false)).not.toBe(painted);
+    expect(stinkyscapeSvg(swarmer.id, swarmer.name, swarmer.tags, swarmer.type, false)).toBe(painted);
   });
 
   it("R3572001 every entry of the set is routed to its art, and no other set's card is", () => {
