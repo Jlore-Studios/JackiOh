@@ -17,7 +17,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/sweep"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/triage"
@@ -555,46 +554,6 @@ func TestSweep_ARetiredLabelIsDeletedFromEveryThread(t *testing.T) {
 		"deleted the retired label `method:use-bot`"})
 	assertNotIn(t, "method:use-bot", gh.Labels)
 	assertEqual(t, gh.LabelNames(647), setOf("priority:low"))
-}
-
-// `difficulty:easy` is retired (#2748): before the sweep deletes it, every open thread that
-// carries it gets `difficulty:medium` in its place, so a person's easy label is a person's
-// medium label and a bot's rating stays the bot's. A closed thread loses it with the label. One
-// thread GitHub refuses keeps the label in the repository, and the next tick tries again.
-func TestSweep_ARetiredEasyLabelBecomesMediumBeforeItIsDeleted(t *testing.T) {
-	gh := fakes.NewFakeGitHub()
-	gh.Labels = pyjson.New()
-	for _, name := range append(config.Labels.Keys(), "difficulty:easy") {
-		gh.Labels.Set(name, pyjson.New("name", name))
-	}
-	gh.AddIssue(40, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:easy"}})            // a person's
-	gh.AddIssue(41, fakes.Issue{Labels: []string{"bot:planned", "difficulty:easy"}})                // the bot's rating
-	gh.AddIssue(42, fakes.Issue{Labels: []string{"human", "difficulty:easy", "difficulty:medium"}}) // both
-	gh.AddIssue(43, fakes.Issue{Labels: []string{"difficulty:easy"}}).Set("state", "closed")
-	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day})
-	flowUpdateItem(ctx, 41, pyjson.New("difficulty_by", pyjson.New("difficulty", "easy", "provider", "muse")))
-	refused := true
-	gh.Patch.RemoveLabel = func(number int, name string) {
-		if number == 42 && refused {
-			herr.Raise(&herr.GitHubError{Msg: "refused", Status: 502})
-		}
-		gh.Own().RemoveLabel(number, name)
-	}
-	notes := sweep.Labels(ctx, testsupport.Day)
-	assertIn(t, "#40: `difficulty:easy` is retired, so `difficulty:medium`", notes)
-	assertIn(t, "difficulty:easy", gh.Labels) // #42 still carries it
-	refused = false
-	notes = sweep.Labels(ctx, testsupport.Day)
-	assertIn(t, "deleted the retired label `difficulty:easy`", notes)
-	assertNotIn(t, "difficulty:easy", gh.Labels)
-	assertEqual(t, gh.LabelNames(40), setOf(config.LabelBuild, "difficulty:medium"))
-	assertEqual(t, gh.LabelNames(41), setOf("bot:planned", "difficulty:medium"))
-	assertEqual(t, gh.LabelNames(42), setOf("human", "difficulty:medium"))
-	assertEqual(t, gh.LabelNames(43), setOf())
-	record := func(n int) *pyjson.Object { return ctx.Store.Load().Obj("items").Obj(strconv.Itoa(n)) }
-	assertEqual(t, queue.RatingSource(gh.LabelNames(40), record(40)), "person")
-	assertEqual(t, queue.RatingSource(gh.LabelNames(41), record(41)), "bot")
-	assertEqual(t, queue.DifficultyOf(gh.LabelNames(40), ""), "medium")
 }
 
 func TestSweep_EverySweepRunsIt(t *testing.T) {

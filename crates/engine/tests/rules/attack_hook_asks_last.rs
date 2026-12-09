@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::damage_combat::{
     Recorder, answer, grunt, in_pile, last_asker, notes, playing, recorder, replays_to, round_trip,
 };
-use crate::rules::fixtures::harness::{input, put, slot};
+use crate::rules::fixtures::harness::{input, put_at, slot};
 
 /// Room to spare: a hook that re-asks after its answer stops here.
 const MOST_ANSWERS: usize = 8;
@@ -37,12 +37,7 @@ fn answer_live(game: &mut Recorder) {
 #[test]
 fn an_attackers_hooks_that_each_end_on_a_question_run_once_and_the_attack_lands_once() {
     let mut state = playing("ask-last-attacker");
-    let asker = put(
-        &mut state,
-        &last_asker.id,
-        slot(P1, Row::Units, 1),
-        Default::default(),
-    );
+    let asker = put_at(&mut state, &last_asker.id, slot(P1, Row::Units, 1));
     let health = state.players.p2.hero.health;
     let mut game = recorder(&state);
     game.play(input(json!({
@@ -72,13 +67,8 @@ fn an_attackers_hooks_that_each_end_on_a_question_run_once_and_the_attack_lands_
 #[test]
 fn r5710000_a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_combat_follows() {
     let mut state = playing("ask-last-defender");
-    let attacker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-    let asker = put(
-        &mut state,
-        &last_asker.id,
-        slot(P2, Row::Units, 1),
-        Default::default(),
-    );
+    let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let asker = put_at(&mut state, &last_asker.id, slot(P2, Row::Units, 1));
     let mut game = recorder(&state);
     game.play(input(json!({
         "type": "attack", "attackerId": attacker.id, "targetId": asker.id, "playerId": "p1"

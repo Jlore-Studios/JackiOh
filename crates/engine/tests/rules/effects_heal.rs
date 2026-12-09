@@ -2,10 +2,11 @@
 //! a unit capped at its max health, a hero uncapped (§3).
 
 use jackioh_engine::effects::heal::heal;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, plain};
-use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put, slot};
+use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put_at, slot};
 
 /// `self_` is this id's card as it stands at the run's start.
 #[derive(Default)]
@@ -83,12 +84,7 @@ mod heal_x_r19_m3_t1 {
     #[test]
     fn r19_heal_x_takes_damage_off_a_unit_and_never_past_its_max_health() {
         let mut state = new_game("heal-unit", None);
-        let unit = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        ); // 5/10
+        let unit = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1)); // 5/10
         live_mut(&mut state, &unit.id).damage = 6;
         let mut sink = Bench::new(&state);
 
@@ -131,12 +127,7 @@ mod heal_x_r19_m3_t1 {
     #[test]
     fn the_cap_a_unit_heals_to_is_its_buffed_max_health_read_through_the_layers() {
         let mut state = new_game("heal-buffed", None);
-        let unit = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // 5/10
+        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         live_mut(&mut state, &unit.id).buffs = AttackHealth { attack: 0, health: 5 }; // layer 4: max health 15
         live_mut(&mut state, &unit.id).damage = 12;
         let mut sink = Bench::new(&state);
@@ -165,26 +156,26 @@ mod heal_x_r19_m3_t1 {
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "selfHero" }, "amount": 20 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
-        assert_eq!(state.players[PlayerId::P1].hero.health, HERO_HEALTH + 20);
+        assert_eq!(state.players[P1].hero.health, HERO_HEALTH + 20);
 
-        state.players[PlayerId::P2].hero.health = 8;
+        state.players[P2].hero.health = 8;
         run(
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "enemyHero" }, "amount": 50 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
-        assert_eq!(state.players[PlayerId::P2].hero.health, 58);
+        assert_eq!(state.players[P2].hero.health, 58);
 
         run(
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "chosen" }, "amount": 2 })),
-            chosen(Some(vec![Selection::Hero { player: PlayerId::P2 }])),
+            chosen(Some(vec![Selection::Hero { player: P2 }])),
         );
-        assert_eq!(state.players[PlayerId::P2].hero.health, 60);
+        assert_eq!(state.players[P2].hero.health, 60);
         let pairs: Vec<(Value, Value)> = events_of_type(&sink.events, GameEventType::Healed)
             .iter()
             .map(|event| {
@@ -205,12 +196,7 @@ mod heal_x_r19_m3_t1 {
     #[test]
     fn heals_nothing_when_there_is_no_target_and_a_non_positive_amount_does_nothing() {
         let mut state = new_game("heal-fizzle", None);
-        let unit = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &unit.id).damage = 3;
         let mut sink = Bench::new(&state);
 
@@ -236,11 +222,11 @@ mod heal_x_r19_m3_t1 {
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "selfHero" }, "amount": -5 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
 
         assert_eq!(live(&state, &unit.id).damage, 3);
-        assert_eq!(state.players[PlayerId::P1].hero.health, HERO_HEALTH);
+        assert_eq!(state.players[P1].hero.health, HERO_HEALTH);
         assert_eq!(sink.events.len(), 0);
     }
 }
@@ -251,12 +237,7 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
     #[test]
     fn heal_to_full_removes_all_of_a_unit_s_damage_19() {
         let mut state = new_game("heal-full", None);
-        let unit = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // 5/10
+        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         live_mut(&mut state, &unit.id).damage = 9;
         let mut sink = Bench::new(&state);
 
@@ -286,33 +267,33 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
     #[test]
     fn a_hero_has_no_maximum_health_so_heal_to_full_leaves_it_alone() {
         let mut state = new_game("heal-full-hero", None);
-        state.players[PlayerId::P1].hero.health = 4;
+        state.players[P1].hero.health = 4;
         let mut sink = Bench::new(&state);
 
         run(
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "selfHero" }, "toFull": true })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
 
-        assert_eq!(state.players[PlayerId::P1].hero.health, 4);
+        assert_eq!(state.players[P1].hero.health, 4);
         assert_eq!(sink.events.len(), 0);
     }
 
     #[test]
     fn heal_up_to_n_raises_a_hero_to_n_and_never_lowers_one_already_above_it() {
         let mut state = new_game("heal-upto-hero", None);
-        state.players[PlayerId::P1].hero.health = 12;
+        state.players[P1].hero.health = 12;
         let mut sink = Bench::new(&state);
 
         run(
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "selfHero" }, "upTo": 30 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
-        assert_eq!(state.players[PlayerId::P1].hero.health, 30);
+        assert_eq!(state.players[P1].hero.health, 30);
         assert_eq!(
             healed(&sink),
             json!([{ "type": "healed", "targetId": "hero-p1", "amount": 18 }])
@@ -322,37 +303,27 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "selfHero" }, "upTo": 30 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
-        assert_eq!(state.players[PlayerId::P1].hero.health, 30);
+        assert_eq!(state.players[P1].hero.health, 30);
         assert_eq!(healed_count(&sink), 1);
 
-        state.players[PlayerId::P2].hero.health = 45;
+        state.players[P2].hero.health = 45;
         run(
             &mut sink,
             &mut state,
             heal_args(json!({ "target": { "of": "enemyHero" }, "upTo": 30 })),
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
-        assert_eq!(state.players[PlayerId::P2].hero.health, 45);
+        assert_eq!(state.players[P2].hero.health, 45);
     }
 
     #[test]
     fn heal_up_to_n_on_a_unit_stops_at_n_and_at_the_unit_s_max_health() {
         let mut state = new_game("heal-upto-unit", None);
-        let unit = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // 5/10
+        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         live_mut(&mut state, &unit.id).damage = 8; // health 2
-        let other = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        ); // 3/3
+        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2)); // 3/3
         live_mut(&mut state, &other.id).damage = 2;
         let mut sink = Bench::new(&state);
 

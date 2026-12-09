@@ -12,7 +12,7 @@ use jackioh_engine::subsystems::rotation::{RotationArgs, rotate_rings};
 use super::fixtures::combat::cleaver;
 use super::fixtures::field::{banner, fuser};
 use super::fixtures::harness::{
-    act, events_of_type, live, new_game, put, run_effect, run_on_sink as run, sink_for, slot,
+    act, events_of_type, live, new_game, put_at, run_effect, run_on_sink as run, sink_for, slot,
 };
 use super::fixtures::keywords_783::{
     cloaked_bolt, cloaked_field, crater_trap, crater_unit, first_striker, flyer, flying_reborner,
@@ -119,8 +119,8 @@ mod r783000_ranged {
     fn r783000_a_ranged_attacker_takes_nothing_back_declared_or_forced() {
         // Declared: the Ranged 2/3 hits the 3/3 for 2, taking none of its 3.
         let mut state = board("r783000-declared");
-        let archer = put(&mut state, &ranged().id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let archer = put_at(&mut state, &ranged().id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         let (refused, events) = declare(&mut state, &archer.id, &target.id);
         assert_eq!(refused, None);
         assert_eq!(damage_on(&state, &target.id), 2);
@@ -128,16 +128,16 @@ mod r783000_ranged {
 
         // Forced: the same.
         let mut forced = board("r783000-forced");
-        let archer = put(&mut forced, &ranged().id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut forced, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let archer = put_at(&mut forced, &ranged().id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut forced, &grunt().id, slot(P2, Row::Units, 1));
         let events = force(&mut forced, &archer.id, &target.id);
         assert_eq!(events_of_type(&events, GameEventType::AttackDeclared).len(), 1);
         assert_eq!(damage_on(&forced, &target.id), 2);
         took_nothing_back(&forced, &events, &archer.id);
 
         let mut plain = board("r783000-plain");
-        let attacker = put(&mut plain, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut plain, &ranged().id, slot(P2, Row::Units, 1), json!({}));
+        let attacker = put_at(&mut plain, &grunt().id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut plain, &ranged().id, slot(P2, Row::Units, 1));
         declare(&mut plain, &attacker.id, &target.id);
         assert_eq!(damage_on(&plain, &attacker.id), 2);
         assert!(in_graveyard(&plain, P2, &target.id));
@@ -146,8 +146,8 @@ mod r783000_ranged {
     #[test]
     fn r783000_against_a_ranged_defender_first_strike_and_poisonous_strike_back() {
         let mut state = board("r783000-both");
-        let archer = put(&mut state, &ranged().id, slot(P1, Row::Units, 1), json!({}));
-        let other = put(&mut state, &ranged().id, slot(P2, Row::Units, 1), json!({}));
+        let archer = put_at(&mut state, &ranged().id, slot(P1, Row::Units, 1));
+        let other = put_at(&mut state, &ranged().id, slot(P2, Row::Units, 1));
         declare(&mut state, &archer.id, &other.id);
         assert_eq!(damage_on(&state, &archer.id), 2);
         assert_eq!(damage_on(&state, &other.id), 2);
@@ -155,13 +155,8 @@ mod r783000_ranged {
         // The Ranged defender's First Strike and Poisonous kill the attacker first: it deals nothing (§4.3
         // step 1).
         let mut striking = board("r783000-first-strike");
-        let archer = put(&mut striking, &ranged().id, slot(P1, Row::Units, 1), json!({}));
-        let striker = put(
-            &mut striking,
-            &ranged_striker().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
+        let archer = put_at(&mut striking, &ranged().id, slot(P1, Row::Units, 1));
+        let striker = put_at(&mut striking, &ranged_striker().id, slot(P2, Row::Units, 1));
         declare(&mut striking, &archer.id, &striker.id);
         assert!(
             in_graveyard(&striking, P1, &archer.id),
@@ -175,18 +170,8 @@ mod r783000_ranged {
         // Ranged Trample 4/2 into First Strike 3/1: without Ranged it dies first and nothing reaches the hero
         // (R176); with it, 3 tramples through.
         let mut state = board("r783000-lethal");
-        let trampler = put(
-            &mut state,
-            &ranged_trampler().id,
-            slot(P1, Row::Units, 1),
-            json!({}),
-        );
-        let striker = put(
-            &mut state,
-            &first_striker().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
+        let trampler = put_at(&mut state, &ranged_trampler().id, slot(P1, Row::Units, 1));
+        let striker = put_at(&mut state, &first_striker().id, slot(P2, Row::Units, 1));
         let projected = projected_damage(&state, &live(&state, &trampler.id), &on_unit(&state, &striker.id));
         assert_eq!(projected, 3);
 
@@ -203,15 +188,10 @@ mod r783001_ranged_and_cleave {
     #[test]
     fn r783001_a_ranged_cleavers_splash_lands_and_nothing_strikes_back() {
         let mut state = board("r783001-cleave");
-        let cleaving = put(
-            &mut state,
-            &ranged_cleaver().id,
-            slot(P1, Row::Units, 2),
-            json!({}),
-        );
-        let left = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-        let target = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
-        let right = put(&mut state, &grunt().id, slot(P2, Row::Units, 3), json!({}));
+        let cleaving = put_at(&mut state, &ranged_cleaver().id, slot(P1, Row::Units, 2));
+        let left = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+        let target = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
+        let right = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 3));
         let (refused, events) = declare(&mut state, &cleaving.id, &target.id);
         assert_eq!(refused, None);
         // The target and both neighbors take the hit; none strikes back.
@@ -228,10 +208,10 @@ mod r783002_flying {
     #[test]
     fn r783002_only_flying_or_ranged_attack_a_flying_unit_legal_actions_and_refusal_agree() {
         let mut state = board("r783002-who");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let archer = put(&mut state, &ranged().id, slot(P1, Row::Units, 2), json!({}));
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Units, 3), json!({}));
-        let bird = put(&mut state, &flyer().id, slot(P2, Row::Units, 1), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let archer = put_at(&mut state, &ranged().id, slot(P1, Row::Units, 2));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Units, 3));
+        let bird = put_at(&mut state, &flyer().id, slot(P2, Row::Units, 1));
 
         assert!(!attack_targets(&state, &walker.id).contains(&bird.id));
         assert!(attack_targets(&state, &archer.id).contains(&bird.id));
@@ -246,9 +226,9 @@ mod r783002_flying {
     #[test]
     fn r783002_a_forced_attack_it_forbids_does_not_happen() {
         let mut state = board("r783002-forced");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let archer = put(&mut state, &ranged().id, slot(P1, Row::Units, 2), json!({}));
-        let bird = put(&mut state, &flyer().id, slot(P2, Row::Units, 1), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let archer = put_at(&mut state, &ranged().id, slot(P1, Row::Units, 2));
+        let bird = put_at(&mut state, &flyer().id, slot(P2, Row::Units, 1));
 
         let events = force(&mut state, &walker.id, &bird.id);
         assert!(events_of_type(&events, GameEventType::AttackDeclared).is_empty());
@@ -269,7 +249,7 @@ mod r783002_flying {
             next_turn_mod: 0,
             perm_mod: 0,
         };
-        let bird = put(&mut state, &flyer().id, slot(P2, Row::Units, 2), json!({}));
+        let bird = put_at(&mut state, &flyer().id, slot(P2, Row::Units, 2));
 
         cast_now(&mut state, &quake().id, P1, false);
         assert_eq!(damage_on(&state, &bird.id), 1);
@@ -289,7 +269,7 @@ mod r783002_flying {
 
         let mut cried = board("r783002-cry");
         cried.players.p1.mana.current = 4;
-        let bird = put(&mut cried, &flyer().id, slot(P2, Row::Units, 2), json!({}));
+        let bird = put_at(&mut cried, &flyer().id, slot(P2, Row::Units, 2));
         let shooter = new_instance(&mut cried, &sniper().id, P1, Zone::Hand { player: P1 });
         cried.players.p1.hand.push(shooter.clone());
         cried = act(
@@ -306,9 +286,9 @@ mod r783002_flying {
 
         // Cleave's splash, no attack on it (R1026).
         let mut split = board("r783002-cleave");
-        let axe = put(&mut split, &cleaver.id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut split, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-        let bird = put(&mut split, &flyer().id, slot(P2, Row::Units, 2), json!({}));
+        let axe = put_at(&mut split, &cleaver.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut split, &grunt().id, slot(P2, Row::Units, 1));
+        let bird = put_at(&mut split, &flyer().id, slot(P2, Row::Units, 2));
         let (refused, _) = declare(&mut split, &axe.id, &target.id);
         assert_eq!(refused, None);
         assert!(damage_on(&split, &bird.id) > 0 || in_graveyard(&split, P2, &bird.id));
@@ -317,15 +297,10 @@ mod r783002_flying {
     #[test]
     fn r783002_its_attack_position_taunt_binds_only_flying_and_ranged() {
         let mut state = board("r783002-taunt");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let archer = put(&mut state, &ranged().id, slot(P1, Row::Units, 2), json!({}));
-        let wall = put(
-            &mut state,
-            &flying_taunter().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let archer = put_at(&mut state, &ranged().id, slot(P1, Row::Units, 2));
+        let wall = put_at(&mut state, &flying_taunter().id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
 
         // The walker may not attack the Flying Taunt, so it isn't bound.
         let walking = attack_targets(&state, &walker.id);
@@ -345,14 +320,9 @@ mod r783003_flying_lands {
     #[test]
     fn r783003_in_defense_anything_attacks_it_and_its_taunt_binds_all() {
         let mut state = board("r783003-lands");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let wall = put(
-            &mut state,
-            &flying_taunter().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let wall = put_at(&mut state, &flying_taunter().id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
         set_position(&mut state, &wall.id, Position::Def);
 
         // Landed, anything may attack it; its Taunt binds the walker too.
@@ -362,8 +332,8 @@ mod r783003_flying_lands {
 
         // A plain Flying unit in Defense Position has that position's Taunt.
         let mut plain = board("r783003-plain");
-        let walker = put(&mut plain, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let bird = put(&mut plain, &flyer().id, slot(P2, Row::Units, 1), json!({}));
+        let walker = put_at(&mut plain, &grunt().id, slot(P1, Row::Units, 1));
+        let bird = put_at(&mut plain, &flyer().id, slot(P2, Row::Units, 1));
         set_position(&mut plain, &bird.id, Position::Def);
         assert_eq!(attack_targets(&plain, &walker.id), vec![bird.id.clone()]);
         let (refused, _) = declare(&mut plain, &walker.id, &bird.id);
@@ -437,8 +407,8 @@ mod r1081000_flying_backrow {
             play_refusal(&state, &plain.id, json!({ "row": "backrow", "lane": 1 }))
                 .contains("played on top of")
         );
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
-        let target = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
+        let target = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         let (refused, _) = declare(&mut state, &wing.id, &target.id);
         assert_eq!(refused, None);
         assert_eq!(damage_on(&state, &target.id), 2);
@@ -482,8 +452,8 @@ mod r1081000_flying_backrow {
         );
 
         let mut fought = next;
-        let walker = put(&mut fought, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-        let archer = put(&mut fought, &ranged().id, slot(P2, Row::Units, 2), json!({}));
+        let walker = put_at(&mut fought, &grunt().id, slot(P2, Row::Units, 1));
+        let archer = put_at(&mut fought, &ranged().id, slot(P2, Row::Units, 2));
         let (refused, _) = declare(&mut fought, &walker.id, &bird.id);
         assert!(refused.is_some_and(|refusal| refusal.contains("Flying or Ranged")));
         let (refused, _) = declare(&mut fought, &archer.id, &bird.id);
@@ -494,13 +464,8 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_flying_stack_lists_every_zone() {
         let mut state = board("r1081000-stack");
-        let _blocker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let flag = put(
-            &mut state,
-            &cloaked_field().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let _blocker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let flag = put_at(&mut state, &cloaked_field().id, slot(P1, Row::Backrow, 1));
         let stacker = in_hand_with_mana(&mut state, &flying_stacker().id, P1);
         let zones = legal_zones_for(&state, P1, &stacker, &[]);
         assert!(zones.contains(&unit_zone(1)), "the occupied unit zone is offered");
@@ -541,14 +506,9 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_backrow_flyer_in_defense_lands() {
         let mut state = board("r1081000-defense");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let wall = put(
-            &mut state,
-            &flying_taunter().id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let other = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let wall = put_at(&mut state, &flying_taunter().id, slot(P2, Row::Backrow, 1));
+        let other = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
         set_position(&mut state, &wall.id, Position::Def);
         assert_eq!(attack_targets(&state, &walker.id), vec![wall.id.clone()]);
         assert_eq!(attack_refusal(&state, &walker.id, &wall.id), "");
@@ -582,7 +542,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_no_double_count() {
         let mut state = board("r1081000-once");
-        let bird = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
+        let bird = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 2));
         let quest: QuestDef = json_as(json!({
             "id": "q",
             "text": "q",
@@ -624,8 +584,8 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_backrow_flyer_attacks_and_switches_by_action() {
         let mut state = board("r1081000-actions");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
-        let target = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
+        let target = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         // `legal_actions` offers attack and switch; `reduce` takes all it offers.
         assert!(attack_targets(&state, &wing.id).contains(&target.id));
         let offered = legal_actions(&state, P1);
@@ -652,7 +612,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_backrow_flyer_is_ready_again_at_its_controllers_turn() {
         let mut state = board("r1081000-ready");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
         state = act(
             &state,
             json!({ "type": "switchPosition", "instanceId": wing.id, "playerId": "p1" }),
@@ -676,15 +636,15 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_backrow_flyer_at_zero_health_dies_and_meets_every_unit_effect() {
         let mut state = board("r1081000-all");
-        let mine = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 3), json!({}));
-        let theirs = put(&mut state, &flyer().id, slot(P2, Row::Backrow, 2), json!({}));
+        let mine = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 3));
+        let theirs = put_at(&mut state, &flyer().id, slot(P2, Row::Backrow, 2));
         cast_now(&mut state, &quake().id, P1, false);
         assert_eq!(damage_on(&state, &mine.id), 1);
         assert_eq!(damage_on(&state, &theirs.id), 1);
 
         // Damage past its health is the §4.5 check's, as for any unit.
         let mut doomed = board("r1081000-dies");
-        let wing = put(&mut doomed, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let wing = put_at(&mut doomed, &flyer().id, slot(P1, Row::Backrow, 1));
         if let Some(card) = find_instance_mut(&mut doomed, &wing.id) {
             card.damage = 3;
         }
@@ -710,7 +670,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_backrow_flyer_is_one_trigger_holder() {
         let mut state = board("r1081000-holder");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
         let held = cards_in_trigger_order(&state)
             .into_iter()
             .filter(|holder| holder.card.id == wing.id)
@@ -723,7 +683,7 @@ mod r1081000_flying_backrow {
     fn r1081000_a_standing_unit_that_lost_flying_still_swaps_rotates_and_is_stolen_standing() {
         // A board swap sets it down standing, Flying or not.
         let mut state = board("r1081000-swap");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 2));
         vanilla(&mut state, &wing.id);
         run_effect(
             &mut state,
@@ -738,7 +698,7 @@ mod r1081000_flying_backrow {
         assert!(active_units_of(&state, P2).iter().any(|unit| unit.id == wing.id));
 
         let mut ring = board("r1081000-rotate");
-        let wing = put(&mut ring, &flyer().id, slot(P1, Row::Backrow, 5), json!({}));
+        let wing = put_at(&mut ring, &flyer().id, slot(P1, Row::Backrow, 5));
         vanilla(&mut ring, &wing.id);
         {
             let mut sink = sink_for(&mut ring);
@@ -773,7 +733,7 @@ mod r1081000_flying_backrow {
         assert!(stands(&ring, player, &wing.id), "and stands where it landed");
 
         let mut taken = board("r1081000-steal");
-        let wing = put(&mut taken, &flyer().id, slot(P2, Row::Backrow, 3), json!({}));
+        let wing = put_at(&mut taken, &flyer().id, slot(P2, Row::Backrow, 3));
         vanilla(&mut taken, &wing.id);
         run_effect(&mut taken, steal(json_as(json!({ "instanceId": wing.id }))), P1);
         assert_eq!(live(&taken, &wing.id).controller, P1);
@@ -787,20 +747,10 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_cleave_beside_a_backrow_flyer_reaches_only_units_standing_there() {
         let mut state = board("r1081000-cleave");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
-        let neighbor = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 3), json!({}));
-        let trap = put(
-            &mut state,
-            &crater_trap().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let splasher = put(
-            &mut state,
-            &ranged_cleaver().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 2));
+        let neighbor = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 3));
+        let trap = put_at(&mut state, &crater_trap().id, slot(P1, Row::Backrow, 1));
+        let splasher = put_at(&mut state, &ranged_cleaver().id, slot(P2, Row::Units, 1));
         let (refused, events) = declare(&mut state, &splasher.id, &wing.id);
         assert_eq!(refused, None);
         assert_eq!(damage_on(&state, &wing.id), 2);
@@ -821,7 +771,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_transform_replaces_a_standing_unit_with_a_unit_where_it_stands() {
         let mut state = board("r1081000-transform");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 2));
         run_effect(
             &mut state,
             transform(json_as(json!({ "instanceId": wing.id, "defId": grunt().id }))),
@@ -846,9 +796,9 @@ mod r1081000_flying_backrow {
     fn r1081000_a_tribute_frees_a_backrow_zone_only_when_nothing_would_resume() {
         // A lone standing Flying Unit, tributed, frees its zone for Flying.
         let mut state = board("r1081000-tribute-lone");
-        let lone = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let lone = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
         for lane in 2..=5 {
-            put(&mut state, &flyer().id, slot(P1, Row::Backrow, lane), json!({}));
+            put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, lane));
         }
         let bird = in_hand_with_mana(&mut state, &flyer().id, P1);
         let zones = legal_zones_for(&state, P1, &bird, std::slice::from_ref(&lone.id));
@@ -859,12 +809,7 @@ mod r1081000_flying_backrow {
 
         // Stacked on a Field Spell, that resumes (R13): nothing freed.
         let mut stacked = board("r1081000-tribute-pile");
-        let field = put(
-            &mut stacked,
-            &cloaked_field().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let field = put_at(&mut stacked, &cloaked_field().id, slot(P1, Row::Backrow, 1));
         let mut rider = new_instance(&mut stacked, &flying_stacker().id, P1, Zone::Hand { player: P1 });
         assert!(place_standing_on_field(
             &mut stacked,
@@ -878,7 +823,7 @@ mod r1081000_flying_backrow {
             Some(rider.id.clone())
         );
         for lane in 2..=5 {
-            put(&mut stacked, &flyer().id, slot(P1, Row::Backrow, lane), json!({}));
+            put_at(&mut stacked, &flyer().id, slot(P1, Row::Backrow, lane));
         }
         let bird = in_hand_with_mana(&mut stacked, &flyer().id, P1);
         let zones = legal_zones_for(&stacked, P1, &bird, std::slice::from_ref(&rider.id));
@@ -892,12 +837,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_standing_reborn_unit_returns_standing() {
         let mut state = board("r1081000-reborn");
-        let wing = put(
-            &mut state,
-            &flying_reborner().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let wing = put_at(&mut state, &flying_reborner().id, slot(P1, Row::Backrow, 1));
         if let Some(card) = find_instance_mut(&mut state, &wing.id) {
             card.damage = 2;
         }
@@ -921,7 +861,7 @@ mod r1081000_flying_backrow {
         state.turn = 4;
         state.active = P1;
         state.phase = Phase::Main;
-        let holder = put(&mut state, &fuser.id, slot(P1, Row::Backrow, 2), json!({}));
+        let holder = put_at(&mut state, &fuser.id, slot(P1, Row::Backrow, 2));
         if let Some(card) = find_instance_mut(&mut state, &holder.id) {
             card.granted_keywords.push(Keyword::Immutable);
         }
@@ -943,7 +883,7 @@ mod r1081000_flying_backrow {
         state.turn = 4;
         state.active = P1;
         state.phase = Phase::Main;
-        let holder = put(&mut state, &fuser.id, slot(P1, Row::Backrow, 2), json!({}));
+        let holder = put_at(&mut state, &fuser.id, slot(P1, Row::Backrow, 2));
         // A Flying Unit played into the carrier's zone is its one Unit this stay.
         let bird = in_hand_with_mana(&mut state, &flyer().id, P1);
         let mut state = act(
@@ -980,7 +920,7 @@ mod r1081000_flying_backrow {
     /// p1's flyer standing in backrow lane 2, dormant under a Flying Stack Unit. Returns the top and the
     /// Unit beneath.
     fn flyer_beneath_a_stack_flyer(state: &mut GameState) -> (CardInstance, CardInstance) {
-        let under = put(state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
+        let under = put_at(state, &flyer().id, slot(P1, Row::Backrow, 2));
         let top = in_hand_with_mana(state, &flying_stacker().id, P1);
         *state = act(
             state,
@@ -1074,7 +1014,7 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_a_vanilla_keeps_a_standing_unit_alive_at_1_health() {
         let mut state = board("r1081000-vanilla");
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
         if let Some(card) = find_instance_mut(&mut state, &wing.id) {
             card.buffs.health = 2;
             card.damage = 3;
@@ -1104,8 +1044,8 @@ mod r1081000_flying_backrow {
             Some(jackioh_engine::cry_trigger::CryPlace::Field)
         );
         // It destroyed what its hit doomed (R42).
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
-        let mut victim = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
+        let mut victim = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         victim.last_damaged_by = Some(wing.id.clone());
         assert_eq!(
             killer_of(&state, Some(&victim)).map(|card| card.id.clone()),
@@ -1130,8 +1070,8 @@ mod r1081000_flying_backrow {
     #[test]
     fn r1081000_every_enemy_unit_allured_takes_a_standing_one_too() {
         let mut state = board("r1081000-allure");
-        let walker = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
+        let walker = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
         run_effect(&mut state, allure_enemy_units(), P2);
         let watched: Vec<&str> = state
             .delayed
@@ -1150,9 +1090,9 @@ mod r1081000_flying_backrow {
         // `field_game` registers the banner: +2 attack to its controller's field cards.
         let mut state = super::super::fixtures::field::field_game("r1081000-numbers");
         register_keywords_783();
-        put(&mut state, &banner.id, slot(P1, Row::Backrow, 5), json!({}));
-        let wing = put(&mut state, &flyer().id, slot(P1, Row::Backrow, 1), json!({}));
-        let grounded = put(&mut state, &flyer().id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 5));
+        let wing = put_at(&mut state, &flyer().id, slot(P1, Row::Backrow, 1));
+        let grounded = put_at(&mut state, &flyer().id, slot(P1, Row::Units, 1));
         let stats = |id: &str| current_stats(&state, &live(&state, id)).expect("a Unit has stats");
         // The aura is layer 5, read by the unit row and the backrow zone alike.
         assert_eq!(stats(&grounded.id).attack, 4);
@@ -1186,14 +1126,9 @@ mod r1081000_flying_backrow {
     fn r1081000_a_standing_unit_is_no_backrow_card_but_one_of_the_units_to_every_walk() {
         use jackioh_engine::effects::{cards_in_card_scope, cards_in_scope, steal};
         let mut state = board("r1081000-walks");
-        let walker = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-        let wing = put(&mut state, &flyer().id, slot(P2, Row::Backrow, 2), json!({}));
-        let field = put(
-            &mut state,
-            &plague_field().id,
-            slot(P2, Row::Backrow, 3),
-            json!({}),
-        );
+        let walker = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+        let wing = put_at(&mut state, &flyer().id, slot(P2, Row::Backrow, 2));
+        let field = put_at(&mut state, &plague_field().id, slot(P2, Row::Backrow, 3));
         let (walker, wing, field) = (walker.id, wing.id, field.id);
         let units = {
             let mut sink = sink_for(&mut state);
@@ -1246,7 +1181,7 @@ mod r1728000_animating_a_standing_unit {
 
     /// A flyer standing in p1's backrow zone 2 in Defense, entered turn 2 and spent.
     fn spent_flyer(state: &mut GameState) -> CardInstance {
-        let wing = put(state, &flyer().id, slot(P1, Row::Backrow, 2), json!({}));
+        let wing = put_at(state, &flyer().id, slot(P1, Row::Backrow, 2));
         set_position(state, &wing.id, Position::Def);
         if let Some(card) = find_instance_mut(state, &wing.id) {
             card.summoned_turn = Some(2);

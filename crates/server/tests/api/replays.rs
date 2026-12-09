@@ -23,6 +23,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow, Room, StoreError};
 
+use crate::support::common::default_seat_loadout;
 use crate::support::deps::{add_user, call, empty_test_app};
 use crate::support::engine::{
     TEST_GLITCH_SWAP, begun_game, decks_that_open_on_the_mulligans, fake_deck, hand_card, install_test_cards,
@@ -1150,22 +1151,6 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
 
     use jackioh_server::actor::engine::dealt_cards;
 
-    fn defaults() -> Value {
-        json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    }
-
     fn entries(deck: &[String], key: &str, id: &str) -> Vec<Value> {
         deck.iter()
             .collect::<BTreeSet<_>>()
@@ -1178,12 +1163,12 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
     async fn r1834003_a_page_carries_its_steps_picks() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-loadouts", PLAYED_ACTIONS);
-        let mut seat_a = defaults();
+        let mut seat_a = default_seat_loadout();
         seat_a["table"] = json!("table-felt");
         seat_a["foil"] = json!("foil-holo-sweep");
         let loadouts = json!([
             { "seat": seat_a, "cards": entries(&played.decks.0, "border", "border-bone") },
-            { "seat": defaults(), "cards": entries(&played.decks.1, "foil", "foil-rainbow") },
+            { "seat": default_seat_loadout(), "cards": entries(&played.decks.1, "foil", "foil-rainbow") },
         ]);
         let mut finish = Finish::new("replay-dressed", &played, now_ms());
         finish.row = json!({ "loadouts": loadouts });
@@ -1205,7 +1190,7 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
                 let (status, body) =
                     get(&app, &format!("/api/replays/replay-dressed?from={from}"), token).await;
                 assert_eq!(status, 200, "{body}");
-                assert_eq!(body["loadouts"], json!({ "p1": seat_a, "p2": defaults() }));
+                assert_eq!(body["loadouts"], json!({ "p1": seat_a, "p2": default_seat_loadout() }));
                 let steps = body["steps"].as_array().cloned().unwrap_or_default();
                 let shown: BTreeSet<(String, String)> = steps
                     .iter()
@@ -1251,7 +1236,7 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
         seed_finished(&app, Finish::new("replay-plain", &old, now_ms()), &old).await;
         let (status, body) = get(&app, "/api/replays/replay-plain?from=0", &tokens.a).await;
         assert_eq!(status, 200, "{body}");
-        assert_eq!(body["loadouts"], json!({ "p1": defaults(), "p2": defaults() }));
+        assert_eq!(body["loadouts"], json!({ "p1": default_seat_loadout(), "p2": default_seat_loadout() }));
         assert_eq!(body["cardLoadouts"], json!([]));
     }
 }

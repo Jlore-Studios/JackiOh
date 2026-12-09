@@ -3,11 +3,12 @@
 //! their tests; here test-only granters join the fixture catalog. Thread-local registries: nothing outlives a
 //! test.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::call_to_chaos_plus::immutable;
 use crate::rules::fixtures::combat::{plain, trampler};
-use crate::rules::fixtures::harness::{both, in_hand, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, in_hand, live, new_game, put_at, slot};
 
 /// A text-less Field Spell, indexed from 1981.
 fn field_spell(name: &str, index: u32) -> CardDef {
@@ -76,7 +77,7 @@ fn board(seed: &str) -> GameState {
     scripts.extend(local_scripts());
     register_scripts(scripts);
     state.turn = 4;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state.pending = None;
     state.players.p1.mana.current = 5;
@@ -106,7 +107,7 @@ fn add_mod(state: &mut GameState, body: Value) {
 }
 
 fn first_in_hand(state: &mut GameState, def_id: &str) -> CardInstance {
-    in_hand(state, def_id, PlayerId::P1, 1)
+    in_hand(state, def_id, P1, 1)
         .first()
         .expect("a card in hand")
         .clone()
@@ -118,37 +119,32 @@ mod r662_granted_combo_live_a_granted_combo_answers_the_next_play {
     #[test]
     fn r662_a_quickstrikers_flag_on_the_field_is_live_once_a_card_has_been_played_this_turn() {
         let mut state = board("gf-striker");
-        put(
-            &mut state,
-            &striker().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        assert!(!query::granted_combo_live(&state, PlayerId::P1));
+        put_at(&mut state, &striker().id, slot(P1, Row::Backrow, 1));
+        assert!(!query::granted_combo_live(&state, P1));
         played_one(&mut state, 3);
-        assert!(query::granted_combo_live(&state, PlayerId::P1));
+        assert!(query::granted_combo_live(&state, P1));
         // The other seat's plays and permanents are its own.
-        assert!(!query::granted_combo_live(&state, PlayerId::P2));
+        assert!(!query::granted_combo_live(&state, P2));
     }
 
     #[test]
     fn r662_a_combo_draw_or_quickstriker_damage_rider_counts_a_spent_turns_rider_or_a_draw_of_0_does_not() {
         let mut state = board("gf-riders");
         played_one(&mut state, 3);
-        assert!(!query::granted_combo_live(&state, PlayerId::P1));
+        assert!(!query::granted_combo_live(&state, P1));
         add_mod(&mut state, json!({ "kind": "comboDraw", "amount": 0 }));
-        assert!(!query::granted_combo_live(&state, PlayerId::P1));
+        assert!(!query::granted_combo_live(&state, P1));
         add_mod(&mut state, json!({ "kind": "comboDraw", "amount": 1 }));
-        assert!(query::granted_combo_live(&state, PlayerId::P1));
+        assert!(query::granted_combo_live(&state, P1));
 
         let mut later = board("gf-riders-2");
         played_one(&mut later, 3);
         later.players.p1.mods.push(json_as(json!({
             "id": "old", "kind": "quickstrikerDamage", "expiry": { "until": "thisTurn", "turn": 1 }
         })));
-        assert!(!query::granted_combo_live(&later, PlayerId::P1));
+        assert!(!query::granted_combo_live(&later, P1));
         add_mod(&mut later, json!({ "kind": "quickstrikerDamage" }));
-        assert!(query::granted_combo_live(&later, PlayerId::P1));
+        assert!(query::granted_combo_live(&later, P1));
     }
 }
 
@@ -158,29 +154,24 @@ mod r662_gifted_would_make_radiant_step_3s_question_asked_of_a_hand_card_now {
     #[test]
     fn r662_the_first_card_costing_the_threshold_or_less_this_turn_and_not_one_already_radiant() {
         let mut state = board("gf-gifted");
-        put(
-            &mut state,
-            &gifted().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &gifted().id, slot(P1, Row::Backrow, 1));
         let cheap = first_in_hand(&mut state, &plain.id);
         let dear = first_in_hand(&mut state, &two_cost().id);
         assert!(query::gifted_would_make_radiant(
             &state,
-            PlayerId::P1,
+            P1,
             &live(&state, &cheap.id)
         ));
         assert!(!query::gifted_would_make_radiant(
             &state,
-            PlayerId::P1,
+            P1,
             &live(&state, &dear.id)
         ));
 
         find_instance_mut(&mut state, &cheap.id).expect("in hand").radiant = true;
         assert!(!query::gifted_would_make_radiant(
             &state,
-            PlayerId::P1,
+            P1,
             &live(&state, &cheap.id)
         ));
         find_instance_mut(&mut state, &cheap.id).expect("in hand").radiant = false;
@@ -189,7 +180,7 @@ mod r662_gifted_would_make_radiant_step_3s_question_asked_of_a_hand_card_now {
         played_one(&mut state, 1);
         assert!(!query::gifted_would_make_radiant(
             &state,
-            PlayerId::P1,
+            P1,
             &live(&state, &cheap.id)
         ));
     }
@@ -197,16 +188,11 @@ mod r662_gifted_would_make_radiant_step_3s_question_asked_of_a_hand_card_now {
     #[test]
     fn r662_without_a_gifted_program_on_the_players_side_nothing_qualifies() {
         let mut state = board("gf-gifted-none");
-        put(
-            &mut state,
-            &gifted().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &gifted().id, slot(P2, Row::Backrow, 1));
         let cheap = first_in_hand(&mut state, &plain.id);
         assert!(!query::gifted_would_make_radiant(
             &state,
-            PlayerId::P1,
+            P1,
             &live(&state, &cheap.id)
         ));
     }
@@ -225,39 +211,21 @@ mod r662_lethal_attackers_of_r44s_projection_over_the_enemy_units_acting_now {
     #[test]
     fn r662_names_the_enemy_units_whose_attack_on_the_hero_would_be_lethal_and_only_those() {
         let mut state = board("gf-lethal");
-        let big = put(
-            &mut state,
-            &trampler.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        ); // 6/4
-        let small = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        ); // 3/3
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        assert_eq!(lethal_ids(&state, PlayerId::P1), Vec::<String>::new());
+        let big = put_at(&mut state, &trampler.id, slot(P2, Row::Units, 1)); // 6/4
+        let small = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2)); // 3/3
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        assert_eq!(lethal_ids(&state, P1), Vec::<String>::new());
 
         state.players.p1.hero.health = 6;
-        assert_eq!(lethal_ids(&state, PlayerId::P1), vec![big.id.clone()]);
+        assert_eq!(lethal_ids(&state, P1), vec![big.id.clone()]);
         state.players.p1.hero.health = 3;
-        assert_eq!(
-            lethal_ids(&state, PlayerId::P1),
-            vec![big.id.clone(), small.id.clone()]
-        );
+        assert_eq!(lethal_ids(&state, P1), vec![big.id.clone(), small.id.clone()]);
         // Armor counts (§4.4 step 2): neither blow passes 10 Armor.
         state.players.p1.hero.armor = 10;
-        assert_eq!(lethal_ids(&state, PlayerId::P1), Vec::<String>::new());
+        assert_eq!(lethal_ids(&state, P1), Vec::<String>::new());
         // Own units never threaten their hero: p2's list is p1's unit alone.
         state.players.p2.hero.health = 1;
-        assert_eq!(lethal_ids(&state, PlayerId::P2), vec![mine.id.clone()]);
+        assert_eq!(lethal_ids(&state, P2), vec![mine.id.clone()]);
     }
 }
 
@@ -274,37 +242,22 @@ mod r662_fusable_permanents_of_where_85s_fuse_could_land {
     #[test]
     fn r662_every_permanent_of_the_players_but_the_one_excepted_and_never_an_immutable_one() {
         let mut state = board("gf-fusable");
-        let trap = put(
-            &mut state,
-            &striker().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let trap = put_at(&mut state, &striker().id, slot(P1, Row::Backrow, 1));
         assert_eq!(
-            fusable_ids(&state, PlayerId::P1, Some(trap.id.as_str())),
+            fusable_ids(&state, P1, Some(trap.id.as_str())),
             Vec::<String>::new()
         );
-        put(
-            &mut state,
-            &immutable.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        put_at(&mut state, &immutable.id, slot(P1, Row::Units, 1));
         assert_eq!(
-            fusable_ids(&state, PlayerId::P1, Some(trap.id.as_str())),
+            fusable_ids(&state, P1, Some(trap.id.as_str())),
             Vec::<String>::new()
         );
-        let body = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let body = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         assert_eq!(
-            fusable_ids(&state, PlayerId::P1, Some(trap.id.as_str())),
+            fusable_ids(&state, P1, Some(trap.id.as_str())),
             vec![body.id.clone()]
         );
-        let mut all = fusable_ids(&state, PlayerId::P1, None);
+        let mut all = fusable_ids(&state, P1, None);
         all.sort();
         let mut expected = vec![body.id.clone(), trap.id.clone()];
         expected.sort();
@@ -318,36 +271,31 @@ mod r662_condition_active_rule_5_a_hand_card_glows_for_a_condition_another_card_
     #[test]
     fn r662_a_quickstriker_on_the_field_and_a_card_played_every_hand_card_glows_in_the_owners_view_only() {
         let mut state = board("gf-glow-striker");
-        put(
-            &mut state,
-            &striker().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &striker().id, slot(P1, Row::Backrow, 1));
         let card = first_in_hand(&mut state, &plain.id);
         assert!(!condition::condition_active(
             &state,
             &live(&state, &card.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Hand
         ));
         played_one(&mut state, 3);
         assert!(condition::condition_active(
             &state,
             &live(&state, &card.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Hand
         ));
-        let hand = view_for(&state, PlayerId::P1).you.hand;
+        let hand = view_for(&state, P1).you.hand;
         assert!(
             matches!(&hand, HandView::Cards(cards) if cards.iter().all(|view| view.condition_active == Some(true)))
         );
         // Rule 3 first: not in the other seat's turn.
-        state.active = PlayerId::P2;
+        state.active = P2;
         assert!(!condition::condition_active(
             &state,
             &live(&state, &card.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Hand
         ));
     }
@@ -355,24 +303,19 @@ mod r662_condition_active_rule_5_a_hand_card_glows_for_a_condition_another_card_
     #[test]
     fn r662_a_gifted_program_lights_the_hand_cards_it_would_make_radiant_and_not_the_rest() {
         let mut state = board("gf-glow-gifted");
-        put(
-            &mut state,
-            &gifted().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &gifted().id, slot(P1, Row::Backrow, 1));
         let cheap = first_in_hand(&mut state, &plain.id);
         let dear = first_in_hand(&mut state, &two_cost().id);
         assert!(condition::condition_active(
             &state,
             &live(&state, &cheap.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Hand
         ));
         assert!(!condition::condition_active(
             &state,
             &live(&state, &dear.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Hand
         ));
     }
@@ -380,23 +323,13 @@ mod r662_condition_active_rule_5_a_hand_card_glows_for_a_condition_another_card_
     #[test]
     fn r662_a_granted_condition_never_lights_a_card_on_the_field() {
         let mut state = board("gf-glow-field");
-        put(
-            &mut state,
-            &striker().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        put_at(&mut state, &striker().id, slot(P1, Row::Backrow, 1));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         played_one(&mut state, 3);
         assert!(!condition::condition_active(
             &state,
             &live(&state, &unit.id),
-            PlayerId::P1,
+            P1,
             ConditionZone::Field
         ));
     }
