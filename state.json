@@ -4135,11 +4135,11 @@
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "48216584455",
+            "run": "48227583209",
             "tier": "strong"
           }
         ],
-        "sha": "79c58a724b821af6cd331c7823a52c3d0556dfdc",
+        "sha": "3aa287e85e9da8cf92061ac571eb4320b234bb84",
         "tiers": {
           "claude": "strong"
         }
