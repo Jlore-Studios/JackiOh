@@ -9205,15 +9205,9 @@
     "what": "review #6145 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T01:34:10Z",
+    "at": "2026-12-09T01:41:31Z",
     "notes": [
-      "delivered revise #6136 on claude-8 (run 48203372350): built",
-      "delivered review #5971 on muse-2 (run 48203146528): approved",
-      "delivered revise #5950 on claude-1 (run 48201588513): built",
-      "delivered build #6142 on muse-1 (run 48197703574): built",
-      "started review #6145 on muse-1 (run 48206653391)",
-      "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
+      "runner gate: started 0 of 14 waiting run(s); 14 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
