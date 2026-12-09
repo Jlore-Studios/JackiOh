@@ -13720,6 +13720,8 @@
       }
     },
     "6268": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T20:58:59Z",
@@ -13733,8 +13735,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6260/docs/bot-calibration.md\", \"offset\": 238, \"limit\": 16}\n- Bash: {\"command\": \"sed -n 1,20p .bot-notes.md; git status --porcelain\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6260/docs/bot-calibration.md\", \"old_string\": \"- **Stinkyscape++ is still gated from the AI's decks (R5677000), so a later run fo\u2026\n- Bash: {\"command\": \"grep -n \\\"later run\\\\|still gated\\\" docs/bot-calibration.md; git status --porcelain; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDone: bullet replaced in docs/bot-calibration.md; spec check ok; only that file changed.\\n\\n## Log\\n- Edited bullet, ran grep, git s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run\"} --> The Generation 14 section of `docs/bot-calibration.md` no longer says a later calibration run follows the lifting of St\u2026"
       },
       "issue": 6260,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T21:57:12Z",
         "from_run": "48403867164",
         "gates": [
           {
@@ -13826,7 +13831,11 @@
         "source": "build",
         "until": "2026-12-09T22:26:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-09T21:56:19Z",
+      "run_id": "pending:a6997426-1796853412",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16339191566,
@@ -13844,6 +13853,9 @@
         "provider": "claude-3",
         "run": "48403867164"
       },
+      "started_at": "2026-12-09T21:57:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -13857,9 +13869,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T21:47:51Z",
+    "at": "2026-12-09T21:57:12Z",
     "url": "",
-    "what": "review #6267 on claude-8"
+    "what": "review #6268 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-09T21:45:41Z",
