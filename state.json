@@ -9563,6 +9563,13 @@
     "6168": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T05:57:44Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule 5: adding the missing face tests across 232 scripts will change about 40 files or more, and the issue itself says hard. Any behavior fix also needs a kept script, a pending fragment and a ruling."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
