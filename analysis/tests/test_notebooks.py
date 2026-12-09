@@ -101,9 +101,11 @@ def pass2_entry(
     return entry
 
 
-def pass2_line(forced, tier, *entries):
+def pass2_line(forced, tier, *entries, **fields):
     """A pass-2 line (`sweep --pass2`'s): the card forced, and every at-risk card the AI was dealt."""
-    return {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+    line = {"forced": forced, "tier": tier, "games": 24, "cards": list(entries), "suspects": []}
+    line.update(fields)
+    return line
 
 
 @pytest.fixture
@@ -128,7 +130,15 @@ def flagged_sweep(tmp_path):
         sweep_line("core-011", "hard", ["timeout"], timeouts=1, face="radiant"),
         sweep_line("core-002", "easy", face="radiant"),
         pass2_line("core-011", "easy", pass2_entry("core-011", playable=ban_turns, plays=0), pass2_entry("gone-001", games=6)),
-        pass2_line("core-011", "hard", pass2_entry("core-011", face="radiant", errors=1)),
+        pass2_line(
+            "core-011",
+            "hard",
+            pass2_entry("core-011", face="radiant", errors=1),
+            firstFailure={
+                "seed": "sweep2:hard:core-011:radiant:7",
+                "error": {"seat": "p1", "message": "controller ai threw: canned boom"},
+            },
+        ),
         pass2_line("classic-020", "hard", pass2_entry("classic-020", plays=harm_plays, delta=-60.0)),
         pass2_line("core-002", "easy", pass2_entry("core-002", playable=ban_turns, plays=1)),
         pass2_line("core-002", "hard", pass2_entry("core-002", raw_timeouts=5)),
@@ -220,6 +230,10 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     assert "faces: base 9, radiant 2" in text
     assert "Tempo Timmy (hard): flagged on the Radiant face only" in text
     assert "Speciesist (easy): flagged on the base face only" in text
+    # The first failing game's seed and message are shown beside pass 2's rows, as display only.
+    assert "first_failure_seed" in text
+    assert "sweep2:hard:core-011:radiant:7" in text
+    assert "controller ai threw: canned boom" in text
 
     # Pass 2, the pass that bans: each state under its own heading, a ban apart from a cleared-but-watched card.
     assert "6 pass-2 rows: 4 at-risk cards at 2 tiers, 144 games dealt, 3 banned, 1 watched, 1 cleared, 1 unswept" in text

@@ -27,6 +27,9 @@
 //! cargo jackioh sweep --due [REV]                  the ids a sweep is due over since REV (R1678000)
 //! ```
 //!
+//! The report names each error or timeout flag's first failing game (its seed and first error) and each
+//! suspect's, for replay: triage only, read by no flag or ban.
+//!
 //! Pass 2 needs every slice's pass 1 first (the at-risk list is the whole sweep's); a slice writes each
 //! line as it lands, so one cut short keeps what it finished: rerun the rest.
 //! Tooling, so it may read the clock (`Instant`) and files; `crates/ai` stays pure and receives the
@@ -43,9 +46,10 @@ use indexmap::IndexSet;
 use serde_json::Value;
 
 use jackioh_ai::{
-    AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH, SlowDecision, SweepFace, SweepFlag,
-    SweepOptions, SweepPass2, SweepResult, SweepStats, ai_generation, at_risk_ids, face_flags,
-    pass2_keep_out, pass2_stats, retimed_over_limit, sweep_at_risk, sweep_card, sweep_verdict,
+    AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH, SlowDecision, SweepFace,
+    SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats, ThrownError,
+    ai_generation, at_risk_ids, face_flags, pass2_keep_out, pass2_stats, retimed_over_limit, sweep_at_risk,
+    sweep_card, sweep_flags, sweep_verdict,
 };
 use jackioh_engine::catalog::{CatalogQueryArgs, query};
 use jackioh_engine::testkit::preview_every_set;
@@ -82,6 +86,9 @@ const CLEARED_LABEL: &str = "Cleared ids:";
 const NOT_JUDGED: &str = "not judged";
 
 /// R1675000: the line under the `## Pass 2` heading that says what `NOT_JUDGED` means.
+/// The report's section naming each error or timeout flag's first failing game.
+const FIRST_FAILURES_HEADING: &str = "## First failing games (the game and error behind each error or timeout flag: for replay, read by no flag or ban)";
+
 const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: this report did not sweep it, so it keeps the row an earlier report gave it (R1675000).";
 
 /// The line that opens `shadow_ban.rs`'s header block, the part of it `--write` owns.
@@ -204,6 +211,56 @@ fn name_of(def_id: &str) -> String {
     jackioh_cards::CATALOG
         .get(def_id)
         .map_or_else(|| def_id.to_string(), |def| def.name.clone())
+}
+
+/// A thrown error as the report prints it: its seat and message, the message on one line.
+fn error_text(error: &ThrownError) -> String {
+    format!(
+        "{}: {}",
+        error.seat.as_str(),
+        error.message.split_whitespace().collect::<Vec<_>>().join(" ")
+    )
+}
+
+/// `, first error <seat>: <message>`, or nothing when the game has none.
+fn first_error_note(error: Option<&ThrownError>) -> String {
+    error.map_or_else(String::new, |error| {
+        format!(", first error {}", error_text(error))
+    })
+}
+
+/// One entry of the first-failing-games section: the error or timeout flags `stats` raises and the game
+/// behind them, or nothing when it raises neither.
+fn failure_line(stats: &SweepStats, tier: &str, pass: u8, failure: &SweepFirstFailure) -> Option<String> {
+    let flags: Vec<SweepFlag> = sweep_flags(stats)
+        .into_iter()
+        .filter(|flag| matches!(flag, SweepFlag::Error | SweepFlag::Timeout))
+        .collect();
+    if flags.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "- {}: {} {} at {tier}, {} face, pass {pass}: first failing game {}{}",
+        flag_names(&flags),
+        stats.def_id,
+        name_of(&stats.def_id),
+        stats.face.as_str(),
+        failure.seed,
+        first_error_note(failure.error.as_ref())
+    ))
+}
+
+/// The section's entries: pass 1's lines in order, then pass 2's, each by the forced card's own entry.
+fn first_failure_lines(first: &[SweepResult], second: &[SweepPass2]) -> Vec<String> {
+    let pass1 = first.iter().filter_map(|result| {
+        let failure = result.first_failure.as_ref()?;
+        failure_line(&result.stats, result.tier.as_str(), 1, failure)
+    });
+    let pass2 = second.iter().filter_map(|result| {
+        let failure = result.first_failure.as_ref()?;
+        failure_line(result.cards.first()?, result.tier.as_str(), 2, failure)
+    });
+    pass1.chain(pass2).collect()
 }
 
 /// A sweep flag's name (`neverPlayed` …).
@@ -596,20 +653,28 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
             .iter()
             .map(|s| {
                 format!(
-                    "- suspect: {} {}: {} error(s), {} timeout(s) in {} (forced {} {}); banned only if its own games repeat it",
+                    "- suspect: {} {}: {} error(s), {} timeout(s) in {} (forced {} {}){}; banned only if its own games repeat it",
                     s.def_id,
                     name_of(&s.def_id),
                     s.errors,
                     s.timeouts,
                     s.seed,
                     s.forced,
-                    name_of(&s.forced)
+                    name_of(&s.forced),
+                    first_error_note(s.first_error.as_ref())
                 )
             })
             .collect::<Vec<_>>()
             .join("\n")
     });
     out.push(String::new());
+    let failures = first_failure_lines(first, second);
+    if !failures.is_empty() {
+        out.push(FIRST_FAILURES_HEADING.to_string());
+        out.push(String::new());
+        out.extend(failures);
+        out.push(String::new());
+    }
     out.push("## Unswept (never affordable at any tier: no evidence either way)".to_string());
     out.push(String::new());
     out.push(if unswept.is_empty() {
@@ -1630,6 +1695,146 @@ mod tests {
             None,
             date,
         )
+    }
+
+    const STATS_PREFIX: &str = r#""games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3"#;
+
+    /// A pass-2 line forced `core-011` at hard, three suspects all in one game; `first_errors` is each
+    /// one's `firstError` member (empty for none).
+    fn suspect_line(first_errors: [&str; 3]) -> String {
+        let suspects: Vec<String> = ["core-012", "core-013", "core-014"]
+            .iter()
+            .zip(first_errors)
+            .map(|(id, first_error)| {
+                format!(
+                    r#"{{"defId":"{id}","seed":"sweep2:hard:core-011:19","forced":"core-011","errors":1,"timeouts":0{first_error}}}"#
+                )
+            })
+            .collect();
+        format!(
+            r#"{{"forced":"core-011","tier":"hard","games":24,"cards":[{{"defId":"core-011",{STATS_PREFIX},"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3}}],"suspects":[{}]}}"#,
+            suspects.join(",")
+        )
+    }
+
+    #[test]
+    fn a_suspect_line_names_the_games_first_error_and_a_game_without_one_reads_as_before() {
+        jackioh_cards::register_all();
+        let boom = r#","firstError":{"seat":"p1","message":"controller ai threw: boom\nsecond line"}"#;
+        let line: Value = serde_json::from_str(&suspect_line([boom, boom, ""])).unwrap();
+        let printed = report(&[], &pass2_lines(&[line]).unwrap(), None, FIXTURE_DATE);
+        let suspects: Vec<&str> = printed
+            .lines()
+            .filter(|line| line.starts_with("- suspect:"))
+            .collect();
+        assert_eq!(suspects.len(), 3, "{printed}");
+        for line in &suspects[..2] {
+            assert!(
+                line.contains(" in sweep2:hard:core-011:19 (forced core-011 "),
+                "{line}"
+            );
+            assert!(
+                line.ends_with(
+                    ", first error p1: controller ai threw: boom second line; banned only if its own games repeat it"
+                ),
+                "{line}"
+            );
+        }
+        assert!(
+            suspects[2].ends_with("); banned only if its own games repeat it"),
+            "{}",
+            suspects[2]
+        );
+        assert!(!suspects[2].contains("first error"), "{}", suspects[2]);
+    }
+
+    /// A pass-1 error line, a pass-1 timeout-only line and a pass-2 error line, each naming its first
+    /// failing game (`with_text`) or none.
+    fn failing_lines(with_text: bool) -> (Vec<SweepResult>, Vec<SweepPass2>) {
+        let failure = |value: &str| {
+            if with_text {
+                value.to_string()
+            } else {
+                String::new()
+            }
+        };
+        let lines: Vec<Value> = [
+            format!(
+                r#"{{"defId":"core-011","face":"radiant",{STATS_PREFIX},"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":["error"],"unswept":false{}}}"#,
+                failure(
+                    r#","firstFailure":{"seed":"sweep:easy:core-011:radiant:3","error":{"seat":"p2","message":"controller ai threw: boom"}}"#
+                )
+            ),
+            format!(
+                r#"{{"defId":"core-012",{STATS_PREFIX},"errors":0,"timeouts":2,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"hard","flags":["timeout"],"unswept":false{}}}"#,
+                failure(r#","firstFailure":{"seed":"sweep:hard:core-012:2"}"#)
+            ),
+            suspect_line(["", "", ""]),
+        ]
+        .iter()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+        let mut second = pass2_lines(&lines).unwrap();
+        if with_text {
+            second[0].first_failure = Some(SweepFirstFailure {
+                seed: "sweep2:hard:core-011:19".to_string(),
+                error: Some(ThrownError {
+                    seat: PlayerId::P1,
+                    message: "search panic: oops".to_string(),
+                }),
+            });
+        }
+        (pass1_lines(&lines).unwrap(), second)
+    }
+
+    #[test]
+    fn the_report_names_the_first_failing_game_behind_each_error_or_timeout_flag() {
+        jackioh_cards::register_all();
+        let (first, second) = failing_lines(true);
+        let printed = report(&first, &second, None, FIXTURE_DATE);
+        let lines: Vec<&str> = printed
+            .lines()
+            .skip_while(|line| *line != FIRST_FAILURES_HEADING)
+            .skip(2)
+            .take_while(|line| line.starts_with("- "))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                format!(
+                    "- error: core-011 {} at easy, radiant face, pass 1: first failing game sweep:easy:core-011:radiant:3, first error p2: controller ai threw: boom",
+                    name_of("core-011")
+                ),
+                format!(
+                    "- timeout: core-012 {} at hard, base face, pass 1: first failing game sweep:hard:core-012:2",
+                    name_of("core-012")
+                ),
+                format!(
+                    "- error: core-011 {} at hard, base face, pass 2: first failing game sweep2:hard:core-011:19, first error p1: search panic: oops",
+                    name_of("core-011")
+                ),
+            ],
+            "{printed}"
+        );
+        let at = |needle: &str| {
+            printed
+                .find(needle)
+                .unwrap_or_else(|| panic!("no {needle}: {printed}"))
+        };
+        assert!(at("## Suspects") < at(FIRST_FAILURES_HEADING));
+        assert!(at(FIRST_FAILURES_HEADING) < at("## Unswept"));
+    }
+
+    #[test]
+    fn a_report_with_no_failure_text_prints_no_section_and_the_text_changes_no_ban() {
+        jackioh_cards::register_all();
+        assert!(!fixture_report(FIXTURE_DATE).contains(FIRST_FAILURES_HEADING));
+        let (first, second) = failing_lines(true);
+        let (bare_first, bare_second) = failing_lines(false);
+        let with_text = report(&first, &second, None, FIXTURE_DATE);
+        let without = report(&bare_first, &bare_second, None, FIXTURE_DATE);
+        assert!(!without.contains(FIRST_FAILURES_HEADING), "{without}");
+        assert_eq!(parse_block(&with_text).unwrap(), parse_block(&without).unwrap());
     }
 
     /// What that report's `shadow_ban.rs` section holds, traced by hand through `sweep_verdict`.
