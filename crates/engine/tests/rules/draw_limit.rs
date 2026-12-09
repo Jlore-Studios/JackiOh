@@ -536,12 +536,7 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
     fn drawing_with(seed: &str, lanes: &[i32], giga: bool) -> (GameState, CardInstance) {
         let mut state = playing(seed);
         for lane in lanes {
-            put(
-                &mut state,
-                "fx-2",
-                slot(PlayerId::P1, Row::Units, *lane),
-                Default::default(),
-            );
+            put_at(&mut state, "fx-2", slot(P1, Row::Units, *lane));
         }
         if giga {
             hold_lasting_giga(&mut state);
