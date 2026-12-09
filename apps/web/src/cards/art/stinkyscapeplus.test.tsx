@@ -204,7 +204,7 @@ describe("R3572001: the Mindustrial overlay", () => {
   });
 
   it("R3572001 every card but a ship and a fusion draws the painter's picture under the overlay, none when it draws the subject alone", () => {
-    expect(PLAIN).toHaveLength(205 - 15);
+    expect(PLAIN).toHaveLength(215 - 25);
     for (const card of PLAIN) {
       for (const radiant of [false, true]) {
         const whole = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant);

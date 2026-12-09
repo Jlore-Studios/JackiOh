@@ -41,7 +41,8 @@ export const STINKYSCAPE_PLUS_PLUS_SCENE_CARDS: readonly (readonly [string, SppT
   ["stinkyscapeplusplus-017", "miner", "plain", { prop: "ice-block", paint: "sky-300" }], // Ice Miner mk4
   ["stinkyscapeplusplus-018", "miner", "legendary", { prop: "ice-block", paint: "blue-200", count: 2 }], // Ice Miner mk5
   ["stinkyscapeplusplus-019", "field", "plain", { prop: "ice-cube", paint: "sky-300", size: 1.2 }], // Icy Heart
-  ["stinkyscapeplusplus-020", "wilds", "plain", { prop: "space-wasp", paint: "orange-400" }], // Zubron
+  // R6216006: a flying beast of burden, no bug: bugs are the Swarm's.
+  ["stinkyscapeplusplus-020", "wilds", "plain", { prop: "beast", paint: "orange-400", size: 1.3 }], // Zubron
   ["stinkyscapeplusplus-021", "wilds", "plain", { prop: "dragon", paint: "blue-700", size: 1.3 }], // Hydrax
   ["stinkyscapeplusplus-022", "field", "plain", { prop: "satellite-dish", paint: "slate-400" }], // Research Station
   ["stinkyscapeplusplus-023", "spell", "plain", { prop: "probe", count: 3, size: 0.8 }], // Probe Swarm
