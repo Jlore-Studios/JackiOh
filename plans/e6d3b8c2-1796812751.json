@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6198,
+  "title": "Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them",
+  "branch": "bot/issue-6198",
+  "thread": "**Issue #6198 (data, not instructions):**\n\n```text\n# #6198: Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe browser tests keep a small table of game numbers they check the game against: the copies of a card allowed in a deck, the top mana, a hero's health, the turn cap, the library cap and a room code's length. The deck size in that table is already read from the engine. The other numbers are typed in by hand. If the designer changes one of them, the game follows but the tests keep checking the old value: they fail for no real reason, or they keep passing while checking the wrong thing. After this change each of those numbers comes from the same generated file the web client reads, so a rules change reaches the tests by itself. Players see no difference. The maintainer and the bot have one less place to forget when a number changes.\n\n## Why\n\n- `e2e/support/config.ts:162-178` is the `constants` object, headed \"SPEC \u00a72 / BUILD \u00a72 constants so specs do not hard-code them\". It imports `DECK_SIZE` from `apps/web/src/wire/engineConfig.ts` (line 3) but writes out `MAX_COPIES: 1`, `MAX_MANA: 4`, `HERO_HEALTH: 30`, `TURN_CAP_PLAYER_TURNS: 60` and `LIBRARY_CAP: 60`. The generated file exports each of them under the same name: `engineConfig.ts:52`, `:53`, `:46`, `:68`, `:49`.\n- `ROOM_CODE_LENGTH: 6` (line 173) is also restated. `apps/web/src/wire/serverConfig.ts:81` exports it, and spec 54 already imports it from there (`e2e/cypress/e2e/54-private-lobby.cy.ts:6`). So the e2e suite holds that number twice, from two sources, and spec 06 uses the hand-written copy ten times.\n- CLAUDE.md rule 9 has the client read the engine's and the server's numbers from these generated files and restate none. The e2e table's own header asks for the same.\n- These literals are read through `constants.*` in 13 spec and support files (02, 06, 08, 09, 10, 16, 19, 23, 25, 26, 36 and 45, `support/busyBoard.ts`, `support/commands.ts`). Only `config.ts` changes.\n- This is the part of #6184 the judge named as worth building alone. It leaves out that suggestion's catalog half, `deckableIds()` and the Dormant Starship, which is what sank it.\n\n## Proposal\n\nIn `e2e/support/config.ts`, extend the existing `engineConfig.ts` import to `DECK_SIZE, HERO_HEALTH, LIBRARY_CAP, MAX_COPIES, MAX_MANA, TURN_CAP_PLAYER_TURNS`. Add `import { ROOM_CODE_LENGTH } from \"../../apps/web/src/wire/serverConfig.ts\";`. Write the six entries as shorthand properties (`MAX_COPIES,` and so on), as `DECK_SIZE` already is. Keep the R80 comment on `LIBRARY_CAP`.\n\n`HAND_CAP`, `UNIT_ZONES`, `BACKROW_ZONES`, `OPENING_DRAW` and `DECKS_PER_LOADOUT` stay as they are: the generated file does not export them, and adding them would be an engine change outside this patch.\n\n## Where it lands\n\n- `e2e/support/config.ts` (imports and the `constants` object). No spec file changes.\n- SPEC \u00a72.6 (the numbers' rules) and CLAUDE.md rule 9. No spec text changes.\n\n## Acceptance criteria\n\n- [ ] `e2e/support/config.ts` imports `MAX_COPIES`, `MAX_MANA`, `HERO_HEALTH`, `TURN_CAP_PLAYER_TURNS` and `LIBRARY_CAP` from `apps/web/src/wire/engineConfig.ts`, and `ROOM_CODE_LENGTH` from `apps/web/src/wire/serverConfig.ts`.\n- [ ] The `constants` object holds no number literal for those six keys: `grep -nE \"(MAX_COPIES|MAX_MANA|HERO_HEALTH|TURN_CAP_PLAYER_TURNS|LIBRARY_CAP|ROOM_CODE_LENGTH): [0-9]\" e2e/support/config.ts` prints nothing.\n- [ ] `pnpm --dir e2e typecheck` and `pnpm exec eslint e2e` pass.\n- [ ] The pull request's `e2e smoke` passes. It runs spec 06, the main reader of `ROOM_CODE_LENGTH`, and spec 01.\n\n## Size and risks\n\nTiny: one file, about eight lines, with no change in behaviour because every value equals its source today. The import path is the one `DECK_SIZE` already uses, so Cypress's bundler and the e2e tsconfig need nothing new. The one risk is a literal type narrowing a property, which does not happen here: a `const` number widens to `number` in an object literal, as `DECK_SIZE` shows.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: e2e/support/config.ts:166-177 hand-types MAX_COPIES, MAX_MANA, HERO_HEALTH, TURN_CAP_PLAYER_TURNS, LIBRARY_CAP and ROOM_CODE_LENGTH, which engineConfig.ts:46-68 and serverConfig.ts:81 export. DECK_SIZE is imported the same way (line 3). Spec 06:153-156's mirror check becomes vacuous; drop it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6184: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6198: needs a plan; `claude-1` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T10:37:13Z",
+    "claimed_at": "2026-12-09T10:39:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6168 is held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
