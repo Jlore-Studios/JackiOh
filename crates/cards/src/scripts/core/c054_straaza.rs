@@ -298,7 +298,8 @@ mod tests {
         #[test]
         fn r65_r78_the_0_is_paid_a_radiant_card_it_made_is_played_for_nothing() {
             crate::register_all();
-            // A seed whose first card asks for no target as it is played.
+            // A seed whose first card asks for no target as it is played, needs no Tribute (R101: the
+            // only Unit to give one is Straaza) and nothing else bars.
             let first_made = |seed: &str| -> (Scenario, CardInstance) {
                 let mut s = radiant_straaza(seed, &[]);
                 s.play("core-054", json!({}));
@@ -310,7 +311,10 @@ mod tests {
             };
             let seed = seed_where("straaza-radiant-play", |seed| {
                 let (s, made) = first_made(seed);
-                crate::scripts_of()[&made.def_id].radiant.targets.is_empty() && s.state().pending.is_none()
+                crate::scripts_of()[&made.def_id].radiant.targets.is_empty()
+                    && s.state().pending.is_none()
+                    && jackioh_engine::play_choices::tribute_cost_of(s.state(), &made) == 0
+                    && s.can_play(&made)
             });
             let (mut s, made) = first_made(&seed);
             s.expect_mana(P1, 0);

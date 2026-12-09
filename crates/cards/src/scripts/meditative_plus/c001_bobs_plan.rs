@@ -496,16 +496,40 @@ mod tests {
             });
         }
 
+        /// How many seeds the Radiant test plays, each one that picks a Wincon with a plan.
+        const RADIANT_PLAN_SEEDS: usize = 6;
+
         #[test]
         fn r1185000_r1563003_the_card_and_its_plan_are_both_radiant() {
-            for n in 0..6 {
-                let mut s = casting(&format!("bobs-plan-radiant-{n}"), true, 1);
+            // Which Wincon a seed picks is the roll's (R380), and one with no plan is added alone, so
+            // the test plays the first seeds that pick one with a plan.
+            let seeds: Vec<String> = (0..SEED_SEARCH_BOUND)
+                .map(|n| format!("bobs-plan-radiant-{n}"))
+                .filter(|seed| {
+                    let mut s = casting(seed, true, 1);
+                    s.play(ID, json!({}));
+                    added(&s)
+                        .first()
+                        .is_some_and(|card| !plans_of(&card.def_id).is_empty())
+                })
+                .take(RADIANT_PLAN_SEEDS)
+                .collect();
+            assert_eq!(
+                seeds.len(),
+                RADIANT_PLAN_SEEDS,
+                "{RADIANT_PLAN_SEEDS} seeds that pick a Wincon with a plan"
+            );
+            for seed in &seeds {
+                let mut s = casting(seed, true, 1);
                 s.play(ID, json!({}));
                 answer_plan(&mut s, GARAGE_SALE);
                 let cards = added(&s);
-                assert_eq!(cards.len(), 2, "seed {n}");
-                assert!(plans_of(&cards[0].def_id).contains(&cards[1].def_id.as_str()));
-                assert!(cards.iter().all(|card| card.radiant), "seed {n}");
+                assert_eq!(cards.len(), 2, "seed {seed}");
+                assert!(
+                    plans_of(&cards[0].def_id).contains(&cards[1].def_id.as_str()),
+                    "seed {seed}"
+                );
+                assert!(cards.iter().all(|card| card.radiant), "seed {seed}");
             }
         }
     }

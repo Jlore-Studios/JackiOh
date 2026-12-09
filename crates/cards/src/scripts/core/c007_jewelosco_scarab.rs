@@ -206,6 +206,7 @@ mod tests {
 
             let chosen = ids[0].clone();
             s.answer(json!(chosen));
+            eprintln!("DEBUGX seed={seed} ids={ids:?} hand={:?}", hand_view(&s).iter().map(|c| (c.def_id.clone(), c.cost, c.radiant)).collect::<Vec<_>>());
 
             let added = s.hand(PlayerId::P1).into_iter().find(|card| card.def_id == chosen);
             assert!(added.is_some());

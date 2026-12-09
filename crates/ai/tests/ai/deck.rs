@@ -1688,10 +1688,11 @@ mod win_rate_strength {
         WinRateRow, WinRateSource, WinRateTable, clear_overrides, register_win_rates,
     };
 
-    /// The rated cards: the first `RATED` ids of the pool, alternately winners and losers. Re-pinned for
-    /// the Stinkyscape+ release (#3573) with the pool: 100 of its 800 cards, the share (an eighth) 80 of
-    /// 634 were, so the rated cards weigh in a deck as they did.
-    const RATED: usize = 100;
+    /// The rated cards: the first `1 / RATED_SHARE` of the pool's ids, alternately winners and losers.
+    /// The share (an eighth) is #3573's, 100 of its 800 cards and 80 of 634 before it; as a share, the
+    /// rated cards weigh in a deck as they did then, whatever the pool's size (100 of 1,279 at issue
+    /// #5984 left too few to part the strengths).
+    const RATED_SHARE: usize = 8;
     /// Each rated row's games, well past `AI_WIN_RATE.min_games`.
     const GAMES: i32 = 80;
     /// A winner's and a loser's wins: 90% and 10%.
@@ -1704,7 +1705,7 @@ mod win_rate_strength {
             source: WinRateSource::Live,
             cards: ai_pool()
                 .into_iter()
-                .take(RATED)
+                .take(ai_pool().len() / RATED_SHARE)
                 .enumerate()
                 .map(|(at, id)| WinRateRow {
                     id,

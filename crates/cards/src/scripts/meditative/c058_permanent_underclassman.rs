@@ -234,10 +234,11 @@ mod tests {
             assert_eq!(summons, 2, "the summoned Unit's Cry summoned nothing more");
         }
 
-        #[test]
-        fn a_cast_underclassman_runs_its_cry_too() {
+        /// Underclassman cast (not played) onto p1's empty board: the scenario and the (1) Unit its Cry
+        /// summoned, at lane 2.
+        fn cast(seed: &str) -> (Scenario, CardInstance) {
             let mut s = scenario(json!({
-                "seed": "underclassman-cast",
+                "seed": seed,
                 "p1": { "hand": [FILLER], "library": filler(4) },
                 "p2": { "hand": [FILLER], "library": filler(4) },
             }));
@@ -250,11 +251,22 @@ mod tests {
                 })],
                 PlayerId::P1,
             );
+            let unit = s.unit("p1", 2).expect("the cast Cry summoned a Unit");
+            (s, unit)
+        }
+
+        #[test]
+        fn a_cast_underclassman_runs_its_cry_too() {
+            // An Immutable summon refuses the grant (R5653000), so the seed's summon is a mutable one.
+            let seed = seed_where("underclassman-cast", |seed| {
+                let (s, unit) = cast(seed);
+                !is_immutable(s.state(), &unit)
+            });
+            let (mut s, unit) = cast(&seed);
             assert_eq!(
                 s.unit("p1", 1).map(|unit| unit.def_id),
                 Some(UNDERCLASSMAN.to_string())
             );
-            let unit = s.unit("p1", 2).expect("the cast Cry summoned a Unit");
             assert_eq!(crate::card_def(&unit.def_id).cost, CardCost::Fixed(1));
             assert_eq!(granted_lines(&s, 2).len(), 1);
             kill(&mut s, &unit);

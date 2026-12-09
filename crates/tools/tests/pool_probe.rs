@@ -7,10 +7,9 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-/// The probe's shared flags: the package's tests at `cards lib`'s opt-levels
-/// (.github/ci/rust-test.toml), every one run whatever fails, offline (the outer run fetched every
-/// crate), uncoloured for `failed` to read. Every probe passes the same flags, so all four share one
-/// fingerprint and one `target/pool-probe` build.
+/// The probe's shared flags: every test run whatever fails, offline (the outer run fetched every
+/// crate), uncoloured for `failed` to read. Every probe at `cards lib`'s opt-levels passes the same
+/// flags, so all three share one fingerprint and one `target/pool-probe` build.
 const PROBE_FLAGS: &[&str] = &[
     "--features",
     "jackioh-engine/pool-probe",
@@ -18,15 +17,33 @@ const PROBE_FLAGS: &[&str] = &[
     "--offline",
     "--color",
     "never",
+];
+/// The package's tests at `cards lib`'s opt-levels (.github/ci/rust-test.toml).
+const CARDS_LIB_OPT_LEVELS: &[&str] = &[
     "--config",
     "profile.test.package.jackioh-engine.opt-level=1",
     "--config",
     "profile.test.package.jackioh-cards.opt-level=0",
 ];
+/// The packages whose probe builds at Cargo.toml's test profile instead: the tools' suite plays whole
+/// games and sims, which ran about 20 times slower at `cards lib`'s opt-levels and took the leg past
+/// its 90 minutes (issue #5984). Each leg has its own runner (super.yml, #4984), so the build it does
+/// not share costs no other leg.
+const TEST_PROFILE_PACKAGES: &[&str] = &["jackioh-tools"];
 /// Its own target directory, so it never waits on the outer run's build lock (git ignores `target/`).
 const TARGET_DIR: &str = "target/pool-probe";
 /// How much of a failed build's stderr the report keeps: its end, where cargo names the error.
 const STDERR_TAIL_LINES: usize = 80;
+
+/// What `cargo test -p {package}` is given under the probe: `PROBE_FLAGS`, and `CARDS_LIB_OPT_LEVELS`
+/// unless the package is one of `TEST_PROFILE_PACKAGES`.
+fn probe_args(package: &str) -> Vec<&'static str> {
+    let mut args = PROBE_FLAGS.to_vec();
+    if !TEST_PROFILE_PACKAGES.contains(&package) {
+        args.extend_from_slice(CARDS_LIB_OPT_LEVELS);
+    }
+    args
+}
 
 /// The tests a `cargo test` stdout reports failed, one per `test <name> ... FAILED` line.
 fn failed(stdout: &str) -> Vec<&str> {
@@ -67,7 +84,7 @@ fn run_probe(package: &str, suite: &str) {
         .arg("test")
         .arg("-p")
         .arg(package)
-        .args(PROBE_FLAGS)
+        .args(probe_args(package))
         .arg("--target-dir")
         .arg(root.join(TARGET_DIR))
         .current_dir(&root)
@@ -94,6 +111,27 @@ fn run_probe(package: &str, suite: &str) {
         "{}",
         report(&stdout, &stderr, suite, package)
     );
+}
+
+#[test]
+fn the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels() {
+    let tools = probe_args("jackioh-tools");
+    assert!(tools.iter().all(|arg| !arg.contains("opt-level")), "{tools:?}");
+    for package in ["jackioh-cards", "jackioh-ai", "jackioh-server"] {
+        let args = probe_args(package);
+        for level in CARDS_LIB_OPT_LEVELS
+            .iter()
+            .filter(|arg| arg.contains("opt-level"))
+        {
+            assert!(args.contains(level), "{package}: {args:?}");
+        }
+    }
+    for package in ["jackioh-tools", "jackioh-cards", "jackioh-ai", "jackioh-server"] {
+        let args = probe_args(package);
+        for flag in ["jackioh-engine/pool-probe", "--offline"] {
+            assert!(args.contains(&flag), "{package}: {args:?}");
+        }
+    }
 }
 
 #[test]
