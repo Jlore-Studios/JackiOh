@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6146,
+  "title": "Patch: the Vibration switch is disabled where the device cannot vibrate",
+  "branch": "bot/issue-6146",
+  "thread": "**Issue #6146 (data, not instructions):**\n\n```text\n# #6146: Patch: the Vibration switch is disabled where the device cannot vibrate\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Vibration row in Settings stops pretending on devices that can never buzz. On an Android phone nothing changes. On an iPhone or a desktop browser without a working vibrator, the switch shows as unavailable with a short note instead of a live On switch that does nothing. Your saved choice is kept, so moving to a phone that can buzz brings your setting back.\n\n## Why\n\n`VibrationSwitch` in `apps/web/src/settings/controls.tsx:311-336` renders an enabled switch unconditionally, defaulting to on (`apps/web/src/haptics/settings.ts:9-13`). But `browserVibrate()` in `apps/web/src/haptics/haptics.ts:98-103` returns null where `navigator.vibrate` is not a function, and every buzz path returns early on null (`apps/web/src/haptics/haptics.ts:112-131`). iOS Safari has no Vibration API, so iPhone players get a live switch with zero effect. The hint (\"on a phone that can\") discloses it, yet the control stays flippable. A control whose flip changes nothing is a small bug players hit in normal use (opening Settings on desktop or iPhone).\n\n## Proposal\n\nExport the vibrate-capability check from the haptics module and read it in `VibrationSwitch`: when vibration is unavailable, render the switch disabled with a note such as the phone-can wording. Do not touch the Reduce-motion gate, the haptics engine, the stored setting, or the default. Add component tests rendering the row with and without `navigator.vibrate`; leave existing haptics unit tests green.\n\n## Where it lands\n\n- `apps/web/src/settings/controls.tsx` (`VibrationSwitch`, R669 comment above it stays true)\n- `apps/web/src/haptics/haptics.ts` (share the capability check)\n- Settings and haptics tests beside them\n\n## Acceptance criteria\n\n- [ ] With no `navigator.vibrate`, the Vibration row is disabled with an explanatory note and flips nothing\n- [ ] With `navigator.vibrate` present, the row behaves exactly as today\n- [ ] A stored on/off choice survives the change and applies on a capable device\n- [ ] The web unit tests for settings and haptics pass\n\n## Size and risks\n\nSmall: one component, one shared check, tests. Risk: desktop Chrome exposes `navigator.vibrate` yet never buzzes (returns false), which a typeof check does not catch; accepted because the hint already covers that case, and user-agent sniffing was rejected as fragile. Reduced-motion behavior is deliberately untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: VibrationSwitch renders an enabled switch unconditionally (controls.tsx:312-329) while browserVibrate() is null without navigator.vibrate (haptics.ts:96-103) and every buzz path returns early on null (:112-131), so iPhone/desktop players flip a live switch that does nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6146: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T02:10:17Z",
+    "claimed_at": "2026-12-09T02:12:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
