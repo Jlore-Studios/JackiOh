@@ -10948,17 +10948,19 @@
     "what": "revise #6161 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-09T10:09:04Z",
+    "at": "2026-12-09T10:21:14Z",
     "notes": [
       "#6168 is held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered review #6194 on claude-7 (run 48275724611): approved",
-      "started suggest on muse-4 (run 48278524750)",
-      "started suggest on claude-1 (run 48278635044)",
-      "started suggest on claude-1 (run 48278748531)",
-      "started suggest on claude-6 (run 48278871143)",
-      "started suggest on claude-8 (run 48278991474)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-09T12:20:00Z; it can start a build or a plan again in 1h 05m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6168 held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered suggest on muse-4 (run 48278524750): suggested",
+      "delivered build #6190 on muse-3 (run 48270744747): built",
+      "delivered build #6182 on muse-2 (run 48262472891): built",
+      "started review #6196 on muse-2 (run 48280939079)",
+      "started review #6195 on muse-3 (run 48281068599)",
+      "started revise #5764 on claude-6 (run 48281204484)",
+      "started revise #6180 on muse-4 (run 48281347382)",
+      "started revise #6161 on claude-7 (run 48281475238)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-09T12:20:00Z; it can start a build or a plan again in 50m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6168 held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "#5814: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11664,7 +11666,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T10:09:04Z",
+  "loop_tick": "2026-12-09T10:21:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
