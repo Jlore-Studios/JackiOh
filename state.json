@@ -10897,6 +10897,7 @@
       "died": 0,
       "difficulty": "medium",
       "feedback_since": "2026-12-09T13:50:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T14:42:27Z",
         "family": "claude",
@@ -10910,6 +10911,7 @@
       "issue": 6182,
       "last_findings": [],
       "live": "reviewing",
+      "pending_request": false,
       "provider": "claude-7",
       "question": "Please do two things. First, on the branch `claude/busy-newton-i02mbc`, or on `main` once that branch has merged, split `rust (daily tests, changed)` by package. (1) In `.github/workflows/ci.yml`, copy the `rust-daily` job into two jobs, `name: rust (daily tests, ai)` and `name: rust (daily tests, tools)`. Each passes its package as a fourth argument: `python3 .github/ci/daily_tests.py \"$BASE\" \"$HEAD\" jackioh-ai` and `... jackioh-tools`. Update the `failures` action's `job:` input in each copy to match. (2) In `.github/ci/daily_tests.py` `main`, change `if len(argv) != 3:` to accept a fourth argument. Then skip every run from `commands(...)` whose `package` differs from `argv[3]`. When that skip leaves nothing to run, print the \"nothing to run\" line and return 0. (3) In `.github/ci/duration.py` `EXEMPT_PREFIXES`, replace `\"rust (daily tests, changed)\"` with `\"rust (daily tests, \"`, so both shards stay reported as slow by design. (4) Extend `bot/tests/test_ci_daily.py` for the new argument. Second, decide whether to keep the job per-PR at all. If one package's compile plus checkout and setup alone nears 8 minutes after the split, either run the test binaries the `rust (build tests \u2026)` jobs already pack, with `--ignored`, as the \"known ceiling\" comment in `daily_tests.py` describes, or return the job to `super.yml` only. The branch's own `duration.py` already lists this job in `EXEMPT_PREFIXES` as slow by design, which may make the alert a false positive there. Please also confirm whether #6182 should stay open until the split lands.",
       "run_id": "48329657643",
