@@ -850,8 +850,17 @@ mod the_graceful_shutdown {
                 "challenges.sweeper".to_string(),
                 "duos.sweeper".to_string(),
                 "daily.sweeper".to_string(),
+                "memory.peak".to_string(),
             ]
         );
+        // #6004: the peak resident memory, logged once more as the server stops (#6006 reads it).
+        #[cfg(target_os = "linux")]
+        {
+            let peaks = logs.named("server.memory.peak");
+            assert_eq!(peaks.len(), 1, "{peaks:?}");
+            assert_eq!(peaks[0].data["at"], json!("stop"));
+            assert!(peaks[0].data["peakKib"].as_u64().is_some_and(|kib| kib > 0));
+        }
         let halted = logs.named("server.stopped");
         assert_eq!(halted.len(), 1);
         assert_eq!(halted[0].data["matches"], json!(1));

@@ -157,8 +157,9 @@ describe("49 — the dev dashboard (R3074000)", () => {
       jloreBefore = wallet.jlore;
     });
 
-    // Signed in: who it is, on a server that is not strict.
+    // Signed in: who it is, on a server that is not strict, under the Account tab.
     openDashboard(econ());
+    cy.get(ts(admin.tab("account")), { timeout: timeouts.view }).click();
     cy.get(ts(admin.account), { timeout: timeouts.view }).should("be.visible");
     cy.get(ts(admin.accountStrict)).invoke("text").should("match", /^No/u);
 
@@ -187,8 +188,11 @@ describe("49 — the dev dashboard (R3074000)", () => {
     });
 
     // 3. R3074002: the whole ladder, each row marked person or bot: both players of the game, the dev account's
-    // own row hand-set, read afresh (the session key the visit wrote stays for the reload).
+    // own row hand-set, read afresh (the session key the visit wrote stays for the reload, and the hash keeps
+    // the Account tab), under the Leaderboard tab.
     cy.reload();
+    cy.get(ts(admin.account), { timeout: timeouts.view }).should("be.visible");
+    cy.get(ts(admin.tab("leaderboard"))).click();
     cy.get(ts(admin.leaderboard), { timeout: timeouts.view }).should("be.visible");
     cy.then(() => {
       read<{ profile: { id: string } }>(econ(), "/api/auth/me").then((me) => {

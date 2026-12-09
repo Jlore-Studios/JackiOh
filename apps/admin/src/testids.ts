@@ -33,6 +33,22 @@ export const testids = {
   status: "admin-status",
   loadError: "admin-load-error",
 
+  // The tabs: one link per tab (`#<id>`), the open one `aria-current="page"`; the panel carries `data-tab`.
+  tab: (id: string) => `admin-tab-${id}`,
+  tabPanel: "admin-tab-panel",
+  // Overview (Overview.tsx): every tile carries `data-tab`, its tab's id.
+  overview: "admin-overview",
+  tile: "admin-tile",
+  // A paused poll's "Paused. Click to refresh" (poll.tsx).
+  pollPaused: "admin-poll-paused",
+  // The chart (Chart.tsx).
+  chart: "admin-chart",
+  chartBar: "admin-chart-bar",
+  chartLine: "admin-chart-line",
+  chartValue: "admin-chart-value",
+  chartTableToggle: "admin-chart-table-toggle",
+  chartTable: "admin-chart-table",
+
   // Account.
   account: "admin-account",
   accountUsername: "admin-account-username",

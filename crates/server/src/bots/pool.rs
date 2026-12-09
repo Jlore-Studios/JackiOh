@@ -6,7 +6,9 @@
 //! strength (R610), persona (R645), schedule and username (`bots::names`). Bo1 decks draw from human
 //! decklists and random decks (R750000, R1453), kept only when legal and dealt again on a new catalog or
 //! deck size (R1705001), then the Conquest trio (R641000, R253). The random decks lean on the win-rate
-//! snapshot the refresh takes of the cached card stats (R3049002). Refreshes draw cosmetics (R1834005),
+//! table the card statistics' last load kept in the database (R3049002, R6004000), never on a load of the
+//! snapshot; with none kept for the catalog they lean on nothing, and the pool looks again every
+//! `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals those bots once more when one is. Refreshes draw cosmetics (R1834005),
 //! kept on the `bots` row and never in the ledger, and manage top-bot grinding (R1555000). The queue's
 //! sweeper runs `release_stale_starts` whatever `LADDER_BOTS` says (R1450's sweep holds a
 //! bot too long).
@@ -26,7 +28,8 @@ use crate::app::{App, now_ms};
 use crate::bots::cosmetics;
 use crate::config::{
     BOT_COSMETIC_FITS, BOT_POOL_ACTIVE_WINDOW_DAYS, BOT_POOL_REFRESH_INTERVAL_SECONDS,
-    BOT_STALE_START_SECONDS, MS_PER_DAY, MS_PER_SECOND, USERNAME_CHANGE_COOLDOWN_MS,
+    BOT_POOL_WIN_RATES_RETRY_SECONDS, BOT_STALE_START_SECONDS, MS_PER_DAY, MS_PER_SECOND,
+    USERNAME_CHANGE_COOLDOWN_MS,
 };
 use crate::db::store::{
     BotRow, QueueMode, RatedGameRow, StoreError, Ticket, UsernameClaim, UsernameClaimOutcome,
@@ -88,6 +91,9 @@ pub struct PoolRefresh {
     pub trios: usize,
     pub grinding: usize,
     pub dressed: usize,
+    /// R6004000: the active bots whose decks or trio lean on no win-rate table, to deal again once one is
+    /// kept; empty when the refresh read one.
+    pub unleaned: Vec<String>,
 }
 
 async fn claim_name(app: &App, profile_id: &str, name: &str, now: i64) -> Result<(), StoreError> {
@@ -133,6 +139,17 @@ pub async fn release_stale_starts(app: &App, now: i64) -> Result<usize, StoreErr
 /// R1454: sizes the bot pool, deals decks (R1705001) and trios (R641000), draws cosmetics (R1834005) and
 /// updates grinding bots (R1555000).
 pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh, StoreError> {
+    refresh_pool_after(app, seed, now, &[]).await
+}
+
+/// R6004000: `refresh_pool`, also dealing `unleaned` (an earlier refresh's `PoolRefresh::unleaned`) again
+/// when the win-rate table is kept now.
+pub async fn refresh_pool_after(
+    app: &App,
+    seed: &str,
+    now: i64,
+    unleaned: &[String],
+) -> Result<PoolRefresh, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     let weekly = tx
@@ -164,6 +181,9 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         claim_name(app, profile_id, name, now).await?;
     }
 
+    // R6004000: the one row of the statistics the deals read, never the snapshot (R3049002).
+    let win_rates = crate::api::stats::kept_win_rates(app).await;
+    let lean_again = |bot: &BotRow| win_rates.is_some() && unleaned.contains(&bot.profile_id);
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     let snapshot = app.catalog.snapshot();
@@ -172,7 +192,7 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
     let stale: Vec<BotRow> = bots
         .into_iter()
         .filter(|bot| bot.retired_at.is_none())
-        .filter(|bot| !holds_decks(bot, &app.catalog.version))
+        .filter(|bot| !holds_decks(bot, &app.catalog.version) || lean_again(bot))
         .collect();
     let lists = if stale.is_empty() {
         Vec::new()
@@ -180,14 +200,13 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         tx.stats_decklists(&app.catalog.version).await?
     };
     tx.commit().await?;
-    let win_rates = crate::api::stats::win_rate_snapshot(app).await;
     for bot in &stale {
         let decks = draw_decks(
             &format!("{seed}:{}", bot.profile_id),
             &lists,
             &snapshot,
             bot_target_strength(bot.strength),
-            Some(&win_rates),
+            win_rates.as_ref(),
         );
         let mut tx = app.db.begin(None).await?;
         tx.bots_set_decks(&bot.profile_id, &decks, &app.catalog.version)
@@ -199,8 +218,9 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
     let bots = tx.bots_list().await?;
     tx.commit().await?;
     let mut trios = 0;
+    let mut dealt: Vec<String> = stale.iter().map(|bot| bot.profile_id.clone()).collect();
     for bot in bots.iter().filter(|bot| bot.retired_at.is_none()) {
-        if holds_trio(bot, &app.catalog.version) {
+        if holds_trio(bot, &app.catalog.version) && !lean_again(bot) {
             continue;
         }
         let Some(trio) = draw_trio(
@@ -208,7 +228,7 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
             &bot.decks,
             &snapshot,
             bot_target_strength(bot.strength),
-            Some(&win_rates),
+            win_rates.as_ref(),
         ) else {
             tracing::warn!(event = "bots.pool.trio_short", botId = %bot.profile_id);
             continue;
@@ -218,7 +238,20 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
             .await?;
         tx.commit().await?;
         trios += 1;
+        dealt.push(bot.profile_id.clone());
     }
+    // R6004000: with no table, every bot dealt now or still waiting from before is dealt again once one is.
+    let unleaned: Vec<String> = if win_rates.is_some() {
+        Vec::new()
+    } else {
+        let mut waiting = unleaned.to_vec();
+        for id in dealt {
+            if !waiting.contains(&id) {
+                waiting.push(id);
+            }
+        }
+        waiting
+    };
 
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
@@ -296,30 +329,47 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         trios,
         grinding: grinders.len(),
         dressed,
+        unleaned,
     })
 }
 
 /// R1454: refreshes the pool at boot and every `BOT_POOL_REFRESH_INTERVAL_SECONDS`; a failed one is logged
-/// and the next retries. `app.rs` spawns it only when `LADDER_BOTS=on`.
+/// and the next retries. `app.rs` spawns it only when `LADDER_BOTS=on`. R6004000: while bots wait on the
+/// win-rate table, it looks for the table every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and refreshes once it is
+/// kept, so those bots are dealt again leaning on it.
 pub async fn run_bot_pool(app: Arc<App>) {
+    let mut unleaned: Vec<String> = Vec::new();
     loop {
-        match refresh_pool(&app, &new_seed(), now_ms()).await {
-            Ok(done) => tracing::info!(
-                event = "bots.pool.refreshed",
-                target = done.target,
-                retired = done.retired,
-                reinstated = done.reinstated,
-                created = done.created,
-                dealt = done.dealt,
-                trios = done.trios,
-                grinding = done.grinding,
-                dressed = done.dressed,
-            ),
+        match refresh_pool_after(&app, &new_seed(), now_ms(), &unleaned).await {
+            Ok(done) => {
+                tracing::info!(
+                    event = "bots.pool.refreshed",
+                    target = done.target,
+                    retired = done.retired,
+                    reinstated = done.reinstated,
+                    created = done.created,
+                    dealt = done.dealt,
+                    trios = done.trios,
+                    grinding = done.grinding,
+                    dressed = done.dressed,
+                    unleaned = done.unleaned.len(),
+                );
+                unleaned = done.unleaned;
+            }
             Err(error) => tracing::warn!(event = "bots.pool.failed", message = %error),
         }
-        tokio::time::sleep(Duration::from_secs(
-            u64::try_from(BOT_POOL_REFRESH_INTERVAL_SECONDS).unwrap_or(0),
-        ))
-        .await;
+        let mut waited = 0;
+        while waited < BOT_POOL_REFRESH_INTERVAL_SECONDS {
+            let step = if unleaned.is_empty() {
+                BOT_POOL_REFRESH_INTERVAL_SECONDS - waited
+            } else {
+                BOT_POOL_WIN_RATES_RETRY_SECONDS.min(BOT_POOL_REFRESH_INTERVAL_SECONDS - waited)
+            };
+            tokio::time::sleep(Duration::from_secs(u64::try_from(step).unwrap_or(0))).await;
+            waited += step;
+            if !unleaned.is_empty() && crate::api::stats::kept_win_rates(&app).await.is_some() {
+                break;
+            }
+        }
     }
 }

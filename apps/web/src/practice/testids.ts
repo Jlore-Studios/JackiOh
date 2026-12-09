@@ -19,8 +19,6 @@ export const practiceTestid = {
   deckCard: (defId: string): string => `practice-deck-card-${defId}`,
   /** #1691: beside the deck hint, after the saved decks could not be read. */
   savedRetry: "practice-saved-retry",
-  /** #1691: in the preview, after the card list could not be loaded. */
-  defsRetry: "practice-defs-retry",
   start: "practice-start",
   /** R2882000: on the setup, beside Start: Play today's deal, the UTC day's random deal. */
   dailyDeal: "practice-daily-deal",

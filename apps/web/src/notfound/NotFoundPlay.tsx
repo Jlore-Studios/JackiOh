@@ -193,3 +193,20 @@ export function NotFoundPlay({ path }: { path: string }): ReactElement {
     </div>
   );
 }
+
+/**
+ * R6061000: the panel's sentence around the glitched path, then the play; `main.tsx` draws the shell and
+ * the sentence's words, so the panel is there on the first render while this chunk loads.
+ */
+export default function NotFoundBody({ path, before, after }: { path: string; before: string; after: string }): ReactElement {
+  return (
+    <>
+      <p className="auth-hint">
+        {before}
+        <GlitchPath path={path} />
+        {after}
+      </p>
+      <NotFoundPlay path={path} />
+    </>
+  );
+}

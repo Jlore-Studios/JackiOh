@@ -15,18 +15,8 @@ export const FRIENDS_POLL_MS = PRESENCE_HEARTBEAT_MS;
  */
 export { SOCIAL_POLL_MS };
 
-/**
- * R3576000: how long a tab stays hidden before it goes quiet, closing its social socket and sending no
- * presence beat, so its server can sleep. Long enough that a glance at another tab keeps the socket.
- */
-export const HIDDEN_QUIET_MS = 120_000;
-
-/**
- * R4691001: how long a shown tab goes with no input (a pointer pressed or moved, a key, a wheel, a touch)
- * before it goes quiet as a hidden one does, so a tab left open on a screen nobody uses lets its server
- * sleep. Long enough that reading a screen, or watching a friend list, keeps it.
- */
-export const IDLE_QUIET_MS = 600_000;
+/** R3576000, R4691001: when a tab goes quiet, in an import-free module the dev dashboard reads too. */
+export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "./quiet.ts";
 
 /** The watch socket (B50): how long after an unexpected close it opens again, and how often it tries. */
 export const WATCH_RECONNECT_MS = 2_000;
