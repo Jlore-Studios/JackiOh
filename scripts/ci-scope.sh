@@ -20,6 +20,17 @@
 #   rust_ai
 #   rust_ai_slow
 #   rust_tools_wasm
+#   jackioh_build      `rust (release build jackioh)`, and
+#   jackioh_checks     `rust (checks, fuzz 200)`'s catalog, patches and spec checks and its 200 seeds
+#                      (#6039): both `true` whenever `full` is, whatever changed. They are lines so that
+#                      a push to main can turn off the checks its merge-queue build passed
+#                      (.github/ci/main_scope.py), and keep the build, whose binary main's run caches
+#                      for the classifier. `rust (release build jackioh-server)` runs on `e2e`, the one
+#                      job that boots it
+#   daily_tests        `rust (daily tests, changed)`, a pull request's run of the tests marked
+#                      `#[ignore = "daily: …"]` in the Rust sources it changes (#6013, #6014)
+#   fuzz_full          `rust (fuzz, daily size k/4)`, a pull request's run of the daily fuzz at its daily
+#                      size, for a change to an invariant, a seam or what `jackioh fuzz` runs (#6014)
 #   web                `web (typecheck, eslint)` and `web (unit k/4)`; the WASM modules and the client
 #                      build run on `web` or `e2e`
 #   web_promote        `web (promote-production)`, ci.yml's run of
@@ -30,6 +41,8 @@
 #   web_fx             `web (fx, art)`, the same for the fx layer's tests (apps/web/src/fx/) and the card art
 #                      convention test (apps/web/src/cards/art/convention.test.ts, #6013)
 #   e2e                `e2e smoke`
+#   e2e_new            `e2e smoke (new specs, run k/3)`, a pull request's three runs of each e2e or component
+#                      spec it adds (#6014)
 #   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
 #                      without the backend, validate, and the lock file
 #   wasm_c             `web (wasm c module)` (#6032): what it compiles, the crates jackioh-wasm-c
@@ -42,9 +55,11 @@
 # (read, never run). Keep `LINES=` one line of names.
 #
 # ci.yml's `changes` job exports every line and each job runs on its own (#751): a job-level `if:`
-# for a job of its own, and for a matrix entry (`rust-test`'s groups, `db-suite`'s suites), whose
-# job-level `if:` cannot see `matrix`, a first step that turns the entry's other steps off. Each
-# summary job accepts a skip only when the skipped piece's own line says `false`.
+# for a job of its own, and for a matrix entry (`rust-test`'s groups, `db-suite`'s suites,
+# `web-left-out`'s parts, `rust-build`'s binaries), whose job-level `if:` cannot see `matrix`, a
+# matrix the `changes` job builds without the entries whose lines are all `false`
+# (.github/ci/matrix.py, #6084), so such an entry starts no job. Each summary job accepts a skip
+# only when the skipped piece's own line says `false`, or the matrix it was given is empty.
 #
 # `full=false` means every file the pull request changes sits on the SKIP list below, which holds
 # only paths that no CI job other than `bot selftest` ever reads (ci.yml's `changes` job scopes that
@@ -208,6 +223,21 @@
 #    and what any web test runs on (the list `web_promote` names). Each turns `web` on too, so the job that
 #    runs it runs. Nothing else does: a new card's catalog entry, which breaks the asset tests on Linux
 #    until its assets are rendered, leaves both off, so a card's pull request is not held to its art.
+#  - daily_tests runs for a Rust source under crates/ the diff changes that holds, at the head, a test
+#    marked `#[ignore = "daily: …"]` (#6013: the daily tests of a module run when the diff touches the
+#    module they sit in; #6014: a daily test a pull request adds or changes runs before it merges).
+#    ci.yml's `rust (daily tests, changed)` then runs those files' daily tests and no others
+#    (.github/ci/daily_tests.py), on the pull request and never in the merge queue. The pool probe's
+#    (crates/tools/tests/pool_probe.rs) are not among them yet: its cards leg is one test function that
+#    ran 7.7 and 9.3 minutes, so it gets its row once it can shard (#6013), and scripts/pool-probe.sh
+#    stays on the skip list until a job reads it.
+#  - fuzz_full runs for crates/engine/src/testkit/invariants.rs and seams.rs, and for a change to
+#    crates/tools/src/fuzz.rs above its tests: the file's first `#[cfg(test)]` at the start of a line
+#    opens its test module, everything above it is what `jackioh fuzz` runs (the monitor, the driver,
+#    the decks and handicaps it deals), and a hunk that starts above that line, in the base's file or
+#    the head's, turns the line on. A change to its tests alone (the top-up test among them) does not,
+#    nor does a card script: a new invariant merged on 200 seeds twice failed dozens of the daily
+#    run's (#3800, #4599), and this plays the daily wave on the pull request that changes one.
 #  - e2e runs for everything but what neither the client, the server, the `jackioh` binary (of whose
 #    commands it runs two: `replay`, whose specs 01 and 13 fold the browser's game, and `catalog-version`,
 #    which the shard action runs to boot the server) nor a spec reads: every crate's tests (except the
@@ -249,7 +279,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote web_audio web_fx e2e infra wasm_c"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -314,6 +344,9 @@ on() {
     esac
   done
 }
+
+# The `jackioh` release build and the checks on it run on every diff past the skip list (#6039).
+on jackioh_build jackioh_checks
 
 # Prints every line: full, and the rest by what was turned on.
 emit() {
@@ -510,6 +543,55 @@ done
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
   grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
   on rust_tools_wasm
+fi
+
+# The daily tests of the Rust sources the diff changes (#6013, #6014): one that holds an
+# `#[ignore = "daily: …"]` test at the head. Not the pool probe's, which has no row yet (#6013).
+sources=
+fuzz=crates/tools/src/fuzz.rs
+fuzz_changed=false
+for file in $files; do
+  case "$file" in
+    crates/tools/tests/pool_probe.rs) ;;
+    crates/*.rs) sources="$sources $file" ;;
+  esac
+  case "$file" in
+    crates/engine/src/testkit/invariants.rs | crates/engine/src/testkit/seams.rs) on fuzz_full ;;
+    "$fuzz") fuzz_changed=true ;;
+  esac
+done
+# shellcheck disable=SC2086 # $sources is one path a word, and `set -f` is on.
+if [ -n "$sources" ] && git grep -q -F -e '#[ignore = "daily:' "$head" -- $sources 2>/dev/null; then
+  on daily_tests
+fi
+
+# What `jackioh fuzz` runs is fuzz.rs above its test module (#6014): the line of the file's first
+# `#[cfg(test)]`, in the diff's old side (the merge base's file) and in the head's. A file with no such
+# line on either side (added, removed, or its tests moved out) counts whole.
+tests_at() {
+  git show "$1:$fuzz" 2>/dev/null | grep -n '^#\[cfg(test)\]' | head -n 1 | cut -d: -f1
+}
+if [ "$fuzz_changed" = true ]; then
+  old=$(tests_at "$(git merge-base "$base" "$head" 2>/dev/null)")
+  new=$(tests_at "$head")
+  if [ -z "$old" ] || [ -z "$new" ]; then
+    on fuzz_full
+  elif git diff --no-renames -U0 "$base...$head" -- "$fuzz" 2>/dev/null | awk -v old="$old" -v new="$new" '
+    /^@@ / {
+      was = 1; if (split(substr($2, 2), a, ",") == 2) was = a[2]
+      now = 1; if (split(substr($3, 2), b, ",") == 2) now = b[2]
+      if ((was > 0 && a[1] + 0 < old + 0) || (now > 0 && b[1] + 0 < new + 0)) above = 1
+    }
+    END { exit above ? 0 : 1 }'; then
+    on fuzz_full
+  fi
+fi
+
+# A spec the diff adds (#6014): three runs of it, and three passes, before it merges. `--no-renames`
+# counts a spec moved to a new name as added, which runs it three times too.
+if [ -n "$(git diff --no-renames --name-only --diff-filter=A "$base...$head" -- \
+  'e2e/cypress/e2e/*.cy.ts' 'e2e/cypress/component/*.cy.tsx' 2>/dev/null)" ]; then
+  on e2e_new
 fi
 
 # R5715000's scan reads every source under crates/server/src for a password reaching a log, a message, a

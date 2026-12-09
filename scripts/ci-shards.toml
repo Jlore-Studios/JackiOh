@@ -28,28 +28,30 @@
 "server" = 1
 # `server api` ran 7m 24s in one job (#3580): about 1,200 tests (every tests/api module but practice,
 # plus the lib's api:: tests). At 4 shards (#3585) each shard compiled for 4 to 5 minutes and ran its
-# tests in 63 to 132 s (run 48089455152), 414 s in all; with the compile gone (#6040), 2 shards run
-# about 210 s each.
-"server api" = 2
-# `server practice` and `server practice rulings` stay at 1 (#3314), in `rust (test server)` beside
-# `server`: their tests ran in 52 and 85 s (run 48089455152), `server`'s in 122.
+# tests in 63 to 132 s (run 48089455152), 414 s in all. #6040 took the compile out of every shard and
+# left this count as it was: lower it only on a measured run, the tests of two of today's shards in one
+# job (shard k of 2 holds shards k and k + 2 of 4, by matrix.py's hash) staying under the budget.
+"server api" = 4
+# `server practice` and `server practice rulings` stay at 1 (#3314), in one job, `rust (test server
+# practice)`: their tests ran in 52 and 85 s (run 48089455152).
 "server practice" = 1
 "server practice rulings" = 1
 "ai" = 1
 "ai slow" = 1
 "tools fuzz" = 1
 "tools duos, selfplay" = 1
-# `tools, wasm` ran 14m 8s at 1 (#4441), most of it compiling, and ran in 8 shards from #4721 to
-# #6040, each compiling 4 to 6 minutes and running its tests in 77 to 270 s (run 48089455152), 1,143 s
-# in all. A count cannot split a test: one test of the jackioh binary once ran 477 s alone (#4441,
-# fork_screen's r4397000 cap test, since cut), and #5171 made fork_screen's slowest tests play no
-# fork's arm. With the compile gone (#6040), 6 shards run about 190 s each, the slowest (the shard
-# 6/8 held, 270 s) with headroom. When ci-duration.yml reports a shard slow, the header's order holds:
-# make the slowest test faster or daily-move it (a cheaper per-pull-request test keeping its rule)
-# before raising the count (8 at most). #5787's lever is still open: a group `tools assault` for
+# `tools, wasm` ran 14m 8s at 1 (#4441), most of it compiling, and runs in 8 shards (#4721), each of
+# which compiled 4 to 6 minutes and ran its tests in 77 to 270 s (run 48089455152), 1,143 s in all.
+# #6040 took the compile out of every shard and left this count as it was: a count other than 8 deals
+# the tests anew (matrix.py's hash, zlib.crc32(name) % total + 1), so which shard holds the slow ones is
+# only known from a run. A count cannot split a test: one test of the jackioh binary once ran 477 s
+# alone (#4441, fork_screen's r4397000 cap test, since cut), and #5171 made fork_screen's slowest tests
+# play no fork's arm. When ci-duration.yml reports a shard slow, the header's order holds: make the
+# slowest test faster or daily-move it (a cheaper per-pull-request test keeping its rule) before
+# raising the count (8 is the most it may be). #5787's lever is still open: a group `tools assault` for
 # `assault_sim::` (then 806 of about 1,390 CPU seconds of the group's heavy tests), with
 # `--skip assault_sim::` on `tools, wasm` in .github/ci/rust-test.toml.
-"tools, wasm" = 6
+"tools, wasm" = 8
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.
 # 4 shards ran one past seven minutes (web (unit 1/4), 8m 52s, #3258); 8 is the most a count may be (matrix.py's MAX_SHARDS).

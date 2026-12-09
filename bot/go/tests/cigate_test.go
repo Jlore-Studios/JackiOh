@@ -450,8 +450,11 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	text := workflowsRead(t, "ci.yml")
 	gate := workflowsJob(t, text, "gate")
-	assertIn(t, "    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && "+
-		"vars.CI_GATE_ENVIRONMENT || '' }}\n", gate)
+	// A push whose commit a merge-queue build already passed does not wait (`after_queue`, #6039):
+	// that build proved the commit, and the run holds only what it skipped and what main alone does.
+	assertIn(t, "    environment: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && "+
+		"needs.changes.outputs.after_queue != 'true')) && vars.CI_GATE_ENVIRONMENT || '' }}\n", gate)
+	assertIn(t, "      after_queue: ${{ steps.scope.outputs.after_queue }}\n", workflowsJob(t, text, "changes"))
 	assertIn(t, "    name: runner gate (${{ needs.changes.outputs.jobs }} jobs)\n", gate)
 	assertEqual(t, cigate.GateJob.FindStringSubmatch("runner gate (48 jobs)"), []string{"runner gate (48 jobs)", "48"})
 	assertIn(t, "    needs: changes\n    if: ${{ needs.changes.outputs.full == 'true' }}\n", gate)
