@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6261,
+  "title": "Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix",
+  "branch": "bot/issue-6261",
+  "thread": "**Issue #6261 (data, not instructions):**\n\n```text\n# #6261: Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the online server finds a match that its own move log cannot replay, it files an issue for the night bot. Those issues still carry an old title prefix the project retired (`Patch v0.3.Y: \u2026`). The prefix names a made-up version and breaks the repository's title rule. After the fix the server titles them `Patch: match \u2026 does not rebuild from its log (\u2026)`, like every other issue, and the bot no longer has to rename the pull request it opens for one.\n\n## Why\n\n- crates/server/src/bug_reports.rs:512-519 builds the title as `Patch v0.3.Y: match {first} \u2026 ({signature})`. Its comment says the title follows docs/issues-and-patches.md, Titles.\n- That section says every title is `Patch: <what it does>` and names no version before it ships (docs/issues-and-patches.md:114, :119-122). It also says `Patch v0.3.Y: \u2026` titles no longer pass the title check (:128-130).\n- The bots' title rule, `Convention` (bot/go/internal/triage/triage.go:76), accepts `Patch` followed only by a numeric version, so `v0.3.Y` fails it. `PullTitle` (:133-147) then has to rewrite the title of the bot's pull request.\n- The server's other issue filer already follows the rule: `Patch: alert {event} on {site}` (crates/server/src/alerts.rs:378). So does the Worker's (apps/edge/src/alerts.ts:114).\n- Deduplication is unaffected. The search for an existing issue matches only the signature text in the title (bug_reports.rs:459-466), so an open issue filed under the old title still holds back a repeat.\n\n## Proposal\n\n- Title the report `Patch: match {first} {found_in} ({signature})`. The match id, the found-in phrase and the signature text stay exactly as they are today.\n- Add a unit test in bug_reports.rs: for every `FoundIn`, the report's title starts `Patch: `, holds no version and contains the signature text. It fails on main.\n- Update the titles the tests assert (bug_reports.rs:712, :839, :871; crates/server/tests/actor/duos.rs:2112; crates/server/tests/actor/recovery.rs:1303) and the README line (crates/server/README.md:782).\n\n## Where it lands\n\n- crates/server/src/bug_reports.rs\n- crates/server/tests/actor/duos.rs and crates/server/tests/actor/recovery.rs\n- crates/server/README.md, section 'A match its log does not reproduce'\n\nNo spec section. The labels (`BUG_REPORT_LABELS`, crates/server/src/config.rs:692) do not change.\n\n## Acceptance criteria\n\n- [ ] `grep -rn 'v0.3.Y' crates/server` prints nothing.\n- [ ] The new test asserts that every `FoundIn` report's title starts `Patch: ` and holds its signature text; it fails on main.\n- [ ] The bug_reports unit tests and the server suite's duos and recovery tests that check the title pass.\n- [ ] The dedupe search in `post` is unchanged.\n\n## Size and risks\n\nAbout 10 lines of code and 6 of tests. The one risk is a tool that finds these issues by the old prefix. A grep for `does not rebuild`, `panicked on a live`, `bug.found` and `Patch v0.3.Y: match` under bot/, .github/, .harness/ and scripts/ finds nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: report_of titles issues 'Patch v0.3.Y: match \u2026' (bug_reports.rs:515), which Convention (triage.go:76) fails and docs/issues-and-patches.md:128-130 retires; BUG_REPORT_LABELS sets 'patch' itself (server config.rs:692), so the label survives, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6261: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T20:40:47Z",
+    "claimed_at": "2026-12-09T21:01:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "requeued #6173 from a dead run",
+    "#6173: its own review goes to its final audit: `claude-8` is busy: its lanes are all taken"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
