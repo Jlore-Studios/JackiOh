@@ -9766,10 +9766,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "5c6f47deb477cc4ee08d10e7cc6f9943223d268c",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "6176": {
