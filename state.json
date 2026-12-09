@@ -9612,7 +9612,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-09T05:31:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:59ccbdb7-1796794410",
+      "run_id": "48236992865",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T05:33:58Z",
       "stop_requested": false,
