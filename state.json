@@ -9650,6 +9650,13 @@
     "6170": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T06:07:49Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Client-only one-line filter fix plus two component tests: no engine rules, AI, cross-crate design, migration, or large diff, so nothing in the hard rule fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
