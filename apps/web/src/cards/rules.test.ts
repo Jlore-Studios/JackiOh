@@ -157,6 +157,7 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Summon into a backrow zone",
     "Summon Starships",
     "Launch a random Starship",
+    "Summon copies of a Starship",
     "Exile a whole board",
     // R5700060: the FvH Call to Chaos edition's lasting GIGA, printed in plain words.
     "Units and Field Spells are GIGA",
