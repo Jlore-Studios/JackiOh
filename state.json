@@ -9549,6 +9549,9 @@
         "sha": "afa3ee312720b76c7a17aed29bbba80a64bdb1de",
         "tiers": {}
       }
+    },
+    "6166": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -33288,14 +33291,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:53Z",
-        "number": 4687,
-        "reason": "one bug of this class has shipped (#4623's forced Windfast stand-in), and it is fixed now, with tests that fail without the fix. That is one case, not a recurring class. The proposal also has the monitor call `restrictions::attack_restriction` itself, which restates the engine's check rather than judging from events, against the monitor's own \"an oracle, not the fix restated\" rule, so a bug inside that function would pass it. Worth revisiting if a second attack-restriction bug gets through.",
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:31:00Z",
         "number": 4685,
         "reason": "this undoes two decisions made on purpose. R2990003 rejected \"closing a watch whenever its watcher and anyone in the match stand blocked, which would let a rival end a friend's watch by blocking the watcher\", and R3731002 has a 2v2 watch refused by a block with the watched person's teammate only. Presence hiding Watch for a block with any of the four is the stricter half, also chosen. Opponents' blocks already keep their emotes apart (R2990003). Changing this is a design call for the maintainers",
@@ -34743,6 +34738,13 @@
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T05:30:14Z",
+        "number": 6166,
+        "title": "Patch: the mutation check of a branch's changed lines also reads the Rust files it adds but has not committed yet",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
