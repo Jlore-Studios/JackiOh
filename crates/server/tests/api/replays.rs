@@ -673,6 +673,25 @@ mod r768_the_list {
             get(&app, "/api/replays?before=0_zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz", &tokens.a).await.0,
             400
         );
+        // A time past the cursor's future bound is refused before Postgres's `to_timestamp` errors
+        // on it (which the memory store would answer 200 for): i64's max, and any time more than a
+        // day past now.
+        assert_eq!(
+            get(&app, &format!("/api/replays?before=9223372036854775807_{}", page_match_id(0)), &tokens.a)
+                .await
+                .0,
+            400
+        );
+        assert_eq!(
+            get(
+                &app,
+                &format!("/api/replays?before={}_{}", now_ms() + 2 * DAY_MS, page_match_id(0)),
+                &tokens.a
+            )
+            .await
+            .0,
+            400
+        );
     }
 
     /// A match finishing and another's log purged between two page reads skip and repeat no row: the

@@ -42,8 +42,9 @@ use crate::api::http::{
 };
 use crate::app::App;
 use crate::config::{
-    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_FOLD_RETRY_AFTER_MS,
-    REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
+    MS_PER_SECOND, REPLAY_CACHE_MATCHES, REPLAY_CACHE_TTL_SECONDS, REPLAY_CURSOR_FUTURE_MAX_MS,
+    REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX, REPLAY_LIST_PAGE,
+    REPLAY_REQUESTS_PER_MINUTE,
 };
 use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListRow, ReplayRow, ResultRow};
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
@@ -264,14 +265,15 @@ fn cursor_text(cursor: &ReplayCursor) -> String {
     format!("{}{CURSOR_SEPARATOR}{}", cursor.ended_at, cursor.id)
 }
 
-/// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..` and a lowercase
-/// hyphenated uuid), or `None`. The id is validated here, as chat's cursor is (#4838): match ids are
-/// uuids, and anything else would make Postgres's `m.id < $4::uuid` cast error while the memory store
-/// filters lexically, answering different statuses for the same page.
-fn parse_cursor(text: &str) -> Option<ReplayCursor> {
+/// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..=now +
+/// REPLAY_CURSOR_FUTURE_MAX_MS` and a lowercase hyphenated uuid), or `None`. The id is validated here,
+/// as chat's cursor is (#4838): match ids are uuids, and anything else would make Postgres's
+/// `m.id < $4::uuid` cast error while the memory store filters lexically, answering different statuses
+/// for the same page. The time is bounded the same way, before `to_timestamp` errors the same way.
+fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
     let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
     let parsed_time = time.parse::<i64>().ok()?;
-    if parsed_time < 0 {
+    if parsed_time < 0 || parsed_time > now.saturating_add(REPLAY_CURSOR_FUTURE_MAX_MS) {
         return None;
     }
     let cursor = ReplayCursor {
@@ -506,10 +508,11 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     if req.query.contains_key("offset") {
         return Err(bad_request("offset is gone; page with ?before= instead"));
     }
+    let now = now_ms();
     let before = match req.query.get("before").map(|text| text.trim()) {
         None | Some("") => None,
         Some(text) => Some(
-            parse_cursor(text)
+            parse_cursor(text, now)
                 .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
         ),
     };
@@ -517,7 +520,6 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
 
     // One past the page, to know whether another follows, each row paired with its mode in one batched
     // read. No log is read and no replay opened: `known_refusal` folds nothing.
-    let now = now_ms();
     let mut tx = app.db.begin(None).await?;
     let mut entries = tx.replays_list_with_modes(&profile.id, page + 1, before).await?;
     let more = entries.len() > REPLAY_LIST_PAGE;
