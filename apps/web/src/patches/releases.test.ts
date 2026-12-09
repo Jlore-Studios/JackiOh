@@ -3,10 +3,11 @@
 // micros shipped before the daily patch keep the patch before them, and a daily patch's cards are its
 // micros'.
 
+import { SHIPPED_SETS } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import { DAILY_PATCHES, DM1, DM2, DM3, DP, FIXTURE_PATCHES, M1, M2, TIERED_PATCHES, V1, V2, V3 } from "./fixtures.ts";
-import { cardsBasis, nestMicros, pendingMicros, releaseGroups, rolledUpChanges, tiers, type Release } from "./releases.ts";
+import { RELEASES, cardsBasis, nestMicros, pendingMicros, releaseGroups, rolledUpChanges, tiers, type Release } from "./releases.ts";
 import type { Patch } from "./source.ts";
 
 const LINES: readonly Release[] = [
@@ -150,5 +151,19 @@ describe("R3944002 a daily patch's cards", () => {
     // A major that rolls micros up keeps its own cards: its record is the set it ships.
     const major = cardsBasis([...DAILY_PATCHES, MAJOR], MAJOR);
     expect(major).toEqual({ patch: MAJOR, before: DM3 });
+  });
+});
+
+// #6162: a ship runs no web job (#4094), so v0.8.0 shipped before its line and main's history tests went red.
+// The pull request that adds a set to SHIPPED_SETS runs web: it must write the line.
+describe("#6162 R724000 every shipped set's release line is written before its major ships", () => {
+  /** Sets in another set's line (R2204000). */
+  const JOINED: Readonly<Record<string, string>> = { "Classic+": "classic", "Training Grounds": "stinkyscape" };
+  const lineOf = (set: string): string => JOINED[set] ?? set.toLowerCase().replaceAll("+", "plus").replaceAll(/[^a-z0-9]/gu, "");
+
+  it("names a line for each set in SHIPPED_SETS, and no line for a set that never shipped", () => {
+    const ids = RELEASES.map((release) => release.id);
+    for (const set of SHIPPED_SETS) expect(ids, set).toContain(lineOf(set));
+    expect([...new Set(SHIPPED_SETS.map(lineOf))]).toEqual(ids);
   });
 });
