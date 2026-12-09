@@ -2061,17 +2061,19 @@ mod tests {
             )]
         );
 
+        // An unlisted index (#27; #1.7, as #1.6 Stasis Field is the sixth helper, #5720) or an id off
+        // its index still fails.
         let mut wrong = shipped_catalog();
         for (index, id) in [
             ("27", "meditativeplus-027"),
-            ("1.6", "meditativeplus-001-6"),
+            ("1.7", "meditativeplus-001-7"),
             ("3", "meditativeplus-x"),
         ] {
             wrong.insert(id.to_string(), fixture_entry("Meditative+", index, id));
         }
         let failures = check_catalog(&wrong).failures.join("\n");
         assert!(failures.contains("unexpected index \"27\""), "{failures}");
-        assert!(failures.contains("unexpected index \"1.6\""), "{failures}");
+        assert!(failures.contains("unexpected index \"1.7\""), "{failures}");
         assert!(
             failures.contains("implies id \"meditativeplus-003\""),
             "{failures}"
