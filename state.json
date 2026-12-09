@@ -34931,15 +34931,6 @@
         "rejudge": [],
         "run_id": "48189202345",
         "taken_asks": []
-      },
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-08T23:42:52Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48189315245",
-        "taken_asks": []
       }
     },
     "taken_asks": []
