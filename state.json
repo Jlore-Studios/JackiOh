@@ -8940,6 +8940,13 @@
     "6148": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T02:50:41Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the fix changes the AI seat's pass decision in crates/ai/src/duos.rs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
