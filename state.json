@@ -10389,6 +10389,15 @@
     },
     "6182": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-09T15:18:48Z",
+        "branch": "bot/issue-6182",
+        "head": "ed45027707bdd279cc43e9b6699f185919372e9d",
+        "issue": 6182,
+        "item": 6196,
+        "pr": 6196,
+        "why": "Please do two things. First, on the branch `claude/busy-newton-i02mbc`, or on `main` once that branch has merged, split `rust (daily tests, changed)` by package. (1) In `.github/workflows/ci.yml`, copy the `rust-daily` job into two jobs, `name: rust (daily tests, ai)` and `name: rust (daily tests, tools)`. Each passes its package as a fourth argument: `python3 .github/ci/daily_tests.py \"$BASE\" \"$HEAD\" jackioh-ai` and `... jackioh-tools`. Update the `failures` action's `job:` input in each copy to match. (2) In `.github/ci/daily_tests.py` `main`, change `if len(argv) != 3:` to accept a fourth argument. Then skip every run from `commands(...)` whose `package` differs from `argv[3]`. When that skip leaves nothing to run, print the \"nothing to run\" line and return 0. (3) In `.github/ci/duration.py` `EXEMPT_PREFIXES`, replace `\"rust (daily tests, changed)\"` with `\"rust (daily tests, \"`, so both shards stay reported as slow by design. (4) Extend `bot/tests/test_ci_daily.py` for the new argument. Second, decide whether to keep the job per-PR at all. If one package's compile plus checkout and setup alone nears 8 minutes after the split, either run the test binaries the `rust (build tests \u2026)` jobs already pack, with `--ignored`, as the \"known ceiling\" comment in `daily_tests.py` describes, or return the job to `super.yml` only. The branch's own `duration.py` already lists this job in `EXEMPT_PREFIXES` as slow by design, which may make the alert a false positive there. Please also confirm whether #6182 should stay open until the split lands."
+      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -10398,8 +10407,6 @@
         "tier": "medium",
         "why": "No hard line holds: test-only trims in crates/tools and crates/ai/tests, no engine rules, no AI src decisions, no cross-crate design, no migration, under 10 files"
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2026-12-09T10:14:51Z",
         "family": "muse",
@@ -10410,13 +10417,9 @@
         "trail": "- R2 still running. Reviewed the remaining daily bodies \u2014 most are single- or few-seed tests; the heavy R2 work is the short waves, channel scans, corpus replay, stats chunks, and arena determinism. Waiting on R2's per-test times before editing.\n- Diff reviewed \u2014 all trims in place, no stray edits. Waiting on the full workspace suite to finish.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6182 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6182/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-09T13:50:45Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-09T08:33:02Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
@@ -10425,13 +10428,10 @@
       "pr": 6196,
       "provider": "muse-2",
       "question": "",
-      "round_tier": "medium",
       "run_id": "48262472891",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T08:36:34Z",
-      "stop_requested": false,
-      "taken_asks": [],
-      "verdict_rounds": 3
+      "taken_asks": []
     },
     "6183": {
       "action": "review",
@@ -10872,14 +10872,16 @@
     },
     "6196": {
       "action": "review",
+      "archived": {
+        "at": "2026-12-09T15:18:48Z",
+        "branch": "bot/issue-6182",
+        "head": "ed45027707bdd279cc43e9b6699f185919372e9d",
+        "issue": 6182,
+        "pr": 6196,
+        "why": "Please do two things. First, on the branch `claude/busy-newton-i02mbc`, or on `main` once that branch has merged, split `rust (daily tests, changed)` by package. (1) In `.github/workflows/ci.yml`, copy the `rust-daily` job into two jobs, `name: rust (daily tests, ai)` and `name: rust (daily tests, tools)`. Each passes its package as a fourth argument: `python3 .github/ci/daily_tests.py \"$BASE\" \"$HEAD\" jackioh-ai` and `... jackioh-tools`. Update the `failures` action's `job:` input in each copy to match. (2) In `.github/ci/daily_tests.py` `main`, change `if len(argv) != 3:` to accept a fourth argument. Then skip every run from `commands(...)` whose `package` differs from `argv[3]`. When that skip leaves nothing to run, print the \"nothing to run\" line and return 0. (3) In `.github/ci/duration.py` `EXEMPT_PREFIXES`, replace `\"rust (daily tests, changed)\"` with `\"rust (daily tests, \"`, so both shards stay reported as slow by design. (4) Extend `bot/tests/test_ci_daily.py` for the new argument. Second, decide whether to keep the job per-PR at all. If one package's compile plus checkout and setup alone nears 8 minutes after the split, either run the test binaries the `rust (build tests \u2026)` jobs already pack, with `--ignored`, as the \"known ceiling\" comment in `daily_tests.py` describes, or return the job to `super.yml` only. The branch's own `duration.py` already lists this job in `EXEMPT_PREFIXES` as slow by design, which may make the alert a false positive there. Please also confirm whether #6182 should stay open until the split lands."
+      },
       "asks": [],
       "audit_tier": "",
-      "ci_early": true,
-      "ci_fixed_head": "ed45027707bdd279cc43e9b6699f185919372e9d",
-      "ci_fixes": 1,
-      "ci_on_head": true,
-      "ci_run_id": 48307549518,
-      "ci_sha": "cb5989ad5711b52ee10bba4d7065835535637c86",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -10894,9 +10896,7 @@
       },
       "died": 0,
       "difficulty": "medium",
-      "failures": 0,
       "feedback_since": "2026-12-09T13:50:45Z",
-      "forced": false,
       "handoff": {
         "at": "2026-12-09T14:42:27Z",
         "family": "claude",
@@ -10908,40 +10908,14 @@
       },
       "interruptions": 0,
       "issue": 6182,
-      "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-2",
-      "pending_request": false,
       "provider": "claude-7",
-      "question": "",
-      "queued_at": "2026-12-09T14:53:13Z",
-      "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "question": "Please do two things. First, on the branch `claude/busy-newton-i02mbc`, or on `main` once that branch has merged, split `rust (daily tests, changed)` by package. (1) In `.github/workflows/ci.yml`, copy the `rust-daily` job into two jobs, `name: rust (daily tests, ai)` and `name: rust (daily tests, tools)`. Each passes its package as a fourth argument: `python3 .github/ci/daily_tests.py \"$BASE\" \"$HEAD\" jackioh-ai` and `... jackioh-tools`. Update the `failures` action's `job:` input in each copy to match. (2) In `.github/ci/daily_tests.py` `main`, change `if len(argv) != 3:` to accept a fourth argument. Then skip every run from `commands(...)` whose `package` differs from `argv[3]`. When that skip leaves nothing to run, print the \"nothing to run\" line and return 0. (3) In `.github/ci/duration.py` `EXEMPT_PREFIXES`, replace `\"rust (daily tests, changed)\"` with `\"rust (daily tests, \"`, so both shards stay reported as slow by design. (4) Extend `bot/tests/test_ci_daily.py` for the new argument. Second, decide whether to keep the job per-PR at all. If one package's compile plus checkout and setup alone nears 8 minutes after the split, either run the test binaries the `rust (build tests \u2026)` jobs already pack, with `--ignored`, as the \"known ceiling\" comment in `daily_tests.py` describes, or return the job to `super.yml` only. The branch's own `duration.py` already lists this job in `EXEMPT_PREFIXES` as slow by design, which may make the alert a false positive there. Please also confirm whether #6182 should stay open until the split lands.",
       "run_id": "48329657643",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "revise",
-        "artifact": 16297189454,
-        "artifact_bytes": 92705,
-        "artifact_name": "work",
-        "at": "2026-12-09T14:53:22Z",
-        "bytes": 112560,
-        "cwd": "/home/runner/work/_temp/work/item-6196",
-        "ended": "built: built and checked; its own review run, on this subscription, reviews it next",
-        "head": "ed45027707bdd279cc43e9b6699f185919372e9d",
-        "id": "7ac8c0af-65e6-4508-8e42-966dbe3c1cda",
-        "kind": "build",
-        "model": "claude-sonnet-5-5",
-        "project": "-home-runner-work--temp-work-item-6196",
-        "provider": "claude-7",
-        "run": "48316859459"
-      },
-      "source": "",
       "started_at": "2026-12-09T14:54:35Z",
-      "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
