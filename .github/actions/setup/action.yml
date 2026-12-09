@@ -26,7 +26,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       if: ${{ inputs.node == 'true' }}
     - uses: actions/setup-node@v4
       if: ${{ inputs.node == 'true' }}
@@ -40,7 +40,7 @@ runs:
 
     # The version rust-toolchain.toml pins (docs/v0.3.0/SURFACE.md §2), with the components and target
     # it lists, so rustup never installs anything mid-build.
-    - uses: dtolnay/rust-toolchain@1.97.0
+    - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
       if: ${{ inputs.rust == 'true' }}
       with:
         components: rustfmt, clippy
@@ -60,7 +60,7 @@ runs:
         done
         rustup toolchain list
     # .cache/bin holds the wasm-bindgen CLI scripts/build-wasm.sh downloads.
-    - uses: Swatinem/rust-cache@v2
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       if: ${{ inputs.rust == 'true' }}
       with:
         cache-directories: .cache/bin

@@ -166,32 +166,22 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DEVOUR, script_v0_5_11o, script_v0_6_5b, script_v0_6_6h};
-    use crate::js;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
-
-    use crate::{scenario, stand_in_backrow};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TAOTIE: &str = "meditative-047";
     const BODY: &str = "core-012"; // Duplicating Felinors: the meal
-    const FILLER: &str = "core-005";
     const MROW: &str = "core-086"; // "Miss" Mrow: Felinor, Can't attack, a Death
-    const D_FENDER: &str = "core-001"; // Big D-fender
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const SPECIESIST: &str = "core-002"; // Speciesist
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap, set face-down
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell, a backrow card
+    const D_FENDER: &str = "core-001";
+    const SHREDDER: &str = "core-013";
+    const SPECIESIST: &str = "core-002";
+    const SAINTESS: &str = "core-081";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: the bottom of a Stack pile.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack, the pile's top
     const WALL: &str = "meditative-097-7"; // The Great Wall: printed Immutable
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const WORMHOLE: &str = "stinkyscape-139"; // Wormhole
-    const BOOK: &str = "classicplus-057"; // Book of Stats
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const ECLIPSE: &str = "core-035";
+    const WORMHOLE: &str = "stinkyscape-139";
+    const BOOK: &str = "classicplus-057";
+    const VANILLA: &str = "core-008";
     /// An enemy that strikes back for nothing.
     const HARMLESS: &str = "stand-in (1) 0/30";
 

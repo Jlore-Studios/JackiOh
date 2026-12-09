@@ -13,7 +13,7 @@ use jackioh_engine::query::left_field_since_resolved;
 
 pub const ID: &str = "core-041";
 
-/// §7: the Sheep Token, whose only generator is this card.
+/// §7: the Sheep Token.
 const SHEEP_TOKEN: &str = "core-t-sheep";
 /// #55 Lava Golem: the radiant text adds it at cost 0 (`costOverride`, R65; `setCost`, R386).
 const LAVA_GOLEM: &str = "core-055";
@@ -85,10 +85,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn scn(opts: Value) -> Scenario {
         scenario(opts)
@@ -237,14 +234,7 @@ mod tests {
             let mrow = s.card("core-086").clone();
             s.play(&mrow, json!({ "zone": 1 }));
 
-            let fired: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::TrapFired { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let fired: Vec<String> = collect_events!(s.events(), GameEvent::TrapFired { def_id, .. } => def_id.clone());
             assert_eq!(fired, vec!["core-060".to_string()]);
             assert!(!transformed(s.events()));
             s.expect_in_zone(&mrow, "graveyard");

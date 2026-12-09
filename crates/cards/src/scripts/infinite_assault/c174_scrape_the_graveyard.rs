@@ -38,12 +38,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-014";
     const SPELL3: &str = "core-088";
@@ -66,6 +62,13 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert_eq!(s.state().players[P2].graveyard.len(), 2);
+        }
+
+        #[test]
+        fn of_three_cards_the_base_face_copies_two() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 3, "the filler and two copies");
         }
 
         #[test]

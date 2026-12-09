@@ -1,10 +1,7 @@
-// B14 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), R3405001, R3407001: each recipe's graph as it was tuned by ear, a golden per
-// sound id. sfx.test.ts holds the recipe contract (nothing before `at`, every source stopped, only `out`), which
-// a sound wired or timed differently still keeps; this holds what a sound is made of: every node the recipe
-// makes on the fake context (its kind, type, loop and buffer), when each source starts and stops after `at`,
-// where each node connects (`#i` a node it made, `out`, `#i.frequency` a param), each param's every value and
-// automation, and the length it returns. A sound tuned on purpose updates its golden with
-// `pnpm --dir apps/web exec vitest run src/audio/sfxGraphs.test.ts -u`, and the diff shows what moved.
+// B14 (docs/polish/2-sound.md), R3405001, R3407001: a golden per sound id of its tuned graph: nodes,
+// source times after `at`, connections (`#i`, `out`, `#i.frequency`), param automation and length.
+// sfx.test.ts holds the contract. A deliberate retune updates its golden with
+// `pnpm --dir apps/web exec vitest run src/audio/sfxGraphs.test.ts -u`.
 
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +9,7 @@ import { SFX, SFX_ELEMENTS, SFX_IDS } from "./sfx.ts";
 import { FakeAudio, FakeParam, type FakeNode, type ParamEvent } from "./test/fakeAudio.ts";
 import type { SfxId, SfxParams } from "./types.ts";
 
-/** The recipe is asked to start here, after the context's own clock, so every time prints as an offset from it. */
+/** The start, after the context's clock, so every time prints as an offset. */
 const NOW = 1;
 const AT = 1.5;
 
@@ -39,7 +36,7 @@ function eventText(event: ParamEvent): string {
   }
 }
 
-/** `id`'s recipe run once at `AT` with `params` (none by default), printed node by node in the order it made them. */
+/** `id`'s recipe at `AT` with `params`, printed node by node in creation order. */
 function graphOf(id: SfxId, params: SfxParams = {}): string {
   const audio = new FakeAudio({ state: "running", currentTime: NOW });
   const out = audio.context.createGain();

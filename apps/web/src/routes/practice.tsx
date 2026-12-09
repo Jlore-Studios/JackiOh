@@ -20,6 +20,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -265,7 +266,9 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
   const [attempt, setAttempt] = useState(0);
   const token = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
   const load = useRef(loadDecks);
-  load.current = loadDecks;
+  useLayoutEffect(() => {
+    load.current = loadDecks;
+  }, [loadDecks]);
 
   useEffect(() => {
     if (token === null) return;
@@ -333,7 +336,9 @@ function useLobbyCatalog(
   const [fetched, setFetched] = useState<CardDefs | null>(null);
   const [failed, setFailed] = useState(false);
   const make = useRef(factory);
-  make.current = factory;
+  useLayoutEffect(() => {
+    make.current = factory;
+  }, [factory]);
   const have = known ?? fetched;
 
   useEffect(() => {
@@ -343,8 +348,13 @@ function useLobbyCatalog(
     try {
       opened = make.current();
     } catch {
-      setFailed(true);
-      return;
+      // A host that cannot open fails as its ask would, once this run has settled.
+      void Promise.resolve().then(() => {
+        if (!canceled) setFailed(true);
+      });
+      return () => {
+        canceled = true;
+      };
     }
     opened.request({ type: "catalog" }).then(
       (response) => {
@@ -461,10 +471,13 @@ function PracticeScreen({
   const saved = useSavedDecks(account, loadDecks ?? getDecks);
   const activeToken = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
   // R1303000: the seed and claim calls, read when they are made, so a prop change mid-game changes nothing.
-  const earningApi = useRef<PracticeEarningApi | null>(null);
-  earningApi.current = practiceEarning === undefined ? (ECONOMY_LIVE ? PRACTICE_EARNING_API : null) : practiceEarning;
+  const earningApiNow = practiceEarning === undefined ? (ECONOMY_LIVE ? PRACTICE_EARNING_API : null) : practiceEarning;
+  const earningApi = useRef<PracticeEarningApi | null>(earningApiNow);
   const earningToken = useRef(activeToken);
-  earningToken.current = activeToken;
+  useLayoutEffect(() => {
+    earningApi.current = earningApiNow;
+    earningToken.current = activeToken;
+  }, [earningApiNow, activeToken]);
   // R321: an active account's tutorial progress is merged with this device's and kept level with it.
   useTutorialAccountSync(account, tutorialAccount);
   // R634: and so are its game settings.
@@ -494,7 +507,9 @@ function PracticeScreen({
     arrival.kept !== null && !arrival.kept.saved ? arrival.kept.config : null,
   );
   /** The game to play, fixed (seed and seat included) when it is chosen; null shows the setup. */
-  const [game, setGame] = useState<PracticeStartConfig | null>(() => arrival.autostart ?? resumeFrom.current);
+  const [game, setGame] = useState<PracticeStartConfig | null>(
+    () => arrival.autostart ?? (arrival.kept !== null && !arrival.kept.saved ? arrival.kept.config : null),
+  );
   /** R765: the game kept with Save and leave, which the setup's banner offers back; null when none. */
   const [savedGame, setSavedGame] = useState<PracticeStartConfig | null>(() =>
     arrival.kept !== null && arrival.kept.saved ? arrival.kept.config : null,
@@ -509,15 +524,17 @@ function PracticeScreen({
 
   // Read when a game starts, so a prop change mid-game does not tear the game down.
   const factory = useRef(hostFactory ?? defaultHostFactory);
-  factory.current = hostFactory ?? defaultHostFactory;
   const scripts = useRef(coachScript ?? scriptFor);
-  scripts.current = coachScript ?? scriptFor;
 
   /** The last catalog a game brought, so the next setup screen previews decks without asking. */
   const [gameDefs, setGameDefs] = useState<CardDefs | null>(null);
   const lobbyCatalog = useLobbyCatalog(game === null, gameDefs, hostFactory ?? defaultHostFactory);
   const pace = useRef(pacing ?? pacingFor(params));
-  pace.current = pacing ?? pacingFor(params);
+  useLayoutEffect(() => {
+    factory.current = hostFactory ?? defaultHostFactory;
+    scripts.current = coachScript ?? scriptFor;
+    pace.current = pacing ?? pacingFor(params);
+  }, [hostFactory, coachScript, pacing, params]);
 
   useEffect(() => {
     if (game === null) return;
@@ -546,20 +563,18 @@ function PracticeScreen({
   const state = useControllerState(controller);
   // R668: a save the worker will not fold is no game to show a failure for: the player lands on the
   // setup. A failure once a resumed board is shown is reported like any other.
-  const resumeFailed = state.phase === "failed" && state.snapshot === null && game !== null && resumeFrom.current === game;
+  const failedUnshown = state.phase === "failed" && state.snapshot === null && game !== null;
   /** R765: whether the resume in flight was asked for by the banner's Resume, which then says it failed. */
   const resumeAsked = useRef(false);
   useEffect(() => {
-    if (!resumeFailed) return;
+    if (!failedUnshown || resumeFrom.current !== game) return;
     resumeFrom.current = null;
     setResumeLost(resumeAsked.current);
     resumeAsked.current = false;
     setGame(null);
-  }, [resumeFailed]);
+  }, [failedUnshown, game]);
   const startedDefs = state.defs;
-  useEffect(() => {
-    if (startedDefs !== null) setGameDefs(startedDefs);
-  }, [startedDefs]);
+  if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   useBoardBusy(boardRoot, controller);
@@ -609,6 +624,8 @@ function PracticeScreen({
     setResumeLost(false);
   }, [savedGame, releaseSeedOf]);
 
+  /** R1303000: what a game's claim earned, held by its game, so a Play again shows nothing of the last's. */
+  const [earning, setEarning] = useState<{ game: PracticeStartConfig; earning: PracticeEarning } | null>(null);
   /** R1303000: the setup awaiting its server seed. Asks are numbered, so one given up or redone never starts. */
   const [seeding, setSeeding] = useState<PracticeStartConfig | null>(null);
   const seedAsks = useRef(0);
@@ -768,19 +785,19 @@ function PracticeScreen({
   }, [game]);
 
   /** "Play a practice game" after the last lesson: the lobby, scrolled to the practice setup. */
-  const [scrollToSetup, setScrollToSetup] = useState(false);
+  const scrollToSetup = useRef(false);
   const onPlayPractice = useCallback(() => {
     setLeaveAskedFor(null);
     clearPracticeResume();
-    setScrollToSetup(true);
+    scrollToSetup.current = true;
     setGame(null);
   }, []);
   const practiceHeader = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!scrollToSetup || game !== null) return;
+    if (!scrollToSetup.current || game !== null) return;
     practiceHeader.current?.scrollIntoView?.({ block: "start" });
-    setScrollToSetup(false);
-  }, [scrollToSetup, game]);
+    scrollToSetup.current = false;
+  }, [game]);
 
   // A free game comes back after a reload (R668), but a lesson does not (its coach reads the game
   // from the deal on), so leaving the page mid-lesson makes the browser ask first.
@@ -844,8 +861,6 @@ function PracticeScreen({
       clearTimeout(timer);
     };
   }, [finished, game, boardAnimating, boardRoot]);
-  /** R1303000: what a game's claim earned, held by its game, so a Play again shows nothing of the last's. */
-  const [earning, setEarning] = useState<{ game: PracticeStartConfig; earning: PracticeEarning } | null>(null);
   /** The game whose end was claimed, so each game is claimed once. */
   const claimedFor = useRef<PracticeStartConfig | null>(null);
   useEffect(() => {
@@ -928,18 +943,20 @@ function PracticeScreen({
   );
 
   // R923000: a sandbox game's "Hold the AI's turn", released with the game.
-  const [sandboxHeld, setSandboxHeld] = useState(false);
+  // Held for one game: a new controller or game config releases it.
+  const sandboxConfig = state.config;
+  const [heldFor, setHeldFor] = useState<{ controller: PracticeController; config: typeof sandboxConfig } | null>(null);
+  const sandboxHeld = heldFor !== null && heldFor.controller === controller && heldFor.config === sandboxConfig;
   const onSandboxHold = useCallback(
     (held: boolean) => {
-      setSandboxHeld(held);
+      setHeldFor(held && controller !== null ? { controller, config: sandboxConfig } : null);
       controller?.setHold(SANDBOX_HOLD, held);
     },
-    [controller],
+    [controller, sandboxConfig],
   );
   useEffect(() => {
-    setSandboxHeld(false);
     controller?.setHold(SANDBOX_HOLD, false);
-  }, [controller, state.config]);
+  }, [controller, sandboxConfig]);
   const onSandboxTool = useCallback(
     (op: SandboxOp) => {
       controller?.act(sandboxAction(op));

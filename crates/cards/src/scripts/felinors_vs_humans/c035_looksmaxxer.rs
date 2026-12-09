@@ -48,16 +48,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     /// The highest Attack is on p1's side; p2's Unit is the healthiest, though wounded.
     const STRONG: &str = "stand-in (1) 7/2";
     const STURDY: &str = "stand-in (1) 1/12";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// p1 plays it into lane 3 beside a Strong, facing a Sturdy with `wound` damage: the Unit it became.
     fn played(radiant: bool, wound: i32) -> (Scenario, CardInstance) {

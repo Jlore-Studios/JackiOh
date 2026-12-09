@@ -42,13 +42,22 @@ fn canonical_origin(value: &str) -> String {
     value.trim().trim_end_matches('/').to_string()
 }
 
+/// R162: the one origin comparison both doors use: trim, forgive a hand-written
+/// trailing slash, and compare ASCII-case-insensitively (an origin's scheme and
+/// host are case-insensitive).
+pub fn same_origin(a: &str, b: &str) -> bool {
+    fn strip(value: &str) -> &str {
+        value.trim().trim_end_matches('/')
+    }
+    strip(a).eq_ignore_ascii_case(strip(b))
+}
+
 pub fn is_origin_allowed(origins: &[String], origin: Option<&str>) -> bool {
     let Some(origin) = origin else { return false };
     if origin.is_empty() {
         return false;
     }
-    let wanted = canonical_origin(origin);
-    origins.iter().any(|allowed| canonical_origin(allowed) == wanted)
+    origins.iter().any(|allowed| same_origin(allowed, origin))
 }
 
 /// The headers an allowed origin gets on every response, preflight or not.

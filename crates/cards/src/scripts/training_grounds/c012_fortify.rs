@@ -50,23 +50,14 @@ pub fn script_before_help_aim() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FORTIFY: &str = "traininggrounds-012";
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";
     const THEIRS: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOON: &str = "traininggrounds-007"; // Chosen by the Moon: Taunt, Armor 3 (once P3 builds it).
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SHIELDED: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {

@@ -11,9 +11,9 @@ use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::scripts::{ScriptRef, face_ref, script_of};
 use jackioh_engine::subsystems::fuse::fused_ingredients;
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
-use jackioh_engine::wire::PlayerId::P1;
 
 use crate::rules::fixtures::harness::new_game;
 

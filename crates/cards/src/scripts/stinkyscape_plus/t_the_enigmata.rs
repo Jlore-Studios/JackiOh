@@ -45,12 +45,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -84,13 +79,19 @@ mod tests {
     }
 
     fn boxes(s: &Scenario) -> Vec<PlayerId> {
-        s.events()
+        collect_events!(s.events(), GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => *player)
+    }
+
+    /// Whether every Jogg's Box of the game was the Enigmata's, one at each turn start: a Spell a Box casts
+    /// at random may cast a Box again (FvH #179 Plagiarized: Rerun recasts the last three), a roll the
+    /// alternation test must not land on (#848).
+    fn only_the_enigmatas_boxes(s: &Scenario) -> bool {
+        let starts = s
+            .events()
             .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => Some(*player),
-                _ => None,
-            })
-            .collect()
+            .filter(|event| matches!(event, GameEvent::TurnStarted { .. }))
+            .count();
+        boxes(s).len() == starts
     }
 
     mod base {
@@ -98,7 +99,14 @@ mod tests {
 
         #[test]
         fn r3569004_each_player_casts_a_joggs_box_at_their_turn_start() {
-            let mut s = game("enigmata-base", false);
+            let seed = seed_where("enigmata-base", |seed| {
+                let mut s = game(seed, false);
+                s.play(ID, json!({}));
+                s.end_turn();
+                play_out(&mut s);
+                only_the_enigmatas_boxes(&s)
+            });
+            let mut s = game(&seed, false);
             s.play(ID, json!({}));
             assert!(boxes(&s).is_empty(), "nothing is cast until a turn starts");
             assert_eq!(

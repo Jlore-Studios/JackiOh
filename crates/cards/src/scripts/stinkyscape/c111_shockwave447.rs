@@ -3,8 +3,8 @@
 //! has, into a list kept until it leaves the field (R78); the Aura gives the first `keywords` of it, and
 //! a changed number adds or removes (R3778000). Cry (R1): C+ #65.5's `replace_hand_with_random` for each
 //! player, its controller's first: hands go to the graveyard (no discard), refilled from `{ complexity:
-//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), repeats allowed
-//! (R60), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
+//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), unique until the pool
+//! runs out (R3563000), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
 //! Radiant makes its controller's new cards Radiant.
 
 use jackioh_engine::effects::{
@@ -93,16 +93,10 @@ pub fn script_v0_6_0c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::catalog::is_complicated;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
     use crate::BOOK_OF_BUFF;
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn played(radiant: bool, seed: &str, theirs: usize) -> (Scenario, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({

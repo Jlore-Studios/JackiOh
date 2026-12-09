@@ -2,6 +2,7 @@
 //! copy its top (Classic+ #4 Juhan Biggest Bat); a card turns into a random pool card (Classic+ #73.1 Golem).
 
 use jackioh_engine::effects::{transform_beneath, transform_random};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::generation::{
@@ -9,7 +10,7 @@ use crate::rules::fixtures::generation::{
     immutable, juhan, playing, replayed,
 };
 use crate::rules::fixtures::harness::{
-    events_json, events_of_type, live, matches_object, put, sink_for, slot,
+    events_json, events_of_type, live, matches_object, put, put_at, sink_for, slot,
 };
 
 fn run(sink: &mut EngineSink<'_>, effect: Effect, self_: Option<&CardInstance>) {
@@ -17,7 +18,7 @@ fn run(sink: &mut EngineSink<'_>, effect: Effect, self_: Option<&CardInstance>) 
         sink,
         self_,
         HookOptions {
-            controller: Some(PlayerId::P1),
+            controller: Some(P1),
             ..Default::default()
         },
     );
@@ -32,7 +33,7 @@ fn pile(state: &mut GameState, def_ids: &[String], owner: PlayerId) -> Vec<CardI
         if !place_on_field(
             &mut *state,
             &mut card,
-            slot(PlayerId::P1, Row::Units, 1),
+            slot(P1, Row::Units, 1),
             json_as(json!({ "stack": true })),
         ) {
             panic!("could not stack");
@@ -56,11 +57,7 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
     fn r57_each_dormant_card_is_replaced_by_a_copy_of_the_top_its_face_and_buffs_the_old_cards_owner_place_and_position()
      {
         let mut start = playing("transform-beneath");
-        let below = pile(
-            &mut start.state,
-            &[fuse_a.id.clone(), body.id.clone()],
-            PlayerId::P2,
-        );
+        let below = pile(&mut start.state, &[fuse_a.id.clone(), body.id.clone()], P2);
         // The bottom card was stolen from p2: the copy keeps that owner.
         let bottom_card = must(below.first().cloned(), "the bottom card");
         let middle_card = must(below.get(1).cloned(), "the middle card");
@@ -69,7 +66,7 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
             "the middle card",
         )
         .position = Some(Position::Def);
-        let top = hand_card(&mut start.state, &juhan.id, PlayerId::P1);
+        let top = hand_card(&mut start.state, &juhan.id, P1);
         {
             let card = must(find_instance_mut(&mut start.state, &top.id), "the top");
             card.radiant = true;
@@ -88,8 +85,8 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
             assert_eq!(copy.def_id, juhan.id);
             assert!(copy.radiant);
             assert_eq!(copy.buffs, AttackHealth { attack: 1, health: 1 });
-            assert_eq!(copy.owner, PlayerId::P2);
-            assert_eq!(copy.controller, PlayerId::P1);
+            assert_eq!(copy.owner, P2);
+            assert_eq!(copy.controller, P1);
         }
         assert_eq!(lane[1].position, Some(Position::Def));
         // Replaced cards ceased to exist: no graveyard, no Death (R35).
@@ -121,14 +118,10 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
     #[test]
     fn r23_an_immutable_card_beneath_stays_as_it_is() {
         let mut start = playing("transform-beneath-immutable");
-        let below = pile(
-            &mut start.state,
-            &[immutable.id.clone(), body.id.clone()],
-            PlayerId::P1,
-        );
+        let below = pile(&mut start.state, &[immutable.id.clone(), body.id.clone()], P1);
         let (locked, unlocked) = (below[0].clone(), must(below.get(1).cloned(), "a card"));
         let top = must(
-            pile(&mut start.state, std::slice::from_ref(&juhan.id), PlayerId::P1)
+            pile(&mut start.state, std::slice::from_ref(&juhan.id), P1)
                 .first()
                 .cloned(),
             "the top",
@@ -149,15 +142,11 @@ mod e24_the_cards_beneath_a_stack_become_copies_of_its_top_classic_plus_4 {
     #[test]
     fn e24_a_card_that_is_not_the_top_of_a_unit_pile_changes_nothing() {
         let mut start = playing("transform-beneath-not-top");
-        let below = pile(
-            &mut start.state,
-            &[body.id.clone(), juhan.id.clone()],
-            PlayerId::P1,
-        );
+        let below = pile(&mut start.state, &[body.id.clone(), juhan.id.clone()], P1);
         let under = must(below.first().cloned(), "the dormant card");
         let mut sink = sink_for(&mut start.state);
         run(&mut sink, transform_beneath(Default::default()), Some(&under));
-        let spell = hand_card(&mut *sink.state, &juhan.id, PlayerId::P1);
+        let spell = hand_card(&mut *sink.state, &juhan.id, P1);
         run(&mut sink, transform_beneath(Default::default()), Some(&spell));
         assert!(sink.events.is_empty());
     }
@@ -170,12 +159,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
     fn r35_on_the_field_only_a_card_of_its_row_a_unit_becomes_a_random_classic_or_classic_plus_unit_never_a_spell_of_the_pool()
      {
         let mut start = playing("transform-random");
-        let golem = put(
-            &mut start.state,
-            &fuse_b.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let golem = put_at(&mut start.state, &fuse_b.id, slot(P1, Row::Units, 2));
         must(find_instance_mut(&mut start.state, &golem.id), "the golem").damage = 1;
         let golem = live(&start.state, &golem);
         let events = {
@@ -208,7 +192,7 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
         let golem = put(
             &mut start.state,
             &fuse_b.id,
-            slot(PlayerId::P1, Row::Units, 3),
+            slot(P1, Row::Units, 3),
             json!({ "radiant": true }),
         );
         let turn = start.state.turn;
@@ -240,18 +224,8 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
     #[test]
     fn r129_a_refusal_draws_nothing_an_immutable_card_an_empty_pool_a_pool_with_nothing_of_its_row() {
         let mut start = playing("transform-random-refused");
-        let locked = put(
-            &mut start.state,
-            &immutable.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let unlocked = put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let locked = put_at(&mut start.state, &immutable.id, slot(P1, Row::Units, 1));
+        let unlocked = put_at(&mut start.state, &body.id, slot(P1, Row::Units, 2));
         let mut sink = sink_for(&mut start.state);
         let cursor = sink.rng.cursor();
         run(
@@ -291,13 +265,8 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
     fn b4_1_the_running_card_never_becomes_itself_and_a_card_in_hand_is_replaced_there_hidden_from_the_other_player()
      {
         let mut start = playing("transform-random-hand");
-        let held = hand_card(&mut start.state, &body.id, PlayerId::P1);
-        let running = put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let held = hand_card(&mut start.state, &body.id, P1);
+        let running = put_at(&mut start.state, &body.id, slot(P1, Row::Units, 4));
         let events = {
             let mut sink = sink_for(&mut start.state);
             // The pool holds the running card's own definition, excluded (R387).
@@ -318,12 +287,12 @@ mod e24_a_card_becomes_a_random_card_of_a_pool_classic_plus_73_1 {
             nonce: "transform-view".to_string(),
             events,
         });
-        let theirs = events_json(&view_for(state, PlayerId::P2).events, GameEventType::Transformed).pop();
+        let theirs = events_json(&view_for(state, P2).events, GameEventType::Transformed).pop();
         assert!(theirs.is_some_and(|event| matches_object(
             &event,
             &json!({ "instanceId": HIDDEN_ID, "fromDefId": HIDDEN_ID, "toDefId": HIDDEN_ID })
         )));
-        let mine = events_json(&view_for(state, PlayerId::P1).events, GameEventType::Transformed).pop();
+        let mine = events_json(&view_for(state, P1).events, GameEventType::Transformed).pop();
         assert!(mine.is_some_and(|event| matches_object(&event, &json!({ "toDefId": classic_unit.id }))));
     }
 }

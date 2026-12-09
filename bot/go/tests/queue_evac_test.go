@@ -429,3 +429,27 @@ func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
 	assertIn(t, "with this on top never started (GitHub ran no CI for it), which would have held the queue",
 		lastOf(t, person.gh.BotComments(10)))
 }
+
+// With nothing red or stuck, the queue's order (a GraphQL query) is read only when a queue ref has
+// no run among CI's newest: an idle queue (no refs), a queue whose refs all have their builds, and
+// an entry the queue is not building yet (no ref) read only the refs, which cost nothing unchanged.
+func TestEvac_AQuietQueueReadsOnlyItsRefs(t *testing.T) {
+	quiet := func(w *evacWorld) {
+		w.gh.Patch.QueueOrder = func(string) []gh.QueueEntry { t.Fatal("read the queue's order"); return nil }
+		read := 0
+		w.gh.Patch.QueueRefs = func(branch string) []string { read++; return w.gh.Own().QueueRefs(branch) }
+		assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
+		assertEqual(t, read, 1)
+	}
+	idle := newEvacWorld()
+	idle.queue()
+	quiet(idle)
+
+	built := newEvacWorld()
+	built.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_9": {Head: "bbbb", Built: built.ctx.Now().Add(-time.Hour)}}
+	built.build(77, 9, evacMain, "bbbb", "in_progress", "", evacGoing(1, "rust (test engine)"))
+	quiet(built)
+
+	waiting := newEvacWorld()
+	quiet(waiting)
+}

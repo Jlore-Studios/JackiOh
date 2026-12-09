@@ -32,13 +32,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
     /// FvH #100, the set's own Call to Chaos.
     const FVH_CHAOS: &str = "felinorsvshumans-100";
 

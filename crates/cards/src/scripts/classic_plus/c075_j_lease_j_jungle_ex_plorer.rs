@@ -37,18 +37,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon_copy;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const EXPLORER: &str = "classicplus-075";
     const PACK: &str = "classicplus-075-1";
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn packs(s: &Scenario) -> Vec<CardInstance> {
         s.pile(P1, "library").into_iter().filter(|card| card.def_id == PACK).collect()

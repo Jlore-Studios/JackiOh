@@ -1,5 +1,4 @@
-// R765: the player's online game, followed from anywhere in the client (`liveGame.ts`): the queue
-// this tab joined, followed off `/play`, and the live game the menus' banner offers the way back to.
+// R765: the queue followed off `/play`, and the live game the menus' banner offers.
 
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -35,7 +34,6 @@ vi.mock("./navigate.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./navigate.ts")>();
   return { ...actual, navigate: vi.fn() };
 });
-// The real renewal, which a test may have answer once as signed out.
 vi.mock("./gate.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./gate.ts")>();
   return { ...actual, callWithRenewal: vi.fn(actual.callWithRenewal) };
@@ -66,14 +64,12 @@ function ready(answer: MeResponse, token = "tok-1"): Account {
   return { kind: "ready", token, me: answer };
 }
 
-/** Let resolved promises run, inside `act`. */
 async function flush(): Promise<void> {
   await act(async () => {
     for (let i = 0; i < 10; i += 1) await Promise.resolve();
   });
 }
 
-/** Move the fake clock on, then let what it set off settle. */
 async function advance(ms: number): Promise<void> {
   await act(async () => {
     vi.advanceTimersByTime(ms);
@@ -83,7 +79,7 @@ async function advance(ms: number): Promise<void> {
 
 beforeEach(() => {
   vi.mocked(navigate).mockReset();
-  // R5489000: the paid-game announcement dedupes by game id for the page's lifetime; a new test is a new page.
+  // R5489000: dedupes by game id per page; a new test is a new page.
   __resetWalletForTests();
   resetProficiencySyncForTests();
 });
@@ -255,8 +251,7 @@ describe("R765 the live game an account read names", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
-  // #3899 (`docs/implicit-states.md`, state 5, B4): the poll's answer belongs to the account read it
-  // followed, so a newer account read is shown, never the older poll's.
+  // #3899 (state 5, B4): a newer account read wins over an older poll's.
   it("R765 a fresh account read wins over the last poll's answer", async () => {
     vi.useFakeTimers();
     const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me(null));
@@ -551,7 +546,6 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     cleanup();
 
     // A server that never names the queue (older than R897000) never ends it either.
-    // A server that never names the queue never ends it either.
     rememberQueued("random");
     const silent = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me(null));
     render(<Follower path={paths.decks} read={silent} />);
@@ -562,7 +556,7 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
   });
 
 describe("R5489000 the menus announce a game that paid", () => {
-  /** `announceGamePaid`'s wallet event, counted: the pill reads the wallet again for each. */
+  /** `announceGamePaid`'s wallet events, counted. */
   function watchWallet(): () => number {
     let count = 0;
     const onChanged = (): void => {
@@ -575,7 +569,7 @@ describe("R5489000 the menus announce a game that paid", () => {
     return () => count;
   }
 
-  /** The shared proficiency sync, as every gated screen mounts it, loading through `load`. */
+  /** The proficiency sync, loading through `load`. */
   function syncProficiency(load: () => Promise<{ cards: never[] }>): void {
     const api: ProficiencyAccountApi = { load, put: vi.fn(() => Promise.resolve({ cards: [] })) };
     const account: Account = {
@@ -632,7 +626,7 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // The series screen lingering announces nothing more, and the forfeited-nothing series leaving neither.
+    // Neither the series screen lingering nor leaving announces more.
     rerender({ account: ready(me(null, "s-1")) });
     await flush();
     rerender({ account: ready(me(null, null)) });
@@ -700,7 +694,7 @@ describe("R5489000 the menus announce a game that paid", () => {
     await flush();
     expect(load).toHaveBeenCalledTimes(1);
 
-    // The account read after Abandon still names the match: the pay write has not committed yet.
+    // After Abandon the pay write has not committed yet.
     const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me(null));
     const account = ready(me("m-1"));
     const { result } = renderHook(() => useLiveGame(account, read));
@@ -716,7 +710,7 @@ describe("R5489000 the menus announce a game that paid", () => {
   });
 });
 
-  // #3899 (`docs/implicit-states.md`, state 5, L10): the count of gone reads belongs to one wait.
+  // #3899 (state 5, L10): the count of gone reads belongs to one wait.
   it("R897000 a new wait counts its own reads: a gone read the last wait left never ends it early", async () => {
     vi.useFakeTimers();
     signIn();
@@ -742,7 +736,7 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(readQueued(), "its second in a row ends it").toBeNull();
   });
 
-  // #3899 (state 5, L11): as `/play`'s watch, a read that never came back neither counts nor breaks the row.
+  // #3899 (state 5, L11): a read that never came back neither counts nor breaks the row.
   it("R897000 a failed read between two gone reads does not break the row", async () => {
     vi.useFakeTimers();
     signIn();

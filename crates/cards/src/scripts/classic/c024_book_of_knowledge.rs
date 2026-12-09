@@ -41,23 +41,16 @@ pub fn script_v0_5_9f() -> CardScripts {
 }
 
 // R58, R317, §2.4, R386. Pipeline cases set both ends to one count (no roll). Steal case: C #4 Palantir's
-// base face steals a (1) Cost Spell and casts it itself (R831001), so the Book draws for the
+// base face steals a (2) Cost Spell (R3139000) and casts it itself (R831001), so the Book draws for the
 // opponent. The draw-limit half (B5 E3) is proved in C #4's test file.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOOK: &str = "classic-024";
-    const PALANTIR: &str = "classic-004"; // Palantir
-    const VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-005";
+    const PALANTIR: &str = "classic-004";
+    const VIRUS: &str = "core-090-1";
     const A: &str = "core-019";
     const B: &str = "core-011";
     const C: &str = "core-001";

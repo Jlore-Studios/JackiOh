@@ -61,10 +61,7 @@ fn assert_matches(actual: &Value, expected: &Value, at: &str) {
 }
 
 fn assert_close(actual: f64, expected: f64) {
-    assert!(
-        (actual - expected).abs() < 0.5e-9,
-        "{actual} is not close to {expected}"
-    );
+    assert!((actual - expected).abs() < 0.5e-9, "{actual} is not close to {expected}");
 }
 
 fn patch() -> String {
@@ -78,14 +75,8 @@ fn season() -> String {
 fn next_minor(patch: &str) -> String {
     let digits = patch.trim_start_matches('v');
     let mut parts = digits.split(['.', '-']);
-    let major: u32 = parts
-        .next()
-        .and_then(|part| part.parse().ok())
-        .expect("a major version");
-    let minor: u32 = parts
-        .next()
-        .and_then(|part| part.parse().ok())
-        .expect("a minor version");
+    let major: u32 = parts.next().and_then(|part| part.parse().ok()).expect("a major version");
+    let minor: u32 = parts.next().and_then(|part| part.parse().ok()).expect("a minor version");
     format!("v{major}.{}.0", minor + 1)
 }
 
@@ -124,9 +115,7 @@ fn bot(bot_id: &str) -> Value {
 async fn rate(app: &App, input: Value) -> Value {
     let input: RankedGameInput = from(input);
     let mut t = app.db.begin(None).await.expect("begin");
-    let row = rate_ranked_game(&mut t, app, &input)
-        .await
-        .expect("rateRankedGame");
+    let row = rate_ranked_game(&mut t, app, &input).await.expect("rateRankedGame");
     t.commit().await.expect("commit");
     to_json(&row)
 }
@@ -162,11 +151,8 @@ fn username_of(profile_id: &str) -> String {
 }
 
 async fn seed_placed(app: &App, profile_id: &str, rating: f64, ladder: i32, extra: Value) {
-    seed_profile(
-        app,
-        json!({ "id": profile_id, "rating": rating, "username": username_of(profile_id) }),
-    )
-    .await;
+    seed_profile(app, json!({ "id": profile_id, "rating": rating, "username": username_of(profile_id) }))
+        .await;
     let rank = merged(
         to_json(&fresh_rank(&season(), profile_id, 0)),
         json!({
@@ -216,11 +202,7 @@ mod r609_seasons_on_the_server {
             "first",
         );
         let again = open_season(&app).await.expect("openSeason");
-        assert_matches(
-            &to_json(&again),
-            &json!({ "opened": false, "reset": null }),
-            "again",
-        );
+        assert_matches(&to_json(&again), &json!({ "opened": false, "reset": null }), "again");
         assert_eq!(fake_lock(&app).await.tables.seasons.len(), 1);
         assert_eq!(rating_of(&profile(&app, A).await), 1300.0);
     }
@@ -239,16 +221,11 @@ mod r609_seasons_on_the_server {
         let a = profile(&app, A).await;
         let b = profile(&app, B).await;
         let bot_before = to_json(&q!(app, ranked_bot("ai-hard", Ladder::Constructed)));
-        assert!(
-            !a.is_null() && !b.is_null() && !bot_before.is_null(),
-            "premise: all three were rated"
-        );
+        assert!(!a.is_null() && !b.is_null() && !bot_before.is_null(), "premise: all three were rated");
         let mean = (rating_of(&a) + rating_of(&b)) / 2.0;
 
         let next_patch = next_minor(&patch());
-        let deps = SeasonDeps {
-            patch_version: next_patch.clone(),
-        };
+        let deps = SeasonDeps { patch_version: next_patch.clone() };
         let mut t = app.db.begin(None).await.expect("begin");
         let next = open_season_in_tx(&mut t, &deps).await.expect("openSeason");
         t.commit().await.expect("commit");
@@ -262,14 +239,8 @@ mod r609_seasons_on_the_server {
             "next",
         );
         let after = [profile(&app, A).await, profile(&app, B).await];
-        assert_close(
-            rating_of(&after[0]),
-            mean + (rating_of(&a) - mean) * (1.0 - SEASON_RESET_STRENGTH),
-        );
-        assert_close(
-            rating_of(&after[1]),
-            mean + (rating_of(&b) - mean) * (1.0 - SEASON_RESET_STRENGTH),
-        );
+        assert_close(rating_of(&after[0]), mean + (rating_of(&a) - mean) * (1.0 - SEASON_RESET_STRENGTH));
+        assert_close(rating_of(&after[1]), mean + (rating_of(&b) - mean) * (1.0 - SEASON_RESET_STRENGTH));
         assert!(
             after[0]["ratingDeviation"].as_f64() > a["ratingDeviation"].as_f64(),
             "the reset widens the deviation"
@@ -279,18 +250,9 @@ mod r609_seasons_on_the_server {
             &json!({ "rating": 1000, "ratingDeviation": RATING_DEVIATION_START }),
             "never-played",
         );
-        assert_eq!(
-            to_json(&q!(app, ranked_bot("ai-hard", Ladder::Constructed))),
-            bot_before
-        );
+        assert_eq!(to_json(&q!(app, ranked_bot("ai-hard", Ladder::Constructed))), bot_before);
         // Everyone starts new season back in placements; old rows kept. Unranked yields default Raisin (R605).
-        assert!(
-            to_json(&q!(
-                app,
-                ranked_rank(&season_id_of(&next_patch), A, Ladder::Constructed)
-            ))
-            .is_null()
-        );
+        assert!(to_json(&q!(app, ranked_rank(&season_id_of(&next_patch), A, Ladder::Constructed))).is_null());
         let seasons: Vec<Value> = to_json(&q!(app, ranked_ranks_of(A)))
             .as_array()
             .expect("a list")
@@ -307,13 +269,8 @@ mod r609_seasons_on_the_server {
         seed_profile(&app, json!({ "id": B })).await;
         let row = rate(&app, game("m-1", [player(A), player(B)], None, 1)).await;
         assert_eq!(row["seasonId"], json!(season()));
-        let ids: Vec<String> = fake_lock(&app)
-            .await
-            .tables
-            .seasons
-            .iter()
-            .map(|season| season.id.clone())
-            .collect();
+        let ids: Vec<String> =
+            fake_lock(&app).await.tables.seasons.iter().map(|season| season.id.clone()).collect();
         assert_eq!(ids, vec![season()]);
     }
 }
@@ -327,14 +284,8 @@ mod r605_placements_through_rated_games {
     async fn r605_rank_placement_games_rated_games_place_a_raisin_where_the_rating_calls_for() {
         let app = test_app().await;
         for n in 0..7 {
-            seed_placed(
-                &app,
-                &format!("field-{n}"),
-                700.0 + 100.0 * f64::from(n),
-                tier_bottom(1),
-                json!({}),
-            )
-            .await;
+            seed_placed(&app, &format!("field-{n}"), 700.0 + 100.0 * f64::from(n), tier_bottom(1), json!({}))
+                .await;
         }
         seed_profile(&app, json!({ "id": A })).await;
         seed_profile(&app, json!({ "id": B })).await;
@@ -365,10 +316,7 @@ mod r605_placements_through_rated_games {
         seed_profile(&app, json!({ "id": B })).await;
         let first = rate(&app, game("m-1", [player(A), player(B)], Some(0), 1)).await;
         let before = profile(&app, A).await;
-        assert_eq!(
-            rate(&app, game("m-1", [player(A), player(B)], Some(1), 1)).await,
-            first
-        );
+        assert_eq!(rate(&app, game("m-1", [player(A), player(B)], Some(1), 1)).await, first);
         assert_eq!(profile(&app, A).await, before);
         assert_eq!(fake_lock(&app).await.tables.rated_games.len(), 1);
     }
@@ -404,18 +352,10 @@ mod r610_bots {
 
         let second = rate(&app, game("b-2", [bot("ai-easy"), player(A)], Some(0), 1)).await;
         assert_eq!(second["sides"][0]["before"], first["sides"][1]["after"]);
-        assert_eq!(
-            to_json(&q!(app, ranked_bot("ai-easy", Ladder::Constructed)))["games"],
-            json!(2)
-        );
+        assert_eq!(to_json(&q!(app, ranked_bot("ai-easy", Ladder::Constructed)))["games"], json!(2));
 
-        let ranked: Vec<String> = fake_lock(&app)
-            .await
-            .tables
-            .season_ranks
-            .iter()
-            .map(|rank| rank.profile_id.clone())
-            .collect();
+        let ranked: Vec<String> =
+            fake_lock(&app).await.tables.season_ranks.iter().map(|rank| rank.profile_id.clone()).collect();
         assert_eq!(ranked, vec![A.to_string()]);
         let listed = board(&app, A).await;
         assert!(!listed.to_string().contains("ai-easy"));
@@ -434,11 +374,7 @@ mod r610_bots {
         }));
         q!(app, ranked_put_bot(&hard));
         for n in 1..=(RANK_PLACEMENT_GAMES as i64) {
-            rate(
-                &app,
-                game(&format!("g-{n}"), [player(A), bot("ai-hard")], Some(0), n),
-            )
-            .await;
+            rate(&app, game(&format!("g-{n}"), [player(A), bot("ai-hard")], Some(0), n)).await;
         }
         // Rated below the one placed player, alone with them: the 25th percentile, in Normal Grape.
         assert_matches(&own(&app, A).await["rank"], &json!({ "tier": "normal" }), "rank");
@@ -506,9 +442,7 @@ mod r2755000_the_jlorious_card_back {
 
         // §14.12: while the economy is off, A still reaches Jlorious and its peak, and owns nothing.
         let mut off = test_app().await;
-        Arc::get_mut(&mut off)
-            .expect("the test app has no second handle yet")
-            .economy_live = false;
+        Arc::get_mut(&mut off).expect("the test app has no second handle yet").economy_live = false;
         r608_season(&off).await;
         rate(&off, game("j-1", [player(A), player(B)], Some(0), 1)).await;
         assert_eq!(
@@ -530,10 +464,7 @@ mod r2755000_the_jlorious_card_back {
             .filter(|row| row.cosmetic_id == JLORIOUS_STARSHIP)
             .map(|row| (row.reason, row.reference))
             .collect();
-        assert_eq!(
-            owned.account.iter().any(|id| id == JLORIOUS_STARSHIP),
-            !rows.is_empty()
-        );
+        assert_eq!(owned.account.iter().any(|id| id == JLORIOUS_STARSHIP), !rows.is_empty());
         rows
     }
 
@@ -590,26 +521,14 @@ mod r608_jlorious_through_the_server {
             ]
         );
         let peak = |rank: Value| rank["peakJlorious"].clone();
-        assert_eq!(
-            peak(to_json(&q!(app, ranked_rank(&season(), A, Ladder::Constructed)))),
-            json!(2)
-        );
-        assert_eq!(
-            own(&app, A).await["rank"],
-            json!({ "tier": "jlorious", "position": 2 })
-        );
+        assert_eq!(peak(to_json(&q!(app, ranked_rank(&season(), A, Ladder::Constructed)))), json!(2));
+        assert_eq!(own(&app, A).await["rank"], json!({ "tier": "jlorious", "position": 2 }));
         assert_eq!(
             own(&app, A).await["badges"],
             json!([{ "seasonId": season(), "tier": "jlorious", "position": 2 }])
         );
         // m-low fell to #3 and keeps the #2 it never held: no peak is invented for it.
-        assert_eq!(
-            peak(to_json(&q!(
-                app,
-                ranked_rank(&season(), "m-low", Ladder::Constructed)
-            ))),
-            json!(3)
-        );
+        assert_eq!(peak(to_json(&q!(app, ranked_rank(&season(), "m-low", Ladder::Constructed)))), json!(3));
         // Golden is rated highest of all and is not Jlorious: Jlorious is drawn from Mythic Grape.
         let golden: Vec<Value> = listed["tiers"]
             .as_array()
@@ -635,14 +554,7 @@ mod r608_jlorious_through_the_server {
         let mythic = tier_bottom(4);
         for index in 0..JLORIOUS_SIZE + 6 {
             let rating = 1500.0 + (index % 40) as f64 * 5.0;
-            seed_placed(
-                &app,
-                &format!("m-{index:03}"),
-                rating,
-                mythic + (index % 9) as i32,
-                json!({}),
-            )
-            .await;
+            seed_placed(&app, &format!("m-{index:03}"), rating, mythic + (index % 9) as i32, json!({})).await;
         }
         for (id, rating, ladder) in [
             ("g-b", 2600.0, tier_bottom(3) + 8),
@@ -699,14 +611,7 @@ mod r608_jlorious_through_the_server {
         let app = test_app().await;
         let mythic = tier_bottom(4);
         for n in 0..i32::try_from(JLORIOUS_SIZE).expect("a size") - 1 {
-            seed_placed(
-                &app,
-                &format!("m-{n:03}"),
-                2000.0 - f64::from(n),
-                mythic,
-                json!({}),
-            )
-            .await;
+            seed_placed(&app, &format!("m-{n:03}"), 2000.0 - f64::from(n), mythic, json!({})).await;
         }
         seed_placed(&app, A, 1950.5, mythic + 1, json!({})).await;
         seed_placed(&app, B, 900.0, mythic + 2, json!({})).await;
@@ -724,19 +629,13 @@ mod r608_jlorious_through_the_server {
         let b_rank = own(&app, B).await["rank"].clone();
         assert_eq!(a_rank, json!({ "tier": "jlorious", "position": 51 }));
         assert_matches(&b_rank, &json!({ "tier": "mythic" }), "B, past Jlorious's cut");
-        let seats = to_json(
-            &match_ranks(&app, "match-1", A)
-                .await
-                .expect("matchRanks")
-                .expect("A's match"),
-        )["seats"]
+        let seats = to_json(&match_ranks(&app, "match-1", A).await.expect("matchRanks").expect("A's match"))
+            ["seats"]
             .clone();
         assert_eq!(seats["p1"]["rank"], a_rank);
         assert_eq!(seats["p2"]["rank"], b_rank);
         assert_eq!(
-            ladder_tiers(&app, "match-1", &(A.to_string(), B.to_string()))
-                .await
-                .expect("ladderTiers"),
+            ladder_tiers(&app, "match-1", &(A.to_string(), B.to_string())).await.expect("ladderTiers"),
             (RankTier::Jlorious, RankTier::Mythic)
         );
 
@@ -756,11 +655,7 @@ mod r640000_bots_on_the_ladder {
     /// A ladder bot as the pool writes one (R1454): a bot profile at the starting rating, and its own R610
     /// rating at `rating`.
     async fn seed_bot(app: &App, bot_id: &str, rating: f64) {
-        seed_profile(
-            app,
-            json!({ "id": bot_id, "kind": "bot", "username": username_of(bot_id) }),
-        )
-        .await;
+        seed_profile(app, json!({ "id": bot_id, "kind": "bot", "username": username_of(bot_id) })).await;
         let own: BotRating = from(json!({
             "botId": bot_id,
             "glicko": merged(to_json(&START_GLICKO), json!({ "rating": rating })),
@@ -796,11 +691,7 @@ mod r640000_bots_on_the_ladder {
         let placements = RANK_PLACEMENT_GAMES as i64;
         let mut last = Value::Null;
         for n in 1..=placements {
-            last = rate(
-                &app,
-                game(&format!("b-{n}"), [player(A), bot("bot-1")], Some(1), n),
-            )
-            .await;
+            last = rate(&app, game(&format!("b-{n}"), [player(A), bot("bot-1")], Some(1), n)).await;
         }
         let row = to_json(&q!(app, ranked_rank(&season(), "bot-1", Ladder::Constructed)));
         assert_matches(
@@ -833,11 +724,7 @@ mod r640000_bots_on_the_ladder {
         }
         seed_profile(&app, json!({ "id": A })).await;
         for n in 1..=(RANK_PLACEMENT_GAMES as i64) {
-            rate(
-                &app,
-                game(&format!("g-{n}"), [player(A), bot("bot-0")], Some(1), n),
-            )
-            .await;
+            rate(&app, game(&format!("g-{n}"), [player(A), bot("bot-0")], Some(1), n)).await;
         }
         // Read against the one placed person alone: the 25th percentile, in Normal Grape. Counting
         // the five bots above them would put A at 1 in 14, in Rotten Grape.
@@ -877,16 +764,9 @@ mod r640000_bots_on_the_ladder {
             .map(|row| row["profileId"].clone())
             .collect();
         assert_eq!(in_mythic, vec![json!("bot-mythic")]);
-        assert_matches(
-            &played["sides"][0],
-            &json!({ "rankAfter": { "tier": "mythic" } }),
-            "sides[0]",
-        );
+        assert_matches(&played["sides"][0], &json!({ "rankAfter": { "tier": "mythic" } }), "sides[0]");
         assert_eq!(
-            to_json(&q!(
-                app,
-                ranked_rank(&season(), "bot-mythic", Ladder::Constructed)
-            ))["peakJlorious"],
+            to_json(&q!(app, ranked_rank(&season(), "bot-mythic", Ladder::Constructed)))["peakJlorious"],
             Value::Null
         );
     }
@@ -895,11 +775,7 @@ mod r640000_bots_on_the_ladder {
     async fn r640000_get_api_leaderboard_and_match_ranks_show_a_bot_like_a_player() {
         let app = test_app().await;
         let token = add_user(&app, &format!("user-{A}"), "a@example.test", true);
-        seed_profile(
-            &app,
-            json!({ "id": A, "userId": format!("user-{A}"), "username": "Alice" }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": A, "userId": format!("user-{A}"), "username": "Alice" })).await;
         seed_bot(&app, "bot-1", 1000.0).await;
         for id in ["bot-1", A] {
             put_rank(
@@ -938,14 +814,8 @@ mod r640000_bots_on_the_ladder {
         let mut row = live_match("match-1", "s", true);
         row.players.1 = String::from("bot-1");
         q!(app, matches_create(&row));
-        let (status, _headers, ranks) = call(
-            &app,
-            "GET",
-            "/api/matches/match-1/ranks",
-            Some(&token),
-            Value::Null,
-        )
-        .await;
+        let (status, _headers, ranks) =
+            call(&app, "GET", "/api/matches/match-1/ranks", Some(&token), Value::Null).await;
         assert_eq!(status, 200, "{ranks}");
         assert_eq!(ranks["seats"]["p2"]["rank"], ranks["seats"]["p1"]["rank"]);
         assert_matches(
@@ -982,20 +852,9 @@ mod r640000_bots_on_the_ladder {
         record_result(&app, input).await.expect("recordResult");
         let recorded = to_json(&q!(app, ranked_game("match-1")).expect("the rated record"));
         assert_eq!(recorded["sides"][1]["botId"], json!("bot-1"));
-        let body = to_json(
-            &match_ranks(&app, "match-1", A)
-                .await
-                .expect("matchRanks")
-                .expect("a body"),
-        );
-        assert_eq!(
-            body["seats"]["p2"]["rankBefore"],
-            recorded["sides"][1]["rankBefore"]
-        );
-        assert_eq!(
-            body["seats"]["p2"]["rankAfter"],
-            recorded["sides"][1]["rankAfter"]
-        );
+        let body = to_json(&match_ranks(&app, "match-1", A).await.expect("matchRanks").expect("a body"));
+        assert_eq!(body["seats"]["p2"]["rankBefore"], recorded["sides"][1]["rankBefore"]);
+        assert_eq!(body["seats"]["p2"]["rankAfter"], recorded["sides"][1]["rankAfter"]);
         assert_eq!(body["seats"]["p2"]["rankAfter"], raisin(1));
         let text = body.to_string();
         for tell in ["\"kind\"", "\"pilot", "\"bot\"", "botId", "rating"] {
@@ -1037,11 +896,7 @@ mod r612_what_the_client_reads {
         )
         .await;
         seed_profile(&app, json!({ "id": "stranger", "userId": "user-stranger" })).await;
-        Routed {
-            app,
-            token_a,
-            stranger,
-        }
+        Routed { app, token_a, stranger }
     }
 
     async fn get(app: &Arc<App>, path: &str, token: &str) -> Got {
@@ -1082,14 +937,7 @@ mod r612_what_the_client_reads {
     async fn r612_r1436_get_api_leaderboard_lists_usernames_and_ranks_marks_the_caller_and_counts_the_raisins()
      {
         let Routed { app, token_a, .. } = routed().await;
-        put_rank(
-            &app,
-            merged(
-                to_json(&fresh_rank(&season(), B, 0)),
-                json!({ "games": 2, "wins": 2 }),
-            ),
-        )
-        .await;
+        put_rank(&app, merged(to_json(&fresh_rank(&season(), B, 0)), json!({ "games": 2, "wins": 2 }))).await;
         put_rank(
             &app,
             merged(
@@ -1107,21 +955,11 @@ mod r612_what_the_client_reads {
         assert_eq!(got.status, 200);
         assert_eq!(got.body["jlorious"], json!([]));
         assert_eq!(got.body["raisins"], json!(1));
-        let tiers: Vec<Value> = got.body["tiers"]
-            .as_array()
-            .expect("tiers")
-            .iter()
-            .map(|tier| tier["tier"].clone())
-            .collect();
+        let tiers: Vec<Value> =
+            got.body["tiers"].as_array().expect("tiers").iter().map(|tier| tier["tier"].clone()).collect();
         assert_eq!(
             tiers,
-            vec![
-                json!("mythic"),
-                json!("golden"),
-                json!("large"),
-                json!("normal"),
-                json!("rotten")
-            ]
+            vec![json!("mythic"), json!("golden"), json!("large"), json!("normal"), json!("rotten")]
         );
         let normal = got.body["tiers"]
             .as_array()
@@ -1138,22 +976,14 @@ mod r612_what_the_client_reads {
                 "players": [{ "profileId": A, "username": "Alice", "division": 2, "pips": 1, "you": true }],
             })
         );
-        assert_matches(
-            &got.body["you"],
-            &json!({ "tier": "normal", "division": 2, "pips": 1 }),
-            "you",
-        );
+        assert_matches(&got.body["you"], &json!({ "tier": "normal", "division": 2, "pips": 1 }), "you");
         mentions_none(&got.text, &["1234", "987", "rating", "\"tag\""]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r612_r1436_get_api_matches_id_ranks_shows_both_seats_to_a_player_of_the_match_and_404s_for_anyone_else()
      {
-        let Routed {
-            app,
-            token_a,
-            stranger,
-        } = routed().await;
+        let Routed { app, token_a, stranger } = routed().await;
         let row = live_match("match-1", "s", true);
         q!(app, matches_create(&row));
         let mine = get(&app, "/api/matches/match-1/ranks", &token_a).await;
@@ -1170,16 +1000,8 @@ mod r612_what_the_client_reads {
             })
         );
         mentions_none(&mine.text, &["rating", "\"tag\""]);
-        assert_eq!(
-            get(&app, "/api/matches/match-1/ranks", &stranger).await.status,
-            404
-        );
-        assert_eq!(
-            get(&app, "/api/matches/no-such-match/ranks", &token_a)
-                .await
-                .status,
-            404
-        );
+        assert_eq!(get(&app, "/api/matches/match-1/ranks", &stranger).await.status, 404);
+        assert_eq!(get(&app, "/api/matches/no-such-match/ranks", &token_a).await.status, 404);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1217,10 +1039,7 @@ mod r612_what_the_client_reads {
                 got.body["seats"][side]["rankBefore"], recorded["sides"][index]["rankBefore"],
                 "{side}"
             );
-            assert_eq!(
-                got.body["seats"][side]["rankAfter"], recorded["sides"][index]["rankAfter"],
-                "{side}"
-            );
+            assert_eq!(got.body["seats"][side]["rankAfter"], recorded["sides"][index]["rankAfter"], "{side}");
         }
         assert_eq!(got.body["seats"]["p1"]["rankBefore"], raisin(0));
         assert_eq!(got.body["seats"]["p1"]["rankAfter"], raisin(1));
@@ -1241,10 +1060,7 @@ mod r612_what_the_client_reads {
         let Routed { app, token_a, .. } = routed().await;
         put_rank(
             &app,
-            merged(
-                to_json(&fresh_rank(&season(), A, 0)),
-                json!({ "games": 4, "wins": 4, "streak": 4 }),
-            ),
+            merged(to_json(&fresh_rank(&season(), A, 0)), json!({ "games": 4, "wins": 4, "streak": 4 })),
         )
         .await;
         put_rank(
@@ -1291,26 +1107,14 @@ mod r612_what_the_client_reads {
         let before = get(&app, "/api/leaderboard", &token_a).await;
         assert_eq!(names(&before.body), vec![json!([A, "Alice"])]);
 
-        let (status, _headers, renamed) = call(
-            &app,
-            "PUT",
-            "/api/username",
-            Some(&token_a),
-            json!({ "username": "Alicia" }),
-        )
-        .await;
+        let (status, _headers, renamed) =
+            call(&app, "PUT", "/api/username", Some(&token_a), json!({ "username": "Alicia" })).await;
         assert_eq!(status, 200, "{renamed}");
 
         let after = get(&app, "/api/leaderboard", &token_a).await;
         assert_eq!(names(&after.body), vec![json!([A, "Alicia"])]);
-        assert_eq!(
-            get(&app, "/api/ranked", &token_a).await.body["username"],
-            json!("Alicia")
-        );
-        assert_eq!(
-            to_json(&q!(app, ranked_rank(&season(), A, Ladder::Constructed))),
-            row_before
-        );
+        assert_eq!(get(&app, "/api/ranked", &token_a).await.body["username"], json!("Alicia"));
+        assert_eq!(to_json(&q!(app, ranked_rank(&season(), A, Ladder::Constructed))), row_before);
     }
 }
 
@@ -1431,10 +1235,7 @@ mod r604_a_ranked_series_through_the_results_writer {
         q!(app, series_create(&series));
         q!(app, matches_create(&live_match("game-1", "s:3", true)));
         q!(app, matches_create(&live_match("g-b", "s:2", true)));
-        let before = match_ranks(&app, "game-1", A)
-            .await
-            .expect("matchRanks")
-            .expect("a body");
+        let before = match_ranks(&app, "game-1", A).await.expect("matchRanks").expect("a body");
         assert!(to_json(&before)["seats"]["p1"].get("rankAfter").is_none());
         let input: RecordResultInput = from(json!({
             "matchId": "game-1",
@@ -1448,29 +1249,13 @@ mod r604_a_ranked_series_through_the_results_writer {
         }));
         record_result(&app, input).await.expect("recordResult");
         let recorded = to_json(&q!(app, ranked_game("series-1")).expect("the series' record"));
-        let after = to_json(
-            &match_ranks(&app, "game-1", A)
-                .await
-                .expect("matchRanks")
-                .expect("a body"),
-        );
+        let after = to_json(&match_ranks(&app, "game-1", A).await.expect("matchRanks").expect("a body"));
         for (side, index) in [("p1", 0), ("p2", 1)] {
-            assert_eq!(
-                after["seats"][side]["rankBefore"], recorded["sides"][index]["rankBefore"],
-                "{side}"
-            );
-            assert_eq!(
-                after["seats"][side]["rankAfter"], recorded["sides"][index]["rankAfter"],
-                "{side}"
-            );
+            assert_eq!(after["seats"][side]["rankBefore"], recorded["sides"][index]["rankBefore"], "{side}");
+            assert_eq!(after["seats"][side]["rankAfter"], recorded["sides"][index]["rankAfter"], "{side}");
         }
         assert!(after["seats"]["p1"]["rankAfter"].is_object());
-        let earlier = to_json(
-            &match_ranks(&app, "g-b", A)
-                .await
-                .expect("matchRanks")
-                .expect("a body"),
-        );
+        let earlier = to_json(&match_ranks(&app, "g-b", A).await.expect("matchRanks").expect("a body"));
         for side in ["p1", "p2"] {
             assert!(earlier["seats"][side].get("rankBefore").is_none(), "{side}");
             assert!(earlier["seats"][side].get("rankAfter").is_none(), "{side}");
@@ -1520,15 +1305,8 @@ mod r1560000_a_bot_after_an_ai_promotion {
         put_bot(&app, 60.0, Some(generation() - 2)).await;
         let side = bot_side(&app, "g-1", 1).await;
         // Two promotions: the deviation widened twice in quadrature, the rating and volatility kept.
-        assert_matches(
-            &side["before"],
-            &json!({ "rating": 1200.0, "volatility": 0.06 }),
-            "before",
-        );
-        assert_close(
-            side["before"]["deviation"].as_f64().expect("a deviation"),
-            widened(60.0, 2.0),
-        );
+        assert_matches(&side["before"], &json!({ "rating": 1200.0, "volatility": 0.06 }), "before");
+        assert_close(side["before"]["deviation"].as_f64().expect("a deviation"), widened(60.0, 2.0));
         let row = q!(app, ranked_bot("ai-hard", Ladder::Constructed)).expect("the bot's row");
         assert_eq!(row.ai_generation, Some(generation()));
         assert_eq!(row.games, 41);
@@ -1543,14 +1321,9 @@ mod r1560000_a_bot_after_an_ai_promotion {
         seed_profile(&app, json!({ "id": A })).await;
         put_bot(&app, 60.0, None).await;
         let side = bot_side(&app, "g-1", 1).await;
-        assert_close(
-            side["before"]["deviation"].as_f64().expect("a deviation"),
-            widened(60.0, 1.0),
-        );
+        assert_close(side["before"]["deviation"].as_f64().expect("a deviation"), widened(60.0, 1.0));
         assert_eq!(
-            q!(app, ranked_bot("ai-hard", Ladder::Constructed))
-                .expect("the bot's row")
-                .ai_generation,
+            q!(app, ranked_bot("ai-hard", Ladder::Constructed)).expect("the bot's row").ai_generation,
             Some(generation())
         );
     }
@@ -1560,10 +1333,7 @@ mod r1560000_a_bot_after_an_ai_promotion {
         let app = test_app().await;
         seed_profile(&app, json!({ "id": A })).await;
         put_bot(&app, 60.0, Some(generation())).await;
-        assert_eq!(
-            bot_side(&app, "g-1", 1).await["before"]["deviation"].as_f64(),
-            Some(60.0)
-        );
+        assert_eq!(bot_side(&app, "g-1", 1).await["before"]["deviation"].as_f64(), Some(60.0));
 
         let app = test_app().await;
         seed_profile(&app, json!({ "id": A })).await;
@@ -1581,14 +1351,8 @@ mod r2778000_two_ladders {
     use super::*;
 
     async fn rate_on(app: &App, id: &str, ladder: Ladder, at: i64) -> Value {
-        rate(
-            app,
-            merged(
-                game(id, [player(A), player(B)], Some(0), at),
-                json!({ "ladder": ladder.as_str() }),
-            ),
-        )
-        .await
+        rate(app, merged(game(id, [player(A), player(B)], Some(0), at), json!({ "ladder": ladder.as_str() })))
+            .await
     }
 
     #[tokio::test(start_paused = true)]
@@ -1625,16 +1389,9 @@ mod r2778000_two_ladders {
         assert_eq!(row["format"], "constructed");
         let a = profile(&app, A).await;
         assert!(rating_of(&a) > 1000.0);
-        assert_eq!(
-            a["randomRating"].as_f64(),
-            Some(1000.0),
-            "the All Random rating stays where it was"
-        );
+        assert_eq!(a["randomRating"].as_f64(), Some(1000.0), "the All Random rating stays where it was");
         assert!(q!(app, ranked_rank(&season(), A, Ladder::Random)).is_none());
-        assert_eq!(
-            q!(app, ranked_rank(&season(), A, Ladder::Constructed)).map(|rank| rank.games),
-            Some(1)
-        );
+        assert_eq!(q!(app, ranked_rank(&season(), A, Ladder::Constructed)).map(|rank| rank.games), Some(1));
     }
 
     #[tokio::test(start_paused = true)]
@@ -1673,10 +1430,7 @@ mod r2778000_two_ladders {
                 ranked_put_bot(&BotRating {
                     bot_id: "ai-1".to_string(),
                     format: ladder,
-                    glicko: jackioh_server::ranked::glicko2::Glicko {
-                        rating,
-                        ..START_GLICKO
-                    },
+                    glicko: jackioh_server::ranked::glicko2::Glicko { rating, ..START_GLICKO },
                     games: 0,
                     updated_at: 0,
                     ai_generation: jackioh_ai::ai_generation().map(i64::from),
@@ -1685,10 +1439,7 @@ mod r2778000_two_ladders {
         }
         let row = rate(
             &app,
-            merged(
-                game("game-1", [player(A), bot("ai-1")], Some(0), 1),
-                json!({ "ladder": "random" }),
-            ),
+            merged(game("game-1", [player(A), bot("ai-1")], Some(0), 1), json!({ "ladder": "random" })),
         )
         .await;
         assert_eq!(row["sides"][1]["before"]["rating"], 900.0);
@@ -1708,14 +1459,9 @@ mod r2778000_two_ladders {
         let before = (profile(&app, A).await, profile(&app, B).await);
 
         let mut t = app.db.begin(None).await.expect("begin");
-        let opened = open_season_in_tx(
-            &mut t,
-            &SeasonDeps {
-                patch_version: next_minor(&patch()),
-            },
-        )
-        .await
-        .expect("the next season");
+        let opened = open_season_in_tx(&mut t, &SeasonDeps { patch_version: next_minor(&patch()) })
+            .await
+            .expect("the next season");
         t.commit().await.expect("commit");
         assert!(opened.reset.is_some() && opened.random_reset.is_some());
 
@@ -1734,37 +1480,17 @@ mod r2778000_two_ladders {
         seed_placed(&app, "m-high", 2400.0, tier_bottom(4) + 2, json!({})).await;
         rate_on(&app, "game-0", Ladder::Random, 1).await;
         // A rematch row states its mode (R672), as an All Random rematch's would.
-        let row: MatchRow = from(merged(
-            to_json(&live_match("match-1", "s", true)),
-            json!({ "mode": "random" }),
-        ));
+        let row: MatchRow =
+            from(merged(to_json(&live_match("match-1", "s", true)), json!({ "mode": "random" })));
         q!(app, matches_create(&row));
-        let body = to_json(
-            &match_ranks(&app, "match-1", A)
-                .await
-                .expect("matchRanks")
-                .expect("A's match"),
-        );
+        let body = to_json(&match_ranks(&app, "match-1", A).await.expect("matchRanks").expect("A's match"));
         assert_eq!(body["ladder"], "random");
-        assert_matches(
-            &body["seats"]["p1"]["rank"],
-            &raisin(1),
-            "A's All Random placements",
-        );
+        assert_matches(&body["seats"]["p1"]["rank"], &raisin(1), "A's All Random placements");
 
         q!(app, matches_create(&live_match("match-2", "s2", true)));
-        let body = to_json(
-            &match_ranks(&app, "match-2", A)
-                .await
-                .expect("matchRanks")
-                .expect("A's match"),
-        );
+        let body = to_json(&match_ranks(&app, "match-2", A).await.expect("matchRanks").expect("A's match"));
         assert_eq!(body["ladder"], "constructed");
-        assert_matches(
-            &body["seats"]["p1"]["rank"],
-            &raisin(0),
-            "A's Constructed placements",
-        );
+        assert_matches(&body["seats"]["p1"]["rank"], &raisin(0), "A's Constructed placements");
     }
 }
 
@@ -1781,14 +1507,8 @@ mod r3290000_a_banned_account_leaves_the_board {
     /// of Jlorious.
     async fn mythic_people(app: &App) {
         for index in 0..=JLORIOUS_SIZE {
-            seed_placed(
-                app,
-                &format!("m-{index:03}"),
-                2000.0 - index as f64,
-                tier_bottom(4),
-                json!({}),
-            )
-            .await;
+            seed_placed(app, &format!("m-{index:03}"), 2000.0 - index as f64, tier_bottom(4), json!({}))
+                .await;
         }
     }
 
@@ -1821,9 +1541,7 @@ mod r3290000_a_banned_account_leaves_the_board {
         let before = board(&app, "m-001").await;
         let (jlorious, tiers) = ids(&before);
         let hundred = |from: usize| -> Vec<String> {
-            (from..from + JLORIOUS_SIZE)
-                .map(|index| format!("m-{index:03}"))
-                .collect()
+            (from..from + JLORIOUS_SIZE).map(|index| format!("m-{index:03}")).collect()
         };
         assert_eq!(jlorious, hundred(0));
         assert!(tiers.contains(&"m-100".to_string()) && tiers.contains(&"g-a".to_string()));
@@ -1843,34 +1561,21 @@ mod r3290000_a_banned_account_leaves_the_board {
             .collect();
         assert_eq!(positions, (1..=JLORIOUS_SIZE as i64).collect::<Vec<i64>>());
         assert_eq!(after["jlorious"][0]["you"], json!(true));
-        assert!(
-            tiers.is_empty(),
-            "the 101st took the place, the golden left: {tiers:?}"
-        );
+        assert!(tiers.is_empty(), "the 101st took the place, the golden left: {tiers:?}");
         for id in ["m-000", "g-a", "raisin"] {
-            assert!(
-                !jlorious.iter().chain(&tiers).any(|listed| listed == id),
-                "{id} is still on the board"
-            );
+            assert!(!jlorious.iter().chain(&tiers).any(|listed| listed == id), "{id} is still on the board");
         }
         assert_eq!(after["raisins"], json!(0));
         assert_eq!(
             own(&app, "m-100").await["rank"],
             json!({ "tier": "jlorious", "position": JLORIOUS_SIZE })
         );
-        assert!(
-            !after.to_string().contains("banned"),
-            "the mark is the server's: no client read carries it"
-        );
+        assert!(!after.to_string().contains("banned"), "the mark is the server's: no client read carries it");
 
         for id in ["m-000", "g-a", "raisin"] {
             unban_profile(&app.db, id).await.expect("the unban lands");
         }
-        assert_eq!(
-            board(&app, "m-001").await,
-            before,
-            "an unban restores the board exactly"
-        );
+        assert_eq!(board(&app, "m-001").await, before, "an unban restores the board exactly");
     }
 
     #[tokio::test(start_paused = true)]
@@ -1890,10 +1595,7 @@ mod r3290000_a_banned_account_leaves_the_board {
         assert!(peak("m-100").await.is_null());
 
         rate(&app, game("g-1", [player("x"), player("y")], Some(0), 1)).await;
-        assert_eq!(
-            backs(&app, "m-100").await,
-            vec![(EconomyReason::Jlorious, Some("g-1".to_string()))]
-        );
+        assert_eq!(backs(&app, "m-100").await, vec![(EconomyReason::Jlorious, Some("g-1".to_string()))]);
         assert_eq!(peak("m-100").await, json!(JLORIOUS_SIZE));
         assert!(backs(&app, "m-000").await.is_empty());
         assert!(peak("m-000").await.is_null());

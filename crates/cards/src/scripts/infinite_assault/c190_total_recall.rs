@@ -35,12 +35,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const SPELL: &str = "core-016";
 
     fn board(radiant: bool) -> Scenario {
@@ -64,6 +60,9 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 8 }));
             let hand = s.hand(P1);
             assert_eq!(hand.iter().filter(|c| c.def_id == SPELL).count(), 2);
+            for copy in hand.iter().filter(|c| c.def_id == SPELL) {
+                assert_eq!(copy.cost_mod, 0, "the discount is the Radiant face's alone");
+            }
         }
     }
 

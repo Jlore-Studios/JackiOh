@@ -68,15 +68,12 @@ mod tests {
         "stinkyscape-137-3",
         "stinkyscape-137-4",
     ];
-    use crate::built_starship;
     use jackioh_engine::prelude::{building_a_ship, is_launched_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: Starship Piece, Rush: keywords only
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, Cry: place Plague Counters (asks where).
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const COST: i32 = 2;
 
     /// p1's Starship (Ultralight Chassis, Ultra Capacitor) and Preemptive Strike in hand (Radiant if `radiant`), cast.
@@ -151,6 +148,15 @@ mod tests {
                 assert_eq!(options.len(), DISCOVER_OPTIONS as usize, "{options:?}");
                 assert!(options.iter().all(|option| WAR_DOCTRINES.contains(&option.as_str())));
             });
+        }
+
+        #[test]
+        fn r70_the_pick_counts_as_played() {
+            let (mut s, _) = cast("s176-played", false);
+            let played = s.state().players.p1.turn_log.cards_played;
+            let pick = s.prompt_modes()[0].clone();
+            s.answer(json!(pick));
+            assert_eq!(s.state().players.p1.turn_log.cards_played, played + 1);
         }
 
         #[test]
@@ -283,6 +289,15 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r70_the_radiant_pick_counts_as_played() {
+            let (mut s, _) = cast("s176-radiant-played", true);
+            let played = s.state().players.p1.turn_log.cards_played;
+            let pick = s.prompt_modes()[0].clone();
+            s.answer(json!(pick));
+            assert_eq!(s.state().players.p1.turn_log.cards_played, played + 1);
+        }
 
         #[test]
         fn r1859006_it_launches_the_starship_and_casts_a_radiant_doctrine() {

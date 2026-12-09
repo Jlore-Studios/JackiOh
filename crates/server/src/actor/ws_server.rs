@@ -31,6 +31,7 @@ use tokio::sync::mpsc;
 use crate::actor::contracts::SocketHandlers;
 use crate::actor::protocol::{MAX_FRAME_BYTES, SocketErrorCode, encode, error_message};
 use crate::actor::registry::AttachError;
+use crate::api::cors::same_origin;
 use crate::api::http::{
     ApiError, ApiErrorCode, SOCKET_METHOD, assert_active, client_address, lock, rate_limit_address,
     upgrade_profile,
@@ -38,8 +39,8 @@ use crate::api::http::{
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
 use crate::config::{
-    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_IDLE_TIMEOUT_SECONDS,
-    WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
+    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS,
+    WS_IDLE_TIMEOUT_SECONDS, WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
 };
 use crate::db::store::{MatchStatus, Profile};
 
@@ -86,9 +87,8 @@ pub const CLOSE_NORMAL: u16 = 1000;
 
 pub const CLOSE_GOING_AWAY: u16 = 1001;
 
-/// How long a socket the server closed waits for the peer's half of the closing handshake before
-/// the connection is dropped.
-const CLOSE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a server-closed socket waits for the peer's half (`WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS`).
+const CLOSE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS as u64);
 
 /// R1441: how often the pump pings its peer.
 const PING_INTERVAL: Duration = Duration::from_secs(WS_PING_INTERVAL_SECONDS as u64);
@@ -552,14 +552,8 @@ fn forwarded_headers(headers: &HeaderMap) -> HeaderMap {
     forwarded
 }
 
-/// R162: compare origins matching REST CORS normalization.
-fn same_origin(a: &str, b: &str) -> bool {
-    fn strip(value: &str) -> String {
-        value.trim().trim_end_matches('/').to_lowercase()
-    }
-    strip(a) == strip(b)
-}
-
+/// R162: the WebSocket door compares origins with the REST CORS layer's comparison
+/// (`crate::api::cors::same_origin`), so the two doors cannot diverge.
 fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     if allowed.is_empty() {
         return true;
@@ -1015,5 +1009,32 @@ mod tests {
         assert!(log.contains(r#""event":"ws.upgrade.too_many""#), "{log}");
         assert!(log.contains(r#""limit":3"#), "{log}");
         assert!(log.contains(r#""path":"/ws/social""#), "{log}");
+    }
+
+    /// R162: the CORS layer and the WebSocket upgrade compare an origin alike.
+    #[test]
+    fn r162_both_doors_compare_an_origin_alike() {
+        fn ws_allows(allowed: &[String], origin: &str) -> bool {
+            let mut headers = HeaderMap::new();
+            headers.insert("origin", HeaderValue::from_str(origin).expect("header value"));
+            origin_allowed(allowed, &headers)
+        }
+        let table: &[(&str, &str, bool)] = &[
+            ("https://app.example.com", "https://app.example.com", true),
+            ("https://app.example.com/", "https://app.example.com", true),
+            ("https://App.Example.com", "https://app.example.com", true),
+            ("https://App.Example.com/", "https://app.example.com", true),
+            ("https://app.example.com", "https://evil.example", false),
+        ];
+        for (entry, origin, expected) in table {
+            let allowed = vec![entry.to_string()];
+            let cors = crate::api::cors::is_origin_allowed(&allowed, Some(origin));
+            assert_eq!(
+                cors,
+                ws_allows(&allowed, origin),
+                "entry {entry:?}, origin {origin:?}"
+            );
+            assert_eq!(cors, *expected, "entry {entry:?}, origin {origin:?}");
+        }
     }
 }

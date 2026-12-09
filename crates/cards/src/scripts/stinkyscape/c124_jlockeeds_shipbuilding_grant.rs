@@ -1,7 +1,7 @@
 //! Stinkyscape #124 Jlockeed's Shipbuilding Grant (SPEC §8.10 row 124; §2.4, R60, R386, R1420, R1857001, R1878000).
 //! The pool is `query::starship_pieces()`: every non-token card printing Starship Piece on its base
 //! face, so never the Dormant Starship, from a set named so it reaches the pieces whether or not it
-//! ships. One match-rng draw per card, repeats allowed; a full hand burns the rest.
+//! ships. One match-rng draw per card, unique until the pool runs out (R3563000); a full hand burns the rest.
 
 use jackioh_engine::prelude::*;
 
@@ -30,14 +30,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const GRANT: &str = "stinkyscape-124";
-    const FILLER: &str = "core-005";
     /// S #177 Cloaking Module, a piece.
     const CLOAKING_MODULE: &str = "stinkyscape-177";
     /// The fifteen Units that are no longer pieces: the pool offers none of them.

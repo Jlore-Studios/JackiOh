@@ -455,5 +455,29 @@
         "β"
       ]
     ]
+  },
+  "stinkyscapeplusplus-019": {
+    "base": [
+      [
+        "Freeze a Unit",
+        "Allure a Frozen enemy Unit"
+      ]
+    ],
+    "radiant": [
+      [
+        "Freeze a Unit",
+        "Allure a Frozen enemy Unit"
+      ]
+    ]
+  },
+  "stinkyscapeplusplus-040": {
+    "radiant": [
+      [
+        "Immune to Spells",
+        "Armor 10",
+        "Indestructible",
+        "Evasive"
+      ]
+    ]
   }
 }

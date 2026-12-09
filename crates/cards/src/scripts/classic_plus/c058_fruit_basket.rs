@@ -1,6 +1,6 @@
 //! C+ #58 Fruit Basket (SPEC §8.7 row 58, R382, R387, R60, R97).
 //! A `tags: ["Fruit"]` query is the Fruit pool, Grapes included (R382); the verb excludes this card (R387);
-//! repeats allowed (R60); the hand cap burns extras.
+//! no repeat until the pool runs out (R3563000); the hand cap burns extras.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -29,10 +29,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const BASKET: &str = "classicplus-058";
-    const FILLER: &str = "core-005";
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
         "classicplus-065-2",
@@ -40,8 +39,6 @@ mod tests {
         "classicplus-065-4",
         "classicplus-065-5",
     ];
-
-    use crate::scenario;
 
     fn basket(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
         let mut hand = vec![json!({ "def": BASKET, "radiant": radiant })];

@@ -32,20 +32,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const BAUBLE: &str = "classicplus-061";
-    const STOCKPILE: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const JAMMED: &str = "core-036"; // Magic Jammed
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const TRANSMOGULATE: &str = "core-083"; // Transmogulate
+    const JAMMED: &str = "core-036";
+    const TRANSMOGULATE: &str = "core-083";
     const SILAS: &str = "core-052"; // Silly Silas: Radiant bounces crossing cards
-    const CUBE: &str = "core-022"; // Carnivorous Cube
+    const CUBE: &str = "core-022";
     const VANILLA: &str = "core-008";
     const FILLER: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // never a Stockpile, so the adds read plainly
-
-    use crate::scenario;
 
     /// p1's Stockpile `addedToHand` events in the last step, as `(instanceId, defId)`.
     fn stockpiles(s: &Scenario) -> Vec<(String, String)> {

@@ -141,8 +141,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     /// The ids of the Books whose first target declares `aim`.
     fn aimed(aim: TargetAim) -> Vec<String> {
@@ -173,12 +172,6 @@ mod tests {
             }
         }
     }
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
@@ -247,6 +240,23 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r1086_r1751000_an_equipped_host_takes_the_activate() {
+            let mut s = weapon_board(
+                "s143-equip",
+                json!({ "hand": [ID], "field": [VANILLA] }),
+                json!({ "field": [MENACE] }),
+            );
+            let host = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            s.activate(host.as_str(), launch_at(&target));
+            let played = cast(&s);
+            assert_eq!(played.len(), 1, "{played:?}");
+            assert_eq!((played[0].0, played[0].2), (P1, 0), "a Book cast free");
+        }
 
         #[test]
         fn r1862006_an_enemy_target_takes_a_harmful_book() {

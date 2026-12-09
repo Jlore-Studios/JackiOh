@@ -1,5 +1,5 @@
 //! C+ #43 AI Slop (SPEC §8.7 row 43, E23, R60, R77, R102, R179, R468, R469, R582, R1828001).
-//! `fuseGenerated` is the whole fusion: independent picks (repeats allowed, R60) from the AI generated cards
+//! `fuseGenerated` is the whole fusion: picks with no repeat until the pool runs out (R3563000) from the AI generated cards
 //! whose printed cost (R65) is (1) (R1828001; a pool the text names, so tokens reach it), fused with no
 //! target (R77, R102: the shared type, else the first's; a Token with the AI tag; its id names them, R179),
 //! into your hand at `costOverride` 0 (the hand cap burns it). Radiant picks go in Radiant (R469). R582:
@@ -72,14 +72,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::POOL_COST;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SLOP: &str = "classicplus-043";
-    const FILLER: &str = "core-005";
 
     /// The AI generated cards of the sets that ship (§7, R1421).
     fn ai_ids() -> Vec<String> {
@@ -122,8 +117,6 @@ mod tests {
     fn in_pool(id: &str) -> bool {
         ai_ids().iter().any(|ai| ai == id) && query_cost(&crate::card_def(id)) == POOL_COST
     }
-
-    use crate::scenario;
 
     fn slop(seed: &str, radiant: bool, hand: Option<Vec<&str>>) -> Scenario {
         let mut cards = vec![json!({ "def": SLOP, "radiant": radiant })];

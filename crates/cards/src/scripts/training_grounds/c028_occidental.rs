@@ -43,23 +43,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const OCCIDENTAL: &str = super::ID;
     const LANE: i32 = super::RIGHTMOST;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const BODY: &str = "core-008";
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
     const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Death: shuffle a Felinor Flagbearer Prime into your deck
     const PRIME: &str = "classicplus-046-1";
-    const FILLER: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill: a printed GIGA Field Spell
 

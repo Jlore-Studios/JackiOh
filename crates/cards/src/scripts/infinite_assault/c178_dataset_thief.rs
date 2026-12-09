@@ -29,12 +29,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const TARGET1: &str = "core-016";
     const TARGET2: &str = "core-019";
 
@@ -57,6 +53,14 @@ mod tests {
             let stolen = s.hand(P1).into_iter().find(|c| c.def_id == TARGET1).expect("stolen card");
             assert_eq!(stolen.owner, P1);
             assert!(jackioh_engine::origin::started_in_opponents_deck(&stolen));
+        }
+
+        #[test]
+        fn r4592002_of_two_cards_the_base_face_steals_one() {
+            let mut s = board(false, json!([TARGET1, TARGET2]));
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(s.state().players[P2].library.len(), 1, "one card left behind");
+            assert_eq!(s.hand(P1).len(), 1, "one card stolen");
         }
 
         #[test]

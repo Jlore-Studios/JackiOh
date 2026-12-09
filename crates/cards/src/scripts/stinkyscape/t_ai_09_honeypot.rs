@@ -47,18 +47,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const HONEYPOT: &str = "stinkyscape-t-ai-09";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// #44, a Spell aimed at a hero.
     const SPELL: &str = "core-044";
-    const HIT_JOB: &str = "core-016";
 
     /// p1 holds the trap; p2 is active with `card` and a Hit Job so the turn stays open (R82).
     fn set(radiant: bool, card: &str) -> Scenario {
@@ -93,6 +86,21 @@ mod tests {
         assert!(!made[0].radiant);
         assert!(keywords_of(s.state(), s.card(made[0].id.as_str())).contains(&Keyword::Taunt));
         s.expect_in_zone(HONEYPOT, "graveyard");
+    }
+
+    #[test]
+    fn r2248000_a_full_unit_row_puts_the_drone_in_the_backrow() {
+        let mut s = scenario(json!({
+            "seed": "honeypot-full",
+            "active": "p2",
+            "p1": { "backrow": [HONEYPOT], "field": vec![VANILLA; 5] },
+            "p2": { "hand": [VANILLA, HIT_JOB], "mana": 10 },
+        }));
+        s.play(VANILLA, json!({ "zone": 1 }));
+        assert!(fired(&s));
+        assert!(decoys(&s).is_empty(), "no unit zone open");
+        let in_backrow = (1..=5).filter_map(|zone| s.backrow(P1, zone)).any(|card| card.def_id == INTERCEPTOR);
+        assert!(in_backrow, "the Interceptor flies into the backrow");
     }
 
     /// R783005: a Unit set face-down by its Cloaked is a Trap play, no Unit played.

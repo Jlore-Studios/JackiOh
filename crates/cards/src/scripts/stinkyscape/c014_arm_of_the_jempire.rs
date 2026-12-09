@@ -27,24 +27,20 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: the Radiant +4 is its declared `buff`.
+    // Same script: the Radiant +5 (R5700001) is its declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
+    const VANILLA: &str = "core-008";
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16"; // lives through a strike back of 9, not 11
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const TRAITOROUS_BLOOD: &str = "meditative-064"; // Traitorous Blood
+    const TRAITOROUS_BLOOD: &str = "meditative-064";
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];

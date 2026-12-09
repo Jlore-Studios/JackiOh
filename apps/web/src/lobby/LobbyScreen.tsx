@@ -187,10 +187,10 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
   useLocale();
   const [read, reload] = useLobbyRead(code);
   // R3730004: a member who reads the lobby as a visitor was removed from it.
-  const wasMember = useRef(false);
+  const [wasMember, setWasMember] = useState(false);
   const view = read.kind === "ready" && read.value.kind === "lobby" ? read.value : null;
-  const removed = view !== null && view.you === null && wasMember.current;
-  if (view !== null && view.you !== null) wasMember.current = true;
+  const removed = view !== null && view.you === null && wasMember;
+  if (view !== null && view.you !== null && !wasMember) setWasMember(true);
 
   let body: ReactElement;
   if (read.kind === "loading") {

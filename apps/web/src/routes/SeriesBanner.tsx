@@ -56,14 +56,17 @@ export function useMatchSeries(
   gameOver: boolean,
   pushed: SeriesView | null = null,
 ): SeriesView | null {
-  const [series, setSeries] = useState<SeriesView | null>(null);
+  const [series, setSeries] = useState<SeriesView | null>(pushed);
   const [notSeries, setNotSeries] = useState(false);
   const poll = gameOver && series !== null && series.status !== "over";
   const live = pushed !== null;
 
-  useEffect(() => {
+  // A pushed view is kept as the series, so it stays shown (and polled) once the socket drops.
+  const [pushedSeen, setPushedSeen] = useState(pushed);
+  if (pushed !== pushedSeen) {
+    setPushedSeen(pushed);
     if (pushed !== null) setSeries(pushed);
-  }, [pushed]);
+  }
 
   useEffect(() => {
     if (notSeries || live) return;

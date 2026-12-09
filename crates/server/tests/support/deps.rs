@@ -30,14 +30,8 @@ pub const DEFAULT_TEST_IP: &str = "203.0.113.7";
 pub fn env_with(extra: &[(&str, &str)]) -> IndexMap<String, String> {
     [
         ("SUPABASE_URL", "https://project.supabase.test"),
-        (
-            "SUPABASE_SECRET_KEY",
-            "sb_secret_0123456789abcdefghijklmnopqrstuv",
-        ),
-        (
-            "DATABASE_URL",
-            "postgres://postgres:postgres@localhost:5432/jackioh",
-        ),
+        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
+        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
         ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
         ("CATALOG_VERSION", jackioh_cards::catalog_version()),
         ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
@@ -55,11 +49,7 @@ pub fn from_json<T: DeserializeOwned>(value: Value) -> T {
 
 /// R144: a test app over an empty store, no fixtures.
 pub async fn empty_test_app() -> Arc<App> {
-    test_app_with(TestAppOptions {
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await
+    test_app_with(TestAppOptions { skip_fixtures: true, ..TestAppOptions::default() }).await
 }
 
 pub fn fake_auth(app: &App) -> &E2eAuth {
@@ -104,14 +94,8 @@ pub fn json_request(
     if let Some(token) = token {
         builder = builder.header("authorization", format!("Bearer {token}"));
     }
-    let body = if body.is_null() {
-        Body::empty()
-    } else {
-        Body::from(body.to_string())
-    };
-    builder
-        .body(body)
-        .unwrap_or_else(|error| panic!("a test request: {error}"))
+    let body = if body.is_null() { Body::empty() } else { Body::from(body.to_string()) };
+    builder.body(body).unwrap_or_else(|error| panic!("a test request: {error}"))
 }
 
 pub async fn read_json(response: Response) -> Value {
@@ -178,31 +162,20 @@ pub struct RecordingLogger {
 
 impl RecordingLogger {
     pub fn entries(&self) -> Vec<LogEntry> {
-        self.entries
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+        self.entries.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     pub fn named(&self, event: &str) -> Vec<LogEntry> {
-        self.entries()
-            .into_iter()
-            .filter(|entry| entry.event == event)
-            .collect()
+        self.entries().into_iter().filter(|entry| entry.event == event).collect()
     }
 }
 
 /// Starts recording this thread's log lines (keep the value alive while you read them).
 pub fn record_logs() -> RecordingLogger {
     let entries = Arc::new(Mutex::new(Vec::new()));
-    let subscriber = tracing_subscriber::registry().with(Recorder {
-        entries: entries.clone(),
-    });
+    let subscriber = tracing_subscriber::registry().with(Recorder { entries: entries.clone() });
     let guard = set_log_default(subscriber);
-    RecordingLogger {
-        entries,
-        _guard: guard,
-    }
+    RecordingLogger { entries, _guard: guard }
 }
 
 /// `tracing::subscriber::set_default` for a test's recorder after a process-wide no-op subscriber,
@@ -241,14 +214,11 @@ impl<S: tracing::Subscriber> Layer<S> for Recorder {
                 None => String::new(),
             },
         };
-        self.entries
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .push(LogEntry {
-                level,
-                event: name,
-                data: Value::Object(data),
-            });
+        self.entries.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(LogEntry {
+            level,
+            event: name,
+            data: Value::Object(data),
+        });
     }
 }
 
@@ -259,8 +229,7 @@ struct FieldVisitor {
 
 impl Visit for FieldVisitor {
     fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_string(), Value::String(value.to_string()));
+        self.fields.insert(field.name().to_string(), Value::String(value.to_string()));
     }
 
     fn record_i64(&mut self, field: &Field, value: i64) {

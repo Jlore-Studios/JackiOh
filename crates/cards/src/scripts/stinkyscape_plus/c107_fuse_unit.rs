@@ -37,16 +37,23 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{upgrade_number, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// A target no sweep brings down, and one whose Armor would stop a lot of it.
     const TOUGH: &str = "stand-in (1) 0/60";
     const ARMORED: &str = "stand-in (1) 0/60 Armor 4";
     /// What attacks Fuse: its 6 gets past the base face's Armor 3, the Radiant face's Armor 6 takes all of it.
     const ATTACKER: &str = "stand-in (1) 6/60";
+
+    /// #5888: Fuse has no Cleave on either face; its sweep is its own (R3554008).
+    #[test]
+    fn it_has_no_cleave() {
+        let def = crate::card_def(ID);
+        for face in [&def.base, &def.radiant] {
+            assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Cleave));
+            assert!(!face.text.contains("Cleave"));
+        }
+    }
 
     /// What each face hits for before its weight, and its health and Armor.
     const ATTACK: i32 = 2;

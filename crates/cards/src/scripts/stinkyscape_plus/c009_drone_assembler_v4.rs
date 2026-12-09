@@ -4,13 +4,16 @@
 //! (R1857003) with no cooldown since #5691 (through it, a use was followed by one of its user's turns it
 //! sat out, R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
 //! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
-//! summoning sickness; offered while it has a zone to enter and an enemy Unit stands. R5347002: the
+//! summoning sickness, and the Unit obeys Taunt (R5888001, `script_before_5888` kept); offered while it
+//! has a zone to enter and an enemy Unit stands. R5347002: the
 //! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own
 //! use a turn; `script_kept_5347` keeps the one Activate for the replays before it, `script_v0_6_5b`
 //! "Activate 2", twice a turn with no cooldown (R767000). One Activate since #5691 (R5691000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
+
+use super::c008_drone_assembler_v3::obeying_taunt;
 
 pub const ID: &str = "stinkyscapeplus-009";
 
@@ -89,6 +92,14 @@ fn assemble(radiant: bool, uses: i32, cooldown: bool, again: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: obeying_taunt(assemble(false, USES, false, false)),
+        radiant: obeying_taunt(assemble(true, USES, false, false)),
+    }
+}
+
+/// R767000: before #5888 the Activate named any enemy Unit, Taunt or not (R5888001).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
         base: assemble(false, USES, false, false),
         radiant: assemble(true, USES, false, false),
     }
@@ -122,14 +133,13 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::INTERCEPTOR;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
+    const TAUNT: &str = "stand-in (1) 2/30 Taunt";
     const FIELD_SPELL: &str = "core-006"; // Mana Well
 
     const DRONE_ATTACK: i32 = 2;
@@ -183,6 +193,26 @@ mod tests {
             .filter_map(|lane| s.unit(P1, lane))
             .filter(|c| c.def_id == INTERCEPTOR)
             .count()
+    }
+
+    /// R5888001: with an enemy Taunt Unit up, only a Taunt Unit may be named, on both faces; the kept script
+    /// names any.
+    #[test]
+    fn r5888001_the_drone_obeys_taunt() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH, TAUNT] }));
+            let tough = s.unit_at(P2, 1).id;
+            let taunt = s.unit_at(P2, 2).id;
+            assert_eq!(activations(&s), 1, "only the Taunt Unit, Radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&tough)));
+            s.activate(ID, at(&taunt));
+            let struck = hits(s.last_events());
+            assert_eq!(struck.first().map(|(id, _)| id.clone()), Some(taunt), "{struck:?}");
+        }
+        crate::under_kept(ID, script_before_5888(), || {
+            let s = assembler(false, json!({ "field": [TOUGH, TAUNT] }));
+            assert_eq!(activations(&s), 2, "the kept script names either");
+        });
     }
 
     mod base {
@@ -407,14 +437,7 @@ mod tests {
                     let target = s.unit_at(P2, 1).id;
                     s.activate(ID, at(&target));
                     s.activate(ID, again_at(&target));
-                    let made: Vec<String> = s
-                        .events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let made: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
                     assert_eq!(made, vec![INTERCEPTOR.to_string(); 2], "radiant {radiant}");
                 }
             });

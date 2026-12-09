@@ -43,16 +43,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{SPECIESIST, ID};
-    use crate::{filler, scenario};
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -79,6 +74,15 @@ mod tests {
         assert!(!poisonous(&s, &s.unit_at(P1, 2)), "a non-Human");
         assert!(!poisonous(&s, &s.unit_at(P2, 1)), "an enemy Human");
         s.expect_stats(ID, json!({ "attack": 5, "health": 4 }));
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_human_tag_has_poisonous() {
+        let mut s = board(false);
+        let menace = s.unit_at(P1, 2);
+        s.card_mut(&menace).granted_tags = Some(vec![Tag::Human]);
+        s.play(ID, json!({ "zone": 3 }));
+        assert!(poisonous(&s, &s.unit_at(P1, 2)), "a granted Human");
     }
 
     #[test]

@@ -49,28 +49,16 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use crate::ids;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SOFTLOCK: &str = "classicplus-077";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const CONJURE_KY: &str = "core-057"; // Conjure KY
-    const FILLER: &str = "core-005";
+    const ECLIPSE: &str = "core-035";
+    const CONJURE_KY: &str = "core-057";
     const ALL: &str = "All cards";
     const YOURS: &str = "Only yours";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn zone(player: &str, row: &str, lane: i32) -> ZoneRef {
         json_as(json!({ "player": player, "row": row, "lane": lane }))

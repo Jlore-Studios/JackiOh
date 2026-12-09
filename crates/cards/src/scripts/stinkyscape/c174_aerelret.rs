@@ -69,13 +69,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PARAGON_MK1, WARP_DISRUPTOR};
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009";
     const CHANCE: i32 = 30;
     const PARAGONS: usize = 5;
     const DISRUPTOR_ATTACK: i32 = 2;
@@ -125,13 +122,7 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).def_id.clone())
     }
 
     mod base {

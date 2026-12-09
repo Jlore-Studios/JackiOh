@@ -26,6 +26,7 @@ import {
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
   INSPECT_GLOSSARY,
+  INSPECT_LONG,
 } from "./testids.ts";
 
 /** The meta line's separator, as the Surface spells it. */
@@ -359,5 +360,47 @@ describe("VoicePreview (R630)", () => {
     const lineless: CardDef = { ...defOf("core-008"), id: "x-no-voice" };
     render(<CardDetail def={lineless} onClose={() => undefined} />);
     expect(within(screen.getByTestId(INSPECT_DETAIL)).queryByTestId("voice-preview")).toBeNull();
+  });
+});
+
+describe("Long descriptions (R5693000)", () => {
+  /** `key`'s printed number on a face of `def`. */
+  function paramOf(def: CardDef, key: string, radiant: boolean): number {
+    const param = def.params?.find((candidate) => candidate.key === key);
+    if (param === undefined) throw new Error(`${def.id} declares no ${key}`);
+    return radiant ? param.radiant : param.base;
+  }
+
+  it("R5693000 Core #24 Efficiency Dividend's detail view shows its long description under its faces, its numbers its params'", () => {
+    const def = defOf("core-024");
+    render(<CardDetail def={def} onClose={() => undefined} />);
+    const long = screen.getByTestId(INSPECT_LONG);
+    expect(screen.getByRole("region", { name: "The rules in full" }), "a named panel").toBe(long);
+    expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
+
+    const base = long.querySelector(".inspect-long-line:not(.inspect-long-line--radiant)");
+    expect(base?.textContent).toContain(`deal ${paramOf(def, "damage", false)}X damage to a Unit`);
+    expect(base?.textContent).toContain(`heal any Unit or hero by ${paramOf(def, "heal", false)}X`);
+    const radiant = long.querySelector(".inspect-long-line--radiant");
+    expect(radiant?.textContent).toContain(`deal ${paramOf(def, "damage", true)}X damage to a Unit`);
+    expect(radiant?.textContent).toContain(`heal any Unit or hero by ${paramOf(def, "heal", true)}X`);
+    expect(radiant?.querySelector(".cf-mark"), "the Radiant line marks what the base line lacks").not.toBeNull();
+  });
+
+  it("R5693000 a long description stands above the glossary (Core #98 Heroic Power, whose terms keep their tips)", () => {
+    render(<CardDetail def={defOf("core-098")} onClose={() => undefined} />);
+    const long = screen.getByTestId(INSPECT_LONG);
+    expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
+    expect(precedes(long, screen.getByTestId(INSPECT_GLOSSARY)), "above the glossary").toBe(true);
+  });
+
+  it("R5693000 a card with no long description shows its detail view as before", () => {
+    const def = defOf("core-020");
+    expect(faceModel({ defId: def.id, def, radiant: false }).long).toBeUndefined();
+    expect(faceModel({ defId: def.id, def, radiant: true }).long).toBeUndefined();
+    render(<CardDetail def={def} onClose={() => undefined} />);
+    expect(screen.queryByTestId(INSPECT_LONG)).toBeNull();
+    const rules = screen.getByTestId(INSPECT_DETAIL).querySelector(".inspect-rules");
+    expect(rules?.nextElementSibling?.getAttribute("data-testid")).toBe(INSPECT_GLOSSARY);
   });
 });

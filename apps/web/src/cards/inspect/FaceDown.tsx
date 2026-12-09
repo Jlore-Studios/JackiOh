@@ -90,19 +90,19 @@ export function FaceDownSheet({ cost, plague, onClose }: FaceDownProps & { onClo
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
-  const swipe = useSheetSwipe(modal.close);
+  const { sheetRef, scrimRef, handlers: swipeHandlers } = useSheetSwipe(modal.close);
   return createPortal(
     <div className="inspect-layer inspect-layer--sheet" {...modal.layerProps}>
-      <div className="inspect-scrim" ref={swipe.scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
+      <div className="inspect-scrim" ref={scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
       <div
         className="inspect-sheet inspect-facedown"
-        ref={swipe.sheetRef}
+        ref={sheetRef}
         data-testid={INSPECT_FACE_DOWN}
         data-mode="sheet"
         role="dialog"
         aria-modal="true"
         aria-label={t(FACE_DOWN_TITLE)}
-        {...swipe.handlers}
+        {...swipeHandlers}
       >
         <SheetGrip />
         <div className="inspect-sheet-body">

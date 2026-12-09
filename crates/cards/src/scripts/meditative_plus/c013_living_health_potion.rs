@@ -62,10 +62,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// (1) Spell: a spare that keeps the turn alive (§2.5).
     const FILLER: &str = "core-010";

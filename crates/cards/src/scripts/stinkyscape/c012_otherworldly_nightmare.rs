@@ -38,17 +38,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const NIGHTMARE: &str = "stinkyscape-012";
     const DEATH: &str = "stinkyscape-012-1";
     const PAIN: &str = "stinkyscape-012-2";
     const SCREAM: &str = "stinkyscape-012-3";
-    const FILLER: &str = "core-005";
 
     #[test]
     fn it_costs_4_on_both_faces() {

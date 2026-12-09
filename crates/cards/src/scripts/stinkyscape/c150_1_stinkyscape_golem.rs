@@ -9,7 +9,7 @@ pub const ID: &str = "stinkyscape-150-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Radiant differs in data only (20/20), read by layer 1 off `def.radiant`.
+    // Radiant differs in data only (16/16 since #5700), read by layer 1 off `def.radiant`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -18,12 +18,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::prelude::dormant_starship_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::{js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";

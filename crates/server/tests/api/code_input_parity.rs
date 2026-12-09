@@ -5,7 +5,6 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::http::{HeaderMap, Request};
 use indexmap::IndexMap;
-use serde::Serialize;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -16,6 +15,7 @@ use jackioh_server::config::{
     INVITE_CODE_SEPARATOR, REDEMPTION_IDENTICAL_ERROR, REDEMPTION_RESPONSE_FLOOR_MS,
 };
 
+use crate::support::common::{json_rows, now_ms};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
@@ -25,14 +25,10 @@ const BASE_CODE: &str = "ABCDEFGHJKMNPQRS";
 const PEPPER: &str = "code-input-parity-test-pepper-of-32-characters-or-more";
 
 fn code_input_cases() -> Vec<Value> {
-    let table: Value = serde_json::from_str(include_str!(
-        "../../../engine/tests/fixtures/code-input-cases.json"
-    ))
-    .expect("the shared table is JSON");
-    table
-        .as_array()
-        .cloned()
-        .expect("the shared table is an array of rows")
+    let table: Value =
+        serde_json::from_str(include_str!("../../../engine/tests/fixtures/code-input-cases.json"))
+            .expect("the shared table is JSON");
+    table.as_array().cloned().expect("the shared table is an array of rows")
 }
 
 fn identical_body() -> String {
@@ -46,18 +42,12 @@ fn identical_body() -> String {
 /// proxy hop, whose entry `json_request` writes.
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
-    for (name, value) in [
-        ("E2E", "1"),
-        ("NODE_ENV", "test"),
-        ("CODE_PEPPER", PEPPER),
-        ("TRUSTED_PROXY_HOPS", "1"),
-    ] {
+    for (name, value) in
+        [("E2E", "1"), ("NODE_ENV", "test"), ("CODE_PEPPER", PEPPER), ("TRUSTED_PROXY_HOPS", "1")]
+    {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
@@ -83,37 +73,17 @@ async fn fresh_server() -> Server {
     let env = app::load_server_env(&test_env()).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
     fake(&app).lock().await.reset();
-    Server {
-        router: app::router(app.clone()),
-        app,
-    }
+    Server { router: app::router(app.clone()), app }
 }
 
 impl Server {
     async fn send(&self, request: Request<Body>) -> Reply {
-        let response = self
-            .router
-            .clone()
-            .oneshot(request)
-            .await
-            .expect("the router always answers");
+        let response = self.router.clone().oneshot(request).await.expect("the router always answers");
         let status = response.status().as_u16();
         let headers = response.headers().clone();
-        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("the body reads");
-        Reply {
-            status,
-            headers,
-            text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8"),
-        }
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
+        Reply { status, headers, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
     }
-}
-
-fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("a row serializes"))
-        .collect()
 }
 
 async fn attempts(server: &Server) -> Vec<Value> {
@@ -122,11 +92,6 @@ async fn attempts(server: &Server) -> Vec<Value> {
 
 async fn codes(server: &Server) -> Vec<Value> {
     json_rows(&fake(&server.app).lock().await.tables.codes)
-}
-
-/// The server's clock (`app::now_ms`), not the wall clock, which tokio's test clock does not move.
-fn now_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 fn formatted(raw: &str) -> String {
@@ -163,14 +128,9 @@ struct Seeded {
 async fn seed_caller(server: &Server, id: &str, status: &str) -> Seeded {
     let user_id = format!("user-{id}");
     let token = deps::add_user(&server.app, &user_id, &format!("{id}@example.test"), true);
-    let _ = fake(&server.app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
-    Seeded {
-        token,
-        profile_id: id.to_string(),
-    }
+    let _ =
+        fake(&server.app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
+    Seeded { token, profile_id: id.to_string() }
 }
 
 fn redeem_request(body: Value, token: &str, ip: &str) -> Request<Body> {
@@ -185,9 +145,7 @@ fn redeem_request(body: Value, token: &str, ip: &str) -> Request<Body> {
 }
 
 async fn redeem(server: &Server, token: &str, code: &str, ip: &str) -> Reply {
-    server
-        .send(redeem_request(json!({ "code": code }), token, ip))
-        .await
+    server.send(redeem_request(json!({ "code": code }), token, ip)).await
 }
 
 async fn status_of(server: &Server, profile_id: &str) -> Value {
@@ -221,26 +179,15 @@ mod r191_b5_the_server_redeems_every_row_of_the_shared_table_as_the_client_reads
             let server = fresh_server().await;
             let caller = seed_caller(&server, &format!("parity-{index}"), "pending").await;
             let minted = mint_exactly(&server, canonical).await;
-            assert_eq!(
-                minted.split(INVITE_CODE_FORMAT.separator).collect::<String>(),
-                canonical,
-                "{name}"
-            );
+            assert_eq!(minted.split(INVITE_CODE_FORMAT.separator).collect::<String>(), canonical, "{name}");
 
             let response = redeem(&server, &caller.token, input, &ip).await;
 
             assert_eq!(response.status, 200, "{name}: {}", response.text);
-            assert_eq!(
-                status_of(&server, &caller.profile_id).await,
-                json!("active"),
-                "{name}"
-            );
+            assert_eq!(status_of(&server, &caller.profile_id).await, json!("active"), "{name}");
             assert_eq!(codes(&server).await[0]["uses"], json!(1), "{name}");
-            let results: Vec<Value> = attempts(&server)
-                .await
-                .iter()
-                .map(|attempt| attempt["result"].clone())
-                .collect();
+            let results: Vec<Value> =
+                attempts(&server).await.iter().map(|attempt| attempt["result"].clone()).collect();
             assert_eq!(results, vec![json!("ok")], "{name}");
             ran += 1;
         }
@@ -269,11 +216,7 @@ mod r191_b5_the_server_redeems_every_row_of_the_shared_table_as_the_client_reads
             assert_eq!(response.status, 400, "{name}");
             assert_eq!(response.text, identical_body(), "{name}");
             assert!(response.headers.get("retry-after").is_none(), "{name}");
-            assert_eq!(
-                status_of(&server, &caller.profile_id).await,
-                json!("pending"),
-                "{name}"
-            );
+            assert_eq!(status_of(&server, &caller.profile_id).await, json!("pending"), "{name}");
             assert_eq!(codes(&server).await[0]["uses"], json!(0), "{name}");
             let logged = attempts(&server).await;
             assert_eq!(logged.len(), 1, "{name}");
@@ -298,13 +241,7 @@ mod r191_an_empty_code_is_read_like_every_other_input_that_holds_no_code {
         // An active account is refused for its own state before any code is read (R145).
         let mut active_answers: Vec<String> = Vec::new();
         for (index, code) in ["", "----", " "].iter().enumerate() {
-            let response = redeem(
-                &server,
-                &active.token,
-                code,
-                &format!("198.51.100.{}", 220 + index),
-            )
-            .await;
+            let response = redeem(&server, &active.token, code, &format!("198.51.100.{}", 220 + index)).await;
             assert_eq!(response.status, 409, "{code:?}");
             active_answers.push(response.text);
         }
@@ -328,13 +265,8 @@ mod r191_an_empty_code_is_read_like_every_other_input_that_holds_no_code {
     async fn r191_a_code_that_is_not_a_string_at_all_is_still_a_malformed_request() {
         let server = fresh_server().await;
         let caller = seed_caller(&server, "number-code", "pending").await;
-        let response = server
-            .send(redeem_request(
-                json!({ "code": 42 }),
-                &caller.token,
-                "198.51.100.231",
-            ))
-            .await;
+        let response =
+            server.send(redeem_request(json!({ "code": 42 }), &caller.token, "198.51.100.231")).await;
         assert_eq!(response.status, 400);
         assert_eq!(response.json()["error"]["code"], json!("bad_request"));
     }
@@ -392,10 +324,7 @@ mod r191_b6_a_code_longer_than_code_input_max_length {
 
         assert_eq!(huge_response.status, 400);
         assert_eq!(missing_response.status, 400);
-        assert_eq!(
-            vec![huge_response.text, missing_response.text],
-            vec![identical_body(), identical_body()]
-        );
+        assert_eq!(vec![huge_response.text, missing_response.text], vec![identical_body(), identical_body()]);
 
         let huge_attempts: Vec<Value> = attempts(&server)
             .await
@@ -416,13 +345,9 @@ mod r191_b6_a_code_longer_than_code_input_max_length {
         let minted = mint_exactly(&server, BASE_CODE).await;
 
         let started_too_long = tokio::time::Instant::now();
-        let too_long_response = redeem(
-            &server,
-            &too_long.token,
-            &pad_end(&minted, CODE_INPUT_MAX_LENGTH + 1),
-            "198.51.100.205",
-        )
-        .await;
+        let too_long_response =
+            redeem(&server, &too_long.token, &pad_end(&minted, CODE_INPUT_MAX_LENGTH + 1), "198.51.100.205")
+                .await;
         let too_long_elapsed = started_too_long.elapsed().as_millis() as u64;
 
         let started_missing = tokio::time::Instant::now();
@@ -431,13 +356,7 @@ mod r191_b6_a_code_longer_than_code_input_max_length {
 
         assert_eq!(too_long_response.status, 400);
         assert_eq!(missing_response.status, 400);
-        assert!(
-            too_long_elapsed >= REDEMPTION_RESPONSE_FLOOR_MS as u64,
-            "{too_long_elapsed}"
-        );
-        assert!(
-            missing_elapsed >= REDEMPTION_RESPONSE_FLOOR_MS as u64,
-            "{missing_elapsed}"
-        );
+        assert!(too_long_elapsed >= REDEMPTION_RESPONSE_FLOOR_MS as u64, "{too_long_elapsed}");
+        assert!(missing_elapsed >= REDEMPTION_RESPONSE_FLOOR_MS as u64, "{missing_elapsed}");
     }
 }

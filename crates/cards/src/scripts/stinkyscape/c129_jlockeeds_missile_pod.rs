@@ -101,18 +101,12 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ATTACK_MULTIPLE, ID, RADIANT_ATTACK_MULTIPLE, script_v0_5_11o, script_v0_6_7k};
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const POD: &str = "stinkyscape-129";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const BIG: &str = "stand-in (1) 20/20 R40/40";
-    const FILLER: &str = "core-005";
 
     fn standing_against(radiant: bool, enemy: &str) -> Scenario {
         scenario(json!({
@@ -131,13 +125,7 @@ mod tests {
     }
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn pod(s: &Scenario) -> String {
@@ -170,6 +158,24 @@ mod tests {
         let to_hero = hits.iter().filter(|hit| hit.0 == "hero-p2").count() as i32;
         s.expect_health(P2, 30 - to_hero);
         s.expect_health(P1, 30);
+    }
+
+    /// R1086: equipped by an Equip given it, its text runs on its host and reads the host's Attack.
+    #[test]
+    fn r1086_equipped_it_splits_its_hosts_attack() {
+        let mut s = scenario(json!({
+            "seed": "missile-pod-equipped",
+            "p1": { "hand": [POD, FILLER], "field": [{ "def": VANILLA, "lane": 1 }], "library": filler(6), "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [{ "def": BIG, "lane": 2 }], "library": filler(6) },
+        }));
+        let host = s.unit(P1, 1).expect("the host").id;
+        crate::give_equip(&mut s, POD);
+        s.play(POD, json!({ "zone": 1, "equip": true, "embiggen": false }));
+        assert_eq!(s.unit(P1, 1).expect("the fused host").id, host);
+        let attack = s.stats(host.as_str()).attack;
+        s.end_turn();
+        let hits = hits(&s);
+        assert_eq!(hits.len() as i32, attack * ATTACK_MULTIPLE, "{hits:?}");
     }
 
     #[test]

@@ -34,12 +34,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    use crate::testing::*;
 
     fn cost_of(s: &Scenario, card: &CardInstance) -> i32 {
         jackioh_engine::mana::effective_cost(s.state(), card, Default::default())

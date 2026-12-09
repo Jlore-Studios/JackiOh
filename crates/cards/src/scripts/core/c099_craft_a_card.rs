@@ -90,21 +90,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CRAFT: &str = "core-099"; // Craft a Card: a Spell, Mythic
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const GLOWY: &str = "core-026";
-
-    use crate::js;
 
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
@@ -208,7 +200,6 @@ mod tests {
             .map(|def| def.id.clone())
             .collect()
     }
-
 
     mod n99_craft_a_card_the_discover_chain {
         use super::*;
@@ -319,7 +310,6 @@ mod tests {
             s.expect_mana(P1, 4); // 8 − 4
         }
     }
-
 
     mod n99_craft_a_card_the_fused_result_r77_r102 {
         use super::*;
@@ -607,7 +597,7 @@ mod tests {
         #[test]
         fn r23_with_an_immutable_target_the_fusion_is_refused_and_the_target_keeps_its_identity() {
             crate::register_all();
-            // A radiant #19 is Taunt + Immutable (§8.2), and R23 blocks Fuse-onto.
+            // A radiant #19 is Taunt + Immutable (§8.1), and R23 blocks Fuse-onto.
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": MENACE, "radiant": true }, TIMMY], "hand": [SPARE] },
             }));

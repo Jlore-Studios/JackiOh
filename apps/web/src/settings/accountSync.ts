@@ -2,7 +2,7 @@
 // A per-group timestamp chooses the newer side without delaying the game; one request at a time
 // reconciles changes, while failed requests leave device settings intact for a later retry.
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 import { getPlayerSettings, putPlayerSettings, type PlayerSettingsAccountCopy, type PlayerSettingsGroup } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
@@ -430,10 +430,13 @@ export function useAccountSync<Api>(
 ): void {
   const active = account.kind === "ready" && account.me.profile.status === "active";
   const profileId = active ? account.me.profile.id : null;
-  const token = useRef<string>("");
-  token.current = active ? account.token : "";
+  const live = active ? account.token : "";
+  const token = useRef<string>(live);
   const requests = useRef(api);
-  requests.current = api;
+  useLayoutEffect(() => {
+    token.current = live;
+    requests.current = api;
+  }, [live, api]);
 
   useEffect(() => {
     if (profileId === null) return;
@@ -442,7 +445,7 @@ export function useAccountSync<Api>(
       () => token.current,
       () => requests.current,
     );
-  }, [profileId]);
+  }, [profileId, attach]);
 }
 
 /** R634: active screens share one sync; changing profiles restarts it, while renewed tokens are reused. */

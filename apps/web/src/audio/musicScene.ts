@@ -1,7 +1,5 @@
-// Which music the page plays (SPEC §10.11 "Music", R631): the menu theme on every screen without a
-// board (`appAudio.ts` holds it), and the newest mounted board's music (`useGameAudio`) otherwise. A
-// card's intro (R1350) is the newest board's alone too: an older board asks for none, and a board that
-// leaves cuts the one it started (R1351), and the sting it started too (R3332002).
+// Which music plays (SPEC §10.11 "Music", R631): the menu theme without a board, else the newest board's.
+// Intros (R1350) are the newest board's alone; a leaving board cuts its intro (R1351) and sting (R3332002).
 
 import { getMusicPlayer, type MusicRequest } from "./music.ts";
 import type { MusicSink } from "./musicDirector.ts";
@@ -28,11 +26,7 @@ function apply(): void {
   }
 }
 
-/**
- * R4606000: a board leaving defers the hand-back to a microtask, so an unmount followed by a
- * mount in the same commit (a replay step, a portal flip) passes the music on without asking
- * for the menu theme in between. A real exit asks for it on the microtask.
- */
+/** R4606000: the hand-back waits a microtask, so an unmount and remount in one commit skip the menu theme. */
 function scheduleApply(): void {
   if (applyQueued) return;
   applyQueued = true;

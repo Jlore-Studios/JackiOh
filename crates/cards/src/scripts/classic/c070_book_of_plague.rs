@@ -1,5 +1,5 @@
 //! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3).
-//! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), repeats allowed (R60), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
+//! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), no repeat until the pool runs out (R3563000), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague_tokens};
 use jackioh_engine::prelude::*;
@@ -57,26 +57,15 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOOK: &str = "classic-070";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const PALANTIR: &str = "classic-004"; // Palantir
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const CRAWLER: &str = "classic-053";
+    const SLIME: &str = "classic-027";
+    const PALANTIR: &str = "classic-004";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -94,13 +83,7 @@ mod tests {
     }
 
     fn placements(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CounterChanged { placed: Some(placed), .. } => Some(*placed),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CounterChanged { placed: Some(placed), .. } => *placed)
     }
 
     fn draws_by(events: &[GameEvent], player: PlayerId) -> usize {

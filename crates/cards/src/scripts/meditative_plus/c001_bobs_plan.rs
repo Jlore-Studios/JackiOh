@@ -163,11 +163,8 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const SUMMIT: &str = "meditative-008";
     const AESTHETICIZE: &str = "meditative-020";
     const BASE_CAMP: &str = "meditativeplus-001-1";
@@ -181,6 +178,8 @@ mod tests {
     const INFINITE_RESERVES: &str = "core-075";
     /// FvH #196 Plagiarized: Singularity, a later set's Wincon card with no plan, added alone.
     const SINGULARITY: &str = "felinorsvshumans-196";
+    /// S++ #39 Coda Aeterna, since Stinkyscape++ ships (R5677000): another Wincon card with no plan, added alone.
+    const CODA_AETERNA: &str = "stinkyscapeplusplus-039";
 
     fn casting(seed: &str, radiant: bool, hand_extra: usize) -> Scenario {
         crate::register_all();
@@ -245,6 +244,7 @@ mod tests {
                     Some(ALTERAN_REACH) => vec![ALTERAN_REACH, STAR_CHART],
                     Some(GLIMPSE) => vec![GLIMPSE, INFINITE_RESERVES],
                     Some(SINGULARITY) => vec![SINGULARITY],
+                    Some(CODA_AETERNA) => vec![CODA_AETERNA],
                     other => panic!("seed {n} added {other:?}"),
                 };
                 assert_eq!(def_ids(&cards), expected, "seed {n}");
@@ -252,7 +252,7 @@ mod tests {
                 if !seen.contains(&expected[0].to_string()) {
                     seen.push(expected[0].to_string());
                 }
-                if seen.len() == 5 {
+                if seen.len() == 6 {
                     return;
                 }
             }

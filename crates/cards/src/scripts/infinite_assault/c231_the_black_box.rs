@@ -36,15 +36,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const VICTIM: &str = "core-008"; // Mr. Vanilla: the exiled permanent.
     const SET: &str = "stand-in (1) Trap"; // A textless face-down Trap.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn health_of(s: &Scenario) -> i32 {
         unit_view(s.state(), &s.unit_at(P1, 1)).health

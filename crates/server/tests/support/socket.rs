@@ -80,9 +80,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl FakeSocket {
     pub fn socket(&self) -> Socket {
-        lock(&self.socket)
-            .take()
-            .expect("this fake socket's server half was already attached")
+        lock(&self.socket).take().expect("this fake socket's server half was already attached")
     }
 
     /// Moves every frame the server has sent into `sent`, noting its close. A frame sent after the
@@ -118,10 +116,7 @@ impl FakeSocket {
     }
 
     pub fn of_type(&self, frame_type: &str) -> Vec<Value> {
-        self.messages()
-            .into_iter()
-            .filter(|message| message["type"] == frame_type)
-            .collect()
+        self.messages().into_iter().filter(|message| message["type"] == frame_type).collect()
     }
 
     pub fn receive(&self, text: &str) {

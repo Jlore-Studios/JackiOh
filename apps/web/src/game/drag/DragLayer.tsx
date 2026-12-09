@@ -184,7 +184,9 @@ let blockedKey = 0;
 function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => void }): ReactElement | null {
   // Listeners read this ref so a mid-drag render does not drop the drag.
   const latest = useRef(props);
-  latest.current = props;
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
   // #4995: the catalog for the dragged card's printed GIGA keyword. The listeners below read
   // it off this ref, synced after every render (a commit always lands before the next event).
   const lookup = useContext(CatalogContext);
@@ -194,7 +196,9 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
   });
 
   const [drawn, setDrawn] = useState<Flight | null>(null);
-  const [landed, setLanded] = useState<Landed | null>(null);
+  const [dropped, setDropped] = useState<Landed | null>(null);
+  // A landed card leaves on a newer view or timeout, never after this layer.
+  const landed = dropped !== null && dropped.view === props.view ? dropped : null;
   const [returning, setReturning] = useState<Returning | null>(null);
 
   // #3347: the spring home plays once, then is gone.
@@ -204,16 +208,11 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     return () => clearTimeout(timer);
   }, [returning]);
 
-  // A landed card leaves on a newer view or timeout, never after this layer.
   useEffect(() => {
     if (landed === null) return undefined;
-    if (props.view !== landed.view) {
-      setLanded(null);
-      return undefined;
-    }
-    const timer = setTimeout(() => setLanded(null), LANDING_TIMEOUT_MS);
+    const timer = setTimeout(() => setDropped(null), LANDING_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [landed, props.view]);
+  }, [landed]);
 
   // Keep the card out of the fan in the landing frame.
   useLayoutEffect(() => {
@@ -484,7 +483,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
             // the one that flies on; the ghost keeps that place meanwhile (and goes to the tile only
             // when no flight will carry it: reduced motion, effects off).
             const flies = currentCardMotion() === "full";
-            setLanded({ instanceId: card.instanceId, card, at: settled ?? (flies ? released : at), released, view });
+            setDropped({ instanceId: card.instanceId, card, at: settled ?? (flies ? released : at), released, view });
           }
           onAction(result.action);
         }

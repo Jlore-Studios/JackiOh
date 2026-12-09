@@ -113,6 +113,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   stinkyscapeplus: 0x1b873593,
   // R5264000: so no held Felinors vs Humans card repeats a shipped card's picture.
   felinorsvshumans: 0x85ebca6b,
+  // #5689: so no held Stinkyscape++ card repeats a shipped card's picture.
+  stinkyscapeplusplus: 0xc2b2ae35,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the
@@ -182,6 +184,12 @@ const FELINORS_VS_HUMANS_REDRAWS: Readonly<Record<string, number>> = {
   "felinorsvshumans-160": 2,
   "felinorsvshumans-167": 1,
   "felinorsvshumans-172": 2,
+};
+/** R503, #5689: the held Stinkyscape++ cards' redraws, found as the Felinors vs Humans table's are. */
+const STINKYSCAPE_PLUS_PLUS_REDRAWS: Readonly<Record<string, number>> = {
+  "stinkyscapeplusplus-008": 1,
+  "stinkyscapeplusplus-027": 1,
+  "stinkyscapeplusplus-037": 1,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
@@ -1696,7 +1704,9 @@ export function varietySalt(defId: string): number {
     ? STINKYSCAPE_PLUS_REDRAWS
     : Object.hasOwn(FELINORS_VS_HUMANS_REDRAWS, defId)
       ? FELINORS_VS_HUMANS_REDRAWS
-      : INFINITE_ASSAULT_REDRAWS;
+      : Object.hasOwn(STINKYSCAPE_PLUS_PLUS_REDRAWS, defId)
+        ? STINKYSCAPE_PLUS_PLUS_REDRAWS
+        : INFINITE_ASSAULT_REDRAWS;
   const redraws = Object.hasOwn(table, defId) ? (table[defId] ?? 0) : 0;
   return redraws === 0 ? salt : (salt + Math.imul(redraws, REDRAW_STEP)) >>> 0;
 }

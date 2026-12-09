@@ -25,16 +25,14 @@ use crate::api::series::start_series;
 use jackioh_shared::series::{NewSeriesInput, NewSeriesSide};
 // The server's one clock (SURFACE §11.3), via tokio's, so a paused test moves every "now" together.
 use crate::app::{App, now_ms};
-use crate::config::{MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_TTL_SECONDS};
+use crate::config::{
+    MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS, ROOM_CODE_TTL_SECONDS,
+};
 use crate::db::store::{MatchSeat, QueueMode, Room, SeriesRow, StartMatchInput};
 use crate::loadout::DeckSlots;
 use crate::seats::{Seat, Taken};
 use crate::social::live::push_social;
 use jackioh_shared::deck::FrozenDeck;
-
-/// SPEC §11 R149: bounded retries against the codes in use; eight is far more than a 30-bit space (R104)
-/// needs against the codes R110 has not released.
-const CODE_ATTEMPTS: usize = 8;
 
 #[derive(Clone, Debug)]
 struct HeldSeed {
@@ -387,7 +385,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         }
     }
 
-    for _attempt in 0..CODE_ATTEMPTS {
+    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
         let code = mint_code();
         let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
@@ -415,7 +413,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         });
     }
 
-    tracing::error!(event = "room.code.exhausted", attempts = CODE_ATTEMPTS);
+    tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
         "could not allocate a room code; try again",

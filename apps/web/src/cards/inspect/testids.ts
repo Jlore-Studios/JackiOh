@@ -45,3 +45,5 @@ export const INSPECT_LOC = "inspect-loc";
 export const INSPECT_COMPLEXITY = "inspect-complexity";
 export const INSPECT_STATS = "inspect-stats";
 
+/** R5693000: a card's long description in its detail view, its rules in whole sentences. */
+export const INSPECT_LONG = "inspect-long";

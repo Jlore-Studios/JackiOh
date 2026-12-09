@@ -73,14 +73,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MAESTRO: &str = "meditative-069";
-    const FILLER: &str = "core-005";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -121,6 +116,16 @@ mod tests {
             s.play(FILLER, json!({}));
             let maestro = s.unit("p1", 1).expect("the Maestro");
             assert_eq!(plague(&s, &maestro.id), 2);
+        }
+
+        /// Issue #5876: row 69 places the counters "for each mana spent", as the trigger does, and
+        /// both printed faces say so (in words that fit the face, R1017000).
+        #[test]
+        fn both_faces_print_a_counter_for_each_mana_you_spend() {
+            let def = crate::card_def(ID);
+            for text in [def.base.text, def.radiant.text] {
+                assert!(text.starts_with("Each mana you spend places"), "{text}");
+            }
         }
 
         #[test]
@@ -243,7 +248,7 @@ mod tests {
         }
 
         /// Imprisoned Ship Smith, a Unit printing Dormant.
-        const SMITH: &str = "stinkyscape-017"; // Imprisoned Ship Smith
+        const SMITH: &str = "stinkyscape-017";
 
         fn dormant_smith() -> Value {
             json!({ "def": SMITH, "slumber": { "turns": 2 } })

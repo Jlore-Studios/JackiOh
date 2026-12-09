@@ -38,10 +38,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{GAIN, ID, RADIANT_GAIN};
-    use crate::{next_turn_of, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     #[test]
     fn evolves_at_its_controllers_next_turn_start_once() {

@@ -30,14 +30,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
-    const SPELL1: &str = "core-016"; // Hit Job
-    const SPELL2: &str = "core-088"; // Twisting Nether
+    const SPELL1: &str = "core-016";
+    const SPELL2: &str = "core-088";
     const SPELL3: &str = "core-014"; // Jlockeed's Weapons: Shield Slam
 
     fn board(radiant: bool) -> Scenario {
@@ -62,6 +58,20 @@ mod tests {
             let hand = s.hand(P1);
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
+        }
+
+        #[test]
+        fn r4592000_of_three_plays_the_base_face_copies_only_the_last_two() {
+            let mut s = board(false);
+            s.play(SPELL1, json!({}));
+            s.play(SPELL2, json!({}));
+            s.play(SPELL3, json!({}));
+            s.end_turn();
+            s.play(ID, json!({}));
+            let hand = s.hand(P1);
+            assert!(hand.iter().all(|c| c.def_id != SPELL1), "the third-last play is not copied");
+            assert!(hand.iter().any(|c| c.def_id == SPELL2));
+            assert!(hand.iter().any(|c| c.def_id == SPELL3));
         }
 
         #[test]

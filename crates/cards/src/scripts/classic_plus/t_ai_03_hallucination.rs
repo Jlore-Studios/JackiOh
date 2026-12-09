@@ -36,19 +36,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use crate::ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const HALLUCINATION: &str = "classicplus-t-ai-03";
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const OTHERS: [&str; 5] = ["core-001", "core-002", "core-011", "core-019", "core-043"];
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn cast(p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();

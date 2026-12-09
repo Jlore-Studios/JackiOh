@@ -1,6 +1,6 @@
 //! C+ #68 Organic Produce (SPEC §8.7 row 68, R382, R387, R60, R1837000, R386, R767000, R213, R214, R177, §10.5).
 //! The Cry's pool is the Fruit pool (R382), never this card (R387: `addRandomFromCatalog` leaves out the
-//! running card's id), repeats allowed (R60); it is no Fruit (R1837000). Each Fruit costs the declared
+//! running card's id), no repeat until the pool runs out (R3563000); it is no Fruit (R1837000). Each Fruit costs the declared
 //! `setCost` (R386). The aura is Core #64's static flag at §10.5 step 3 by tag (R213, R214): every Fruit its
 //! controller plays, casts included, resolves Radiant.
 
@@ -48,18 +48,12 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRODUCE: &str = "classicplus-068";
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit (R1837000).
     const FIG: &str = "core-047"; // Fig of Life: a Spell, Fruit
     const TRAP: &str = "core-041"; // Sheepish: no Fruit tag
-    const FILLER: &str = "core-005";
 
     /// The Fruit query's ids, Organic Produce left out.
     fn fruit_pool() -> Vec<String> {

@@ -1,5 +1,4 @@
-// Shared audio types (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Surface). Every audio module and test reads these, so
-// they are a cross-slice boundary: do not rename or reshape them.
+// Shared audio types (docs/polish/2-sound.md, Surface): a cross-slice boundary, do not rename or reshape.
 
 import type { VoiceEmoteId } from "@jackioh/shared";
 
@@ -29,9 +28,9 @@ export type SfxId =
   | "tapWood" | "tapFelt" | "tapStone" | "tapNeon" | "tapParchment" | "tapAstral"
   // #3347: cards that move like cards (game/drag/cues.ts, game/Game.tsx's opening, audio/director.ts's riffle).
   | "pickUp" | "dragOver" | "drop" | "returnToHand" | "deal" | "riffle"
-  // R3336000: the Drone Battleship's horn, dome flare, bay door, reactor pulse and deck shear.
+  // R3336000: the Drone Battleship.
   | "horn" | "domeFlare" | "bayDoor" | "reactorPulse" | "deckShear"
-  // R3338000: the organ each Terminus set piece's bed opens with (R1883000's Terminus family).
+  // R3338000: the Terminus set pieces' organ (R1883000).
   | "organ"
   // R3337003: a Stinkyscape Anomaly laid, one sting per board (`SfxParams.anomaly`).
   | "anomaly"
@@ -39,42 +38,37 @@ export type SfxId =
   | "playImpact" | "trapSnap"
   // R3342000: the tile aura touch bell.
   | "auraTouch"
-  // R3334000–R3334003: the Starship's moments: a module docking, the launch's ignition and roar, a
-  // broadside's weapons by kind, an unarmed ship's ram and its wreck.
+  // R3334000–R3334003: the Starship's moments.
   | "starshipDock" | "starshipIgnite" | "starshipRoar" | "starshipBeam" | "starshipRepeater" | "starshipCannon"
   | "starshipFlak" | "starshipLauncher" | "starshipRam" | "starshipWreck"
-  // R3400001: Meditative+'s and Training Grounds' signature Legendaries and Mythics, one each (signatureCues.ts).
+  // R3400001: Meditative+'s and Training Grounds' signatures (signatureCues.ts).
   | "inkSummit" | "plowHeave" | "cursorTear" | "seanceChant" | "slateRap" | "diceGong" | "timberLash" | "pencilArpeggio"
-  // R3402001: ten Core Legendaries' and Mythics' signatures, one each (signatureCues.ts).
+  // R3402001: ten Core signatures.
   | "silasScratch" | "crucibleChoir" | "hatchWeld" | "pocketZip" | "stadiumCheer" | "jackpotReels" | "pawnWaltz"
   | "wishWind" | "heroicFanfare" | "forgeAnvil"
-  // R3407001: Stinkyscape's signature cards, one each (signatureCues.ts).
+  // R3407001: Stinkyscape's signatures.
   | "ballotBeep" | "lullabySigh" | "compactTut" | "glitchDrop" | "harpGliss" | "markerThunder" | "stampTrill" | "tillRattle"
   | "gavelSlam" | "dockingChime" | "keyboardPing" | "synthSnap" | "blobDrum" | "warpSparkle" | "tearChoir" | "cackleThunder"
   | "kazooRatchet" | "thrusterSniff" | "marbleGong" | "sanctumBell" | "cashWhistle" | "whisperClink" | "crystalRise"
-  // R3405001: Meditative's signature Legendaries and Mythics, one each (signatureCues.ts).
+  // R3405001: Meditative's signatures.
   | "bowlBreath" | "peakFlute" | "ticketHorn" | "forgeQuench" | "brushGuzheng" | "wellGush" | "minePick" | "jadeZither"
   | "windChime" | "marketGong" | "chalkHush" | "porcelainRoar" | "bronzeGulp" | "modemGuqin" | "serverChoir" | "dialupStutter"
   | "holoBow" | "synthPops" | "skullMutter" | "keyJangle" | "caneCrack" | "caneThunder" | "rootCreak" | "chalkGasp"
   | "frostPages" | "coinCheer" | "totemDrums" | "templeDie" | "golemStomp" | "klaxonSlam" | "cellSlam" | "hangarRev"
-  // R3395000: Stinkyscape 001 to 090's signature Legendaries and Mythics, one each (signatureCues.ts).
+  // R3395000: Stinkyscape 001 to 090's signatures.
   | "vaultHiss" | "safeChirp" | "stoneChime" | "magiChord" | "lectureRumble" | "pressStamp" | "corvetteRoar" | "popGasp"
   | "geigerHum" | "wireRatchet" | "beamWhine" | "rattleSteam" | "breechBoom" | "flakWind" | "crunchJackpot" | "choirHulls"
   | "hornEcho" | "jetSnap" | "whiteRing" | "hullDrills" | "klaxonSputter" | "moltenSnarl" | "shutterPurr" | "venomDrip"
-  // R5569000: a sealed Legendary or Mythic pack back's low rising hum under the pointer.
+  // R5569000: a sealed Legendary or Mythic pack back's hover hum.
   | "packHum"
-  // R5573000: a held pack card's rising riser grain, its pitch following the hold's progress.
+  // R5573000: a held pack card's riser grain.
   | "packCharge"
   // R5571000: a new card's stamp slam.
   | "packStamp"
   // #5190: the spell verbs' recipes (card-audio.json5's verb table).
   | "elementWindUp" | "elementBolt" | "elementTail" | "windUp" | "sparkleTail" | "hush" | "shatter" | "morph" | "revealGlint";
 
-/**
- * A card's sound family, from its public tags and type (cues.ts `timbreFor`): the summon thud gains
- * the family's accent and the spell shimmer its chimes. Absent: the plain recipe, which is all a card
- * the viewer cannot name ever gets (R203).
- */
+/** A card's sound family from public tags and type (cues.ts `timbreFor`); absent for a card the viewer cannot name (R203). */
 export type SfxTimbre =
   | "human" | "felinor" | "ky" | "cn" | "fruit" | "chaos" | "quickdraw" | "token" | "field"
   | "book" | "pancake" | "ai";
@@ -84,12 +78,9 @@ export type SfxElement = "fire" | "frost" | "lightning" | "arcane" | "shadow" | 
 
 export type SfxParams = {
   /**
-   * damage / heal / health-loss amount, or the mana gained; recipes clamp to [1, IMPACT_AMOUNT_CAP].
-   * clockTick: how far into the last ten seconds (1 at ten left, 10 at one left). chaosRoll: how
-   * many effects the roll names, one ding each, clamped to [0, CHAOS_REVEAL_MAX] (default 1).
-   * reactorPulse: how close the Battleship's Meltdown layer is to its blast, 1 (a tick) to 10 (the blast).
-   * organ (R3338000): which Terminus set piece's root, 1 to 9, clamped (default 1). starshipDock (R3334000):
-   * the ship's pieces once the module has docked, its hum a step higher for each, clamped (default 1).
+   * Damage/heal/loss or mana gained, clamped to [1, IMPACT_AMOUNT_CAP]. clockTick: 1 at ten left to 10
+   * at one. chaosRoll: effects named, [0, CHAOS_REVEAL_MAX] (default 1). reactorPulse: 1 to 10 (the
+   * blast). organ (R3338000): set piece 1 to 9. starshipDock (R3334000): pieces docked (default 1).
    */
   amount?: number;
   /** true when the event is the viewer's own (turnStart, mana): a brighter variant. */
@@ -100,40 +91,34 @@ export type SfxParams = {
   element?: SfxElement;
   /** entrance: a Mythic's prismatic sting rather than a Legendary's brass. */
   mythic?: boolean;
-  /** notify: a notice awaiting the viewer's answer (a draw offer): a doorbell, not two blips, in the same durationMs. */
+  /** notify: a notice awaiting the viewer's answer: a doorbell, in the same durationMs. */
   urgent?: boolean;
   /** brand: the mark lifting from its card, a soft release, rather than the brand landing (R437). */
   release?: boolean;
   /** sting: the played card's rarity below Legendary (R669). Absent: Common. */
   tier?: StingTier;
-  /**
-   * R669: where on the board the sound comes from, -1 (the leftmost lane) to 1 (the rightmost).
-   * Absent: centered. The engine pans; no recipe reads it.
-   */
+  /** R669: pan, -1 (leftmost lane) to 1; absent is centered. The engine pans; no recipe reads it. */
   pan?: number;
   /** #185: a landing Unit's size tier; the summon thud is weighed by it rather than by `amount`. */
   slamTier?: "tiny" | "small" | "medium" | "large" | "huge" | "massive";
-  /** Match-feel impact and sand variations. The caller supplies a sample from 0 through 1. */
+  /** Impact and sand variation, a sample in [0, 1]. */
   variation?: number;
   /** The public damage tier that selected this impact recipe. */
   impactTier?: "tiny" | "normal" | "moderate" | "big" | "giga";
-  /** A field tap's rolling four-way texture (sand's grain, every playmat's voice) and the amount built up by sustained tapping. */
+  /** A field tap's four-way texture and the build-up from sustained tapping. */
   sandVariant?: number;
   sandBuild?: number;
-  /**
-   * R3337003: anomaly: the code of the Anomaly laid (`boardReplaced.anomaly`), which picks its sting.
-   * Absent, or a code this build does not know: the plain whoosh.
-   */
+  /** R3337003: the Anomaly's code (`boardReplaced.anomaly`); absent or unknown plays the plain whoosh. */
   anomaly?: AnomalyCode;
   /** auraTouch: the aura's hue, 0-360. */
   hue?: number;
-  /** A cue turned down to QUIET_SFX_GAIN: the arena's corner props answer this softly while the animation queue drains (R3348001). The engine scales; no recipe reads it. */
+  /** Scale to QUIET_SFX_GAIN: corner props answer softly while the animation queue drains (R3348001). Engine-only. */
   quiet?: boolean;
-  /** playImpact (R3346000): how heavy the play was, by the mana it cost (game/damageFeel.ts `playTier`). Absent: light. */
+  /** playImpact (R3346000): weight by mana cost (damageFeel.ts `playTier`). Absent: light. */
   playTier?: PlayTier;
-  /** playImpact (R3346000): the played card's colour, a Unit's body, a Spell's charge or a Field Spell's ground. Absent: unit. */
+  /** playImpact (R3346000): the played card's type colour. Absent: unit. */
   playType?: PlayType;
-  /** A cue's own trim, 0..1 (R3346000: the other seat's play impact and snap). The engine scales; no recipe reads it. */
+  /** A cue's trim, 0..1 (R3346000: the other seat's impact and snap). Engine-only. */
   gain?: number;
 };
 
@@ -146,9 +131,8 @@ export type CardKind = "unit" | "spell" | "trap";
 export type CardHook = keyof typeof CARD_HOOKS;
 export type VoiceLineKind = CardHook;
 /**
- * What `playVoice` accepts: a card's line, or R644's portrait emote line (`emote-<portrait>-<id>` files).
- * A numbered line is one of a pool's: a trigger's n-th (R1088, `trigger1` its first), any other hook's
- * second and later (R5188000, `play2`; its first keeps the bare hook's name and key).
+ * What `playVoice` accepts: a card's line or R644's emote line (`emote-<portrait>-<id>`). Numbered lines
+ * are a pool's: a trigger's n-th (R1088, `trigger1` first), another hook's second on (R5188000, `play2`).
  */
 export type PlayableLineKind = VoiceLineKind | VoiceEmoteId | `${CardHook}${number}`;
 /** "<defId>-<line>", e.g. "core-004-play", "core-051-1-cast", "emote-gary-thanks". Parse from the END: defIds contain "-". */
@@ -187,10 +171,7 @@ export type SapiPersona = PersonaCommon & {
   filter: string;
 };
 
-/**
- * A persona rendered by Kokoro-82M and shaped by ffmpeg (gen-voice.mjs's third backend, the one every
- * shipped line uses): a blend of two or more of Kokoro's English voice packs, never one alone.
- */
+/** A Kokoro-82M persona shaped by ffmpeg (gen-voice.mjs's backend for every shipped line): a blend of 2+ packs. */
 export type KokoroPersona = PersonaCommon & {
   backend: "kokoro";
   /** Voice pack → whole weight, at least KOKORO_MIN_PACKS packs, the weights summing to KOKORO_BLEND_TOTAL. */
@@ -207,22 +188,13 @@ export type KokoroPersona = PersonaCommon & {
 
 export type Persona = SayPersona | SapiPersona | KokoroPersona;
 
-/**
- * R655: a sound effect in the effects bank: one of the procedural recipes, shifted by `pitch` (a
- * frequency ratio, 1 as the recipe is written), trimmed by `gain` and given the recipe's own params.
- */
+/** R655: an effects-bank entry: a recipe shifted by `pitch` (a frequency ratio), trimmed by `gain`, with its params. */
 export type CardEffect = { sfx: SfxId; pitch: number; gain: number; params?: SfxParams };
 
-/**
- * R655: a hook's effect: one name from the effects bank, or (R5188000) a list of them played in order,
- * each EFFECT_SEQUENCE_GAP_MS after the one before ends.
- */
+/** R655: a hook's effect name, or (R5188000) a list played EFFECT_SEQUENCE_GAP_MS apart. */
 export type HookEffect = string | string[];
 
-/**
- * R655: one hook's sounds, as the file writes them: a voice line, an effect, or both (never neither).
- * R5188000: any hook may give a pool of lines (`lines`) in place of its one `text`, as a trigger does (R1088).
- */
+/** R655: one hook's line, effect or both (never neither); R5188000: a `lines` pool may replace `text`, as R1088's. */
 export type HookAssignment =
   | { voice: string; text: string; effect?: HookEffect }
   | { voice: string; lines: string[]; effect?: HookEffect }
@@ -259,10 +231,7 @@ export type VoiceManifest = {
   version: 1;
   /** Informative: "m4af aac@22050 mono 32000". */
   format: string;
-  /**
-   * Keyed by VoiceKey. `hash` = voiceHash(...) below; `bytes` = the file's size on disk; `ms` = its
-   * length, from its MP4 header (gen-voice.mjs writes it for every file it renders or keeps).
-   */
+  /** Keyed by VoiceKey: `hash` = voiceHash(...), `bytes` on disk, `ms` from the MP4 header (gen-voice.mjs). */
   files: Record<string, { hash: string; bytes: number; ms?: number }>;
 };
 
@@ -278,9 +247,8 @@ export type SoundCue =
 export type AudioState = "unsupported" | "locked" | "running" | "suspended" | "closed";
 
 /**
- * "dropped": it never started (a more important line took its place, or sound or voice lines were
- * turned off first). "suspended": accepted while the context was not running, so nothing was scheduled
- * (a suspended context would otherwise release every queued sound at once on resume).
+ * "dropped": never started (preempted, or sound turned off). "suspended": accepted while the context was
+ * not running, so nothing was scheduled (else a resume would release every queued sound at once).
  */
 export type VoiceOutcome = "pending" | "file" | "speech" | "late" | "failed" | "dropped" | "suspended";
 export type PlayedCue =
@@ -331,10 +299,7 @@ export type AudioSettings = {
   dynamicMusic: boolean;
   /** The music dips under voice lines and the important effects (MUSIC_DUCK_SFX). */
   duckMusic: boolean;
-  /**
-   * The music keeps playing while the page is hidden or unfocused; off (the default), it fades out.
-   * Settings saved before this key read the old `pauseMusicOnBlur` inverted (`parseAudioSettings`).
-   */
+  /** Keep music playing while hidden or unfocused (default off). Older settings invert `pauseMusicOnBlur`. */
   playMusicInBackground: boolean;
 };
 
@@ -364,25 +329,15 @@ export type MusicManifest = {
   files: Record<string, MusicTrack>;
 };
 
-/**
- * What a card does to the music when it is cast (music-cards.json, keyed by catalog id): a station it
- * switches its caster to, and (R1350) the intro it opens its play with, a non-looping track of its own.
- * No card plays a theme (R822000).
- */
+/** A card's music on cast (music-cards.json): a station switch and (R1350) a one-shot intro. No themes (R822000). */
 export type MusicCardEntry = { station?: MusicStation; intro?: string };
 
-/**
- * #4682: caller-scoped carve-out for the clock alarm. Only clockAlarm.ts `stepClockAlarm` passes
- * `{ alarm: true }`, so a hidden tab still sounds the viewer's own turn/prompt/mulligan beats;
- * every other caller (director beds included) leaves it absent and stays silent while hidden.
- */
+/** #4682: only `stepClockAlarm` passes `{ alarm: true }`, so a hidden tab still sounds the viewer's clock; all else stays silent. */
 export type PlaySfxOptions = { alarm?: boolean };
 
 /**
- * R5633000: one board's voice/effects handle. A scope records which voice lines (speaking, waiting
- * or delayed) and which effect cues it started; `close()` fades the speaking line, drops the rest
- * as `dropped`, and ramps its booked cues to silence. `state()` delegates so `stepClockAlarm`
- * needs no signature change.
+ * R5633000: one board's voice/effects handle. `close()` fades its speaking line, drops the rest as
+ * `dropped` and silences its booked cues. `state()` delegates so `stepClockAlarm` keeps its signature.
  */
 export type AudioScope = SoundSink & {
   state(): AudioState;
@@ -402,42 +357,29 @@ export type SoundSink = {
 };
 
 export type AudioEngine = SoundSink & {
-  /**
-   * R655: the viewer picked up their own Unit to attack: its `attack` hook, effect then line, at once.
-   * Refused within PICKUP_MIN_GAP_MS of the last one accepted; else it cuts off the last pick-up.
-   */
+  /** R655: the viewer's Unit picked up to attack: its `attack` hook. Refused within PICKUP_MIN_GAP_MS; else cuts the last. */
   playPickup(defId: string): boolean;
   state(): AudioState;
   /** Call synchronously inside a user gesture. Idempotent. */
   unlock(): void;
   /** Held while busy (the newest call only) and skipped while muted or with voice lines off. */
   preloadVoices(keys: readonly VoiceKey[]): void;
-  /**
-   * true while the board animates (useGameAudio). Background voice work (the prefetch and preloads)
-   * waits until it is false again; a line asked to play never does (B58).
-   */
+  /** true while the board animates; background voice prefetch waits, a line to play never does (B58). */
   setBusy(busy: boolean): void;
   /** Accepted cues, oldest first, at most LOG_LIMIT. */
   log(): readonly PlayedCue[];
   clearLog(): void;
   /** How many AudioContexts this engine has constructed (grows when a closed one is rebuilt). */
   contextsCreated(): number;
-  /**
-   * true while a voice line holds the one voice channel (loading its file included). Practice holds
-   * the AI's next step on it through the page's `data-speaking` mark (SPEC §9.9, `useVoiceSpeaking`).
-   */
+  /** true while a line holds the voice channel (loading included); Practice's AI waits on it (SPEC §9.9). */
   speaking(): boolean;
   /** Called after every change of `speaking()`, never for a non-change. Returns the unsubscribe. */
   subscribeSpeaking(listener: () => void): () => void;
-  /**
-   * R5633000: one board's voice/effects handle. Lines and cues sent through it stop when the board
-   * leaves (`close()`); lines and cues sent straight to the engine are untouched (menu clicks,
-   * the Collection's voice preview, the settings' voice test).
-   */
+  /** R5633000: a board's handle; its lines and cues stop on `close()`, the engine's direct ones do not. */
   scope(): AudioScope;
   /** R631: the context and the music bus the music plays into, once the first unlock made them; else null. */
   musicOutput(): { context: AudioContext; input: AudioNode } | null;
-  /** R3332002: the context and the effects bus a card's sting plays into, once the first unlock made them; else null, and null too while the page is hidden. */
+  /** R3332002: the context and effects bus for a card's sting after the first unlock; null before or while hidden. */
   sfxOutput(): { context: AudioContext; input: AudioNode } | null;
   /** Called when the context is made and each time a resume settles. Returns the unsubscribe. */
   subscribeState(listener: () => void): () => void;

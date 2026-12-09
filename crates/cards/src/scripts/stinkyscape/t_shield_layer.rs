@@ -33,12 +33,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
@@ -46,10 +41,10 @@ mod tests {
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const BURN: &str = "classic-036"; // Burn: deal {damage} damage
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     const HIT: i32 = 9;
+    /// Past its 12 Health through Armor 4.
+    const LETHAL: i32 = 20;
 
     fn guarded(radiant: bool, p1: Value, p2: Value) -> Scenario {
         let p1 = crate::merged(
@@ -98,6 +93,16 @@ mod tests {
         assert_eq!(s.card(ally.as_str()).damage, 0, "the ally is untouched");
         assert_eq!(s.stats(SHIELD).health, 12 - (HIT - 4), "9 through Armor 4");
         assert_eq!(redirects(&s), 1);
+    }
+
+    #[test]
+    fn r460_a_lethal_hit_on_itself_it_never_catches() {
+        let mut s = guarded(false, json!({}), json!({}));
+        set_param(s.card_mut(BURN), "damage", LETHAL);
+        let shield = s.card(SHIELD).id.clone();
+        burn(&mut s, at(&shield));
+        assert_eq!(redirects(&s), 0);
+        assert_eq!(top(&s).def_id, PROPAGATION, "the Propagation Layer resumes (R13)");
     }
 
     #[test]

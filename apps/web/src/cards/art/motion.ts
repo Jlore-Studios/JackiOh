@@ -506,6 +506,18 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   // none of theirs moves: a Human's notes, a starship's bubbles, as the set's other Units have them.
   ["stinkyscapeplus-061", "unit", "note"], // Jayaad
   ["stinkyscapeplus-156", "unit", "bubble"], // Horizon Breaker
+  // #5689: the held Stinkyscape++ set's, last so none of theirs moves.
+  ["stinkyscapeplusplus-003", "unit", "ember"], // Starpiece Assembler mk5
+  ["stinkyscapeplusplus-006", "unit", "ember"], // Spacemine Launcher
+  ["stinkyscapeplusplus-008", "spell", "bubble"], // Catalyst Conference
+  ["stinkyscapeplusplus-014", "unit", "ember"], // Precision Miner mk5
+  ["stinkyscapeplusplus-016", "unit", "ember"], // Strip Miner mk5
+  ["stinkyscapeplusplus-018", "unit", "drop"], // Ice Miner mk5
+  ["stinkyscapeplusplus-036", "unit", "bubble"], // Above Sky Hangar
+  ["stinkyscapeplusplus-037", "unit", "bubble"], // Splicing Matrix
+  ["stinkyscapeplusplus-039", "unit", "note"], // Coda Aeterna
+  ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out
+  ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

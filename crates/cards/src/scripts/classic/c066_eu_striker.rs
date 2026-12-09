@@ -60,24 +60,15 @@ pub fn script() -> CardScripts {
 // Both triggers answer a resolved play of yours (R548, §10.5); neither the play that moved it (R401, R119).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STRIKER: &str = "classic-066";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const GRAND: &str = "classic-072"; // Grand Counterspell
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const VANILLA: &str = "core-008";
+    const BIG_FELINOR: &str = "core-043";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const GRAND: &str = "classic-072";
+    const FILLER: &str = "core-010";
     const LOCKDOWN: &str = "classic-084"; // Lockdown: After a permanent is played, Lock its zone.
-
-    use crate::js;
 
     fn summoned(s: &Scenario, id: &str) -> Vec<GameEvent> {
         s.last_events()
@@ -260,7 +251,7 @@ mod tests {
             }
 
             #[test]
-            fn r70_a_cast_is_a_play_a_spell_cast_on_draw_returns_it_to_your_hand() {
+            fn r548_stockpiles_play_returns_it_after_the_super_virus_its_draw_casts() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [STOCKPILE, FILLER], "field": [STRIKER], "library": [SUPER_VIRUS, VANILLA, VANILLA] },
                 }));
@@ -269,6 +260,20 @@ mod tests {
                 assert!(s.last_events().iter().any(
                     |event| matches!(event, GameEvent::CardResolved { def_id, .. } if def_id == SUPER_VIRUS)
                 ));
+            }
+
+            #[test]
+            fn r2179002_a_card_cast_on_draw_is_no_play_it_stays_on_the_field() {
+                let mut s = scenario(json!({
+                    "p1": { "field": [STRIKER], "library": [SUPER_VIRUS, VANILLA, VANILLA] },
+                    "p2": { "hand": [FILLER] },
+                    "active": "p2",
+                }));
+                s.end_turn();
+                assert!(s.last_events().iter().any(
+                    |event| matches!(event, GameEvent::CardResolved { def_id, .. } if def_id == SUPER_VIRUS)
+                ));
+                s.expect_in_zone(STRIKER, "field");
             }
 
             #[test]

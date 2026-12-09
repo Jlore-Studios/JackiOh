@@ -51,6 +51,10 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says in its header
+//!    that its random picks repeat while its code calls a draw R3563000 makes unique.
+//!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, and no card
+//!    script names a token's only maker (§7's row lists them).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -346,6 +350,99 @@ fn v23_the_scan_finds_each_reader() {
     let text = "a\nreadFileSync(join(HERE, \"SPEC.md\"), \"utf8\")\nconst X: &str = include_str!(\"../x.md\");\nfs::read_to_string(\"notes.json\")\n";
     assert_eq!(markdown_reads(text).len(), 2);
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
+}
+
+/// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
+const UNIQUE_DRAW_VERBS: &[&str] = &[
+    "add_random_from_catalog(",
+    "summon_random(",
+    "fill_board_random(",
+    "cast_random(",
+    "shuffle_random_from_catalog(",
+    "replace_hand_with_random(",
+    "transform_random(",
+    "swap_book(",
+    "fuse_random_into(",
+    "fuse_generated(",
+    "gain_resources(",
+];
+
+/// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
+const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
+
+/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
+/// its headers are fixed.
+const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
+    "core",
+    "classic",
+    "classic_plus",
+    "meditative",
+    "meditative_plus",
+    "training_grounds",
+];
+
+/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
+const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
+
+/// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
+/// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
+fn says_repeats_but_draws_unique(text: &str) -> bool {
+    let header = text
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    REPEATING_PICKS.iter().any(|phrase| header.contains(phrase))
+        && UNIQUE_DRAW_VERBS.iter().any(|verb| text.contains(verb))
+}
+
+#[test]
+fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
+    let root = repo();
+    let mut stale = Vec::new();
+    for set in UNIQUE_DRAW_AUDITED_SETS {
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        files.sort();
+        assert!(
+            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
+            "only {} scripts in {set}",
+            files.len()
+        );
+        for file in files {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            if says_repeats_but_draws_unique(&text) {
+                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
+            }
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "R3563000 (#5876, #5879, #5880): these headers say the picks repeat, but their draws are unique until the pool runs out: {stale:?}"
+    );
+}
+
+#[test]
+fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
+    let stale =
+        "//! C #70 (R60).\n//! picks, repeats allowed (R60).\n\nfn f() { add_random_from_catalog(args) }\n";
+    assert!(says_repeats_but_draws_unique(stale));
+    assert!(!says_repeats_but_draws_unique(
+        &stale.replace("repeats allowed", "no repeat")
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! three questions, repeats allowed.\nfn f() { choose_mode(x) }\n"
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! C #1.\n// repeats allowed\nfn f() { cast_random(x) }\n"
+    ));
+    assert!(says_repeats_but_draws_unique(
+        "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
+    ));
 }
 
 #[test]
@@ -1443,6 +1540,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "ids",
             "input",
             "by",
+            "put_at",
         ],
         statics: &["NONCE"],
         structs: &[&["events", "rng"]],
@@ -2111,6 +2209,28 @@ fn registers_before_scenario(text: &str) -> Vec<usize> {
         .collect()
 }
 
+/// The lines a card test writes in place of `use crate::testing::*;` (#5322): the prelude holds the
+/// testkit, `crate::scenario`, both seats and the shared fillers.
+const CARD_PRELUDE_COPIES: &[&str] = &[
+    "use jackioh_engine::testkit::*;",
+    "use crate::scenario;",
+    "use crate::{filler, scenario};",
+    "const P1: PlayerId = PlayerId::P1;",
+    "const P2: PlayerId = PlayerId::P2;",
+    "use jackioh_engine::testkit::PlayerId::{P1, P2};",
+    "use jackioh_engine::testkit::PlayerId::P1;",
+    "const VANILLA: &str = \"stand-in (1) 4/4 R12/12\";",
+];
+
+/// The 1-based lines of `text` that copy a line of `crate::testing` (CARD_PRELUDE_COPIES).
+fn card_prelude_copies(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| CARD_PRELUDE_COPIES.contains(&line.trim()))
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
 #[test]
 fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
     let root = repo();
@@ -2122,6 +2242,7 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
         files.len()
     );
     let mut found = Vec::new();
+    let mut prelude_copies = Vec::new();
     for file in &files {
         let text = fs::read_to_string(file).unwrap_or_default();
         let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
@@ -2130,10 +2251,19 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
                 .into_iter()
                 .map(|line| format!("{path}:{line}")),
         );
+        prelude_copies.extend(
+            card_prelude_copies(&text)
+                .into_iter()
+                .map(|line| format!("{path}:{line}")),
+        );
     }
     assert!(
         found.is_empty(),
         "a card test registers the catalog on the line above a `scenario(` (#2930): `use crate::scenario;` registers it, so drop the `register_all();`: {found:?}"
+    );
+    assert!(
+        prelude_copies.is_empty(),
+        "a card test imports or declares what `use crate::testing::*;` already brings (#5322); use the prelude: {prelude_copies:?}"
     );
 }
 
@@ -2141,6 +2271,8 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
 fn helpers_the_scan_finds_each_register_above_a_scenario() {
     let text = "crate::register_all();\nlet mut s = scenario(json!({}));\ncrate::register_all();\n\nlet s = scenario(json!({}));\nregister_all();\nlet s = void_scenario(json!({}));\n// crate::register_all();\nlet s = scenario(json!({}));\ncrate::register_all();\nlet n = 1; // scenario(\n";
     assert_eq!(registers_before_scenario(text), [1, 6]);
+    let copies = "mod tests {\n    use crate::testing::*;\n    use crate::scenario;\n    const P1: PlayerId = PlayerId::P1;\n    const FILLER: &str = \"stand-in (0) Spell\";\n        use jackioh_engine::testkit::*;\n}\n";
+    assert_eq!(card_prelude_copies(copies), [3, 4, 6]);
 }
 
 /// The trees where no test may note a value and drop it with a bare `let _ = <name>;` (#3914), each with
@@ -2314,6 +2446,232 @@ fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
         random_fuses_without_simplest(root),
         [format!("{CARD_SCRIPTS}/planted/c000.rs")]
     );
+}
+
+/// The Core cards' scripts, one card or token a file (`cNNN_slug.rs`, `cNNN_k_slug.rs`, `t_slug.rs`).
+const CORE_SCRIPTS: &str = "crates/cards/src/scripts/core";
+
+/// The card numbers each Core note of §8 holds, read off the notes' file names
+/// (`8.3-core-51-80.md` holds #51 to #80), never their prose (V23).
+fn core_notes(root: &Path) -> Vec<(char, u32, u32)> {
+    let mut notes = Vec::new();
+    for entry in fs::read_dir(root.join("spec/08-catalog"))
+        .expect("spec/08-catalog")
+        .flatten()
+    {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(rest) = name.strip_prefix("8.") else {
+            continue;
+        };
+        let mut parts = rest.trim_end_matches(".md").split('-');
+        let (Some(note), Some("core"), Some(first), Some(last)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let (Ok(first), Ok(last), Some(digit)) = (first.parse(), last.parse(), note.chars().next()) else {
+            continue;
+        };
+        if note.len() == 1 {
+            notes.push((digit, first, last));
+        }
+    }
+    notes.sort_unstable();
+    notes
+}
+
+/// The leading number of `text` and what follows it.
+fn leading_number(text: &str) -> Option<u32> {
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
+/// Each `§8.N` (a Core note) in a Core script that cites a note other than the one holding the card it
+/// names (#5880): the card is the `row K` or `#K` right after it, else the last `#K` before it on its line
+/// that is a Core card, else the file's own card.
+fn misplaced_core_sections(file: &str, text: &str, notes: &[(char, u32, u32)]) -> Vec<String> {
+    let note_of = |card: u32| {
+        notes
+            .iter()
+            .find(|(_, first, last)| (*first..=*last).contains(&card))
+            .map(|n| n.0)
+    };
+    let own = file.strip_prefix('c').and_then(leading_number);
+    let mut found = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let mut from = 0;
+        while let Some(at) = line[from..].find("§8.") {
+            let start = from + at;
+            let after = &line[start + "§8.".len()..];
+            from = start + "§8.".len();
+            let mut chars = after.chars();
+            let (Some(cited), next) = (chars.next(), chars.next()) else {
+                continue;
+            };
+            if !cited.is_ascii_digit()
+                || next.is_some_and(|c| c.is_ascii_digit())
+                || is_other_set(notes, cited)
+            {
+                continue;
+            }
+            let rest = after[1..].trim_start();
+            let named = rest
+                .strip_prefix("row ")
+                .or_else(|| rest.strip_prefix('#'))
+                .and_then(leading_number)
+                .or_else(|| {
+                    line[..start]
+                        .split('#')
+                        .skip(1)
+                        .filter_map(leading_number)
+                        .filter(|card| note_of(*card).is_some())
+                        .last()
+                })
+                .or(own);
+            if let Some(card) = named
+                && let Some(holder) = note_of(card)
+                && holder != cited
+            {
+                found.push(format!(
+                    "{file}:{}: §8.{cited} for #{card}, which §8.{holder} holds",
+                    index + 1
+                ));
+            }
+        }
+    }
+    found
+}
+
+/// Whether `digit` names no Core note (`§8.6` and on are other sets').
+fn is_other_set(notes: &[(char, u32, u32)], digit: char) -> bool {
+    !notes.iter().any(|(note, _, _)| *note == digit)
+}
+
+fn core_script_texts(root: &Path) -> Vec<(String, String)> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CORE_SCRIPTS), &mut files);
+    files.sort();
+    files
+        .iter()
+        .map(|path| {
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            (name, fs::read_to_string(path).expect("a Core script"))
+        })
+        .collect()
+}
+
+/// Fewer Core scripts than this means the scan lost them: 100 cards and their tokens.
+const CORE_SCRIPT_FILES: usize = 100;
+
+#[test]
+fn every_core_script_cites_the_section_note_that_holds_the_card_it_names() {
+    let root = repo();
+    let notes = core_notes(&root);
+    assert_eq!(notes.len(), 5, "the Core notes of spec/08-catalog: {notes:?}");
+    let scripts = core_script_texts(&root);
+    assert!(
+        scripts.len() > CORE_SCRIPT_FILES,
+        "only {} Core scripts",
+        scripts.len()
+    );
+    let found: Vec<String> = scripts
+        .iter()
+        .flat_map(|(file, text)| misplaced_core_sections(file, text, &notes))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a Core script cites the wrong note of §8 (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_section_scan_reads_the_card_after_before_and_of_the_file() {
+    let notes = [('1', 1, 20), ('2', 21, 50), ('4', 81, 95), ('5', 96, 100)];
+    let header = "//! #88 Twisting Nether (SPEC §8.5, §8, R13).\n";
+    assert_eq!(
+        misplaced_core_sections("c088_twisting_nether.rs", header, &notes),
+        ["c088_twisting_nether.rs:1: §8.5 for #88, which §8.4 holds"]
+    );
+    assert!(
+        misplaced_core_sections("c088_twisting_nether.rs", &header.replace("§8.5", "§8.4"), &notes)
+            .is_empty()
+    );
+    let cross =
+        "// a radiant #19 is Taunt (§8.2), and #34 (§8.2 row 34), issue #4154 (§8.4 row 88), §8.10 row 5\n";
+    assert_eq!(
+        misplaced_core_sections("c099_craft_a_card.rs", cross, &notes),
+        ["c099_craft_a_card.rs:1: §8.2 for #19, which §8.1 holds"]
+    );
+    assert_eq!(
+        misplaced_core_sections(
+            "c057_conjure_ky.rs",
+            "(§8.1 #57, #1187)",
+            &[('3', 51, 80), ('1', 1, 20)]
+        ),
+        ["c057_conjure_ky.rs:1: §8.1 for #57, which §8.3 holds"]
+    );
+}
+
+/// Whether a script's line claims a token has one maker or none (#5880): §7's row lists every card that
+/// makes it, and each such claim this replaced was wrong.
+fn claims_a_sole_maker(line: &str) -> bool {
+    let line = line.trim_end();
+    line.contains("No card generates")
+        || line.contains("only generator")
+        || (line.contains("enerated by") && line.ends_with(" only."))
+}
+
+#[test]
+fn no_card_script_claims_a_token_has_one_maker_or_none() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} card scripts",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for path in &files {
+        let text = fs::read_to_string(path).expect("a card script");
+        for (index, _) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| claims_a_sole_maker(line))
+        {
+            found.push(format!(
+                "{}:{}",
+                path.strip_prefix(&root).unwrap_or(path).display(),
+                index + 1
+            ));
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "a script names a token's only maker; §7's row lists them (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_maker_scan_flags_each_claim_and_passes_a_pointer_to_section_7() {
+    for claim in [
+        "//! T-sheep Sheep Token (SPEC §7). Generated by #41 Sheepish only.",
+        "//! No card generates it: §2.1 deals one to the seat going second.",
+        "/// §7: the Sheep Token, whose only generator is this card.",
+    ] {
+        assert!(claims_a_sole_maker(claim), "{claim}");
+    }
+    for clean in [
+        "//! T-sheep Sheep Token (SPEC §7). §7's row names the cards that make it.",
+        "//! Generated by #41 Sheepish, among others.",
+        "// only one copy is generated.",
+    ] {
+        assert!(!claims_a_sole_maker(clean), "{clean}");
+    }
 }
 
 /// The Rust files directly under `crates/shared/tests` that `shared.rs` does not declare (#4610).
@@ -3597,10 +3955,34 @@ fn statics_the_check_refuses_an_unlisted_static_in_each_pure_crate() {
     assert_eq!(problems, with_list);
 }
 
+/// One retired thing that stays retired, as its ruling's proving test checks it: files that must not
+/// exist, words a file must not hold again, words no source under a directory names (with the floor of
+/// source files that proves the scan found its directory), and words a file must still hold.
+struct Gone {
+    /// The ruling's proving test, the wrapper that checks this row.
+    test: &'static str,
+    /// What is back if the row fails, with its ruling.
+    what: &'static str,
+    absent: &'static [&'static str],
+    not_in: &'static [(&'static str, &'static [&'static str])],
+    unnamed: &'static [(&'static str, usize, &'static [&'static str])],
+    kept: &'static [(&'static str, &'static str)],
+}
+
+/// A row's fields left empty.
+const NOTHING: Gone = Gone {
+    test: "",
+    what: "",
+    absent: &[],
+    not_in: &[],
+    unnamed: &[],
+    kept: &[],
+};
+
 /// The names that only the retired learned evaluation and policy prior used (R4159000): the weights files,
 /// the build script's generated code, the feature layout a network read, the two switches and the parity
 /// export.
-const RETIRED_NETWORK_NAMES: [&str; 6] = [
+const RETIRED_NETWORK_NAMES: &[&str] = &[
     "weights.json",
     "OUT_DIR",
     "FEATURES_READ_SINCE",
@@ -3609,216 +3991,343 @@ const RETIRED_NETWORK_NAMES: [&str; 6] = [
     "learned_parity",
 ];
 
-/// R4702000: the commands only the retired training lanes ran are gone (#4702). The promotion gate,
-/// `promote`, and CI's replay of it (R732001, R1012000, R1679000) go first.
+/// The unban lane's deck shaping and its refit's names (R4702001).
+const DEALT_SHAPING_NAMES: &[&str] = &[
+    concat!("DEALT", "_Q"),
+    concat!("shaped", "_weight"),
+    concat!("UNBANNED", "_PREFER"),
+    concat!("DEAL_SHAPE", "_"),
+    concat!("pub shape", ": bool"),
+    concat!("Fit", "Dealt"),
+    concat!("fit", "-dealt"),
+    concat!("dealt", "_fit"),
+];
+
+/// What `row` finds back in the tree under `root`, one line each.
+fn gone_problems(root: &Path, row: &Gone) -> Vec<String> {
+    let read =
+        |rel: &str| fs::read_to_string(root.join(rel)).unwrap_or_else(|error| panic!("{rel}: {error}"));
+    let mut problems: Vec<String> = Vec::new();
+    for rel in row.absent {
+        if root.join(rel).exists() {
+            problems.push(format!("{rel} is back"));
+        }
+    }
+    for (rel, words) in row.not_in {
+        let text = read(rel);
+        problems.extend(
+            words
+                .iter()
+                .filter(|w| text.contains(*w))
+                .map(|w| format!("{rel}: `{w}`")),
+        );
+    }
+    for (dir, floor, words) in row.unnamed {
+        let mut files = Vec::new();
+        sources(&root.join(dir), &mut files);
+        assert!(
+            files.len() > *floor,
+            "{dir}: only {} source files found",
+            files.len()
+        );
+        for file in &files {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            let shown = file.strip_prefix(root).unwrap_or(file).display().to_string();
+            problems.extend(
+                words
+                    .iter()
+                    .filter(|w| text.contains(*w))
+                    .map(|w| format!("{shown}: `{w}`")),
+            );
+        }
+    }
+    for (rel, word) in row.kept {
+        if !read(rel).contains(word) {
+            problems.push(format!("{rel} lost `{word}`, which stays"));
+        }
+    }
+    problems
+}
+
+/// Every retired thing an "is gone" ruling holds gone, by its proving test's name (#6030 folded ten tests
+/// into this table, one wrapper each below).
+const GONE: &[Gone] = &[
+    // R4702000: the commands only the retired training lanes ran are gone (#4702). The promotion gate,
+    // `promote`, and CI's replay of it (R732001, R1012000, R1679000) go first.
+    Gone {
+        test: "r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate",
+        what: "a training lane's promotion gate (R4702000)",
+        absent: &["crates/tools/src/promote.rs"],
+        not_in: &[
+            ("crates/tools/src/main.rs", &["mod promote", "Promote("]),
+            (".github/workflows/ci.yml", &["training-gate", "jackioh promote"]),
+        ],
+        ..NOTHING
+    },
+    // R4702000: no `positions` command folds self-play logs into training rows (R1006003, R1006004,
+    // R1006006, R1171000, R3112002, R4070000), and no `stats from-selfplay` files them. `selfplay` stays:
+    // `classify` plays it on two builds (R1365000).
+    Gone {
+        test: "r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command",
+        what: "the `positions` command (R4702000)",
+        absent: &[
+            "crates/tools/src/positions.rs",
+            "crates/tools/src/selfplay_records.rs",
+        ],
+        not_in: &[(
+            "crates/tools/src/main.rs",
+            &["mod positions", "Positions(", "mod selfplay_records"],
+        )],
+        kept: &[("crates/tools/src/main.rs", "mod selfplay;")],
+        ..NOTHING
+    },
+    // R4702000: the AI extracts no features: the learned evaluation they fed is retired (R4159000), and
+    // `positions` was their last reader (R1006000, R1012004, R3112000).
+    Gone {
+        test: "r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features",
+        what: "the AI's feature extraction (R4702000)",
+        absent: &["crates/ai/src/features.rs"],
+        not_in: &[("crates/ai/src/lib.rs", &["mod features"])],
+        ..NOTHING
+    },
+    // R4702001: the retired unban lane's deck shaping is gone with the command that fitted its table: no
+    // source of the AI or of the tools names the table, its weight, its option or `stats fit-dealt`.
+    Gone {
+        test: "r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone",
+        what: "the unban lane's deck shaping (R4702001)",
+        absent: &[concat!("crates/tools/src/dealt", "_fit.rs")],
+        unnamed: &[
+            ("crates/ai/src", 15, DEALT_SHAPING_NAMES),
+            ("crates/tools/src", 30, DEALT_SHAPING_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702003: the evaluation's two terms that shipped at weight 0 are gone: no source of the AI names
+    // either weight or the read only they used.
+    Gone {
+        test: "r4702003_the_evaluations_zero_weight_terms_are_gone",
+        what: "a zero-weight term of the evaluation (R4702003)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[
+                concat!("enemy_face_down", "_per_cost"),
+                concat!("fatigue", "_draw:"),
+                concat!("fn shown", "_cost("),
+            ],
+        )],
+        ..NOTHING
+    },
+    // R4608000: the lone-win rule ships with no switch (#5027): no source of the AI names one.
+    Gone {
+        test: "r4608000_the_lone_win_switch_is_gone",
+        what: "the lone-win switch (R4608000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R4515000: the spread order of the reply's visible tries ships with no switch (#5027).
+    Gone {
+        test: "r4515000_the_spread_switch_is_gone",
+        what: "the spread switch (R4515000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("spread", "_activations"), concat!("spread", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R5027000: the reply's open lethal ships on with no switch (#5027): no source of the AI names one.
+    Gone {
+        test: "r5027000_the_open_lethal_switch_is_gone",
+        what: "the open-lethal switch (R5027000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("open", "_lethal"), concat!("simulate_reply", "_with")],
+        )],
+        ..NOTHING
+    },
+    // R4159000, R1010000, R1010001, R1011000, R1171001, R3112001: the AI compiles no network and no prior.
+    // `crates/ai` has no build script, no `learned` or `policy` module and no weights file, and no source of
+    // the AI or of the three WebAssembly crates names what only they used.
+    Gone {
+        test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
+        what: "the retired network (R4159000)",
+        absent: &[
+            "crates/ai/build.rs",
+            "crates/ai/src/learned.rs",
+            "crates/ai/src/learned",
+            "crates/ai/src/policy.rs",
+            "crates/ai/src/policy",
+        ],
+        not_in: &[
+            ("crates/ai/Cargo.toml", &["[build-dependencies]", "build ="]),
+            ("crates/ai/src/lib.rs", &["mod learned", "mod policy"]),
+        ],
+        unnamed: &[
+            ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702002, R1085: the engine's verbs, reads and tables that no card, rule or other crate reached are
+    // gone, Keenus's old verb among them: no source of the engine defines one.
+    Gone {
+        test: "r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone",
+        what: "an item nothing reaches in the engine (R4702002)",
+        unnamed: &[(
+            "crates/engine/src",
+            100,
+            &[
+                "fn convert_healing(",
+                "fn lock_own_zone(",
+                "fn grant_keywords_random_unit(",
+                "fn swap_health(",
+                "fn swap_board(",
+                "fn steal_all(",
+                "fn shuffle_copies_of_self(",
+                "fn consume_modifier(",
+                "fn drop_delayed(",
+                "fn peek_work(",
+                "fn is_owed(",
+                "fn unpark_work(",
+                "fn enchantments_of_kind(",
+                "fn trigger_holders_for_event(",
+                "fn grade_name_of(",
+                "fn chaos_effect_by_name(",
+                "fn card_drills_of(",
+                "fn hand_leftmost(",
+                "fn hand_rightmost(",
+                "fn hand_neighbor(",
+                "fn is_rightmost_in_hand(",
+                "fn clone_state(",
+                "fn ky_test_script(",
+                "fn papaya_begin(",
+                "fn papaya_answered(",
+                "fn into_owned(",
+                concat!("const ", "PORTRAITS:"),
+                concat!("struct ", "PortraitEntry"),
+                concat!("type ", "VoiceEmoteId"),
+                concat!("const ", "PARAM_PLACEHOLDER"),
+            ],
+        )],
+        ..NOTHING
+    },
+];
+
+/// The ruling's proving test: its row of `GONE` finds nothing back.
+fn stays_gone(test: &str) {
+    let row = GONE
+        .iter()
+        .find(|row| row.test == test)
+        .unwrap_or_else(|| panic!("no GONE row {test}"));
+    let problems = gone_problems(&repo(), row);
+    assert!(problems.is_empty(), "{} is back: {problems:?}", row.what);
+}
+
 #[test]
 fn r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate() {
-    let root = repo();
-    assert!(
-        !root.join("crates/tools/src/promote.rs").exists(),
-        "crates/tools/src/promote.rs is back"
-    );
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    assert!(
-        !main.contains("mod promote") && !main.contains("Promote("),
-        "crates/tools/src/main.rs mounts `promote` again"
-    );
-    let ci = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect(".github/workflows/ci.yml");
-    assert!(
-        !ci.contains("training-gate") && !ci.contains("jackioh promote"),
-        "ci.yml replays a training lane's promotion again"
-    );
+    stays_gone("r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate");
 }
 
-/// R4702000: no `positions` command folds self-play logs into training rows (R1006003, R1006004,
-/// R1006006, R1171000, R3112002, R4070000), and no `stats from-selfplay` files them. `selfplay` stays:
-/// `classify` plays it on two builds (R1365000).
 #[test]
 fn r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command() {
-    let root = repo();
-    for gone in [
-        "crates/tools/src/positions.rs",
-        "crates/tools/src/selfplay_records.rs",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    for mounted in ["mod positions", "Positions(", "mod selfplay_records"] {
-        assert!(!main.contains(mounted), "crates/tools/src/main.rs: `{mounted}`");
-    }
-    assert!(
-        main.contains("mod selfplay;"),
-        "`selfplay` is gone, and `classify` plays it"
-    );
+    stays_gone("r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command");
 }
 
-/// R4702000: the AI extracts no features: the learned evaluation they fed is retired (R4159000), and
-/// `positions` was their last reader (R1006000, R1012004, R3112000).
 #[test]
 fn r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features() {
-    let root = repo();
-    assert!(
-        !root.join("crates/ai/src/features.rs").exists(),
-        "crates/ai/src/features.rs is back"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    assert!(
-        !lib.contains("mod features"),
-        "crates/ai/src/lib.rs: `mod features`"
-    );
+    stays_gone("r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features");
 }
 
-/// The sources of the AI (`crates/ai/src`) that name one of `names`, each as "path: `name`".
-fn ai_sources_naming(names: &[&str]) -> Vec<String> {
-    sources_naming("crates/ai/src", 15, names)
-}
-
-/// The sources under `dir`, more than `floor` of them, that name one of `names`, each as "path: `name`".
-fn sources_naming(dir: &str, floor: usize, names: &[&str]) -> Vec<String> {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join(dir), &mut files);
-    assert!(
-        files.len() > floor,
-        "{dir}: only {} source files found",
-        files.len()
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in names {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    found
-}
-
-/// R4702001: the retired unban lane's deck shaping is gone with the command that fitted its table: no
-/// source of the AI or of the tools names the table, its weight, its option or `stats fit-dealt`.
 #[test]
 fn r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone() {
-    let names = [
-        concat!("DEALT", "_Q"),
-        concat!("shaped", "_weight"),
-        concat!("UNBANNED", "_PREFER"),
-        concat!("DEAL_SHAPE", "_"),
-        concat!("pub shape", ": bool"),
-        concat!("Fit", "Dealt"),
-        concat!("fit", "-dealt"),
-        concat!("dealt", "_fit"),
-    ];
-    let mut found = ai_sources_naming(&names);
-    found.extend(sources_naming("crates/tools/src", 30, &names));
-    assert!(
-        found.is_empty(),
-        "the unban lane's deck shaping is back (R4702001): {found:?}"
-    );
-    assert!(
-        !repo().join(concat!("crates/tools/src/dealt", "_fit.rs")).exists(),
-        "crates/tools/src: the refit's file is back (R4702001)"
-    );
+    stays_gone("r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone");
 }
 
-/// R4702003: the evaluation's two terms that shipped at weight 0 are gone: no source of the AI names
-/// either weight or the read only they used.
 #[test]
 fn r4702003_the_evaluations_zero_weight_terms_are_gone() {
-    let found = ai_sources_naming(&[
-        concat!("enemy_face_down", "_per_cost"),
-        concat!("fatigue", "_draw:"),
-        concat!("fn shown", "_cost("),
-    ]);
-    assert!(
-        found.is_empty(),
-        "a zero-weight term of the evaluation is back (R4702003): {found:?}"
-    );
+    stays_gone("r4702003_the_evaluations_zero_weight_terms_are_gone");
 }
 
-/// R4608000: the lone-win rule ships with no switch (#5027): no source of the AI names one.
 #[test]
 fn r4608000_the_lone_win_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the lone-win switch is back (R4608000): {found:?}"
-    );
+    stays_gone("r4608000_the_lone_win_switch_is_gone");
 }
 
-/// R4515000: the spread order of the reply's visible tries ships with no switch (#5027).
 #[test]
 fn r4515000_the_spread_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("spread", "_activations"), concat!("spread", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the spread switch is back (R4515000): {found:?}"
-    );
+    stays_gone("r4515000_the_spread_switch_is_gone");
 }
 
-/// R5027000: the reply's open lethal ships on with no switch (#5027): no source of the AI names one.
 #[test]
 fn r5027000_the_open_lethal_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("open", "_lethal"), concat!("simulate_reply", "_with")]);
-    assert!(
-        found.is_empty(),
-        "the open-lethal switch is back (R5027000): {found:?}"
+    stays_gone("r5027000_the_open_lethal_switch_is_gone");
+}
+
+#[test]
+fn r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior() {
+    stays_gone(
+        "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
     );
 }
 
-/// R4159000, R1010000, R1010001, R1011000, R1171001, R3112001: the AI compiles no network and no prior.
-/// `crates/ai` has no build script, no `learned` or `policy` module and no weights file, and no source of
-/// the AI or of the three WebAssembly crates names what only they used.
 #[test]
-fn r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior() {
-    let root = repo();
-    for gone in [
-        "crates/ai/build.rs",
-        "crates/ai/src/learned.rs",
-        "crates/ai/src/learned",
-        "crates/ai/src/policy.rs",
-        "crates/ai/src/policy",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let manifest = fs::read_to_string(root.join("crates/ai/Cargo.toml")).expect("crates/ai/Cargo.toml");
-    assert!(
-        !manifest.contains("[build-dependencies]") && !manifest.contains("build ="),
-        "crates/ai builds a script again"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    for module in ["mod learned", "mod policy"] {
-        assert!(!lib.contains(module), "crates/ai/src/lib.rs: `{module}`");
-    }
-    let mut files = Vec::new();
-    for dir in [
-        "crates/ai/src",
-        "crates/wasm/src",
-        "crates/wasm/c/src",
-        "crates/wasm/core/src",
-    ] {
-        sources(&root.join(dir), &mut files);
-    }
-    assert!(files.len() > 20, "only {} source files found", files.len());
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in RETIRED_NETWORK_NAMES {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
+fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
+    stays_gone("r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone");
+}
+
+/// Every row of `GONE` has its wrapper above and finds a planted copy of what it holds gone (#6030): a row
+/// whose scan broke would pass empty.
+#[test]
+fn every_gone_row_has_its_test_and_finds_what_is_back() {
+    let this = fs::read_to_string(repo().join("crates/tools/tests/acceptance.rs")).expect("acceptance.rs");
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-gone-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.clone();
+    let plant = |rel: &str, text: &str| {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().expect("a parent")).expect("a dir");
+        let old = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(&path, old + text + "\n").expect("planted");
+    };
+    let squeezed = this.split_whitespace().collect::<String>().replace(",)", ")");
+    for row in GONE {
+        let test = row.test;
+        let wrapper = format!("#[test]fn{test}(){{stays_gone(\"{test}\");}}");
+        assert!(
+            squeezed.contains(&wrapper),
+            "GONE row {test} has no test of its own"
+        );
+        let _ = fs::remove_dir_all(&root);
+        for rel in row.absent {
+            plant(rel, "");
         }
+        for (rel, words) in row.not_in {
+            plant(rel, words[0]);
+        }
+        for (dir, floor, words) in row.unnamed {
+            for i in 0..=*floor {
+                plant(&format!("{dir}/filler{i}.rs"), "");
+            }
+            plant(&format!("{dir}/planted.rs"), words[0]);
+        }
+        for (rel, _) in row.kept {
+            plant(rel, "");
+        }
+        let problems = gone_problems(&root, row);
+        let planted = row.absent.len() + row.not_in.len() + row.unnamed.len() + row.kept.len();
+        assert_eq!(problems.len(), planted, "{test}: {problems:?}");
     }
-    assert!(
-        found.is_empty(),
-        "the retired network is named again (R4159000): {found:?}"
-    );
 }
 
 /// The crates among `jackioh-run` and `jackioh-shared` that the manifest's `[dev-dependencies]` do not
@@ -3938,70 +4447,6 @@ fn ts_the_dev_dependency_scan_finds_a_dropped_feature() {
     assert_eq!(
         dev_dependencies_missing_ts("[package]\nname = \"x\"\n"),
         ["jackioh-run", "jackioh-shared"]
-    );
-}
-
-/// R4702002, R1085: the engine's verbs, reads and tables that no card, rule or other crate reached are
-/// gone, Keenus's old verb among them: no source of the engine defines one.
-#[test]
-fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join("crates/engine/src"), &mut files);
-    assert!(files.len() > 100, "only {} source files found", files.len());
-    let functions = [
-        "convert_healing",
-        "lock_own_zone",
-        "grant_keywords_random_unit",
-        "swap_health",
-        "swap_board",
-        "steal_all",
-        "shuffle_copies_of_self",
-        "consume_modifier",
-        "drop_delayed",
-        "peek_work",
-        "is_owed",
-        "unpark_work",
-        "enchantments_of_kind",
-        "trigger_holders_for_event",
-        "grade_name_of",
-        "chaos_effect_by_name",
-        "card_drills_of",
-        "hand_leftmost",
-        "hand_rightmost",
-        "hand_neighbor",
-        "is_rightmost_in_hand",
-        "clone_state",
-        "ky_test_script",
-        "papaya_begin",
-        "papaya_answered",
-        "into_owned",
-    ];
-    let mut gone: Vec<String> = functions.iter().map(|name| format!("fn {name}(")).collect();
-    gone.extend(
-        [
-            concat!("const ", "PORTRAITS:"),
-            concat!("struct ", "PortraitEntry"),
-            concat!("type ", "VoiceEmoteId"),
-            concat!("const ", "PARAM_PLACEHOLDER"),
-        ]
-        .map(String::from),
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in &gone {
-            if text.contains(name.as_str()) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    assert!(
-        found.is_empty(),
-        "an item nothing reaches is back in the engine (R4702002): {found:?}"
     );
 }
 

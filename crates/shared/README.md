@@ -47,7 +47,7 @@ Every Part B issue follows it, and review holds each one to it.
    code and a Roblox DataStore script then do the same job from the same output.
 6. **Data is compiled in** (rule 4): quest pools, registries and translations. The module carries it, and
    no host loads files. Small tables are read with `include_str!`; the face model's and the log's (the glossary,
-   the powers, the short forms, the Call to Chaos effects' names, the translations and the Chinese card
+   the powers, the short forms, the long descriptions, the Call to Chaos effects' names, the translations and the Chinese card
    tables) are turned into immutable sorted tables by `build.rs` from `data/*.json` and
    `crates/cards/chinese*.json`, so a call parses no JSON and the crate keeps no static of its own state or
    cache.
@@ -201,6 +201,11 @@ never state, so a hidden card cannot be named by it.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
+- **A long description** (`long`, R5693000) is a shorthand card's rules in whole sentences, for the detail view:
+  `data/long-texts.json` by card id, filled and marked as `text` is, on a collection face printing the build's
+  catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown
+  id, a `{key}` the card does not declare, a number its face prints left out, differing faces without Radiant words;
+  `repeated_keys` fails on a card or face written twice.
 - **A Starship's name** is the hull's (R3045000): the engine joins a fused card's names ("Dormant Starship +
   Miner mk1"), and the face prints the name the Starship launched under, else the Dormant Starship's, in Chinese
   on a Chinese face, whenever the view says the unit is a Starship or the definition holds the hull among its

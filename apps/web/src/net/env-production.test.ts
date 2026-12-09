@@ -1,6 +1,4 @@
-// apps/web/.env.production and .env.staging, committed so no host holds the builds' settings
-// (promote-production.yml and deploy-staging.yml build from them). Each ships to every browser, so it may
-// hold only public variables, and the hosts it names must be ones its build's CSP lets the page reach.
+// .env.production and .env.staging ship to every browser: only public variables, and hosts the CSP allows.
 
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -29,18 +27,14 @@ const PUBLIC = [
   "VITE_CATALOG_VERSION",
   // R666: provider names only; set once a provider is set up in the Supabase dashboard.
   "VITE_AUTH_OAUTH_PROVIDERS",
-  // R2983000: Google's web client ID, which Google's own button ships to every page; never its secret.
+  // R2983000: public; never its secret.
   "VITE_GOOGLE_CLIENT_ID",
 ];
 
-/** What a secret looks like: Supabase's secret key, a service role, a database URL, a key file, Google's client secret. */
+/** What a secret looks like. */
 const SECRET = /sb_secret_|service_role|postgres(ql)?:\/\/|-----BEGIN|GOCSPX-/u;
 
-/**
- * Each build's file, the address it is served from, its Supabase project and the wrangler.jsonc
- * environment its server runs in. Production and staging have a project each (docs/deploy-cloudflare.md
- * section 8): JackiOh-Production and JackiOh-Staging, the original one.
- */
+/** Each build: its file, origin, Supabase project (one each, docs/deploy-cloudflare.md 8) and wrangler env. */
 const BUILDS = [
   { file: ".env.production", site: "https://jackioh.com", supabase: "https://fuzpvmjdejvbjcarypyi.supabase.co", env: null },
   { file: ".env.staging", site: "https://staging.jackioh.com", supabase: "https://exmjdaswedxhnzmpzqrq.supabase.co", env: "staging" },
@@ -67,7 +61,7 @@ for (const { file, site, supabase } of BUILDS) {
         expect(PUBLIC, key).toContain(key);
         expect(value, key).not.toMatch(SECRET);
       }
-      // The server's own list (PUBLIC_ENV_VARS in the Rust env parser) says the same names are public.
+      // PUBLIC_ENV_VARS agrees.
       const server = readFileSync(join(ROOT, "crates/server/src/env.rs"), "utf8");
       for (const [key] of entries(file)) expect(server, key).toContain(`"${key}"`);
     });
@@ -75,11 +69,11 @@ for (const { file, site, supabase } of BUILDS) {
     it("names its own site, its server on the site's own origin, and the Supabase project", () => {
       const values = Object.fromEntries(entries(file));
       expect(values["VITE_SITE_ORIGIN"]).toBe(site);
-      // wrangler.jsonc sends /api/* and /ws/* to the server, on the address the site is served from.
+      // wrangler.jsonc routes /api/* and /ws/* on the site's own address.
       expect(values["VITE_SERVER_HTTP_URL"]).toBe(site);
       expect(values["VITE_SERVER_WS_URL"]).toBe(`wss://${new URL(site).host}/ws/match`);
       expect(values["VITE_SUPABASE_URL"]).toBe(supabase);
-      // The publishable key, which Supabase makes to ship to browsers; a secret key fails the test above.
+      // The publishable key is made for browsers.
       expect(values["VITE_SUPABASE_PUBLISHABLE_KEY"]).toMatch(/^sb_publishable_[A-Za-z0-9_-]+$/u);
     });
 
@@ -140,10 +134,9 @@ const workflowFiles = readdirSync(WORKFLOWS).filter((file) => file.endsWith(".ym
 
 /** training/file-day.sh: a gather day's filing into both projects' statistics (R5363000). */
 const FILING_DAY = join(ROOT, "training/file-day.sh");
-/** training/file-production.sh: a finished gather run's filing into production's (R5335000), kept for
- * the runs from before R5363000. */
+/** training/file-production.sh (R5335000), kept for runs from before R5363000. */
 const FILING_PRODUCTION = join(ROOT, "training/file-production.sh");
-/** training/file-staging.sh: a run from before R5363000 into staging again, a file at a time (R5664000). */
+/** training/file-staging.sh: pre-R5363000 runs into staging (R5664000). */
 const FILING_STAGING = join(ROOT, "training/file-staging.sh");
 /** training/gather-due.sh: the closed gather days due for filing, and the late ones (R5664000). */
 const GATHER_DUE = join(ROOT, "training/gather-due.sh");
@@ -156,8 +149,7 @@ const databaseSecrets = (text: string): Set<string> =>
 
 /** The retired training lanes' workflows (R4701000), which #4701 removed. */
 const RETIRED = ["learn.yml", "learn-set.yml", "selfplay.yml", "selfplay-shards.yml"];
-/** The scripts that ran them, by bare name: a path with its directory would read to ci-scope.test.ts
- * as a file this test opens, and none of them is opened or exists. */
+/** By bare name: a full path would read to ci-scope.test.ts as a file opened here. */
 const RETIRED_SCRIPTS = ["loop.sh", "retrain.sh", "learn-promote.sh"];
 
 describe("R4701000 no workflow runs a retired training lane", () => {
@@ -187,7 +179,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).not.toContain("DATABASE_URL");
     expect(gather).not.toContain("stats-import");
     expect(runsFiling(gather)).toBe(false);
-    // The files stay the run's artifacts, and the filing finds the runs that leave them by this marker.
+    // The filing finds the runs by this marker.
     expect(gather).toContain("actions/upload-artifact@v4");
     expect(gather).toMatch(/^ {2}GATHER_FILING: "daily"$/mu);
     expect(workflowText("gather-production.yml")).toContain(`grep -q '^  GATHER_FILING: "daily"$'`);
@@ -201,7 +193,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // Only a day that is over, with no gather run of it still going, is filed, whole.
     expect(daily).toContain(`{ echo "$today"; awk '$4 != "completed" { print $5 }'`);
     expect(daily).toMatch(/\bsh training\/file-day\.sh target\/release\/jackioh-server "\$day" /u);
-    // A run from before R5363000 filed its files into staging as it played; production takes it as a run (R5335000).
+    // Pre-R5363000 runs filed into staging as they played (R5335000).
     expect(daily).toContain('git show "$sha:.github/workflows/gather.yml"');
     expect(daily).toContain("grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL");
     expect(daily).toMatch(/\bsh training\/file-production\.sh target\/release\/jackioh-server "\$id" "\$dir"/u);
@@ -212,7 +204,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
 
   it("R5363000 file-day.sh folds a day's records once a version in each database that has an address, in one call", () => {
     const dir = mkdtempSync(join(tmpdir(), "file-day-"));
-    // A stand-in for jackioh-server: it keeps what each call was asked and how many records it was given.
+    // A jackioh-server stand-in recording each call.
     const server = join(dir, "server");
     writeFileSync(server, `#!/bin/sh\necho "$DATABASE_URL $1 $2 $3 $4 $(wc -l < "$5")" >> "${dir}/calls"\n`);
     chmodSync(server, 0o755);
@@ -272,7 +264,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(due(runs, [filed], "2026-12-02T06:00:00Z", 12)).toEqual(["due 2026-12-01"]);
     // Asked by another run while run 12 still plays: 1 Dec is not over.
     expect(due(runs, [filed], "2026-12-02T06:00:00Z", 99)).toEqual([]);
-    // A filing that failed after 30 Nov closed: no new one is started, but 6 hours on a person hears of it.
+    // A failed filing: none restarted, but 6 hours on a person hears of it.
     const first = runs.slice(0, 2).map((r, i) => (i === 1 ? { ...r, status: "in_progress" } : r));
     const failed = { ...filed, conclusion: "failure" };
     expect(due(first, [failed], "2026-12-01T06:00:00Z", 11)).toEqual([]);
@@ -283,7 +275,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
 
   it("R5664000 gather-alert.sh opens one human issue by its exact title, and comments on it while it is open", () => {
     const dir = mkdtempSync(join(tmpdir(), "gather-alert-"));
-    // A stand-in for gh: it keeps each call, keeps the body it was handed and answers the open issue's number.
+    // A gh stand-in.
     writeFileSync(
       join(dir, "gh"),
       `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
@@ -351,8 +343,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
   });
 
   it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {
-    // The lane still writes GATHER_FILE_GAMES games to a file (a game the deadline cuts short holds back
-    // only its file's), but the files are filed once a day, so the databases' write load follows the days.
+    // Files are filed once a day, so database write load follows the days.
     expect(/^ +GATHER_FILE_GAMES: "(\d+)"$/mu.exec(workflowText("gather.yml"))?.[1]).toBeDefined();
     expect(workflowText("gather.yml")).not.toMatch(/GATHER_POLL_SECONDS/u);
   });

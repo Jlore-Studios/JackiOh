@@ -131,6 +131,16 @@ impl Run {
         self.gamble.iter().map(|score| *score > won_floor()).collect()
     }
 
+    /// Whether the board play outscores the knife on every world: the control the scene needs, since a world
+    /// may deal the opponent a reply that punishes the board play more than the knife (R380: the deal is
+    /// the pool's roll, #848), and there the plain mean rightly prefers the knife (R4608000).
+    fn board_better_everywhere(&self) -> bool {
+        self.board
+            .iter()
+            .zip(&self.gamble)
+            .all(|(board, gamble)| board > gamble)
+    }
+
     /// Whether the board play wins on no world: a reply that ends the game for the AI whatever it
     /// does leaves nothing to compare.
     fn clean(&self) -> bool {
@@ -210,7 +220,7 @@ fn r4608000_the_ai_makes_the_board_play_when_only_its_searched_world_rolls_letha
                 run.decision.action,
                 run.decision.reason
             );
-        } else if won.iter().all(|won| !won) {
+        } else if won.iter().all(|won| !won) && run.board_better_everywhere() {
             none += 1;
             assert!(
                 plays(&state, &run.decision.action, GUY_ATT),

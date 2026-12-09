@@ -77,16 +77,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn gallery(radiant: bool) -> Scenario {
         scenario(json!({

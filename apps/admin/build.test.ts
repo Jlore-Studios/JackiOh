@@ -1,7 +1,6 @@
 // @vitest-environment node
-// The dashboard's builds, made for real into throwaway folders: a production build reads no e2e session
-// (Vite folds src/session.ts's MODE test away, the key with it) and writes its CSP with its own Supabase
-// project, while the e2e build (`--mode development`) keeps the e2e session it is made for.
+// Real builds into throwaway folders: production reads no e2e session (Vite folds the MODE test away)
+// and has its own Supabase project in the CSP; the e2e build (`--mode development`) keeps the session.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

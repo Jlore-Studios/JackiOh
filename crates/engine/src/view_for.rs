@@ -433,7 +433,10 @@ fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &R
     };
     match &card.zone {
         Zone::Library { .. } => false,
-        Zone::Hand { player } => *player == viewer,
+        // R5909000: a hand revealed to the viewer (R4592003) reads as the hand view lists it.
+        Zone::Hand { player } => {
+            *player == viewer || crate::revealed_hand::hand_revealed_to(state, *player, viewer)
+        }
         Zone::Field {
             row: Row::Backrow, ..
         } => backrow_is_public(state, card, viewer),
@@ -1618,6 +1621,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
         recipe: None,
         created: None,
         code: None,
+        at: None,
     }
 }
 
@@ -1786,6 +1790,7 @@ fn shown_option_count(state: &GameState, viewer: PlayerId, pending: &PendingChoi
 /// owner, R465's problem key) leaves, save a readable asker (R2646000).
 fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> PendingView {
     let source = prompt_source(state, viewer, pending);
+    let places = crate::prompts::prompt_places(pending);
     PendingView::ForYou(PendingPromptView {
         for_you: true,
         choice_id: pending.id.clone(),
@@ -1793,7 +1798,14 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
         options: pending
             .options
             .iter()
-            .map(|option| option_view(state, viewer, option))
+            .map(|option| {
+                let mut view = option_view(state, viewer, option);
+                view.at = places
+                    .as_ref()
+                    .and_then(|places| places.get(&option.key))
+                    .cloned();
+                view
+            })
             .collect(),
         min: pending.min,
         max: pending.max,

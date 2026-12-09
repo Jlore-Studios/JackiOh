@@ -36,13 +36,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
 
     fn scraps_on_top(radiant: bool) -> Scenario {
         scenario(json!({
@@ -74,6 +70,15 @@ mod tests {
             s.state().players[P1].mana.max,
             "cast free"
         );
+    }
+
+    /// R2179002: a cast on draw counts as no play, so no play count moves.
+    #[test]
+    fn r2179002_the_cast_on_draw_counts_as_no_play() {
+        let mut s = scraps_on_top(false);
+        s.start_turn();
+        s.expect_in_zone(ID, "graveyard");
+        assert_eq!(s.state().players[P1].turn_log.cards_played, 0);
     }
 
     #[test]

@@ -57,20 +57,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MELT: &str = "classic-011";
-    const FILLER: &str = "core-005"; // Stockpile: p1's spare card (§2.5).
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
     const THEIR_HAND: [&str; 5] = [MENACE, SEVEN, FELINORS, VANILLA, REPLENISH];
@@ -78,8 +68,6 @@ mod tests {
     fn open(s: &Scenario) -> PendingChoice {
         must(s.state().pending.clone(), "open prompt")
     }
-
-    use crate::js;
 
     fn melt(radiant_face: bool, their_hand: Value) -> Scenario {
         scenario(json!({

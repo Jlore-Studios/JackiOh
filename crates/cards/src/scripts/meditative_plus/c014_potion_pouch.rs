@@ -1,6 +1,6 @@
 //! M+ #14 Potion Pouch (SPEC §8.9 row 14, BUILD M11 row M+ 14, R1178000).
 //! `add_random_from_catalog { query: { tags: [Potion] }, count }`: picks from the non-token Potion cards
-//! of shipped sets (R380, R1179003), repeats allowed (R60); a crafted potion is transient and in no pool.
+//! of shipped sets (R380, R1179003), no repeat until the pool runs out (R3563000); a crafted potion is transient and in no pool.
 //! Radiant adds them Radiant; count read via `param` (R386).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -30,9 +30,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const POUCH: &str = "meditativeplus-014";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
@@ -43,9 +41,6 @@ mod tests {
         "felinorsvshumans-085",
         "felinorsvshumans-086",
     ];
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
 
     fn added(s: &Scenario) -> Vec<String> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).map(|card| card.def_id).collect()

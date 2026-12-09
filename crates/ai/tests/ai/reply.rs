@@ -1334,6 +1334,8 @@ mod surcharge_r4809000 {
     const MUNCHER: &str = "classicplus-064";
     /// #97 Zephrys, an `AI_SEARCH.expensive_def_ids` card.
     const ZEPHRYS: &str = "core-097";
+    /// M #71 Pareto Optimality, the Field Spell whose controller judges the other side's plays.
+    const PARETO: &str = "meditative-071";
     /// Nodes the reply's steps fit in, but not a 40- or 100-node surcharge.
     const SHORT: usize = 30;
     /// Nodes that pay a My Pawn surcharge.
@@ -1384,34 +1386,76 @@ mod surcharge_r4809000 {
         assert!(unseen_reply(&state, ROOMY).is_some());
     }
 
-    #[test]
-    fn r4809000_a_known_play_whose_surcharge_the_counter_cannot_pay_cuts_the_reply() {
-        let state = handed_over(json!({ "p2": { "hand": [ZEPHRYS] } }));
-        let id = state.players[HUMAN]
+    /// The id of p2's first `def_id` in hand.
+    fn held(state: &GameState, def_id: &str) -> String {
+        state.players[HUMAN]
             .hand
             .iter()
-            .find(|card| card.def_id == ZEPHRYS)
+            .find(|card| card.def_id == def_id)
             .map(|card| card.id.clone())
-            .expect("Zephrys is in p2's hand");
-        let play = legal_actions(&state, HUMAN)
+            .unwrap_or_else(|| panic!("{def_id} is in p2's hand"))
+    }
+
+    /// p2's legal Play of `id`.
+    fn play_of(state: &GameState, id: &str) -> ActionBody {
+        legal_actions(state, HUMAN)
             .into_iter()
-            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id))
-            .expect("p2 may play Zephrys");
+            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id))
+            .unwrap_or_else(|| panic!("p2 may play {id}"))
+    }
+
+    /// `hidden_card_ids` less `id`: the hand card the seat has seen.
+    fn seen(state: &GameState, id: &str) -> IndexSet<String> {
+        let mut seen = hidden_card_ids(state, AI);
+        assert!(seen.shift_remove(id));
+        seen
+    }
+
+    #[test]
+    fn r4809000_a_known_play_whose_surcharge_the_counter_cannot_pay_cuts_the_reply() {
+        // Pareto Optimality (#1240) charges each play `judged_card_nodes` a card in p2's hand.
+        let state = handed_over(json!({
+            "p1": { "backrow": [{ "def": PARETO, "faceUp": true }] },
+            "p2": { "hand": vec![OOMEN; 10] },
+        }));
+        let id = held(&state, OOMEN);
+        let play = play_of(&state, &id);
+        let surcharge = surcharge_nodes(&state, HUMAN, &play);
+        assert_eq!(
+            surcharge,
+            AI_SEARCH.judged_card_nodes as usize * state.players[HUMAN].hand.len()
+        );
+        assert!(surcharge >= SHORT, "{surcharge}");
+        assert!(
+            reply(&state, SHORT, &hidden_card_ids(&state, AI)).is_some(),
+            "an unseen card is never tried"
+        );
+        assert!(
+            reply(&state, SHORT, &seen(&state, &id)).is_none(),
+            "a reply too short for the known play came back as one that held it back"
+        );
+    }
+
+    /// R5679002: a known Zephrys is held back as an unseen card is: never cast, never cut for.
+    #[test]
+    fn r5679002_a_reply_holds_a_known_zephrys_back_and_never_casts_it() {
+        let state = handed_over(json!({ "p2": { "hand": [ZEPHRYS] } }));
+        let id = held(&state, ZEPHRYS);
+        let play = play_of(&state, &id);
+        assert!(ranks_every_card(&state, &play));
         assert_eq!(
             surcharge_nodes(&state, HUMAN, &play),
             AI_SEARCH.expensive_def_nodes as usize
         );
-        let unseen = hidden_card_ids(&state, AI);
-        let mut seen = unseen.clone();
-        assert!(seen.shift_remove(&id));
-        assert!(
-            reply(&state, SHORT, &unseen).is_some(),
-            "an unseen Zephrys is never tried"
-        );
-        assert!(
-            reply(&state, SHORT, &seen).is_none(),
-            "a reply too short for the known Zephrys came back as one that held it back"
-        );
+        let seen = seen(&state, &id);
+        for nodes in [SHORT, ROOMY] {
+            let replied = reply(&state, nodes, &seen)
+                .unwrap_or_else(|| panic!("a {nodes}-node reply was cut for a play it never tries"));
+            assert!(
+                replied.players[HUMAN].hand.iter().any(|card| card.id == id),
+                "the {nodes}-node reply cast the known Zephrys"
+            );
+        }
     }
 
     #[test]

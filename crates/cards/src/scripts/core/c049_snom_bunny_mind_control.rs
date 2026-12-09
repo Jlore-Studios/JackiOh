@@ -3,8 +3,8 @@
 //! card the steal took only (R282); one with no room is destroyed where it stands (R4205000), made nothing.
 //! "Card" is any enemy permanent (R3139002): a DECLARED play-time target (R81), validated by R90, only a
 //! Stack pile's top on offer (R13), a face-down Trap by its id alone (R177). No enemy permanent fizzles and
-//! the spell still counts as played. `script_v0_3_7b` (R767000) and `script_v0_5_11o` keep the older
-//! steals (an enemy Unit only) for replays.
+//! the spell still counts as played. `script_v0_3_7b` (R767000) keeps the older
+//! steal of any enemy permanent and `script_v0_5_11o` that of an enemy Unit only, both with no Float, for replays.
 //! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), never
 //! in the deck (R2657002); at (6) it needs a Float or extra mana (§2.3).
 //! Placement is §6.3 Steal and R15; no room destroys the card, past Indestructible (R4205000). Control is
@@ -63,21 +63,14 @@ fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script_v0_3_7b, script_v0_5_11o};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MIND_CONTROL: &str = "core-049";
     const SEVEN_SEVEN: &str = "core-025";
     const DUELIST: &str = "core-045";
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066";
     const TOKEN_MAKER: &str = "core-015";
-    const SHEEPISH: &str = "core-041";
     const WEAPONS: &str = "core-014";
-    const FILLER: &str = "core-005"; // Stockpile
-
-    const P1: PlayerId = PlayerId::P1;
 
     /// Costs (6), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 6;

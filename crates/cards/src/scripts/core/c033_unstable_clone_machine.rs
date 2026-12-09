@@ -49,7 +49,7 @@ fn played_radiant_flag(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bo
         .unwrap_or(false)
 }
 
-/// "You" is the controller (R33); proposed R82 excludes the play that put this one onto the field.
+/// "You" is the controller (R33); R119 excludes the play that put this one onto the field.
 fn answers(ctx: &EffectContext<'_>, event: &ResolvedEvent<'_>) -> bool {
     let Some(self_) = ctx.self_.as_ref() else {
         return false;
@@ -135,10 +135,7 @@ pub fn script_v0_6_4c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn scn(opts: Value) -> Scenario {
         scenario(opts)

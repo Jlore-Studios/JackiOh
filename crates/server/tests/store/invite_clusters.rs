@@ -30,13 +30,7 @@ mod parse_invite_clusters_args_cases {
     fn reads_both_flags() {
         let options = parse_invite_clusters_args(&args(&["--window=7200", "--min-accounts=3"]))
             .expect("both flags parse");
-        assert_eq!(
-            options,
-            InviteClustersOptions {
-                window_seconds: 7200,
-                min_accounts: 3
-            }
-        );
+        assert_eq!(options, InviteClustersOptions { window_seconds: 7200, min_accounts: 3 });
     }
 
     #[test]
@@ -50,30 +44,19 @@ mod parse_invite_clusters_args_cases {
             "--min-accounts=0",
             "--min-accounts=many",
         ] {
-            let error = parse_invite_clusters_args(&args(&[bad]))
-                .expect_err(bad)
-                .to_string();
+            let error = parse_invite_clusters_args(&args(&[bad])).expect_err(bad).to_string();
             assert!(error.contains("must be a whole number"), "{bad}: {error}");
-            assert!(
-                error.contains("Usage: jackioh-server invite-clusters"),
-                "{bad}: {error}"
-            );
+            assert!(error.contains("Usage: jackioh-server invite-clusters"), "{bad}: {error}");
         }
     }
 
     #[test]
     fn refuses_an_option_it_does_not_know_and_an_argument_that_is_not_a_flag() {
-        let error = parse_invite_clusters_args(&args(&["--bogus=1"]))
-            .expect_err("unknown")
-            .to_string();
+        let error = parse_invite_clusters_args(&args(&["--bogus=1"])).expect_err("unknown").to_string();
         assert!(error.contains("Unrecognized option --bogus"), "{error}");
-        let error = parse_invite_clusters_args(&args(&["window"]))
-            .expect_err("bare")
-            .to_string();
+        let error = parse_invite_clusters_args(&args(&["window"])).expect_err("bare").to_string();
         assert!(error.contains("Unrecognized argument \"window\""), "{error}");
-        let error = parse_invite_clusters_args(&args(&["--window="]))
-            .expect_err("empty")
-            .to_string();
+        let error = parse_invite_clusters_args(&args(&["--window="])).expect_err("empty").to_string();
         assert!(error.contains("Unrecognized argument"), "{error}");
     }
 }
@@ -113,13 +96,10 @@ mod invite_clusters_report_cases {
         let db = Db::fake();
         let at = now_ms();
         let farm = hash(1);
-        let attempts: Vec<CodeAttempt> = (0..6)
-            .map(|n| attempt(Some(&format!("profile-{n}")), &farm, at))
-            .collect();
+        let attempts: Vec<CodeAttempt> =
+            (0..6).map(|n| attempt(Some(&format!("profile-{n}")), &farm, at)).collect();
         log_all(&db, &attempts).await;
-        let rows = invite_clusters_report(&db, &defaults())
-            .await
-            .expect("the report");
+        let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
         assert_eq!(
             rows,
             vec![ClusterRow {
@@ -134,13 +114,10 @@ mod invite_clusters_report_cases {
     async fn is_silent_for_six_hashes_behind_one_account_each() {
         let db = Db::fake();
         let at = now_ms();
-        let attempts: Vec<CodeAttempt> = (0..6)
-            .map(|n| attempt(Some(&format!("profile-{n}")), &hash(n), at))
-            .collect();
+        let attempts: Vec<CodeAttempt> =
+            (0..6).map(|n| attempt(Some(&format!("profile-{n}")), &hash(n), at)).collect();
         log_all(&db, &attempts).await;
-        let rows = invite_clusters_report(&db, &defaults())
-            .await
-            .expect("the report");
+        let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
         assert_eq!(rows, Vec::new());
     }
 
@@ -148,16 +125,9 @@ mod invite_clusters_report_cases {
     async fn one_account_trying_many_times_is_not_a_cluster() {
         let db = Db::fake();
         let at = now_ms();
-        let attempts: Vec<CodeAttempt> = (0..20)
-            .map(|_| attempt(Some("profile-0"), &hash(1), at))
-            .collect();
+        let attempts: Vec<CodeAttempt> = (0..20).map(|_| attempt(Some("profile-0"), &hash(1), at)).collect();
         log_all(&db, &attempts).await;
-        assert_eq!(
-            invite_clusters_report(&db, &defaults())
-                .await
-                .expect("the report"),
-            Vec::new()
-        );
+        assert_eq!(invite_clusters_report(&db, &defaults()).await.expect("the report"), Vec::new());
     }
 
     #[tokio::test]
@@ -167,35 +137,17 @@ mod invite_clusters_report_cases {
         // Six accounts, three of them two hours ago: inside a day's window, outside an hour's.
         let attempts: Vec<CodeAttempt> = (0..6)
             .map(|n| {
-                attempt(
-                    Some(&format!("profile-{n}")),
-                    &hash(1),
-                    if n < 3 { at - 7_200_000 } else { at },
-                )
+                attempt(Some(&format!("profile-{n}")), &hash(1), if n < 3 { at - 7_200_000 } else { at })
             })
             .collect();
         log_all(&db, &attempts).await;
 
-        let day = InviteClustersOptions {
-            window_seconds: 86_400,
-            min_accounts: 6,
-        };
+        let day = InviteClustersOptions { window_seconds: 86_400, min_accounts: 6 };
         assert_eq!(invite_clusters_report(&db, &day).await.expect("a day").len(), 1);
-        let hour = InviteClustersOptions {
-            window_seconds: 3600,
-            min_accounts: 6,
-        };
-        assert_eq!(
-            invite_clusters_report(&db, &hour).await.expect("an hour"),
-            Vec::new()
-        );
-        let hour_of_three = InviteClustersOptions {
-            window_seconds: 3600,
-            min_accounts: 3,
-        };
-        let rows = invite_clusters_report(&db, &hour_of_three)
-            .await
-            .expect("an hour of three");
+        let hour = InviteClustersOptions { window_seconds: 3600, min_accounts: 6 };
+        assert_eq!(invite_clusters_report(&db, &hour).await.expect("an hour"), Vec::new());
+        let hour_of_three = InviteClustersOptions { window_seconds: 3600, min_accounts: 3 };
+        let rows = invite_clusters_report(&db, &hour_of_three).await.expect("an hour of three");
         assert_eq!(rows.len(), 1);
         assert_eq!((rows[0].accounts, rows[0].attempts), (3, 3));
     }
@@ -204,18 +156,12 @@ mod invite_clusters_report_cases {
     async fn lists_the_biggest_cluster_first() {
         let db = Db::fake();
         let at = now_ms();
-        let mut attempts: Vec<CodeAttempt> = (0..7)
-            .map(|n| attempt(Some(&format!("big-{n}")), &hash(9), at))
-            .collect();
+        let mut attempts: Vec<CodeAttempt> =
+            (0..7).map(|n| attempt(Some(&format!("big-{n}")), &hash(9), at)).collect();
         attempts.extend((0..6).map(|n| attempt(Some(&format!("small-{n}")), &hash(1), at)));
         log_all(&db, &attempts).await;
-        let rows = invite_clusters_report(&db, &defaults())
-            .await
-            .expect("the report");
-        assert_eq!(
-            rows.iter().map(|row| row.accounts).collect::<Vec<_>>(),
-            vec![7, 6]
-        );
+        let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
+        assert_eq!(rows.iter().map(|row| row.accounts).collect::<Vec<_>>(), vec![7, 6]);
     }
 }
 
@@ -229,13 +175,7 @@ mod render_invite_clusters_cases {
         let at = now_ms();
         let farm = hash(1);
         let attempts: Vec<CodeAttempt> = (0..6)
-            .map(|n| {
-                attempt(
-                    Some(&format!("11111111-0000-0000-0000-00000000000{n}")),
-                    &farm,
-                    at,
-                )
-            })
+            .map(|n| attempt(Some(&format!("11111111-0000-0000-0000-00000000000{n}")), &farm, at))
             .collect();
         log_all(&db, &attempts).await;
         let options = parse_invite_clusters_args(&args(&[])).expect("defaults");
@@ -256,10 +196,7 @@ mod render_invite_clusters_cases {
 
     #[test]
     fn says_so_when_nothing_is_found() {
-        let options = InviteClustersOptions {
-            window_seconds: 3600,
-            min_accounts: 6,
-        };
+        let options = InviteClustersOptions { window_seconds: 3600, min_accounts: 6 };
         let text = render_invite_clusters(&[], &options);
         assert!(
             text.contains("No invite clusters at or above 6 accounts in the last 3600 seconds."),

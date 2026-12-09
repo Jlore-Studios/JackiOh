@@ -1,7 +1,5 @@
-// The audio panel (SPEC §10.11 "Settings"; R631, its music controls; https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B30 and B54) at the
-// edges ui.test.tsx and music-ui.test.tsx leave open: its class, its three titled groups, the labels and the
-// background switch's hint, which sliders answer with a sound, a station the picker does not offer, and its
-// tables as a page load builds them.
+// The audio panel (SPEC §10.11 "Settings"; R631; docs/polish/2-sound.md, B30, B54) at the edges ui.test.tsx
+// and music-ui.test.tsx leave open.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -139,11 +137,7 @@ describe("R631 the station picker", () => {
 });
 
 describe("B30 R631 the panel's controls as a page load builds them", () => {
-  /**
-   * The panel's sliders, stations and switches are tables built as the module loads; loading it inside the test
-   * (`vi.resetModules()`) builds them there, so one built wrong fails here by name. Stryker runs a mutant of a
-   * value built at load only against the tests that load its module (#3518), which this file's import is not.
-   */
+  /** Load-time tables built inside the test (`vi.resetModules()`): Stryker runs such mutants only there (#3518). */
   async function freshControls(): Promise<ControlsModule> {
     vi.resetModules();
     return import("./AudioControls.tsx");

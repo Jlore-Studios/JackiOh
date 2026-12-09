@@ -31,25 +31,18 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::{built_starship, card_def, launch_starship};
     use jackioh_engine::prelude::{
         STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_ABILITY, STARSHIP_LAUNCH_COST,
         STARSHIP_NAMES, is_launched_starship, tags_of,
     };
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     // Stratos (S #68) is no Starship Piece (B9), so a keywords-only piece stands in.
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
     const FLAK_V3: &str = "stinkyscape-053"; // Flak mk3: Weapon, Starship Piece; Radiant Lucky 1
     const OVERDRIVE: &str = "stinkyscape-101"; // Overdrive Module: Starship Piece, Brittle 2, Reborn
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, "Cry: Place 2 Plague Counters."
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
     const MONKEY: &str = "classic-077"; // Anti-Magic Monkey: Stack, "Aura: Spells cost more."
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill a backrow
     /// R2521000: what a test's Buff (B3.4) adds to a piece's attack and health.
     const BUFF: i32 = 2;
@@ -461,6 +454,23 @@ mod tests {
             assert_eq!((stats.attack, stats.health), printed, "radiant {radiant}");
             assert_eq!(ship.tuning, None, "radiant {radiant}");
         }
+    }
+
+    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face.
+    #[test]
+    fn r77_a_radiant_hull_wears_each_pieces_radiant_face() {
+        let (mut s, ship) = built_starship(
+            "r77-radiant-hull",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": FLAK_V3, "lane": 2 }]),
+            json!({}),
+            json!({}),
+        );
+        s.card_mut(ship.as_str()).radiant = true;
+        let stats = s.stats(ship.as_str());
+        let (rounds, flak) = (printed(AP_ROUNDS, true), printed(FLAK_V3, true));
+        assert_eq!((stats.attack, stats.health), (rounds.0 + flak.0, rounds.1 + flak.1));
+        let lucky = stats.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Lucky);
+        assert!(lucky, "the Radiant Flak mk3's Lucky 1");
     }
 
     #[test]

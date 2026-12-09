@@ -44,12 +44,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const PAWN: &str = "stand-in (1) 1/1 Reborn";
     const FILLER: &str = "stand-in (0) Spell";
 
@@ -85,6 +81,24 @@ mod tests {
         fn r4589003_deaths_and_reborns_happen_twice() {
             let s = watched(false);
             assert!(pawns(&s).is_empty(), "two returns, then dead");
+        }
+
+        #[test]
+        fn r4589003_a_death_trigger_runs_twice() {
+            const SCRAP: &str = "infiniteassault-002"; // Scrap Prototype: its Death shuffles a copy in
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [HIT_JOB],
+                    "field": [{ "def": ID }, SCRAP],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let scrap = s.unit_at(P1, 2);
+            s.play(HIT_JOB, pick::targets(pick::instance(&scrap)));
+            let copies = s.pile(P1, "library").into_iter().filter(|card| card.def_id == SCRAP).count();
+            assert_eq!(copies, 2, "the Death ran twice");
         }
     }
 

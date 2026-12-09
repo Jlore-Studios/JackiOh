@@ -20,9 +20,7 @@ const ME: &str = "/api/auth/me";
 async fn account(app: &App, id: &str, status: &str) -> String {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-    fake_lock(app)
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
+    fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
     token
 }
 
@@ -34,14 +32,8 @@ async fn preview(app: &Arc<App>, token: &str, name: &str) -> (u16, Value) {
             _ => format!("%{byte:02X}"),
         })
         .collect();
-    let (status, _headers, body) = call(
-        app,
-        "GET",
-        &format!("{PREVIEW}?name={encoded}"),
-        Some(token),
-        Value::Null,
-    )
-    .await;
+    let (status, _headers, body) =
+        call(app, "GET", &format!("{PREVIEW}?name={encoded}"), Some(token), Value::Null).await;
     (status, body)
 }
 
@@ -94,31 +86,15 @@ mod the_form_r1432 {
 
     #[test]
     fn r1432_refuses_emoji_anything_outside_the_bmp_spaces_punctuation_and_symbols() {
-        for name in [
-            "Max😀",
-            "𠀀𠀀",
-            "𝐌𝐚𝐱",
-            "Max Power",
-            "Max!",
-            "Max-1",
-            "Max#1",
-            "Max$",
-            "Max♥",
-            "M@x",
-        ] {
+        for name in ["Max😀", "𠀀𠀀", "𝐌𝐚𝐱", "Max Power", "Max!", "Max-1", "Max#1", "Max$", "Max♥", "M@x"]
+        {
             assert_eq!(refusal_of(name), Some(UsernameRefusal::Characters), "{name}");
         }
     }
 
     #[test]
     fn r1432_refuses_zero_width_and_direction_control_characters() {
-        for name in [
-            "Ma\u{200B}x",
-            "Ma\u{200D}x",
-            "Ma\u{202E}x",
-            "Ma\u{2066}x",
-            "Ma\u{FEFF}x",
-        ] {
+        for name in ["Ma\u{200B}x", "Ma\u{200D}x", "Ma\u{202E}x", "Ma\u{2066}x", "Ma\u{FEFF}x"] {
             assert_eq!(refusal_of(name), Some(UsernameRefusal::Characters), "{name:?}");
         }
     }
@@ -146,10 +122,7 @@ mod the_form_r1432 {
             normalize_username("Mq\u{301}\u{302}\u{303}x"),
             Ok("Mq\u{301}\u{302}\u{303}x".to_string())
         );
-        assert_eq!(
-            refusal_of("Mq\u{301}\u{302}\u{303}\u{304}x"),
-            Some(UsernameRefusal::Characters)
-        );
+        assert_eq!(refusal_of("Mq\u{301}\u{302}\u{303}\u{304}x"), Some(UsernameRefusal::Characters));
         assert_eq!(refusal_of("\u{301}Max"), Some(UsernameRefusal::Characters));
         assert_eq!(refusal_of("M1\u{301}x"), Some(UsernameRefusal::Characters));
         assert_eq!(refusal_of("Max_\u{301}"), Some(UsernameRefusal::Characters));
@@ -187,10 +160,7 @@ mod the_form_r1432 {
         let conjuncts = "\u{938}\u{94D}\u{924}\u{94D}\u{930}\u{940}".repeat(USERNAME_MAX_LENGTH);
         assert_eq!(conjuncts.chars().count(), 6 * USERNAME_MAX_LENGTH);
         assert!(normalize_username(&conjuncts).is_ok());
-        assert_eq!(
-            refusal_of(&format!("{conjuncts}\u{915}")),
-            Some(UsernameRefusal::TooLong)
-        );
+        assert_eq!(refusal_of(&format!("{conjuncts}\u{915}")), Some(UsernameRefusal::TooLong));
         assert!(normalize_username(&"李".repeat(USERNAME_MAX_LENGTH)).is_ok());
         assert_eq!(refusal_of(&"a".repeat(1000)), Some(UsernameRefusal::TooLong));
     }
@@ -214,11 +184,7 @@ mod the_form_r1432 {
             assert!(!refusal.code().is_empty());
             assert!(refusal.message().ends_with('.'), "{}", refusal.message());
         }
-        assert!(
-            UsernameRefusal::TooLong
-                .message()
-                .contains(&USERNAME_MAX_LENGTH.to_string())
-        );
+        assert!(UsernameRefusal::TooLong.message().contains(&USERNAME_MAX_LENGTH.to_string()));
     }
 }
 
@@ -321,12 +287,7 @@ mod the_routes_r1435 {
         let app = test_app().await;
         let token = account(&app, "fresh", "active").await;
         let own = me(&app, &token).await;
-        assert!(
-            own["name"]
-                .as_str()
-                .is_some_and(|name| name.starts_with("Player#")),
-            "{own}"
-        );
+        assert!(own["name"].as_str().is_some_and(|name| name.starts_with("Player#")), "{own}");
         assert_eq!(own["nextChangeAt"], Value::Null);
         assert_eq!(own["promptOwed"], true);
 
@@ -346,10 +307,7 @@ mod the_routes_r1435 {
 
         assert_eq!(
             preview(&app, &first, "Max").await,
-            (
-                200,
-                json!({ "ok": true, "base": "Max", "username": "Max", "tagged": false })
-            )
+            (200, json!({ "ok": true, "base": "Max", "username": "Max", "tagged": false }))
         );
         let (status, body) = save(&app, &first, "Max").await;
         assert_eq!(status, 200, "{body}");
@@ -358,17 +316,11 @@ mod the_routes_r1435 {
         // `max` clashes with `Max` (R1434), so the second player is shown the tag they would get.
         assert_eq!(
             preview(&app, &second, "max").await,
-            (
-                200,
-                json!({ "ok": true, "base": "max", "username": "max#1", "tagged": true })
-            )
+            (200, json!({ "ok": true, "base": "max", "username": "max#1", "tagged": true }))
         );
         assert_eq!(
             preview(&app, &second, "ＭＡＸ").await,
-            (
-                200,
-                json!({ "ok": true, "base": "MAX", "username": "MAX#1", "tagged": true })
-            )
+            (200, json!({ "ok": true, "base": "MAX", "username": "MAX#1", "tagged": true }))
         );
         assert_eq!(save(&app, &second, "MAX#1").await.0, 200);
         assert_eq!(me(&app, &second).await["name"], "MAX#1");
@@ -377,26 +329,17 @@ mod the_routes_r1435 {
         let third = account(&app, "third", "active").await;
         assert_eq!(
             preview(&app, &third, "Player").await,
-            (
-                200,
-                json!({ "ok": true, "base": "Player", "username": "Player", "tagged": false })
-            )
+            (200, json!({ "ok": true, "base": "Player", "username": "Player", "tagged": false }))
         );
 
         let (status, body) = preview(&app, &third, "Mа x").await;
         assert_eq!(status, 200);
         assert_eq!(body["ok"], false);
         assert_eq!(body["reason"], "characters");
-        assert_eq!(
-            preview(&app, &third, "M\u{0430}x").await.1["reason"],
-            "mixed_scripts"
-        );
+        assert_eq!(preview(&app, &third, "M\u{0430}x").await.1["reason"], "mixed_scripts");
         assert_eq!(preview(&app, &third, "M").await.1["reason"], "too_short");
         assert_eq!(preview(&app, &third, "").await.1["reason"], "too_short");
-        assert_eq!(
-            preview(&app, &third, &"a".repeat(17)).await.1["reason"],
-            "too_long"
-        );
+        assert_eq!(preview(&app, &third, &"a".repeat(17)).await.1["reason"], "too_long");
     }
 
     #[tokio::test]
@@ -432,9 +375,7 @@ mod the_routes_r1435 {
         let (status, body) = save(&app, &token, "Max").await;
         let after = now_ms();
         assert_eq!(status, 200, "{body}");
-        let next = body["username"]["nextChangeAt"]
-            .as_i64()
-            .expect("the cooldown runs");
+        let next = body["username"]["nextChangeAt"].as_i64().expect("the cooldown runs");
         assert!(
             (before + USERNAME_CHANGE_COOLDOWN_MS..=after + USERNAME_CHANGE_COOLDOWN_MS).contains(&next),
             "{next}"
@@ -447,12 +388,7 @@ mod the_routes_r1435 {
         assert_eq!(body["ok"], false);
         assert_eq!(body["reason"], "cooldown");
         assert_eq!(body["nextChangeAt"], next);
-        assert!(
-            body["message"]
-                .as_str()
-                .is_some_and(|message| message.contains("24 hours")),
-            "{body}"
-        );
+        assert!(body["message"].as_str().is_some_and(|message| message.contains("24 hours")), "{body}");
 
         let (status, body) = save(&app, &token, "Zed").await;
         assert_eq!(status, 409, "{body}");
@@ -482,10 +418,7 @@ mod the_routes_r1435 {
     async fn r1435_a_save_must_send_a_previewed_username() {
         let app = test_app().await;
         let token = account(&app, "careful", "active").await;
-        let own = me(&app, &token).await["name"]
-            .as_str()
-            .expect("a name")
-            .to_string();
+        let own = me(&app, &token).await["name"].as_str().expect("a name").to_string();
 
         for body in [json!({}), json!({ "username": 7 })] {
             let (status, _headers, reply) = call(&app, "PUT", SAVE, Some(&token), body).await;
@@ -503,11 +436,7 @@ mod the_routes_r1435 {
         assert_eq!(status, 409);
         assert_eq!(body["error"]["details"]["username"], "MAX");
         assert_eq!(save(&app, &token, &own).await.0, 409);
-        assert_eq!(
-            preview(&app, &token, &own).await.1["reason"],
-            "characters",
-            "a # is no base"
-        );
+        assert_eq!(preview(&app, &token, &own).await.1["reason"], "characters", "a # is no base");
         assert_eq!(me(&app, &token).await["name"], own.as_str());
         assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null);
     }

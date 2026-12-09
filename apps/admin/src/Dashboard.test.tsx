@@ -1,5 +1,4 @@
-// The dashboard from canned answers: each section shows what the server sent, and each button sends
-// its request as typed; the status line shows the answer, or the server's refusal word for word.
+// From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,7 +8,7 @@ import { adminApi } from "./api.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
-import { AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -53,6 +52,44 @@ describe("Account", () => {
     await loaded();
     expect(fake.calls.length).toBeGreaterThan(0);
     for (const call of fake.calls) expect(call.headers["authorization"]).toBe("Bearer dev-token");
+  });
+});
+
+describe("#6022 Server", () => {
+  it("shows asleep since its last stop, and every start and stop newest first", async () => {
+    open();
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Asleep since ${when(AT + 4000)}`);
+    expect(state).toHaveAttribute("data-running", "false");
+    const rows = screen.getAllByTestId(testids.awakeWake);
+    expect(rows.map((row) => row.dataset["kind"])).toEqual(["stop", "start", "stop", "start"]);
+    expect(rows[0]).toHaveTextContent(`Stopped ${when(AT + 4000)}`);
+    expect(rows[1]).toHaveTextContent(`Started ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeCommit)).toHaveTextContent("abc1234");
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("None");
+  });
+
+  it("shows awake since its last start, its last request, when it sleeps and what is in flight", async () => {
+    open({
+      "GET /api/admin/awake": {
+        body: { ...ASLEEP, running: true, startedAt: AT + 3000, lastRequestAt: AT + 5000, sleepsAt: AT + 9000, inFlight: 0 },
+      },
+    });
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Awake since ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeLastRequest)).toHaveTextContent(when(AT + 5000));
+    expect(screen.getByTestId(testids.awakeSleepsAt)).toHaveTextContent(when(AT + 9000));
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("0");
+  });
+
+  it("shows the Worker's refusal word for word", async () => {
+    open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    await loaded();
+    expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
+      "Access said no.",
+    );
   });
 });
 
@@ -529,7 +566,7 @@ describe("Audit", () => {
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
     });
-    // Older continues the shown, unfiltered list: no page pairs the old cursor with the new filter.
+    // No page pairs the old cursor with the new filter.
     expect(
       fake.calls.filter((call) => call.url.includes("before_id") && call.url.includes("profile_id")),
     ).toHaveLength(0);
@@ -569,7 +606,7 @@ describe("Audit", () => {
     await act(async () => {
       resolveOlder({ body: { actions: [stale], nextBeforeId: 5 } });
     });
-    // The overtaken Older answer changes nothing: the filtered row stands alone, with no Older.
+    // The overtaken Older answer changes nothing.
     expect(screen.getAllByTestId(testids.auditRow).map((row) => row.dataset["actionId"])).toEqual(["9"]);
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });

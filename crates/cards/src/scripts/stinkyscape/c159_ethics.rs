@@ -39,14 +39,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const ETHICS: &str = "stinkyscape-159";
-    const FILLER: &str = "core-005";
     const ADDS: [&str; 6] = [
         "stinkyscape-110",
         "stinkyscape-111",
@@ -67,12 +62,12 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
 
-    /// #3142: it costs (1) on both faces.
+    /// #5888: it costs (2) on both faces (#3142's (1) before).
     #[test]
-    fn it_costs_1_on_both_faces() {
+    fn it_costs_2_on_both_faces() {
         for radiant in [false, true] {
             let s = board(radiant, json!([]));
-            assert_eq!(effective_cost(s.state(), s.card(ETHICS), Default::default()), 1, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(ETHICS), Default::default()), 2, "radiant {radiant}");
         }
     }
 
@@ -101,14 +96,7 @@ mod tests {
             let held = def_ids(&s.hand(P1));
             assert_eq!(held.len(), HAND_CAP as usize);
             assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, ADDS[1..]);
         }
     }

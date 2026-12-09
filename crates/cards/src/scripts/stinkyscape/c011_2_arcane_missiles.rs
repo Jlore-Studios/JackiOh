@@ -84,27 +84,13 @@ pub fn script_v0_6_9j() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MISSILES: &str = "stinkyscape-011-2";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
-    const FILLER: &str = "core-005";
 
     fn hits(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 
     mod base {
@@ -178,6 +164,20 @@ mod tests {
 
             assert_eq!(hits(&s), vec!["hero-p2", "hero-p2", "hero-p2"]);
             s.expect_health(P2, HERO_HEALTH - 3);
+        }
+
+        #[test]
+        fn r4424000_a_dormant_unit_is_never_drawn() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [MISSILES, FILLER] },
+                "p2": { "hand": [FILLER], "field": [VANILLA] },
+            }));
+            let sleeper = s.unit_at(P2, 1);
+            s.card_mut(&sleeper).slumber = Some(Slumber { turns: Some(2) });
+
+            s.play(MISSILES, json!({}));
+
+            assert_eq!(hits(&s), vec!["hero-p2", "hero-p2", "hero-p2"]);
         }
 
         #[test]

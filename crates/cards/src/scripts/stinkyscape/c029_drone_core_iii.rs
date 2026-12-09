@@ -30,13 +30,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::stinkyscape_family as fam;
 
     const CORE: &str = "stinkyscape-029";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     #[test]
     fn r64_summons_two_left_to_right() {

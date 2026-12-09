@@ -32,8 +32,7 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-113", "stinkyscapeplus-118"];
     const FODDER: &str = "stand-in (0) 1/1";
@@ -99,10 +98,11 @@ mod tests {
         }
     }
 
+    /// R3565003: Scepter's Armor, 3 and 6 since #5888.
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, 3);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, 6);
     }
 
     /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.

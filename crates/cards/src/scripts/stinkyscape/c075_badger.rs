@@ -1,9 +1,9 @@
-//! SPEC §8.10 Stinkyscape 75 Badger (R1852000, R2396000, R53, R2285000, R44, R1840000, R1840002, R1840001).
+//! SPEC §8.10 Stinkyscape 75 Badger (R1852000, R2396000, R53, R2285000, R44, R2250000, R1840002).
 //! "When this attacks" is the `whenAttacks` hook, Classic #45's (R2396000: "When", not "Whenever"): it
 //! runs for the controller before any damage of each attack, declared or forced, so a Badger that dies
 //! in the combat has already gained; never for a defending Badger, nor an attack called off in its trap
-//! window (Core #96 My Pawn). `gain_resources` of one random Resource into the hand, a ninth sold at
-//! once.
+//! window (Core #96 My Pawn). `gain_resources` of one random Resource into the hand (R2250000), a full
+//! hand burning it.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
@@ -33,19 +33,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const MOTHS: &str = "core-009"; // Moths to the Flame: every enemy unit attacks this.
-    const PAWN: &str = "core-096"; // My Pawn
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const BODY: &str = "core-019";
+    const PAWN: &str = "core-096";
 
     fn badger(radiant: bool, p2: Value) -> Scenario {
         scenario(json!({

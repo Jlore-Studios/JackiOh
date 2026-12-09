@@ -125,9 +125,7 @@ pub fn script_kept_5414() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const DREAM: &str = "core-023";
     const OTHERS: [&str; 4] = ["core-002", "core-003", "core-004", "core-011"];

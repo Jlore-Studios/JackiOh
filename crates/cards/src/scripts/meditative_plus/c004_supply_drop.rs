@@ -128,13 +128,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{COMBAT, ID, SUPPLIES};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-008";
-    const SOLARIUS: &str = "classicplus-038";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])
@@ -171,13 +167,7 @@ mod tests {
     }
 
     fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn pass_own_turns(s: &mut Scenario, turns: usize) {

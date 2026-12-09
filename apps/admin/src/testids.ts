@@ -1,5 +1,4 @@
-// Every control's and every read value's `data-testid`, which the e2e suite drives (README.md, Test ids).
-// A function names one per ladder, clear or bar.
+// The `data-testid`s the e2e suite drives (README.md, Test ids).
 
 import type { Bar, ClearPart, Ladder } from "./types.ts";
 
@@ -40,6 +39,15 @@ export const testids = {
   accountProfileId: "admin-account-profile-id",
   accountStrict: "admin-account-strict",
   accountSecondFactor: "admin-account-second-factor",
+
+  // #6022 Server: its wake rows carry `data-kind`.
+  awake: "admin-awake",
+  awakeState: "admin-awake-state",
+  awakeLastRequest: "admin-awake-last-request",
+  awakeSleepsAt: "admin-awake-sleeps-at",
+  awakeInFlight: "admin-awake-in-flight",
+  awakeCommit: "admin-awake-commit",
+  awakeWake: "admin-awake-wake",
 
   // Holdings and Dev tools.
   holdings: "admin-holdings",

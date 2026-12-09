@@ -150,3 +150,74 @@ fn r4595004_a_face_down_zephyrs_revealed_pays_up_front_and_only_once() {
         1 + expensive + event_surcharge_nodes(&stepped)
     );
 }
+
+/// R5679000: a step that starts a turn under S #147.2 Wardrum Blob pays for the ranking it runs.
+mod r5679000 {
+    use super::*;
+
+    const BLOB: &str = "stinkyscape-147-2";
+
+    /// The AI's turn, a Wardrum Blob face-up in `blob_side`'s backrow.
+    fn under_blob(blob_side: &str) -> Scenario {
+        register_cards();
+        let blob = json!([{ "def": BLOB, "faceUp": true }]);
+        let mut setup = json!({
+            "seed": "ai-r5679000",
+            "p1": { "hand": [STOCKPILE], "library": DECK },
+            "p2": { "hand": [STOCKPILE], "library": DECK },
+        });
+        setup[blob_side]["backrow"] = blob;
+        scenario(setup)
+    }
+
+    /// The expensive cards the step announced, each paid as a cast (#1347) beside the turn's ranking.
+    fn announced_expensive(stepped: &ReduceResult) -> usize {
+        stepped
+            .events
+            .iter()
+            .filter(|event| {
+                matches!(event, GameEvent::CardAnnounced { def_id, .. }
+                    if AI_SEARCH.expensive_def_ids.contains(&def_id.as_str()))
+            })
+            .count()
+    }
+
+    #[test]
+    fn r5679000_ending_the_turn_into_an_enemy_wardrum_blobs_start_of_turn_pays_for_its_ranking() {
+        let s = under_blob("p2");
+        let end = ActionBody::EndTurn;
+        assert_eq!(
+            surcharge_nodes(s.state(), AI, &end),
+            0,
+            "nothing in End turn says so up front"
+        );
+        let stepped = reduce_unpiloted(s.state(), &Action::new(end.clone(), AI, "charge".to_string()));
+        assert!(stepped.error.is_none());
+        assert!(
+            stepped.events.iter().any(|event| matches!(
+                event,
+                GameEvent::TurnStarted {
+                    player: PlayerId::P2,
+                    ..
+                }
+            )),
+            "the step starts the Blob's controller's turn"
+        );
+        let expensive = AI_SEARCH.expensive_def_nodes as usize;
+        let charged = announced_surcharge_nodes(s.state(), &end, &stepped);
+        assert_eq!(charged, expensive * (1 + announced_expensive(&stepped)));
+        assert!(
+            nodes_for(s.state(), &end) > charged,
+            "the step's node beside the ranking's"
+        );
+    }
+
+    #[test]
+    fn r5679000_a_wardrum_blob_whose_turn_the_step_does_not_start_costs_nothing() {
+        let s = under_blob("p1");
+        let end = ActionBody::EndTurn;
+        let stepped = reduce_unpiloted(s.state(), &Action::new(end.clone(), AI, "charge".to_string()));
+        assert!(stepped.error.is_none());
+        assert_eq!(announced_surcharge_nodes(s.state(), &end, &stepped), 0);
+    }
+}

@@ -36,10 +36,8 @@ async fn r1834005_never_in_the_ledger() {
 
     // BOT_COSMETIC_MIN_OWNERS people own every full art on its card, granted a day past the floor.
     let granted_at = now - (BOT_COSMETIC_MIN_AGE_DAYS + 1) * DAY;
-    let arts: Vec<&Cosmetic> = registry()
-        .iter()
-        .filter(|cosmetic| cosmetic.kind == CosmeticKind::FullArt)
-        .collect();
+    let arts: Vec<&Cosmetic> =
+        registry().iter().filter(|cosmetic| cosmetic.kind == CosmeticKind::FullArt).collect();
     for n in 0..BOT_COSMETIC_MIN_OWNERS {
         let input = ProfileCreateInput {
             user_id: format!("r1834005-person-{n}"),
@@ -90,12 +88,8 @@ async fn r1834005_never_in_the_ledger() {
     let (seed, worn) = (0..SEED_SEARCH)
         .map(|n| format!("r1834005-ledger-{n}"))
         .find_map(|seed| {
-            let drawn = draw_wardrobe(
-                &format!("{seed}:{LEDGER_BOT}"),
-                fit,
-                &listed,
-                &OwnedCosmetics::default(),
-            );
+            let drawn =
+                draw_wardrobe(&format!("{seed}:{LEDGER_BOT}"), fit, &listed, &OwnedCosmetics::default());
             (!drawn.cards.is_empty()).then_some((seed, drawn))
         })
         .expect("a seed that draws the bot a wardrobe");
@@ -103,10 +97,7 @@ async fn r1834005_never_in_the_ledger() {
     let done = refresh_pool(&app, &seed, now).await.expect("a refresh");
     let bots = q!(app, bots_list());
     assert_eq!(done.dressed, bots.len(), "every active bot is dressed");
-    let ours = bots
-        .iter()
-        .find(|bot| bot.profile_id == LEDGER_BOT)
-        .expect("the bot");
+    let ours = bots.iter().find(|bot| bot.profile_id == LEDGER_BOT).expect("the bot");
     let cosmetics = ours.cosmetics.as_ref().expect("its cosmetics, on its row");
     assert_eq!(cosmetics.wardrobe, worn);
     assert_eq!(cosmetics.drawn_at, now);
@@ -118,22 +109,14 @@ async fn r1834005_never_in_the_ledger() {
     // no collection, and no owner count of people.
     for bot in &bots {
         assert!(bot.cosmetics.is_some(), "{} is dressed", bot.profile_id);
-        assert_eq!(
-            q!(app, economy_cosmetics_get(&bot.profile_id)),
-            OwnedCosmetics::default()
-        );
-        assert_eq!(
-            q!(app, economy_ledger_get(&bot.profile_id)),
-            EconomyLedger::default()
-        );
+        assert_eq!(q!(app, economy_cosmetics_get(&bot.profile_id)), OwnedCosmetics::default());
+        assert_eq!(q!(app, economy_ledger_get(&bot.profile_id)), EconomyLedger::default());
         assert!(q!(app, economy_card_picks_get(&bot.profile_id)).is_empty());
         assert!(q!(app, collection_get(&bot.profile_id)).is_empty());
     }
     assert_eq!(q!(app, economy_cosmetic_owners()), owners);
 
-    let again = refresh_pool(&app, &format!("{seed}-again"), now)
-        .await
-        .expect("a refresh");
+    let again = refresh_pool(&app, &format!("{seed}-again"), now).await.expect("a refresh");
     assert_eq!(again.dressed, 0);
     assert_eq!(q!(app, bots_list()), bots);
 }

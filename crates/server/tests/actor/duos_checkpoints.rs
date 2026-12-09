@@ -49,10 +49,7 @@ async fn people(app: &Arc<App>, four: bool) -> Vec<String> {
 fn live_row(match_id: &str, seed: &str, people: &[String]) -> DuosMatch {
     let random = DuosChoice::Random { lean: None };
     let team_b = if people.len() == 4 {
-        TeamBChoices::People {
-            b1: &random,
-            b2: &random,
-        }
+        TeamBChoices::People { b1: &random, b2: &random }
     } else {
         TeamBChoices::Ai(Difficulty::Easy)
     };
@@ -111,11 +108,7 @@ fn policy_move(state: &DuosState, policy: &mut Rng, seq: usize) -> Option<DuosAc
         .into_iter()
         .filter(|body| !ai_forbidden(body))
         .collect();
-    Some(DuosAction {
-        seat,
-        nonce: format!("cp-{seq}"),
-        body: policy.pick(&legal)?.clone(),
-    })
+    Some(DuosAction { seat, nonce: format!("cp-{seq}"), body: policy.pick(&legal)?.clone() })
 }
 
 fn game(match_id: &str, people: &[String], length: usize) -> (DuosMatch, Vec<DuosAction>) {
@@ -169,10 +162,7 @@ async fn stored_row(app: &App, match_id: &str) -> DuosMatch {
 }
 
 async fn actor_of(app: &Arc<App>, match_id: &str) -> DuosActor {
-    registry(app)
-        .actor_for(app, match_id)
-        .await
-        .expect("the rebuilt actor")
+    registry(app).actor_for(app, match_id).await.expect("the rebuilt actor")
 }
 
 fn from_seq(logs: &RecordingLogger) -> Value {
@@ -182,10 +172,7 @@ fn from_seq(logs: &RecordingLogger) -> Value {
 fn folded(row: &DuosMatch, actions: &[DuosAction]) -> DuosState {
     let result = engine::fold(
         Pinned::default(),
-        &DuosReplayInput {
-            options: engine::create_options(row),
-            log: actions.to_vec(),
-        },
+        &DuosReplayInput { options: engine::create_options(row), log: actions.to_vec() },
     );
     assert_eq!(result.refused_at, None, "the log folds whole");
     result.state
@@ -207,10 +194,7 @@ async fn seen(actor: &DuosActor) -> Seen {
     Seen {
         hash: actor.hash(),
         next_seq: actor.next_seq(),
-        views: DUOS_SEATS
-            .iter()
-            .map(|seat| to_json(&actor.view_for(*seat)))
-            .collect(),
+        views: DUOS_SEATS.iter().map(|seat| to_json(&actor.view_for(*seat))).collect(),
     }
 }
 
@@ -227,11 +211,7 @@ fn seen_folded(row: &DuosMatch, actions: &[DuosAction]) -> Seen {
 }
 
 async fn ack_of(actor: &DuosActor, action: &DuosAction) -> Value {
-    to_json(
-        &actor
-            .submit(action.seat, action.nonce.clone(), DuosActionBody::Concede)
-            .await,
-    )
+    to_json(&actor.submit(action.seat, action.nonce.clone(), DuosActionBody::Concede).await)
 }
 
 async fn drained(app: &Arc<App>, four: bool) -> (DuosMatch, Vec<DuosAction>) {
@@ -307,26 +287,15 @@ async fn a_two_v_two_match_resumed_from_its_checkpoint_shows_all_four_seats_a_fu
 
     // R3731002: team B's people play on from the resumed state too.
     let next = &actions[LOGGED + TAIL];
-    assert!(matches!(
-        next.seat,
-        DuosSeat::B1 | DuosSeat::B2 | DuosSeat::A1 | DuosSeat::A2
-    ));
+    assert!(matches!(next.seat, DuosSeat::B1 | DuosSeat::B2 | DuosSeat::A1 | DuosSeat::A2));
     let seq = LOGGED + TAIL + 1;
     assert_eq!(
-        to_json(
-            &resumed
-                .submit(next.seat, next.nonce.clone(), next.body.clone())
-                .await
-        ),
+        to_json(&resumed.submit(next.seat, next.nonce.clone(), next.body.clone()).await),
         json!({ "type": "ack", "nonce": next.nonce, "seq": seq })
     );
     assert_eq!(registry(&app).stop_all().await, 1);
     let stored = checkpoints(&app).await;
-    assert_eq!(
-        stored.len(),
-        1,
-        "the later checkpoint takes the earlier one's place"
-    );
+    assert_eq!(stored.len(), 1, "the later checkpoint takes the earlier one's place");
     assert_eq!(stored[0].seq, seq as i64);
     assert_eq!(stored[0].nonce, next.nonce);
 
@@ -357,54 +326,15 @@ async fn a_coop_checkpoint_that_fails_a_check_is_refused_and_the_whole_log_is_fo
     assert_eq!(from_seq(&logs), json!(0));
     assert_eq!(reference, seen_folded(&row, &actions[..LOGGED]));
 
-    let rehashed = |body: String| MatchCheckpointRow {
-        body_hash: fnv1a32_utf16(&body),
-        body,
-        ..good.clone()
-    };
+    let rehashed =
+        |body: String| MatchCheckpointRow { body_hash: fnv1a32_utf16(&body), body, ..good.clone() };
     let poisons: Vec<(&str, MatchCheckpointRow)> = vec![
-        (
-            "version",
-            MatchCheckpointRow {
-                checkpoint_version: MATCH_CHECKPOINT_VERSION + 1,
-                ..good.clone()
-            },
-        ),
-        (
-            "rules",
-            MatchCheckpointRow {
-                rules: "0000000000000000".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "catalog",
-            MatchCheckpointRow {
-                catalog_version: "v0.0.1-old".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "seq",
-            MatchCheckpointRow {
-                seq: LOGGED as i64 + 5,
-                ..good.clone()
-            },
-        ),
-        (
-            "nonce",
-            MatchCheckpointRow {
-                nonce: "not-logged".to_string(),
-                ..good.clone()
-            },
-        ),
-        (
-            "hash",
-            MatchCheckpointRow {
-                body_hash: "00000000".to_string(),
-                ..good.clone()
-            },
-        ),
+        ("version", MatchCheckpointRow { checkpoint_version: MATCH_CHECKPOINT_VERSION + 1, ..good.clone() }),
+        ("rules", MatchCheckpointRow { rules: "0000000000000000".to_string(), ..good.clone() }),
+        ("catalog", MatchCheckpointRow { catalog_version: "v0.0.1-old".to_string(), ..good.clone() }),
+        ("seq", MatchCheckpointRow { seq: LOGGED as i64 + 5, ..good.clone() }),
+        ("nonce", MatchCheckpointRow { nonce: "not-logged".to_string(), ..good.clone() }),
+        ("hash", MatchCheckpointRow { body_hash: "00000000".to_string(), ..good.clone() }),
         ("body", rehashed("{".to_string())),
         ("shape", rehashed(good.body.replacen('{', "{\"stale\":1,", 1))),
     ];
@@ -443,11 +373,7 @@ async fn a_two_v_two_match_checkpoints_every_min_actions_rows_as_it_runs_and_a_c
     for (n, action) in actions.iter().enumerate() {
         let seq = n + 1;
         assert_eq!(
-            to_json(
-                &actor
-                    .submit(action.seat, action.nonce.clone(), action.body.clone())
-                    .await
-            ),
+            to_json(&actor.submit(action.seat, action.nonce.clone(), action.body.clone()).await),
             json!({ "type": "ack", "nonce": action.nonce, "seq": seq }),
             "at seq {seq}"
         );
@@ -466,10 +392,7 @@ async fn a_two_v_two_match_checkpoints_every_min_actions_rows_as_it_runs_and_a_c
     actor.idle().await;
     let stored = checkpoints(&app).await;
     assert_eq!(stored.len(), 1);
-    assert_eq!(
-        stored[0].seq, MATCH_CHECKPOINT_MIN_ACTIONS,
-        "the next is due at twice the interval"
-    );
+    assert_eq!(stored[0].seq, MATCH_CHECKPOINT_MIN_ACTIONS, "the next is due at twice the interval");
     assert_eq!(logs.named("duos.checkpoint.written").len(), 1);
 
     registry(&app).stop(MATCH_ID).await;
@@ -489,10 +412,7 @@ async fn the_restart_drain_checkpoints_each_long_coop_match_and_passes_over_a_sh
     let people = people(&app, false).await;
     let short = usize::try_from(MATCH_CHECKPOINT_MIN_ACTIONS - 1).expect("a small count");
     let mut ids = Vec::new();
-    for (match_id, length) in [
-        ("duos-checkpoints-long", LOGGED),
-        ("duos-checkpoints-short", short),
-    ] {
+    for (match_id, length) in [("duos-checkpoints-long", LOGGED), ("duos-checkpoints-short", short)] {
         let (row, actions) = game(match_id, &people, length);
         write_match(&app, &row).await;
         append(&app, &rows_of(&row, 1, &actions)).await;
@@ -549,16 +469,11 @@ async fn a_coop_match_ending_after_a_checkpoint_rebuild_drops_its_checkpoint() {
     assert_eq!(checkpoints(&app).await.len(), 1);
 
     // B11: a team concedes once both its people have.
-    for (n, (seat, nonce)) in [(DuosSeat::A1, "a1-concede"), (DuosSeat::A2, "a2-concede")]
-        .into_iter()
-        .enumerate()
+    for (n, (seat, nonce)) in
+        [(DuosSeat::A1, "a1-concede"), (DuosSeat::A2, "a2-concede")].into_iter().enumerate()
     {
         assert_eq!(
-            to_json(
-                &resumed
-                    .submit(seat, nonce.to_string(), DuosActionBody::Concede)
-                    .await
-            ),
+            to_json(&resumed.submit(seat, nonce.to_string(), DuosActionBody::Concede).await),
             json!({ "type": "ack", "nonce": nonce, "seq": LOGGED + TAIL + 1 + n })
         );
     }
@@ -588,12 +503,7 @@ async fn a_whole_coop_games_states_checkpoint_and_pass_their_checks() {
         let action = policy_move(&state, &mut policy, seq).expect("a move");
         rows.extend(rows_of(&row, seq, std::slice::from_ref(&action)));
         let result = engine::reduce(Pinned::default(), &state, &action);
-        assert!(
-            result.error.is_none(),
-            "{} at seq {seq}: {:?}",
-            row.seed,
-            result.error
-        );
+        assert!(result.error.is_none(), "{} at seq {seq}: {:?}", row.seed, result.error);
         state = result.state;
         if !seq.is_multiple_of(WHOLE_GAME_STRIDE) && state.result.is_none() {
             continue;
@@ -605,21 +515,9 @@ async fn a_whole_coop_games_states_checkpoint_and_pass_their_checks() {
         let read = verify(&checkpoint, &row, &rows).unwrap_or_else(|refusal| {
             panic!("{} at seq {seq}: refused for its {}", row.seed, refusal.as_str())
         });
-        assert_eq!(
-            duos_hash(&read.state),
-            duos_hash(&state),
-            "{} at seq {seq}",
-            row.seed
-        );
+        assert_eq!(duos_hash(&read.state), duos_hash(&state), "{} at seq {seq}", row.seed);
         checked += 1;
     }
-    assert!(
-        state.result.is_some(),
-        "the game ends within {WHOLE_GAME_CAP} moves"
-    );
-    assert!(
-        checked >= rows.len() / WHOLE_GAME_STRIDE,
-        "{checked} of {} rows",
-        rows.len()
-    );
+    assert!(state.result.is_some(), "the game ends within {WHOLE_GAME_CAP} moves");
+    assert!(checked >= rows.len() / WHOLE_GAME_STRIDE, "{checked} of {} rows", rows.len());
 }

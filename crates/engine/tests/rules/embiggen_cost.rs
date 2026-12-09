@@ -8,6 +8,7 @@
 //! and R455 moves both.
 
 use jackioh_engine::modifiers::add_modifier;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{act, act_result, in_hand, sink_for};
@@ -104,7 +105,7 @@ fn cases() -> Vec<Prices> {
 /// p1's main phase, the fixture in hand on the asked face with the case's prices, and `mana`.
 fn holding(prices: &Prices, radiant: bool, mana: i32) -> (GameState, String) {
     let mut state = pb_playing("embiggen-cost");
-    let card = only(&in_hand(&mut state, &embiggen_field().id, PlayerId::P1, 1));
+    let card = only(&in_hand(&mut state, &embiggen_field().id, P1, 1));
     {
         let held = find_instance_mut(&mut state, &card.id).expect("the card is in hand");
         held.radiant = radiant;
@@ -115,7 +116,7 @@ fn holding(prices: &Prices, radiant: bool, mana: i32) -> (GameState, String) {
     for kind in &prices.mods {
         add_modifier(
             &mut sink_for(&mut state),
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             kind.clone(),
         );
@@ -126,7 +127,7 @@ fn holding(prices: &Prices, radiant: bool, mana: i32) -> (GameState, String) {
 
 fn shown(state: &GameState, viewer: PlayerId, id: &str) -> Option<CardView> {
     let view = view_for(state, viewer);
-    let hand = if viewer == PlayerId::P1 {
+    let hand = if viewer == P1 {
         view.you.hand
     } else {
         view.opponent.hand
@@ -167,7 +168,7 @@ fn charged(before: &GameState, result: &ReduceResult) -> (i32, i32) {
 
 /// The prices `legal_actions` offers the card at, as its plays' `embiggen` flags.
 fn offered(state: &GameState, id: &str) -> Vec<Option<bool>> {
-    let mut flags: Vec<Option<bool>> = plays_in(state, PlayerId::P1, id)
+    let mut flags: Vec<Option<bool>> = plays_in(state, P1, id)
         .into_iter()
         .filter_map(|action| match action {
             ActionBody::Play { embiggen, .. } => Some(embiggen),
@@ -243,7 +244,7 @@ fn view_offers_and_charges(prices: &Prices) {
     for radiant in [false, true] {
         let what = format!("{} (radiant {radiant})", prices.name);
         let (state, id) = holding(prices, radiant, prices.embiggened);
-        let card = shown(&state, PlayerId::P1, &id).expect("p1 sees its own hand card");
+        let card = shown(&state, P1, &id).expect("p1 sees its own hand card");
         assert_eq!(
             card.cost, prices.normal,
             "{what}: the view's cost is the normal price"
@@ -290,7 +291,7 @@ fn r81_one_mana_short_of_the_views_embiggen_cost_the_embiggened_play_is_neither_
         for radiant in [false, true] {
             let what = format!("{} (radiant {radiant})", prices.name);
             let (state, id) = holding(&prices, radiant, prices.embiggened - 1);
-            let card = shown(&state, PlayerId::P1, &id).expect("p1 sees its own hand card");
+            let card = shown(&state, P1, &id).expect("p1 sees its own hand card");
             assert_eq!(
                 card.embiggen_cost,
                 Some(prices.embiggened),
@@ -314,23 +315,23 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
     let prices = &cases()[0];
     let (mut state, id) = holding(prices, false, EMBIGGEN);
     // A card with one price has none.
-    let plain = only(&in_hand(&mut state, "pb-three-spell", PlayerId::P1, 1));
+    let plain = only(&in_hand(&mut state, "pb-three-spell", P1, 1));
     assert_eq!(
-        shown(&state, PlayerId::P1, &plain.id).map(|card| card.embiggen_cost),
+        shown(&state, P1, &plain.id).map(|card| card.embiggen_cost),
         Some(None),
         "a one-price card carries no embiggenCost"
     );
     // p2 sees p1's hand as a count: no card or price.
     assert!(matches!(
-        view_for(&state, PlayerId::P2).opponent.hand,
+        view_for(&state, P2).opponent.hand,
         HandView::Count { .. }
     ));
-    assert_eq!(shown(&state, PlayerId::P2, &id), None);
+    assert_eq!(shown(&state, P2, &id), None);
 
     // R434: at game over p2 reads p1's hand in full, still without embiggenCost.
     let over = act(&state, json!({ "type": "concede", "playerId": "p2" }));
     assert!(over.result.is_some());
-    let revealed = shown(&over, PlayerId::P2, &id).expect("the hand is revealed at the end");
+    let revealed = shown(&over, P2, &id).expect("the hand is revealed at the end");
     assert_eq!(
         revealed.embiggen_cost, None,
         "the opponent's revealed card carries no embiggenCost"
@@ -340,8 +341,7 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
         &state,
         json!({ "type": "play", "instanceId": id, "zone": { "row": "backrow", "lane": 1 }, "embiggen": true, "playerId": "p1" }),
     );
-    let field =
-        serde_json::to_value(view_for(&after, PlayerId::P1).you.backrow).expect("the backrow serializes");
+    let field = serde_json::to_value(view_for(&after, P1).you.backrow).expect("the backrow serializes");
     assert!(
         !field.to_string().contains("embiggenCost"),
         "no backrow view carries embiggenCost"

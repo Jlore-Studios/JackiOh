@@ -415,6 +415,22 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
+// QueueRefs is the head commits of `branch`'s merge-queue refs (`gh-readonly-queue/<branch>/…`), one
+// for each entry the queue builds, read by a conditional request that costs no rate limit while
+// they are unchanged; `events.EvacQueue` reads it before the queue's order.
+func (x *GitHub) QueueRefs(branch string) []string {
+	answer := x.Request("GET", x.r()+"/git/matching-refs/heads/gh-readonly-queue/"+quote(branch, "/"), nil, "",
+		false, true)
+	list, _ := answer.([]any)
+	out := []string{}
+	for _, item := range objs(list) {
+		if sha := py.OrStr(item.Obj("object").Get("sha"), ""); sha != "" {
+			out = append(out, sha)
+		}
+	}
+	return out
+}
+
 // QueueEntry is a pull request in a merge queue: its number, and the head commit of its build's
 // `gh-readonly-queue` ref and when the queue made it ("" and zero while it has none: the queue
 // makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.tf).

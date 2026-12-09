@@ -43,7 +43,7 @@ export function installUiSounds(
   const listen = {
     // Capture phase: a component that stops propagation still gets its tick.
     capture: true,
-    // Stryker disable next-line BooleanLiteral: neither listener calls preventDefault, so a passive listener and an active one behave alike
+    // Stryker disable next-line BooleanLiteral: no preventDefault, so passive and active behave alike
     passive: true,
   };
   host.addEventListener("click", onClick, listen);

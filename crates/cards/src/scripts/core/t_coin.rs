@@ -1,6 +1,5 @@
 //! T-coin The Coin (SPEC §7, §2.1, §2.3; R244, R245). Radiant changes only the number (§8 Conventions).
-//! No card generates it: §2.1 deals one to the seat going second (R244), the engine's setup
-//! (`dealCoins`). The mana is §2.3's temporary mana, on `mana.current` and never `max` (or a
+//! §2.1 deals one to the seat going second (R244), the engine's setup (`dealCoins`); §7's row names the cards that make it. The mana is §2.3's temporary mana, on `mana.current` and never `max` (or a
 //! handicapped seat's `manaCap`, R181); `gainMana` defaults `player` to "self" (§6.3). Token-ness is
 //! data (§7): it keeps the card out of every deck (§2.6, §9.4 L3, R184), pool and Discover (§5.1);
 //! `isUnitToken` is false for a Spell, so it goes to the graveyard (R11).
@@ -34,14 +33,10 @@ mod tests {
     use jackioh_engine::replay::{FoldArgs, fold, hash_state};
     use jackioh_engine::setup::{deal_coins, mulligan_prompt_for};
     use jackioh_engine::state::create_game;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::view_for::view_for;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEED: &str = "t-coin";
 
@@ -114,8 +109,6 @@ mod tests {
     fn ids_of_defs<'a>(defs: impl IntoIterator<Item = &'a CardDef>) -> Vec<String> {
         defs.into_iter().map(|card| card.id.clone()).collect()
     }
-
-    use crate::js;
 
     fn step(state: &mut GameState, log: &mut Vec<Action>, player_id: PlayerId, action: ActionBody) {
         let stamped = Action::new(action, player_id, format!("s{}", log.len()));

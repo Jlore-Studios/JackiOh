@@ -1,12 +1,10 @@
 //! What one card total costs the kept snapshot (R3067000), weighed on a counted heap.
 //!
-//! Each `CardTotal` once held its five sparse parts inline whether empty or not (R4552001, R4552002,
-//! R4672003, R4673001): 1,600 bytes a total where 312 had been, and loading the snapshot got the game
-//! server killed, dropping every live game on it. R4965000 bounds how many totals the snapshot keeps. This
-//! binary bounds what each one costs, the heap included, which `sparse.rs`'s `size_of` test does not weigh.
+//! Inline sparse parts (R4552001, R4552002, R4672003, R4673001) once made a total 1,600 bytes, not 312, and
+//! loading the snapshot got the server killed. R4965000 bounds the count of totals; this binary bounds each
+//! one's cost, heap included, which `sparse.rs`'s `size_of` test does not weigh.
 //!
-//! A binary of its own, because its allocator counts every allocation: in the `server` binary the count
-//! slowed the other tests by about a fifth.
+//! Its own binary: the counting allocator slowed the `server` binary's tests by about a fifth.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -79,27 +77,18 @@ const KEPT_TOTAL_BUDGET_BYTES: usize = 600;
 
 const PATCH: &str = "v0.6.15";
 
-/// Every deck card's totals row under every source, mode and pilot of one patch, its tallies as JSON (as
-/// `card_totals.stats` held them before R5366000 moved them to `card_tallies`' columns), with no sparse part.
+/// Every deck card's totals row under every source, mode and pilot of one patch, tallies as JSON (the
+/// `card_totals.stats` shape before R5366000), with no sparse part.
 fn rows() -> Vec<(TotalsKey, String, Vec<u8>)> {
     let plays = deck_play_versions();
     let cards: IndexSet<&str> = plays.iter().map(|play| play.card.as_str()).collect();
     assert!(cards.len() > 200, "{} deck cards", cards.len());
-    let tally = |games: i32| Tally {
-        games,
-        wins: games / 2,
-        draws: 1,
-    };
+    let tally = |games: i32| Tally { games, wins: games / 2, draws: 1 };
     let mut rows = Vec::new();
     for &source in GAME_SOURCES {
         for &mode in GAME_MODES {
             for &pilot in PILOTS {
-                let key = TotalsKey {
-                    patch: PATCH.to_string(),
-                    source,
-                    mode,
-                    pilot,
-                };
+                let key = TotalsKey { patch: PATCH.to_string(), source, mode, pilot };
                 for card in &cards {
                     let stats = CardStats {
                         in_deck: tally(40),

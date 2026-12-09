@@ -50,12 +50,7 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// The Call to Chaos pool of the sets that ship (R380, R1420, R2200004), this edition among them.
     const SHIPPED_EDITIONS: [&str; 8] = [
@@ -68,10 +63,9 @@ mod tests {
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
     ];
-    const RUSH_TOKEN: &str = "core-t-rush";
     const DESIGN: &str = "traininggrounds-040";
     const GOLEM: &str = "traininggrounds-039-1";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
 
     /// What every Call to Chaos prints (R3135000): entry 9's adds cost it, no override.
@@ -344,7 +338,7 @@ mod tests {
         }
 
         #[test]
-        fn r2200001_entry_fortify_summons_three_tokens_then_gives_every_unit_card_taunt_and_divine_shield() {
+        fn r2200001_entry_fortify_summons_two_tokens_then_gives_every_unit_card_taunt_and_divine_shield() {
             let mut p1 = side(false, json!([BEAR]));
             p1["field"] = json!([{ "def": VANILLA, "lane": 4 }]);
             p1["library"] = json!([VANILLA, BEAR, VANILLA]);

@@ -1,6 +1,6 @@
 //! SPEC §8.13 IA #100 Iterator (R4577000).
 //! IA #2 Scrap Prototype's shape: the Death shuffles a fresh copy of the face that died, with
-//! `buff` (R4577002), so a copy of a copy is 5/5 again. A full library refuses it (R80, R316).
+//! `buff` (R4577002), so a copy of a copy is no bigger than the first. A full library refuses it (R80, R316).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -39,12 +39,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const FILLER: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool) -> Scenario {

@@ -1,8 +1,8 @@
-//! SPEC §8.10 Stinkyscape 155 Comet Crash (R386, R385, R638, R688, R1850006, R1840000).
+//! SPEC §8.10 Stinkyscape 155 Comet Crash (R386, R385, R638, R688, R1850006, R1840000, R2250000).
 //! The Lock lands as it enters, any way it enters, and outlasts it (R1850006, R688); Brittle 1 crumbles it
 //! at its controller's first start of turn two or more turns after it arrived (§6.1, R385, R638). Death, a
 //! backrow card's (§6.2), on any destroy, Brittle's included: `gain_resources` of `resources` random
-//! Resources into its controller's hand (R1840000), Radiant ones on Radiant (R386).
+//! Resources into its controller's hand (R2250000), Radiant ones on Radiant (R386).
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
@@ -29,14 +29,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
-    const NETHER: &str = "core-088"; // Twisting Nether
 
     fn crash(radiant: bool) -> Scenario {
         scenario(json!({

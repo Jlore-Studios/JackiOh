@@ -1,6 +1,5 @@
-// CLAUDE.md rule 7: bearer tokens are not game state, so browser storage stays in this module.
-// Per-tab `sessionStorage` limits token persistence (R632); migrate shared tokens and prefer it to the
-// M8 fixture in `localStorage` (e2e/README.md A6). Pending addresses are non-secret; recovery stays per tab (R193).
+// Rule 7: tokens are not game state; browser storage stays here. Per-tab `sessionStorage` (R632) wins over
+// the M8 fixture in `localStorage` (A6). Pending addresses are non-secret; recovery stays per tab (R193).
 
 import { AUTH_PENDING_ADDRESS_TTL_SECONDS } from "@jackioh/server-config";
 import { clearReadCache } from "./readCache.ts";
@@ -80,9 +79,8 @@ export function clearSession(): void {
   removeStored(E2E_SESSION_STORAGE_KEY, localStorageOrNull());
 }
 
-// Pending sign-up and reset addresses (R193).
-// Sign-up hints never authenticate; the reset address prevents recovery-link account swaps. Both expire with
-// `AUTH_PENDING_ADDRESS_TTL_SECONDS` (R192) and clear on sign-in or sign-out.
+// Pending addresses (R193): hints that never authenticate; the reset one blocks recovery-link account swaps.
+// They expire (R192) and clear on sign-in or sign-out.
 
 export const PENDING_EMAIL_STORAGE_KEY = "jackioh.auth.pendingEmail";
 
@@ -170,10 +168,8 @@ export function forgetPendingAddresses(): void {
   forgetPendingReset();
 }
 
-// R3147002: the provider a removed new account signed in with, which the player means to link to the
-// account they already had. Kept across the sign-in (which may leave for a provider and come back) for
-// `AUTH_PENDING_ADDRESS_TTL_SECONDS`; it only words `/login` and opens `/account`'s linking, and a sign-out
-// forgets it.
+// R3147002: a removed new account's provider, to link to the old account. Kept across the sign-in; it only
+// words `/login` and opens `/account`'s linking; sign-out forgets it.
 
 export const LINK_AFTER_SIGN_IN_STORAGE_KEY = "jackioh.auth.linkAfterSignIn";
 

@@ -6,6 +6,7 @@
 //! for itself (R61). Cross-turn cases keep a card in hand or a unit on board so R82's auto turn end never
 //! skips a turn.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 const MAGIC_JAMMED: &str = "core-036";
@@ -48,11 +49,7 @@ fn offered_attacks(g: &Scenario, card: &CardInstance) -> Vec<String> {
     legal_actions(g.state(), live.controller)
         .into_iter()
         .filter_map(|action| match action {
-            ActionBody::Attack {
-                attacker_id,
-                target_id,
-                ..
-            } if attacker_id == live.id => Some(target_id),
+            ActionBody::Attack { attacker_id, target_id, .. } if attacker_id == live.id => Some(target_id),
             _ => None,
         })
         .collect()
@@ -67,13 +64,7 @@ fn offers_switch(g: &Scenario, card: &CardInstance) -> bool {
 
 fn expect_entered_now(g: &Scenario, card: &CardInstance) {
     let live = g.card(card).clone();
-    assert_eq!(
-        live.summoned_turn,
-        Some(g.state().turn),
-        "{} ({}) summonedTurn",
-        live.id,
-        live.def_id
-    );
+    assert_eq!(live.summoned_turn, Some(g.state().turn), "{} ({}) summonedTurn", live.id, live.def_id);
     assert_eq!(
         serde_json::to_value(live.exertion).unwrap(),
         json!({ "attacked": false, "switched": false }),
@@ -91,12 +82,7 @@ fn keyword_kinds(g: &Scenario, card: &CardInstance) -> Vec<String> {
     g.stats(card)
         .keywords
         .iter()
-        .map(|k| {
-            serde_json::to_value(k).unwrap()["kind"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string()
-        })
+        .map(|k| serde_json::to_value(k).unwrap()["kind"].as_str().unwrap_or_default().to_string())
         .collect()
 }
 
@@ -391,14 +377,7 @@ mod r171_with_the_cards_that_change_control {
         // p1's lane-5 Vanilla bounces at 0 and never changes sides (R14).
         g.expect_in_zone(&outbound, "hand");
         // p2's lane-1 7/7 crosses and has entered p1's side (R14, R171).
-        let changed: Vec<String> = g
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let changed: Vec<String> = collect_events!(g.last_events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
         assert_eq!(changed, std::slice::from_ref(&inbound.id));
         assert_eq!(g.card(&inbound).summoned_turn, Some(g.state().turn));
         assert_eq!(offered_attacks(&g, &inbound), Vec::<String>::new());
@@ -537,29 +516,15 @@ mod r172_a_stolen_unit_dies_as_its_controllers {
             .collect();
         assert_eq!(died.len(), 1);
         assert!(
-            matches!(
-                died[0],
-                GameEvent::Destroyed {
-                    owner: PlayerId::P1,
-                    ..
-                }
-            ),
+            matches!(died[0], GameEvent::Destroyed { owner: PlayerId::P1, .. }),
             "{:?} should match {{ owner: \"p1\" }}",
             died[0]
         );
         assert!(g.card(&mine).radiant);
         assert!(!g.card(&theirs).radiant);
         assert!(g.unit("p1", 2).is_none());
-        assert!(
-            g.pile("p1", "graveyard")
-                .iter()
-                .any(|card| card.id == saintess.id)
-        );
-        assert!(
-            !g.pile("p2", "graveyard")
-                .iter()
-                .any(|card| card.id == saintess.id)
-        );
+        assert!(g.pile("p1", "graveyard").iter().any(|card| card.id == saintess.id));
+        assert!(!g.pile("p2", "graveyard").iter().any(|card| card.id == saintess.id));
     }
 
     #[test]
@@ -587,10 +552,7 @@ mod r172_a_stolen_unit_dies_as_its_controllers {
         g.attack(&second, &defender);
 
         let copy = g.unit("p1", 1);
-        assert_eq!(
-            copy.as_ref().map(|c| c.def_id.clone()),
-            Some(RIGHT_HOUSE.to_string())
-        );
+        assert_eq!(copy.as_ref().map(|c| c.def_id.clone()), Some(RIGHT_HOUSE.to_string()));
         assert_eq!(copy.as_ref().map(|c| c.radiant), Some(false));
         assert_eq!(copy.as_ref().map(|c| c.controller), Some(PlayerId::P1));
         assert_eq!(g.unit("p1", 2).map(|c| c.id), Some(defender.id.clone()));
@@ -626,16 +588,9 @@ mod r61_a_played_permanent_rotated_onto_the_traps_side_is_not_its_own_fuse_targe
         g.play(&silas, json!({ "zone": 5, "modes": ["right"] }));
 
         // p2's trap answers p1's played Unit (R17): "Fuse it onto a random permanent of yours of that type".
-        assert!(
-            g.events()
-                .iter()
-                .any(|event| event.event_type() == GameEventType::TrapFired)
-        );
-        let fused: Vec<&GameEvent> = g
-            .events()
-            .iter()
-            .filter(|event| event.event_type() == GameEventType::Fused)
-            .collect();
+        assert!(g.events().iter().any(|event| event.event_type() == GameEventType::TrapFired));
+        let fused: Vec<&GameEvent> =
+            g.events().iter().filter(|event| event.event_type() == GameEventType::Fused).collect();
         assert_eq!(fused.len(), 1);
         assert!(
             matches!(fused[0], GameEvent::Fused { result_instance_id, .. } if *result_instance_id == pointmaster.id),
@@ -674,9 +629,7 @@ mod r14_radiant_silly_silas_bounces_only_the_cards_that_would_move_to_the_oppone
             "lane": 1,
         });
         assert!(
-            g.last_events()
-                .iter()
-                .any(|event| serde_json::to_value(event).unwrap() == expected),
+            g.last_events().iter().any(|event| serde_json::to_value(event).unwrap() == expected),
             "the last step's events should hold {expected}"
         );
     }

@@ -83,20 +83,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events_json;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MY_PAWN: &str = "core-096";
     const ATTACKER: &str = "stand-in (3) 6/8 R12/16";
     const ANTI_ONESHOT: &str = "core-073";
     const SMALL: &str = "core-t-felinor";
-
-    use crate::js;
 
     fn trigger(face: &str) -> TriggerDef {
         let scripts = script();
@@ -318,14 +310,12 @@ mod tests {
 
     // §8; R44, R84, R152: base trap cancel, lockout, and AI play.
 
-
     const SORCERER: &str = "core-068";
     const JILLIAX: &str = "core-056";
-    const ROCK: &str = "core-066";
-    const STOCKPILE: &str = "core-005";
     const TIMMY: &str = "core-011";
     const GIGA: &str = "core-029";
-    const RIGHT_HOUSE: &str = "core-003";
+    /// #5888 gave Core #3 Right-house defender "Can't attack": a Reborn attacker in its place.
+    const REBORN: &str = "stand-in (1) 1/1 Reborn";
     const CORPSE_EATER: &str = "core-089";
     const POINTMASTER: &str = "core-020";
 
@@ -519,7 +509,7 @@ mod tests {
                         { "def": "core-085", "faceUp": false },
                     ],
                 },
-                "p2": { "hand": [MY_PAWN], "field": [RIGHT_HOUSE], "mana": 4 },
+                "p2": { "hand": [MY_PAWN], "field": [REBORN], "mana": 4 },
             }));
             s.play(MY_PAWN, json!({}));
             let fused = s.backrow(P1, 1).map(|card| card.def_id).unwrap_or_default();
@@ -527,7 +517,7 @@ mod tests {
 
             let attacker = s
                 .unit(P2, 1)
-                .unwrap_or_else(|| panic!("p2 should have its Right-house defender in lane 1"));
+                .unwrap_or_else(|| panic!("p2 should have its Reborn Unit in lane 1"));
             s.attack(&attacker, "hero");
 
             // The second half finds the attacker gone from the stay the declaration named (R174).

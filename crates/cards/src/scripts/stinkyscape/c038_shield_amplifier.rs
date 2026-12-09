@@ -1,5 +1,5 @@
 //! SPEC §8.10 Stinkyscape 38 Shield Amplifier (R1860000, R1852001).
-//! Equip (R1086): played onto one of your Units it fuses into it, the host keeping its zone and taking its
+//! It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one (R1086) fuses it into a host, the host keeping its zone and taking its
 //! stats, keywords and text (R77, R102), Starship Piece only into a piece (R1852001); played alone its
 //! death fuses a copy into its owner's Dormant Starship (R1852000). Survival is read by `after_attack`
 //! (its facts say `survived`) and `after_attacked` (R1026): still standing after that combat's state check,
@@ -52,16 +52,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const AMPLIFIER: &str = "stinkyscape-038";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const CLEAVER: &str = "classic-073"; // Nurse Cleaver
+    const CLEAVER: &str = "classic-073";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn buffed_on(s: &Scenario, id: &str) -> usize {

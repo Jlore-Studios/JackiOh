@@ -9,6 +9,7 @@
 use std::borrow::Borrow;
 use std::cell::Cell;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use serde::Serialize;
 
@@ -90,6 +91,11 @@ pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) ->
         panic!("could not place {def_id} in {} {}", at.row, at.lane);
     }
     find_instance(state, &card.id).cloned().unwrap_or(card)
+}
+
+/// `put` with default options.
+pub fn put_at(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
+    put(state, def_id, at, Value::Null)
 }
 
 pub fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId, count: i32) -> Vec<CardInstance> {
@@ -268,7 +274,7 @@ pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -
 
 /// `run_effect` as p1's.
 pub fn run_as_p1(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
-    run_effect(state, effect, PlayerId::P1)
+    run_effect(state, effect, P1)
 }
 
 /// Hook options with `player` controlling (#2930).
@@ -327,7 +333,7 @@ pub fn apply_now(state: &mut GameState, effect: Effect) {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -352,7 +358,7 @@ pub fn run_on_sink<R>(
 /// Both hands kept, in p1's first main phase.
 pub fn past_the_mulligans(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player]
             .hand
             .iter()

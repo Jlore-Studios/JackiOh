@@ -1,26 +1,24 @@
-// The dev dashboard's Worker (#3074, apps/admin/README.md). Static files never reach this code:
-// wrangler.jsonc's `run_worker_first` sends only `/api/*` here. It hands the routes the dashboard calls
-// (routes.ts) to the site's own Worker through the `SITE` service binding (`jackioh`, or
-// `jackioh-staging`), which gives them to the game server exactly as it does the site's own requests,
-// and answers every other `/api/*` path 404 itself, so admin.jackioh.com reaches nothing of the server
-// but those.
-//
-// It decides nothing else: Cloudflare Access guards the hostname before this runs, and the server
-// checks the bearer token, `DEV_PROFILE_IDS` and (when strict) the session's aal2 on every route.
+// The dev dashboard's Worker (#3074, apps/admin/README.md). Only `/api/*` reaches it: the dashboard's
+// routes (routes.ts) go to the site's Worker via the `SITE` binding, and every other path is a 404, so
+// admin.jackioh.com reaches nothing else of the server. Cloudflare Access guards the hostname, and the
+// server checks the token, `DEV_PROFILE_IDS` and (when strict) aal2 on every route. #6022: this Worker checks
+// Access's token for `AWAKE_PATH`, which never reaches the server (access.ts).
 
-import { forwards } from "./routes.ts";
+import { ACCESS_TOKEN_HEADER, accessVerified, fetchAccessCerts } from "./access.ts";
+import { AWAKE_PATH, forwards } from "./routes.ts";
 
 export { forwards } from "./routes.ts";
 
 export interface Env {
-  /** The site's Worker in this environment (wrangler.jsonc `services`). */
+  /** wrangler.jsonc `services`. */
   SITE: Fetcher;
+  /** #6022: the Access application's AUD tag (a secret). */
+  ACCESS_AUD?: string;
 }
 
 /**
- * #4297: the static security headers the Worker's own 404 carries, kept equal to the site Worker's
- * `SECURITY_HEADERS` (apps/edge/src/routing.ts). The test pins both to `apps/web/public/_headers`,
- * so a drift fails loudly. The dashboard cannot import the edge package: separate deploy units.
+ * #4297: equal to apps/edge/src/routing.ts `SECURITY_HEADERS` (the test pins both to `_headers`); not
+ * imported, since they are separate deploy units.
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
   "X-Content-Type-Options": "nosniff",
@@ -29,7 +27,7 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze(
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 });
 
-/** The server's one error shape (crates/server/src/api/http.rs), for a path this Worker does not hand on. */
+/** crates/server/src/api/http.rs's error shape. */
 export function notFound(): Response {
   return Response.json(
     { error: { code: "not_found", message: "The dev dashboard has no such route." } },
@@ -37,10 +35,24 @@ export function notFound(): Response {
   );
 }
 
+/** #6022: no valid Access token, or no `ACCESS_AUD`. */
+export function refused(configured: boolean): Response {
+  const message = configured
+    ? "Cloudflare Access did not vouch for this request. Reload the page to sign in to Access again."
+    : "This Worker has no ACCESS_AUD set, so it cannot check Cloudflare Access's token.";
+  return Response.json({ error: { code: "forbidden", message } }, { status: 403, headers: { ...SECURITY_HEADERS } });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (!forwards(request.method, pathname)) return notFound();
+    if (pathname === AWAKE_PATH) {
+      const token = request.headers.get(ACCESS_TOKEN_HEADER);
+      if (!(await accessVerified(token, env.ACCESS_AUD, Date.now(), fetchAccessCerts))) {
+        return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");
+      }
+    }
     return env.SITE.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

@@ -42,18 +42,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const METEOR: &str = "stinkyscape-003";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const JILLIAX: &str = "core-056"; // Jilliax: Divine Shield
-    const FILLER: &str = "core-005";
 
     fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health
@@ -90,13 +83,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1848001_15_tramples_onto_both_neighbours_and_the_rest_is_lost() {
+        fn r1848001_12_tramples_onto_both_neighbours() {
             let mut s = meteor_board(false, json!([VANILLA, VANILLA, VANILLA]));
             let units: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
 
             s.play(METEOR, json!({ "targets": pick::instance(&units[1]) }));
 
-            // 4 to the target, 4 to each neighbor, and the last 3 lost.
+            // 4 to the target and 4 to each neighbor: the 12 spent whole.
             for unit in &units {
                 s.expect_in_zone(unit, "graveyard");
             }

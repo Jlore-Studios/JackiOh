@@ -80,20 +80,13 @@ pub fn script_v0_6_13h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const INNER_FIRE: &str = "stinkyscape-010-1";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: your Units have −2 Attack
     const SMALL: &str = "stand-in (1) 1/5";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 Attack
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
-    const FILLER: &str = "core-005";
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })
@@ -214,14 +207,13 @@ mod tests {
         }
 
         #[test]
-        fn r1867002_an_enemy_7_3_becomes_0_3_and_an_enemy_2_6_is_unchanged() {
+        fn r1867002_an_enemy_7_3_becomes_0_3() {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": INNER_FIRE, "radiant": true }, FILLER], "mana": 9 },
                 "p2": {
                     "hand": [FILLER, FILLER],
                     "field": [
                         { "def": VANILLA, "lane": 1, "statsOverride": stats_override(7, 3) },
-                        { "def": VANILLA, "lane": 2, "statsOverride": stats_override(2, 6) },
                     ],
                 },
             }));

@@ -519,7 +519,7 @@ pub fn held_out(def: &CardDef) -> bool {
 
 /// R2201001: `run` with pools held per `state`'s handicaps, the previous hold restored after (even on panic),
 /// so a nested step (the AI's search, the autopilot) reads its own game's. Every stepping entry point runs
-/// under it.
+/// under it, and so does the view's Pareto hint (`pareto::pareto_hint_ids`, R1844001).
 pub fn with_pool_hold<T>(state: &GameState, run: impl FnOnce() -> T) -> T {
     struct Restore(bool);
     impl Drop for Restore {

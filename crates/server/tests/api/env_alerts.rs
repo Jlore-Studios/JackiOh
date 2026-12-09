@@ -20,10 +20,7 @@ fn takes_the_addresses_comma_separated_and_leaves_out_what_is_not_one() {
         " one@example.com,two@example.org , not-an-address, a b@example.com, @example.com, ,three@mail.example.com",
     )]))
     .expect("a malformed address never refuses the boot");
-    assert_eq!(
-        env.alert_emails,
-        ["one@example.com", "two@example.org", "three@mail.example.com"]
-    );
+    assert_eq!(env.alert_emails, ["one@example.com", "two@example.org", "three@mail.example.com"]);
 }
 
 #[test]
@@ -54,19 +51,14 @@ fn either_way_alone_turns_alerts_on_and_says_which_without_the_addresses() {
 
     let issues =
         load_env(&env_with(&[("CREATE_ISSUES_TOKEN", "github_pat_x")])).expect("a valid environment");
-    let ready = Notifier::from_env(&issues)
-        .expect("the token alone is enough")
-        .ready();
+    let ready = Notifier::from_env(&issues).expect("the token alone is enough").ready();
     assert_eq!(ready["issues"], true);
     assert_eq!(ready["emails"], 0);
 }
 
 #[test]
 fn a_key_without_addresses_or_addresses_without_a_key_email_nobody() {
-    for half in [
-        [("ALERT_RESEND_API_KEY", "re_key")],
-        [("ALERT_EMAILS", "one@example.com")],
-    ] {
+    for half in [[("ALERT_RESEND_API_KEY", "re_key")], [("ALERT_EMAILS", "one@example.com")]] {
         let env = load_env(&env_with(&half)).expect("half set never refuses the boot");
         assert!(Notifier::from_env(&env).is_none(), "{half:?}");
     }

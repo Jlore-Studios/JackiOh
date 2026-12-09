@@ -72,15 +72,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const VANILLA: &str = "core-001"; // Big D-fender
-    const STOCKPILE: &str = "core-005"; // Stockpile
-
+    const ATTACKER: &str = "core-008";
+    const VANILLA: &str = "core-001";
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P1, lane)).health
@@ -134,14 +131,7 @@ mod tests {
             }));
             let mut s = armed(false, &seed);
             s.attack(ATTACKER, VANILLA);
-            let hits: Vec<(RollKind, Option<RollHit>)> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Rolled { kind, hit, .. } => Some((*kind, *hit)),
-                    _ => None,
-                })
-                .collect();
+            let hits: Vec<(RollKind, Option<RollHit>)> = collect_events!(s.events(), GameEvent::Rolled { kind, hit, .. } => (*kind, *hit));
             assert_eq!(hits, vec![(RollKind::Die, Some(RollHit { from: 1, to: 50 }))]);
         }
 
@@ -160,8 +150,31 @@ mod tests {
         }
     }
 
+    /// How many dice the one attack's roll threw (R987: Lucky adds dice, the better kept).
+    fn dice_rolled(radiant: bool) -> usize {
+        let mut s = armed(radiant, "estate-dice");
+        s.attack(ATTACKER, VANILLA);
+        s.events()
+            .iter()
+            .find_map(|event| match event {
+                GameEvent::Rolled { rolls, .. } => rolls.first().map(|roll| roll.faces.len()),
+                _ => None,
+            })
+            .expect("the Trap rolled")
+    }
+
+    #[test]
+    fn r987_the_base_face_throws_one_die() {
+        assert_eq!(dice_rolled(false), 1);
+    }
+
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r987_lucky_1_throws_a_second_die() {
+            assert_eq!(dice_rolled(true), 2, "Lucky 1: one more die, the better kept");
+        }
 
         #[test]
         fn r4586010_the_radiant_face_rolls_with_lucky_1() {

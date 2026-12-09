@@ -11,9 +11,10 @@ that, royalty-free music fetched from a source that permits it. The music here i
 and needs no outside license:
 
 - **Composition.** The implementing agent (Claude, Anthropic's model, working as this repository's
-  builder) composed every track as code, in `apps/web/scripts/music/tracks.mjs`, on the toolkit in
-  `compose.mjs` and `theory.mjs`: keys, tempos, chord progressions, arrangements, and melodies built
-  on one shared motif. No melody, recording or sample was taken from another work. A melody's
+  builder) composed every track as code, in `apps/web/scripts/music/tracks.mjs` (card intros in `apps/web/scripts/music/intros/`), on the toolkit in
+  `compose.mjs` and `theory.mjs`: keys, tempos, chord progressions, arrangements, and melodies, the
+  station tracks' on one shared motif. No recording or sample was taken from another work, and no
+  melody either, save the five public-domain phrases the Plagiarized card intros quote (below). A melody's
   ornaments and fills come from a seeded generator, so the same score always renders the same
   music.
 - **Instruments.** FluidSynth renders the scores with the FluidR3 General MIDI SoundFont (license
@@ -30,6 +31,12 @@ and needs no outside license:
   a trombone on the bass, an orchestra hit and a crash), and an ending, the tonic struck by everything and held. A
   Mythic adds its own motif, picked by its id and stated by the brass and a choir, so it runs longer than every
   Legendary's. Every instrument is FluidR3's: no new SoundFont or sample set.
+  R5825000 (issue #5825) retires that shared fanfare: each intro is now composed in its family's own idiom (a
+  western, a music box, a horror sting, a church hymn and the rest, `apps/web/scripts/music/intros/families/`),
+  and only the families that call for it quote the motif or use the orchestra. The Plagiarized family (R5833002)
+  quotes, as notes written into its score, an eight-beat phrase of one of five public-domain works: Beethoven's
+  "Ode to Joy" and the opening of his Fifth Symphony, "Twinkle, Twinkle, Little Star", "Frère Jacques" and the
+  ground of Pachelbel's Canon. All five are centuries old and out of copyright; no recording of them was used.
 - **Further station tracks.** Past each station's first track, the in-game tracks were auditioned:
   the agent composed candidates from different corners of each station's genre
   (`gen-music.mjs --candidates`), the owner kept some and asked for changes to others, and the kept
@@ -370,6 +377,17 @@ attribution is required when they play in the game.
 | `intro-felinorsvshumans-192` | `apps/web/public/audio/music/intro-felinorsvshumans-192.m4a` | Intro of Felinors vs Humans #192 Plagiarized: Loopback, Who Returns (Legendary): trumpet, strings, contrabass, D major, 4/4 at 110 | 7.7 s |
 | `intro-felinorsvshumans-194` | `apps/web/public/audio/music/intro-felinorsvshumans-194.m4a` | Intro of Felinors vs Humans #194 Plagiarized: Model Collapse (Mythic): horn, horn, contrabass, D-flat major, 4/4 at 107 | 10.2 s |
 | `intro-felinorsvshumans-196` | `apps/web/public/audio/music/intro-felinorsvshumans-196.m4a` | Intro of Felinors vs Humans #196 Plagiarized: Singularity (Mythic): trumpet, horn, contrabass, G-flat major, 4/4 at 110 | 9.9 s |
+| `intro-stinkyscapeplusplus-003` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-003.m4a` | Intro of Stinkyscape++ #3 Starpiece Assembler mk5 (Legendary): synth brass, brass, contrabass, D minor, 4/4 at 117 | 7.4 s |
+| `intro-stinkyscapeplusplus-006` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-006.m4a` | Intro of Stinkyscape++ #6 Spacemine Launcher (Legendary): synth brass, brass, contrabass, D minor, 4/4 at 106 | 8.0 s |
+| `intro-stinkyscapeplusplus-008` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-008.m4a` | Intro of Stinkyscape++ #8 Catalyst Conference (Legendary): glockenspiel, strings, cello, D-flat lydian, 3/4 at 138 | 6.4 s |
+| `intro-stinkyscapeplusplus-014` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-014.m4a` | Intro of Stinkyscape++ #14 Precision Miner mk5 (Legendary): trumpet, horn, contrabass, E dorian, 4/4 at 119 | 7.3 s |
+| `intro-stinkyscapeplusplus-016` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-016.m4a` | Intro of Stinkyscape++ #16 Strip Miner mk5 (Legendary): horn, horn, contrabass, G-flat dorian, 4/4 at 128 | 6.8 s |
+| `intro-stinkyscapeplusplus-018` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-018.m4a` | Intro of Stinkyscape++ #18 Ice Miner mk5 (Legendary): trumpet, strings, contrabass, A minor, 4/4 at 111 | 7.7 s |
+| `intro-stinkyscapeplusplus-036` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-036.m4a` | Intro of Stinkyscape++ #36 Above Sky Hangar (Legendary): horn, strings, contrabass, G minor, 4/4 at 115 | 7.5 s |
+| `intro-stinkyscapeplusplus-037` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-037.m4a` | Intro of Stinkyscape++ #37 Splicing Matrix (Legendary): trumpet, strings, contrabass, C dorian, 4/4 at 118 | 7.3 s |
+| `intro-stinkyscapeplusplus-039` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-039.m4a` | Intro of Stinkyscape++ #39 Coda Aeterna (Mythic): organ, choir pad, contrabass, F minor, 4/4 at 109 | 10.0 s |
+| `intro-stinkyscapeplusplus-041` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-041.m4a` | Intro of Stinkyscape++ #41 Coercive Compute Build Out (Legendary): glockenspiel, strings, cello, B-flat major, 4/4 at 119 | 7.3 s |
+| `intro-stinkyscapeplusplus-042` | `apps/web/public/audio/music/intro-stinkyscapeplusplus-042.m4a` | Intro of Stinkyscape++ #42 5 Year Plan (Legendary): dulcimer, strings, double bass, D dorian, 4/4 at 115 | 7.5 s |
 | `intro-infiniteassault-023` | `apps/web/public/audio/music/intro-infiniteassault-023.m4a` | Intro of Infinite Assault #23 The Generator (Legendary): square lead, polysynth, synth bass, G-flat minor, 4/4 at 134 | 6.6 s |
 | `intro-infiniteassault-024` | `apps/web/public/audio/music/intro-infiniteassault-024.m4a` | Intro of Infinite Assault #24 Mass Deployment (Legendary): square lead, polysynth, synth bass, A-flat minor, 4/4 at 132 | 6.7 s |
 | `intro-infiniteassault-046` | `apps/web/public/audio/music/intro-infiniteassault-046.m4a` | Intro of Infinite Assault #46 Mirage Sovereign (Legendary): square lead, polysynth, synth bass, C dorian, 4/4 at 131 | 6.7 s |

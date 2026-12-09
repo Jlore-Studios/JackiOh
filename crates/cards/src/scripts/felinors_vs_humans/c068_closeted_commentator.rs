@@ -51,17 +51,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const POLYMORPH: &str = "meditative-024"; // Polymorph
+    const POLYMORPH: &str = "meditative-024";
     const SPELL: &str = "stand-in (0) Spell";
     const OTHER: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn evolved(s: &Scenario) -> bool {
         s.card(ID).evolved == Some(true)

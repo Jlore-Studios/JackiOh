@@ -1,6 +1,6 @@
 //! C+ #47 Jogg's Box (SPEC §8.7 row 47, §6.2, §6.3).
 //! `castRandom` (B5 E12, R452): random casts (Cast, §6.3), each a random non-token Spell (not Field Spell or
-//! Trap) of every set (R380) but the Box (R387), repeats allowed (R60), cast from no zone. Each draws its
+//! Trap) of every set (R380) but the Box (R387), no repeat until the pool runs out (R3563000), cast from no zone. Each draws its
 //! Spell as it begins, never this card's definition, and makes every choice from the match rng (targets,
 //! modes, Discover picks: "Targets chosen randomly", §6.2); X is your current mana, at least 1, so nothing
 //! pauses. Each cast is free and a play (R70) and goes to your graveyard on resolving (R87); a Call to Chaos
@@ -59,17 +59,13 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOX: &str = "classicplus-047";
     /// The declared `casts` (R386).
     const CASTS: usize = 8;
     const RADIANT_CASTS: usize = 16;
     const STEP: usize = 2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
     const CALLS: [&str; 8] = [
@@ -317,6 +313,7 @@ mod tests {
                     SetName::StinkyscapePlus,
                     SetName::TrainingGrounds,
                     SetName::FelinorsVsHumans,
+                    SetName::StinkyscapePlusPlus,
                 ])
             );
         }
@@ -324,7 +321,7 @@ mod tests {
         #[test]
         fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_eight_casts_are_fig_of_life() {
             crate::register_all();
-            const FIG: &str = "core-047"; // Fig of Life
+            const FIG: &str = "core-047";
             let _restore = with_catalog(only_spells(FIG));
             let mut s = scenario(json!({
                 "seed": "jogg-only-fig",
@@ -367,7 +364,7 @@ mod tests {
         #[test]
         fn r452_r471_a_cast_book_of_plague_c_n70_places_its_tokens_at_random_its_caster_is_never_asked() {
             crate::register_all();
-            const PLAGUE_BOOK: &str = "classic-070"; // Book of Plague
+            const PLAGUE_BOOK: &str = "classic-070";
             let _restore = with_catalog(only_spells(PLAGUE_BOOK));
             let mut s = scenario(json!({
                 "seed": "jogg-only-plague",

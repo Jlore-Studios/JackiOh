@@ -9,7 +9,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   EDGE_CACHED_READ,
+  PLAY_RATES_EDGE_FRESH_SECONDS,
   STATS_CACHED_READ,
+  STATS_EDGE_FRESH_SECONDS,
+  STATS_EDGE_KEEP_SECONDS,
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
@@ -79,8 +82,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
   });
 
   it("runs the server on standard-1 (1/2 vCPU, 4 GiB), which holds the card statistics' load", () => {
-    // 2026-11-28: on `basic` (1/4 vCPU, 1 GiB) both sites' servers went silent from the load's start and were
-    // killed (exit 137), so /stats never loaded (deploy-staging runs 46141283000 and 46160308439).
+    // On `basic` (1/4 vCPU, 1 GiB) both servers were killed under the load (exit 137; deploy-staging run 46141283000).
     expect(worker.containers[0]?.instance_type).toBe("standard-1");
   });
 
@@ -90,8 +92,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     for (const secret of SERVER_SECRETS) expect(worker.vars).not.toHaveProperty(secret);
   });
 
-  // #4005 (R190): more trusted hops than the Worker writes would hand the rate limits' key back to
-  // whatever the caller put in the header.
+  // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
   it("trusts exactly as many X-Forwarded-For entries as the Worker writes", () => {
     const spoofed = new Request(`${origin}/api/catalog`, {
       headers: { "X-Forwarded-For": "203.0.113.9, 198.51.100.1", "CF-Connecting-IP": "192.0.2.7" },
@@ -100,7 +101,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     expect(worker.vars.TRUSTED_PROXY_HOPS).toBe(String(written.length));
   });
 
-  // #3999: a version's preview address would run the Worker, and reach the server, at an address of its own.
+  // #3999: a preview address would reach the server at an address of its own.
   it("has no preview address", () => {
     expect(worker.preview_urls).toBe(false);
   });
@@ -153,6 +154,17 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
   });
 
+  it("R5365000 #6005 holds the statistics' edge lifetimes to how long the server keeps them", () => {
+    const config = readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8");
+    const seconds = (name: string): number =>
+      Number(new RegExp(`pub const ${name}: i64 = ([0-9_]+);`, "u").exec(config)?.[1]?.replaceAll("_", ""));
+    expect(STATS_EDGE_FRESH_SECONDS).toBe(seconds("CARD_STATS_CACHE_TTL_SECONDS"));
+    expect(PLAY_RATES_EDGE_FRESH_SECONDS).toBe(seconds("PLAY_RATES_REFRESH_SECONDS"));
+    // The browser's own lifetime stays the shorter, and the cache holds a copy past both.
+    expect(seconds("CARD_STATS_MAX_AGE_SECONDS")).toBeLessThan(STATS_EDGE_FRESH_SECONDS);
+    expect(STATS_EDGE_KEEP_SECONDS).toBeGreaterThan(STATS_EDGE_FRESH_SECONDS);
+  });
+
   it("gives /api/* no rule in public/_headers", () => {
     const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
     expect(headers).not.toMatch(/^\/api/m);
@@ -160,7 +172,7 @@ describe("#4011 nothing in front caches /api/*", () => {
 });
 
 describe("#3183 the module's cache rule", () => {
-  // The Worker gives the module `_headers`' rule for every built file should the binding's answer lack it.
+  // The Worker adds this rule should the binding's answer lack it.
   it("is the one public/_headers gives /assets/*", () => {
     const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
     const rule = /^\/assets\/\*\n\s+Cache-Control: (.+)$/mu.exec(headers)?.[1];
@@ -183,8 +195,7 @@ describe("#4297 the Worker's security headers", () => {
   it("matches the /* block of public/_headers value for value", () => {
     const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
     const lines = headers.split("\n");
-    // The file's only other blocks (`/fonts/*`, `/assets/*`) hold one `Cache-Control` line, so a
-    // line scan for these names reads the `/*` block alone.
+    // The other blocks hold only `Cache-Control`, so a line scan reads the `/*` block alone.
     const value = (name: string): string | undefined =>
       lines
         .find((line) => line.trim().startsWith(`${name}:`))

@@ -79,18 +79,9 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PLAYTESTER: &str = "meditative-085";
-    const FILLER: &str = "core-005";
 
     /// p1's Playtester on the field; both sides hold and draw fillers, so turns pass normally.
     fn standing(seed: &str, radiant_face: bool) -> Scenario {

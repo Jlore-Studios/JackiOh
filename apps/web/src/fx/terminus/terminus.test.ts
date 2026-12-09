@@ -47,6 +47,7 @@ import {
   FELINORS_VS_HUMANS_TERMINUS_IDS,
   LAST_WORD,
   OLIVIAN_EXPANSE,
+  STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
   STINKYSCAPE_PLUS_TERMINUS_IDS,
   TERMINUS_IDS,
 } from "./ids.ts";
@@ -341,9 +342,14 @@ describe("R3338000 the Terminus set pieces", () => {
     expect(pieceOf(last?.cues ?? [])).toBeUndefined();
   });
 
-  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s and Felinors vs Humans', are the catalog's Terminus cards, in its order", () => {
+  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans' and Stinkyscape++'s, are the catalog's Terminus cards, in its order", () => {
     const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true);
-    expect(tagged).toEqual([...TERMINUS_IDS, ...STINKYSCAPE_PLUS_TERMINUS_IDS, ...FELINORS_VS_HUMANS_TERMINUS_IDS]);
+    expect(tagged).toEqual([
+      ...TERMINUS_IDS,
+      ...STINKYSCAPE_PLUS_TERMINUS_IDS,
+      ...FELINORS_VS_HUMANS_TERMINUS_IDS,
+      ...STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
+    ]);
     expect(SET_PIECE_KEYS).toEqual(expect.arrayContaining([...TERMINUS_KEYS]));
   });
 });

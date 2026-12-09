@@ -43,6 +43,8 @@ export const routes = {
   collectionTab: (tab: "cards" | "decks" | "cosmetics" | "progress") => `${env("collectionRoute", "/collection")}?section=${tab}`,
   /** #1577, R1580000: where spec 45 buys, opens and redeems. */
   shop: () => env("shopRoute", "/shop"),
+  /** #5818: the storefront at one category, by its `?c=`, as `collectionTab` names a Collection tab. */
+  shopCategory: (category: "featured" | "packs" | "cosmetics" | "tokens") => `${env("shopRoute", "/shop")}?c=${category}`,
   /** #3727: the Daily screen, and one daily game's board. */
   daily: () => env("dailyRoute", "/daily"),
   dailyGame: (matchId: string) => `${env("dailyRoute", "/daily")}/${matchId}`,

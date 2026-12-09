@@ -706,13 +706,16 @@ describe("every voice line is short, plain flavour (B34)", () => {
     const words = (text: string): string => text.toLowerCase().replace(/[^a-z' ]+/g, " ").trim().split(/\s+/).join(" ");
     expect(words("Oops - Surf's up!")).toBe(words("oops, surf's UP"));
     const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
-    // Each line's words once, as #5192's test reads them (#5728: comparing every added line with every line took
-    // this test to 4.7 s, a busy runner past vitest's five seconds, which fails Stryker's first test run).
-    const keysByWords = new Map<string, string[]>();
-    for (const { key, text } of lines) keysByWords.set(words(text), [...(keysByWords.get(words(text)) ?? []), key]);
     const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    // #5927: each line's words are worked out once and looked up, as #5192's check above does (#5663), not
+    // once per pair of lines, which outgrew the test's timeout as #5187 added lines.
+    const keysBySaid = new Map<string, string[]>();
+    for (const { key, text } of lines) {
+      const said = words(text);
+      keysBySaid.set(said, [...(keysBySaid.get(said) ?? []), key]);
+    }
     const repeats = added.flatMap(({ key, text }) =>
-      (keysByWords.get(words(text)) ?? []).filter((other) => other !== key).map((other) => `${key} repeats ${other}: ${JSON.stringify(text)}`),
+      (keysBySaid.get(words(text)) ?? []).filter((other) => other !== key).map((other) => `${key} repeats ${other}: ${JSON.stringify(text)}`),
     );
     expect(repeats, "lines added since census-baseline.json that repeat another line").toEqual([]);
   });

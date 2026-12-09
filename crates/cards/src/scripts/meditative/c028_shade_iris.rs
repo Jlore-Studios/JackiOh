@@ -32,17 +32,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const IRIS: &str = "meditative-028";
-    const FILLER: &str = "core-005";
 
     /// R80's cap, mirrored from `engine/src/config.rs`.
     const LIBRARY_CAP: usize = 60;

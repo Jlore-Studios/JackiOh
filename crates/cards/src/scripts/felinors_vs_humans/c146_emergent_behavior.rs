@@ -43,14 +43,9 @@ pub fn script() -> CardScripts {
 // FvH #146 — SPEC §8.14 row 146; IA #196's tests (SPEC §8.13 row 196, R4593001), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
 
     /// On p1's third started turn (turn 5), casting at the 4/4: the current turn counts.
     fn cast(radiant: bool, seed: &str) -> Scenario {

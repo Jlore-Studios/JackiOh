@@ -1,6 +1,5 @@
-// R506 through the director: the plays in progress a cue may answer, and a card cast as it is drawn;
-// then the same in real engine games, both seats, with `viewFor`'s own redaction (R97, R203): #21 Hinder
-// cast on draw cracks its victim's mana, and #27's Radiant card bursts gold on the seat that cannot read it.
+// R506 through the director: plays in progress and casts on draw, then in real games with `viewFor`'s
+// redaction (R97, R203): #21 Hinder cracks its victim's mana; #27's Radiant card bursts gold unread.
 
 import type { ActionBody, GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
@@ -216,8 +215,7 @@ function hearAction(game: RealGame, player: PlayerId, body: ActionBody, settle =
   const events: GameEvent[] = [];
   const fresh: { p1: GameEvent[]; p2: GameEvent[] } = { p1: [], p2: [] };
   let next: [PlayerId, ActionBody] | null = [player, body];
-  // `settle`: then answer whatever the action asked (the cast's own prompts, #21's discard) with the
-  // first listed answer, each answer a view of its own, as Game feeds the same directors.
+  // `settle`: answer each prompt (#21's discard) with the first listed answer, a view each.
   while (next !== null) {
     const before = { p1: game.view("p1"), p2: game.view("p2") };
     events.push(...game.act(next[0], next[1]));
@@ -238,10 +236,7 @@ function castOnDrawOf(events: readonly GameEvent[], defId: string): boolean {
   return events.some((event, i) => event.type === "cardPlayed" && event.defId === defId && castOnDrawAt(events, i));
 }
 
-/**
- * A real game (cheap20 each, p2's with `defId` in place of a card) played until p2's turn-start draw
- * casts `defId` as it is drawn, with `also` holding too. Deterministic: the first seed that does wins.
- */
+/** The first seed's real game where p2's turn-start draw casts `defId` and `also` holds. */
 function castOnDrawGame(defId: string, also: (events: readonly GameEvent[]) => boolean = () => true): Heard | null {
   const cheap = devDeck("cheap20");
   const p2Deck = [defId, ...cheap.filter((id) => id !== defId)].slice(0, cheap.length);

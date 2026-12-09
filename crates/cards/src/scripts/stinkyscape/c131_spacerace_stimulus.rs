@@ -68,15 +68,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
     use jackioh_engine::prelude::{dormant_starship_of, starship_pieces_of};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no piece.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
+    use crate::testing::*;
 
     /// p1's Starship (one AP Rounds) and, in p2's backrow lane 2, a set Stimulus; p1 holds `hand`.
     /// Returns the scenario, the Starship's id and the Stimulus's.
@@ -107,6 +100,36 @@ mod tests {
         assert_eq!((stats.attack, stats.health), (6, 6));
         assert!(stats.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece));
         assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::Animated));
+    }
+
+    /// "Either player": its own controller's launch reveals it too.
+    #[test]
+    fn r1859003_its_own_controllers_launch_reveals_it() {
+        let (mut s, ship) = built_starship(
+            "r1859003-own-launch",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "backrow": [{ "def": ID, "lane": 3, "faceUp": false }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        launch_starship(&mut s, &ship);
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
+    }
+
+    /// "Either player": on the Radiant face, its own controller's piece played reveals it too.
+    #[test]
+    fn r1859003_radiant_its_own_controllers_piece_played_reveals_it() {
+        let (mut s, _ship) = built_starship(
+            "r1859003-own-piece",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "hand": [AP_ROUNDS], "backrow": [{ "def": ID, "lane": 3, "faceUp": false, "radiant": true }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        s.play(AP_ROUNDS, json!({ "zone": 4 }));
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
     }
 
     #[test]

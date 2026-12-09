@@ -59,13 +59,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{def_ids, filler, hits, weapon_board};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const REWARDS: [&str; 3] = ["meditative-039-2", "meditative-039-3", "meditative-039-4"];
     const DAMAGE: i32 = 2;
 
@@ -94,6 +89,21 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r1086_an_equipped_host_takes_the_activate() {
+            let mut s = weapon_board(
+                "s142-equip",
+                json!({ "hand": [ID], "field": [VANILLA] }),
+                json!({ "field": [VANILLA] }),
+            );
+            let host = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            s.activate(host.as_str(), at(&target));
+            assert_eq!(s.card(target.as_str()).damage, DAMAGE);
+        }
+
+        #[test]
         fn r1862005_deals_2_to_the_chosen_enemy_and_adds_the_rocks_reward() {
             let mut s = launcher_on(false, json!({}));
             let target = s.unit_at(P2, 1).id;
@@ -117,14 +127,7 @@ mod tests {
             let mut s = launcher_on(false, json!({ "hand": filler(HAND_CAP as usize) }));
             s.activate(ID, at_hero());
             assert!(rewards(&s.hand(P1)).is_empty());
-            let burned: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.last_events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned.len(), 1);
             assert!(REWARDS.contains(&burned[0].as_str()), "{burned:?}");
         }

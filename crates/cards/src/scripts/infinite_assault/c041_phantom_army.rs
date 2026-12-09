@@ -1,5 +1,5 @@
 //! IA #41 Phantom Army (SPEC §8.13 row 41) (R4577000).
-//! `fill_board` (R4586009): every empty unit zone of its controller's takes a Phantom (§3.2), Radiant on
+//! `fill_board`: every empty unit zone of its controller's takes a Phantom (§3.2), Radiant on
 //! the Radiant face; a full board summons none (R129).
 
 use jackioh_engine::prelude::*;
@@ -27,14 +27,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PHANTOM};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const UNIT: &str = "core-008"; // Mr. Vanilla
+    const UNIT: &str = "core-008";
 
     fn cast(radiant: bool, seed: &str, field: Value) -> Scenario {
         let mut s = scenario(json!({

@@ -1,8 +1,6 @@
-//! News (SPEC §14.13): `GET /api/news` lists the live entries newest first, each marked claimed or not,
-//! and `POST /api/news/:newsId/claim` pays one entry's reward once, as `news` ledger rows
-//! (R2875000–R2875003); `POST /api/news/claim-all` claims every unclaimed one in one spend (R3191000).
-//! Each test posts its own entries, timed from the server's clock, so none depends on the date
-//! `news.json` was written.
+//! News (SPEC §14.13): `GET /api/news` lists live entries newest first, marked claimed or not; claiming pays
+//! an entry once as `news` ledger rows (R2875000–R2875003); claim-all claims all in one spend (R3191000).
+//! Each test posts its own entries timed from the server's clock.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -57,10 +55,7 @@ async fn setup_with(news: Vec<NewsEntry>, live: bool) -> (Arc<App>, String) {
         app.news = news;
         app.economy_live = live;
     }
-    fake(&app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": PROFILE, "userId": USER, "status": "active" }));
+    fake(&app).lock().await.seed_profile(json!({ "id": PROFILE, "userId": USER, "status": "active" }));
     let token = add_user(&app, USER, "p1@example.test", true);
     (app, token)
 }
@@ -94,18 +89,13 @@ fn rows(board: &Value) -> Vec<(String, bool)> {
         .expect("a news list")
         .iter()
         .map(|entry| {
-            (
-                entry["id"].as_str().expect("an id").to_string(),
-                entry["claimed"].as_bool().expect("claimed"),
-            )
+            (entry["id"].as_str().expect("an id").to_string(), entry["claimed"].as_bool().expect("claimed"))
         })
         .collect()
 }
 
 fn owned(rows: &[(&str, bool)]) -> Vec<(String, bool)> {
-    rows.iter()
-        .map(|(id, claimed)| ((*id).to_string(), *claimed))
-        .collect()
+    rows.iter().map(|(id, claimed)| ((*id).to_string(), *claimed)).collect()
 }
 
 #[tokio::test]
@@ -146,10 +136,7 @@ async fn r2875001_an_entry_past_news_ttl_days_leaves_the_list_and_pays_nothing()
         u64::try_from((NEWS_TTL_DAYS - 2) * MS_PER_DAY).expect("a wait"),
     ))
     .await;
-    assert_eq!(
-        rows(&read(&app, &token, "/api/news").await),
-        owned(&[("second", false)])
-    );
+    assert_eq!(rows(&read(&app, &token, "/api/news").await), owned(&[("second", false)]));
     let before = economy(&app).await;
     let (status, answer) = claim(&app, &token, "first").await;
     assert_eq!(status, 409, "{answer}");
@@ -165,23 +152,15 @@ async fn r2875001_an_entry_past_news_ttl_days_leaves_the_list_and_pays_nothing()
 #[tokio::test]
 async fn r2875000_a_claim_pays_news_rows_once() {
     let (app, token) = setup().await;
-    let wallet = read(&app, &token, "/api/wallet").await["jlore"]
-        .as_i64()
-        .expect("jlore");
+    let wallet = read(&app, &token, "/api/wallet").await["jlore"].as_i64().expect("jlore");
 
     let (status, answer) = claim(&app, &token, "first").await;
     assert_eq!(status, 200, "{answer}");
-    assert_eq!(
-        read(&app, &token, "/api/wallet").await["jlore"],
-        json!(wallet + NEWS_REWARD_JLORE)
-    );
+    assert_eq!(read(&app, &token, "/api/wallet").await["jlore"], json!(wallet + NEWS_REWARD_JLORE));
     {
         let tables = economy(&app).await;
-        let news: Vec<_> = tables
-            .jlore_grants
-            .iter()
-            .filter(|grant| grant.reason == JloreReason::News)
-            .collect();
+        let news: Vec<_> =
+            tables.jlore_grants.iter().filter(|grant| grant.reason == JloreReason::News).collect();
         assert_eq!(news.len(), 1, "{news:?}");
         assert_eq!(news[0].profile_id, PROFILE);
         assert_eq!(news[0].delta, NEWS_REWARD_JLORE);
@@ -194,10 +173,7 @@ async fn r2875000_a_claim_pays_news_rows_once() {
     let before = economy(&app).await;
     let (status, again) = claim(&app, &token, "first").await;
     assert_eq!(status, 409, "{again}");
-    assert_eq!(
-        again["error"]["message"],
-        json!("That reward is already claimed.")
-    );
+    assert_eq!(again["error"]["message"], json!("That reward is already claimed."));
     assert_eq!(economy(&app).await, before, "a second claim pays nothing");
 }
 
@@ -247,10 +223,7 @@ async fn r2875000_with_the_economy_off_nothing_is_claimable() {
     let before = economy(&app).await;
     let (status, body) = claim(&app, &token, "first").await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(
-        body["error"]["message"],
-        json!("News rewards can't be claimed yet.")
-    );
+    assert_eq!(body["error"]["message"], json!("News rewards can't be claimed yet."));
     assert_eq!(economy(&app).await, before);
 }
 
@@ -260,32 +233,21 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
     let rewards = [
         ("jlore", NewsReward::Jlore),
         ("global-pack", NewsReward::CardPack(PackKind::Global)),
-        (
-            "set-pack",
-            NewsReward::CardPack(PackKind::Set(SetName::Stinkyscape)),
-        ),
+        ("set-pack", NewsReward::CardPack(PackKind::Set(SetName::Stinkyscape))),
         ("card-token", NewsReward::CardToken),
         ("epic-token", NewsReward::CosmeticToken(CosmeticRarity::Epic)),
         ("cosmetic-pack", NewsReward::CosmeticPack),
     ];
-    let news = rewards
-        .iter()
-        .map(|(id, reward)| entry(id, at, *reward))
-        .collect();
+    let news = rewards.iter().map(|(id, reward)| entry(id, at, *reward)).collect();
     let (app, token) = setup_with(news, true).await;
-    let wallet = read(&app, &token, "/api/wallet").await["jlore"]
-        .as_i64()
-        .expect("jlore");
+    let wallet = read(&app, &token, "/api/wallet").await["jlore"].as_i64().expect("jlore");
     for (id, _) in rewards {
         let (status, body) = claim(&app, &token, id).await;
         assert_eq!(status, 200, "{id}: {body}");
     }
 
     // §14.1: Jlore in the wallet; §14.3: unopened card packs; §14.5, §14.6: the tokens.
-    assert_eq!(
-        read(&app, &token, "/api/wallet").await["jlore"],
-        json!(wallet + NEWS_REWARD_JLORE)
-    );
+    assert_eq!(read(&app, &token, "/api/wallet").await["jlore"], json!(wallet + NEWS_REWARD_JLORE));
     let unopened = read(&app, &token, "/api/packs").await["unopened"].clone();
     for pack in ["global", "Stinkyscape"] {
         assert!(
@@ -298,17 +260,9 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
     }
     let tokens = read(&app, &token, "/api/tokens").await["tokens"].clone();
     assert_eq!(tokens["card"], json!(NEWS_REWARD_CARD_TOKENS), "{tokens}");
-    assert_eq!(
-        tokens["cosmeticEpic"],
-        json!(NEWS_REWARD_COSMETIC_TOKENS),
-        "{tokens}"
-    );
+    assert_eq!(tokens["cosmeticEpic"], json!(NEWS_REWARD_COSMETIC_TOKENS), "{tokens}");
     assert_eq!(tokens["cosmeticRare"], json!(0), "{tokens}");
-    assert_eq!(
-        tokens["cosmeticPack"],
-        json!(NEWS_REWARD_COSMETIC_PACKS),
-        "{tokens}"
-    );
+    assert_eq!(tokens["cosmeticPack"], json!(NEWS_REWARD_COSMETIC_PACKS), "{tokens}");
     assert_eq!(
         read(&app, &token, "/api/cosmetic-packs").await["unopened"],
         json!(NEWS_REWARD_COSMETIC_PACKS)
@@ -319,18 +273,13 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
     let paid: Vec<(&str, bool)> = tables
         .jlore_grants
         .iter()
-        .map(|grant| {
-            (
-                grant.reference.as_deref().unwrap_or(""),
-                grant.reason == JloreReason::News,
-            )
-        })
-        .chain(tables.inventory_grants.iter().map(|grant| {
-            (
-                grant.reference.as_deref().unwrap_or(""),
-                grant.reason == EconomyReason::News,
-            )
-        }))
+        .map(|grant| (grant.reference.as_deref().unwrap_or(""), grant.reason == JloreReason::News))
+        .chain(
+            tables
+                .inventory_grants
+                .iter()
+                .map(|grant| (grant.reference.as_deref().unwrap_or(""), grant.reason == EconomyReason::News)),
+        )
         .collect();
     assert_eq!(
         paid,
@@ -348,10 +297,7 @@ async fn r2875003_each_reward_kind_lands_where_its_section_keeps_it() {
 #[tokio::test]
 async fn r2875002_a_pending_account_is_refused() {
     let (app, _) = setup().await;
-    fake(&app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": "p2", "userId": "u2", "status": "pending" }));
+    fake(&app).lock().await.seed_profile(json!({ "id": "p2", "userId": "u2", "status": "pending" }));
     let pending = add_user(&app, "u2", "p2@example.test", true);
     let before = economy(&app).await;
     for (method, path) in [("GET", "/api/news".to_string()), ("POST", claim_path("first"))] {
@@ -395,48 +341,27 @@ fn many(count: usize) -> Vec<NewsEntry> {
         NewsReward::CosmeticToken(CosmeticRarity::Epic),
         NewsReward::CosmeticPack,
     ];
-    (0..count)
-        .map(|index| entry(&format!("entry-{index}"), at, kinds[index % kinds.len()]))
-        .collect()
+    (0..count).map(|index| entry(&format!("entry-{index}"), at, kinds[index % kinds.len()])).collect()
 }
 
 #[tokio::test]
 async fn r3191000_claim_all_claims_every_live_unclaimed_entry_once_each_with_its_own_rows() {
     let now = now_ms();
     let mut news = entries(now);
-    news.insert(
-        3,
-        entry(
-            "third",
-            now - MS_PER_DAY / 2,
-            NewsReward::CosmeticToken(CosmeticRarity::Epic),
-        ),
-    );
+    news.insert(3, entry("third", now - MS_PER_DAY / 2, NewsReward::CosmeticToken(CosmeticRarity::Epic)));
     let (app, token) = setup_with(news, true).await;
-    let wallet = read(&app, &token, "/api/wallet").await["jlore"]
-        .as_i64()
-        .expect("jlore");
+    let wallet = read(&app, &token, "/api/wallet").await["jlore"].as_i64().expect("jlore");
     let (status, body) = claim(&app, &token, "first").await;
     assert_eq!(status, 200, "{body}");
 
     let (status, answer) = claim_all(&app, &token).await;
     assert_eq!(status, 200, "{answer}");
     // The board, every live entry claimed; `old` expired and `future` not posted, so neither is.
-    assert_eq!(
-        rows(&answer),
-        owned(&[("third", true), ("second", true), ("first", true)])
-    );
+    assert_eq!(rows(&answer), owned(&[("third", true), ("second", true), ("first", true)]));
     assert_eq!(rows(&read(&app, &token, "/api/news").await), rows(&answer));
-    assert_eq!(
-        read(&app, &token, "/api/wallet").await["jlore"],
-        json!(wallet + NEWS_REWARD_JLORE)
-    );
+    assert_eq!(read(&app, &token, "/api/wallet").await["jlore"], json!(wallet + NEWS_REWARD_JLORE));
     let tokens = read(&app, &token, "/api/tokens").await["tokens"].clone();
-    assert_eq!(
-        tokens["cosmeticEpic"],
-        json!(NEWS_REWARD_COSMETIC_TOKENS),
-        "{tokens}"
-    );
+    assert_eq!(tokens["cosmeticEpic"], json!(NEWS_REWARD_COSMETIC_TOKENS), "{tokens}");
     let tables = economy(&app).await;
     let paid: Vec<(&str, EconomyReason)> = tables
         .inventory_grants
@@ -444,16 +369,9 @@ async fn r3191000_claim_all_claims_every_live_unclaimed_entry_once_each_with_its
         .map(|grant| (grant.reference.as_deref().unwrap_or(""), grant.reason))
         .collect();
     // Each entry its own ledger row, `news`, its `ref` the entry (§14.11).
-    assert_eq!(
-        paid,
-        [("second", EconomyReason::News), ("third", EconomyReason::News)]
-    );
+    assert_eq!(paid, [("second", EconomyReason::News), ("third", EconomyReason::News)]);
     assert_eq!(tables.jlore_grants.len(), 1, "{:?}", tables.jlore_grants);
-    let mut ids: Vec<&str> = tables
-        .news_claims
-        .iter()
-        .map(|claim| claim.news_id.as_str())
-        .collect();
+    let mut ids: Vec<&str> = tables.news_claims.iter().map(|claim| claim.news_id.as_str()).collect();
     ids.sort_unstable();
     assert_eq!(ids, ["first", "second", "third"]);
 
@@ -472,22 +390,10 @@ async fn r3191000_claim_all_costs_the_same_store_calls_for_two_entries_as_for_tw
         assert_eq!(status, 200, "{answer}");
         assert!(rows(&answer).iter().all(|(_, claimed)| *claimed), "{answer}");
         assert_eq!(economy(&app).await.news_claims.len(), count);
-        for batch in [
-            "economy.newsClaims.putAll",
-            "economy.wallets.grantAll",
-            "economy.inventory.grantAll",
-        ] {
-            assert_eq!(
-                calls.iter().filter(|call| *call == batch).count(),
-                1,
-                "{batch} in {calls:?}"
-            );
+        for batch in ["economy.newsClaims.putAll", "economy.wallets.grantAll", "economy.inventory.grantAll"] {
+            assert_eq!(calls.iter().filter(|call| *call == batch).count(), 1, "{batch} in {calls:?}");
         }
-        for single in [
-            "economy.newsClaims.put",
-            "economy.wallets.grant",
-            "economy.inventory.grant",
-        ] {
+        for single in ["economy.newsClaims.put", "economy.wallets.grant", "economy.inventory.grant"] {
             assert!(!calls.iter().any(|call| call == single), "{single} in {calls:?}");
         }
         seen.push(calls);
@@ -548,22 +454,11 @@ async fn r3191000_claim_all_marks_a_dev_post_read_and_pays_it_nothing() {
     assert_eq!(status, 200, "{answer}");
     assert_eq!(rows(&answer), owned(&[("post-standing", true), ("first", true)]));
     let tables = economy(&app).await;
-    let mut ids: Vec<&str> = tables
-        .news_claims
-        .iter()
-        .map(|claim| claim.news_id.as_str())
-        .collect();
+    let mut ids: Vec<&str> = tables.news_claims.iter().map(|claim| claim.news_id.as_str()).collect();
     ids.sort_unstable();
-    assert_eq!(
-        ids,
-        ["first", "post-standing"],
-        "a post taken down is not claimed"
-    );
-    let refs: Vec<Option<&str>> = tables
-        .jlore_grants
-        .iter()
-        .map(|grant| grant.reference.as_deref())
-        .collect();
+    assert_eq!(ids, ["first", "post-standing"], "a post taken down is not claimed");
+    let refs: Vec<Option<&str>> =
+        tables.jlore_grants.iter().map(|grant| grant.reference.as_deref()).collect();
     assert_eq!(refs, [Some("first")], "the post pays nothing");
     assert!(tables.inventory_grants.is_empty());
 }
@@ -571,18 +466,12 @@ async fn r3191000_claim_all_marks_a_dev_post_read_and_pays_it_nothing() {
 #[tokio::test]
 async fn r3191000_claim_all_is_refused_with_the_economy_off_and_to_a_pending_account() {
     let (app, token) = setup_with(entries(now_ms()), false).await;
-    fake(&app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": "p2", "userId": "u2", "status": "pending" }));
+    fake(&app).lock().await.seed_profile(json!({ "id": "p2", "userId": "u2", "status": "pending" }));
     let pending = add_user(&app, "u2", "p2@example.test", true);
     let before = economy(&app).await;
     let (status, body) = claim_all(&app, &token).await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(
-        body["error"]["message"],
-        json!("News rewards can't be claimed yet.")
-    );
+    assert_eq!(body["error"]["message"], json!("News rewards can't be claimed yet."));
     let (status, body) = claim_all(&app, &pending).await;
     assert_eq!(status, 403, "{body}");
     assert_eq!(economy(&app).await, before, "a refusal writes nothing");

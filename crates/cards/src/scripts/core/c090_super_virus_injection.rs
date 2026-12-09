@@ -1,4 +1,4 @@
-//! #90 Super-Virus Injection (SPEC §8.5, §8, §7, R11, R12, R57, R58, R80).
+//! #90 Super-Virus Injection (SPEC §8.4, §8, §7, R11, R12, R57, R58, R80).
 //! OWNERSHIP IS THE WHOLE POINT. `shuffleInto` with `player: "enemy"` makes the opponent the OWNER of the
 //! virus, and off the field ownership decides everything (R12): it feeds their draws and damages their
 //! hero. A steal-style control change would do neither, hence `player`, not a target. The position is
@@ -40,14 +40,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const INJECTION: &str = "core-090";
     const VIRUS: &str = "core-090-1";
@@ -84,22 +77,12 @@ mod tests {
     }
 
     fn damage_to(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn type_of(event: &GameEvent) -> String {
         event.event_type().to_string()
     }
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn library_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.state().players[player].library.clone()
