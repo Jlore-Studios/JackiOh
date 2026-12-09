@@ -86,10 +86,10 @@ const CLEARED_LABEL: &str = "Cleared ids:";
 const NOT_JUDGED: &str = "not judged";
 
 /// R1675000: the line under the `## Pass 2` heading that says what `NOT_JUDGED` means.
+const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: this report did not sweep it, so it keeps the row an earlier report gave it (R1675000).";
+
 /// The report's section naming each error or timeout flag's first failing game.
 const FIRST_FAILURES_HEADING: &str = "## First failing games (the game and error behind each error or timeout flag: for replay, read by no flag or ban)";
-
-const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: this report did not sweep it, so it keeps the row an earlier report gave it (R1675000).";
 
 /// The line that opens `shadow_ban.rs`'s header block, the part of it `--write` owns.
 const HEADER_BEGIN: &str =
