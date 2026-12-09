@@ -34781,12 +34781,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6198": {
-        "at": "2026-12-09T10:37:06Z",
-        "why": "Confirmed: e2e/support/config.ts:166-177 hand-types MAX_COPIES, MAX_MANA, HERO_HEALTH, TURN_CAP_PLAYER_TURNS, LIBRARY_CAP and ROOM_CODE_LENGTH, which engineConfig.ts:46-68 and serverConfig.ts:81 export. DECK_SIZE is imported the same way (line 3). Spec 06:153-156's mirror check becomes vacuous; drop it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
@@ -34805,7 +34800,8 @@
       "2026-12-09T06:46:48Z",
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
-      "2026-12-09T09:15:30Z"
+      "2026-12-09T09:15:30Z",
+      "2026-12-09T10:37:08Z"
     ],
     "decided": [
       {
