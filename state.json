@@ -13500,9 +13500,11 @@
         "by": "`muse` (medium)",
         "sha": "64ee4775c49a189e79d74fffd56662779745e950"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T19:37:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T20:40:34Z",
         "family": "muse",
@@ -13512,6 +13514,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The full tools suite is still running; its result will wake the session on completion, and clippy follows it. Nothing further to do this turn.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz slice fails a seed its change breaks differently than its base does\"} -->\n- ## What changed\n- - [`crates/tools/src/fuzz.rs`](/home/runner/work/_temp/work/item-6250/crates/tools/src/fuzz.rs): `Wave::json()` now emits `\"signature\": failure.signature` in each `failures` entry, beside `\"stage\"`. Added `json_carries_the_failure_signature_matching_the_text_report_grouping`, which asserts the JSON\u2026\n- - [`scripts/fuzz-slice.sh`](/home/runner/work/_temp/work/item-6250/scripts/fuzz-slice.sh): `judge()` replays each failed seed on the base with `--json` into `$OUT/base-<wave>-<seed>.json`, extracts both sides' signatures with `jq` (head side from the report `play()` already archived), and fails the\u2026\n- ## How tested\n- - New Rust test green: `cargo test -p jackioh-tools json_carries_the_failure_signature` \u2192 1 passed.\n- - Full `cargo test -p jackioh-tools` \u2192 all suites ok (732 + 80 + 1 + 9 + 5 + 1 + 1 passed, 0 failed).\n- - `bot/tests/test_fuzz_slice.py` unmodified \u2192 9 tests ok (its signature-less fake exercises the fallback path).\n- - `cargo fmt --check` clean, `bash -n` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - Manual probes with a signature-carrying stand-in: same signature both sides warns and exits 0; different signatures fail with `::error::... seed 267 ... (this build: sig [A], base: sig [B]). Replay it: cargo jackioh fuzz --from 267 --seeds 1` and exit 1; base crash keeps the old warning and exits\u2026\n- ## Decisions the issue did not settle\n- - The mismatch error reuses the exact replay-wording shape of the existing pass-on-base line, so the replay command stays greppable in one form.\n- - Every `jq` call has `|| true` with stderr dropped, so a crash or missing file yields an empty signature and the old verdict instead of aborting the loop under `set -euo pipefail`. Rejected alternative: `set +e` around the block, which would weaken error handling for the whole loop.\n- - A seed in `failed.txt` but absent from a report also falls through to the old verdict, never an error.\n- Reviewer note: the deliverable touches only the two files above (`git diff --stat`: 35 insertions, 7 deletions); `bot/`, `.github/`, spec notes untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6250 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6250/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6250,
       "kind": "review",
       "live": "reviewing",
