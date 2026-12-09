@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunFile } from "@jackioh/run";
 
 import type { RunShareUpload } from "../net/runs.ts";
+import { settle } from "../test/settle.ts";
 import { RUN_SHARE_FILE_BYTES_MAX } from "../wire/serverConfig.ts";
 import { resetRunShareForTests, runShareId, shareRun } from "./share.ts";
 import { DEFAULT_RUN_SHARING, parseRunSharing, readRunSharing, resetRunSharingForTests, writeRunSharing } from "./sharing.ts";
@@ -62,11 +63,6 @@ vi.mock("../net/runs.ts", async (importOriginal) => ({
 function goLive(): void {
   socket.live = true;
   for (const listener of [...socket.listeners]) listener();
-}
-
-/** Every send's promise settles, so the next one in line goes. */
-async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
 function upload(over: Partial<RunShareUpload> = {}): RunShareUpload {
