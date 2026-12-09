@@ -13335,6 +13335,13 @@
     "6259": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T20:54:10Z",
+        "difficulty": "hard",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 2: it changes the AI's evaluation (`crates/ai/src/evaluate.rs` and `config.rs`), and a keep needs a screen against the committed control."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
