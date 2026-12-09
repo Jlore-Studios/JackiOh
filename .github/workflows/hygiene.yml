@@ -12,8 +12,9 @@
 #   night bot's, each unless its last is still open;
 # - the agent instructions held to Anthropic's current guidance (instructions.md), Squishy's: the one
 #   issue a workflow hands Squishy, which otherwise takes only what a person hands it (#3676);
-# - the skills measured (skills.md), labelled `human` from the start: no bot may write `.claude/`, so no
-#   bot plans it (#6044).
+# - the skills measured (skills.md), labelled `human` from the start so no bot plans it (#6044):
+#   Squishy's config excepts `.claude/skills/` (#3676), but Claude Code's guard on `.claude/` refused
+#   that write the one time a bot's run tried it (#5782).
 # Nothing here deletes or merges anything. Tuesdays at 22:07 UTC, just after Squishy's weekly usage resets
 # at 5pm Central: 5:07pm CDT, 4:07pm CST in winter, since GitHub's cron is UTC and actionlint 1.7.7
 # refuses a `timezone:` key. And on demand: `gh workflow run hygiene.yml`, with `-f dry_run=true` to

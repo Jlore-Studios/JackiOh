@@ -52,9 +52,9 @@ TICKED = re.compile(r"^\s*- \[[xX]\] `([^`]+)`", re.M)
 LABELS = ("architecture", "difficulty:hard", "bot:build", "person merges")
 #: Each kind's labels: the night bot's queue (`bot:build`), but for the agent instructions, which go to
 #: Squishy (`squishy:build`), the one issue a workflow hands it, since it otherwise takes only what a
-#: person hands it (#3676); and the skills, which no bot may write (both forbid `.claude/`, and Claude
-#: Code refuses a write there from a bot's run whatever the harness allows), so they are a person's
-#: from the start: `human` keeps every bot off them and no bot plans them (#6044).
+#: person hands it (#3676); and the skills, a person's from the start: `human` keeps every bot off them
+#: and no bot plans them (#6044). Squishy's config excepts `.claude/skills/` (#3676), but Claude Code's
+#: guard on `.claude/` refused that write the one time a bot's run tried it (#5782).
 KIND_LABELS = {"files": LABELS, "code": LABELS,
                "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges"),
                "skills": ("architecture", "difficulty:medium", "human")}

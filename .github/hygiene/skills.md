@@ -1,7 +1,7 @@
 The weekly hygiene run ([this week's run](<!-- run -->)) measures the skills under `.claude/skills/`, for
-a person to judge. It is labelled `human` from the start: no bot may write `.claude/` (both bots' configs
-forbid it, and Claude Code refuses such a write from a bot's run whatever the harness allows), so no bot
-plans or builds this issue (#6044).
+a person to judge. It is labelled `human` from the start, so no bot plans or builds it (#6044):
+Squishy's config lets it change the skills (#3676), but Claude Code's own guard on `.claude/` refused
+that write the one time a bot's run tried it (#5782).
 
 ## What to judge
 
@@ -10,8 +10,9 @@ the words a request would use. Cut a skill nothing loads; trim one whose lines h
 the code around them moved. A skill's `SKILL.md` stays Markdown with only the frontmatter keys
 `bot/go/tests/skills_test.go` allows, and the bot selftest checks it.
 
-Nothing to change? Close this issue and say so. If four weeks in a row close with nothing to change, drop
-this part of `.github/workflows/hygiene.yml` (#6044).
+Nothing to change? Close this issue and say so. If a month of these closes with nothing to change, ask
+an owner whether this part of `.github/workflows/hygiene.yml` should go (#6044): it is part of a
+scheduled job, so that is a person's call (`CLAUDE.md` rule 13).
 
 ## The skills
 
