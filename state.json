@@ -38316,6 +38316,9 @@
       "2026-12-09T14:10:19Z,claude-4,ping,before,48319554044,44,2026-12-09T17:20:00Z,,,allowed,70,,",
       "2026-12-09T14:10:48Z,claude-4,stream,call,48319554044,45,2026-12-09T17:20:00Z,,,allowed,70,,",
       "2026-12-09T14:20:04Z,claude-4,stream,call,48319554044,46,2026-12-09T17:20:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-12-09T14:25:29Z,48319554044,claude-4,claude-sonnet-5-5+claude-opus-5-5,build,6218,medium,blocked,,14.9,24,8946,511985,0.2976,44,46,,,28.9,claude-4,fresh,,1"
     ]
   },
   "version": 1
