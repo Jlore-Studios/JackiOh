@@ -39,23 +39,15 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::ky_test_bank::{KY_TEST_BANK, KY_TEST_BANK_V0_5_2};
     use jackioh_engine::subsystems::ky_test::KyTestProblem;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TEST: &str = "classicplus-042";
     const GIFT: &str = "classicplus-042-1";
     const COIN: &str = "core-t-coin";
     const CONJURE_KY: &str = "core-057";
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn difficulty_of(name: &str) -> KyTestDifficulty {
         match name {

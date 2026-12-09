@@ -104,10 +104,7 @@ pub fn script_before_5888() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DISCOVERS, ID, RADIANT_DISCOVERS};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
     const OVERLOAD: i32 = 2;

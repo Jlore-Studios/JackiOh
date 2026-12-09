@@ -67,9 +67,7 @@ mod tests {
     use jackioh_engine::CardDefs;
     use jackioh_engine::damage::hero_armor_of;
     use jackioh_engine::effects::cast_new;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     /// Core #84 Going Long.
     const GOING_LONG: &str = "core-084";

@@ -55,15 +55,9 @@ pub fn script() -> CardScripts {
 // C+ #50 Adaptive Growth (SPEC §8.7 row 50, §5, R69).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const GROWTH: &str = "classicplus-050";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
         s.unit(player, lane).map(|card| card.id).unwrap_or_default()

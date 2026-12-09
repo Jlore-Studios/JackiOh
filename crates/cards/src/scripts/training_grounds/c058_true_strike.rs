@@ -40,9 +40,7 @@ mod tests {
     use super::{ID, script};
     use jackioh_engine::damage::{DamageArgs, DamageTarget, deal_damage};
     use jackioh_engine::layers::unit_view;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn def() -> CardDef {
         crate::register_all();

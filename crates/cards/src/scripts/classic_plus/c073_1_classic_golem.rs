@@ -85,15 +85,9 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GOLEM: &str = "classicplus-073-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-
-    use crate::js;
 
     fn golem(defender: Option<Value>, radiant_face: bool, seed: &str) -> Scenario {
         let field: Vec<Value> = defender.into_iter().collect();

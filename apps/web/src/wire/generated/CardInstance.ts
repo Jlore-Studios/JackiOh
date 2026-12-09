@@ -113,6 +113,10 @@ brittle?: BrittleCounter,
  */
 durabilitySpent?: number, 
 /**
+ * R5865001: what missed crit rolls took off the chance's bottom; R78's reset clears it (D14).
+ */
+critSpent?: number, 
+/**
  * R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
  * zone, never by a copy (R57).
  */

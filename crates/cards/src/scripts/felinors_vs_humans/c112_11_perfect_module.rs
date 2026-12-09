@@ -12,10 +12,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, scenario};
 
     const PRINTED: [KeywordKind; 4] = [
         KeywordKind::Rush,

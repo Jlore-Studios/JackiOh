@@ -37,11 +37,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn camp(seed: &str, radiant: bool, p1: Value, p2_hand: Value) -> Scenario {
         crate::register_all();

@@ -40,12 +40,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::query::toxic_on;
-    use jackioh_engine::testkit::*;
-
-    use crate::{hits, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TARGET: &str = "stand-in (1) 0/30";
 

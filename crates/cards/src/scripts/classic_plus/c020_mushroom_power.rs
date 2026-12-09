@@ -36,18 +36,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MUSHROOM: &str = "classicplus-020";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const SMALL: &str = "core-012"; // Duplicating Felinors
-    const FIELD_SPELL: &str = "core-075"; // Infinite Reserves
-    const FILLER: &str = "core-005";
+    const BODY: &str = "core-019";
+    const SMALL: &str = "core-012";
+    const FIELD_SPELL: &str = "core-075";
 
     /// The unit on top of `player`'s pile in `lane`, which the setup must have put there.
     fn unit(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {

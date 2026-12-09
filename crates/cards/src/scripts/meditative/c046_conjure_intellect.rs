@@ -45,14 +45,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const INTELLECT: &str = "meditative-046";
-    const FILLER: &str = "core-005";
 
     fn pool_ids(args: Value) -> Vec<String> {
         crate::query::pool(INTELLECT, &json_as(args))

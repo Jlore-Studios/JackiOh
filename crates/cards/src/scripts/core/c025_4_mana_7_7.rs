@@ -16,17 +16,11 @@ pub fn script() -> CardScripts {
 // fixtures lean on #22's Tribute (§6.3, R428) and #34's exile too.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BIG: &str = "core-025";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const EXILER: &str = "core-034"; // Collateral Damage
-    const FILLER: &str = "core-005";
+    const CUBE: &str = "core-022";
+    const EXILER: &str = "core-034";
 
     fn unit_view_of(s: &Scenario, player: PlayerId, lane: usize) -> Option<jackioh_engine::wire::view::UnitView> {
         let view = s.view(P1);

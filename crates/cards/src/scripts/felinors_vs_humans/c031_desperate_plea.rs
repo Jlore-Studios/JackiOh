@@ -48,12 +48,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const VANILLA: &str = "stand-in (1) 4/4";
     const PRINTED: i32 = 9;
 

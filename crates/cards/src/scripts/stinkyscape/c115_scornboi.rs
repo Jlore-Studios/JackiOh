@@ -61,20 +61,16 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
     const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece
     const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: no Unit
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer"; // Drone Battleship (Meltdown Layer): no Starship
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

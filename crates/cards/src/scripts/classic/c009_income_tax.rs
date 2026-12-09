@@ -183,30 +183,18 @@ pub fn script_v0_3_16() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TAX: &str = "classic-009";
     const PALANTIR: &str = "classic-004"; // Palantir: a draw limit of 1
-    const STOCKPILE: &str = "core-005"; // Stockpile: draws 2
     const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: cast on draw
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const JOGG: &str = "classicplus-047"; // Jogg's Box
+    const JOGG: &str = "classicplus-047";
 
     fn open(s: &Scenario) -> PendingChoice {
         must(s.state().pending.clone(), "open prompt")
     }
-
-    use crate::js;
 
     fn tax_board(opts: Value) -> Scenario {
         let radiant_face = opts.get("radiantFace").and_then(Value::as_bool) == Some(true);
@@ -597,14 +585,7 @@ mod tests {
             s.play(VANILLA, json!({}));
             assert_eq!(s.pile(P1, "library").len(), 3);
             s.play(STOCKPILE, json!({}));
-            let drawn: Vec<Option<i32>> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Drawn { turn_draw, .. } => Some(*turn_draw),
-                    _ => None,
-                })
-                .collect();
+            let drawn: Vec<Option<i32>> = collect_events!(s.events(), GameEvent::Drawn { turn_draw, .. } => *turn_draw);
             assert_eq!(drawn, vec![Some(2), Some(3)]);
             assert!(fired(&s));
             assert_eq!(open(&s).player_id, P1);
@@ -658,15 +639,7 @@ mod tests {
                 assert!(!not_steals.contains(&card.def_id));
             }
             for viewer in [P1, P2] {
-                let mut steals: Vec<String> = s
-                    .view(viewer)
-                    .events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Stolen { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let mut steals: Vec<String> = collect_events!(s.view(viewer).events, GameEvent::Stolen { instance_id, .. } => instance_id.clone());
                 steals.sort();
                 let mut ids: Vec<String> = moved.iter().map(|card| card.id.clone()).collect();
                 ids.sort();

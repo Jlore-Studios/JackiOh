@@ -39,14 +39,9 @@ pub fn script() -> CardScripts {
 // S #95 Faction: Vanguard Coalition — SPEC §8.10 row S 95, BUILD M12 row S 95.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const VANGUARD_COALITION: &str = "stinkyscape-095";
-    const FILLER: &str = "core-005";
     const ADDS: [&str; 6] = [
         "stinkyscape-115",
         "stinkyscape-096",
@@ -92,14 +87,7 @@ mod tests {
             let held = def_ids(&s.hand(P1));
             assert_eq!(held.len(), HAND_CAP as usize);
             assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, ADDS[1..]);
         }
     }

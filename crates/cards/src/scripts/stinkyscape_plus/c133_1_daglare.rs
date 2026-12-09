@@ -16,8 +16,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-110", "stinkyscapeplus-115"];
     const FODDER: &str = "stand-in (0) 1/1";

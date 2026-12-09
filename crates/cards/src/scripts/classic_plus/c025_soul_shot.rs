@@ -92,24 +92,13 @@ pub fn script_kept_5414() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHOT: &str = "classicplus-025";
-    const SMALL: &str = "core-012"; // Duplicating Felinors
-    const BIG: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LANE_EATER: &str = "classic-071"; // Lane Eater
-    const FILLER: &str = "core-005";
+    const SMALL: &str = "core-012";
+    const BIG: &str = "core-019";
+    const TOP_LOSER: &str = "classicplus-019-1";
+    const LANE_EATER: &str = "classic-071";
 
     fn shot(p2: Value, radiant_face: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -120,13 +109,7 @@ mod tests {
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     mod c_n25_soul_shot {
