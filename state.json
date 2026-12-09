@@ -32722,7 +32722,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6150": {
+        "at": "2026-12-09T02:23:34Z",
+        "why": "Confirmed on main: the Starship is shipped non-token (catalog.json:692) refused only as rule-made (catalog.rs:1215), yet carrier_of mislabels it unshipped R1420 (golden.rs:493-517) and from_changed silently drops it (fuzz.rs:761-776)."
+      }
+    },
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
