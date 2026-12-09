@@ -100,6 +100,66 @@ mod tests {
         assert_eq!(s.stats(golem.id.as_str()).health, health, "Immune to Felinors");
     }
 
+    /// p2's Felinor attacks the Golem: it deals the Golem nothing and takes the Golem's strike back.
+    fn a_felinor_attacking_it_deals_it_nothing(radiant: bool, health: i32) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(6) },
+            "p2": { "hand": [FILLER], "field": [WALL], "library": filler(6) },
+        }));
+        let wall = s.unit_at(P2, 1);
+        s.card_mut(wall.id.as_str()).granted_tags = Some(vec![Tag::Felinor]);
+        let golem = s.unit_at(P1, 1).id;
+        s.attack(&wall, golem.as_str());
+        assert_eq!(
+            s.stats(golem.as_str()).health,
+            health,
+            "radiant {radiant}: Immune to Felinors"
+        );
+        assert!(
+            s.stats(wall.id.as_str()).health < 9,
+            "radiant {radiant}: it strikes back"
+        );
+    }
+
+    /// R5237010: a card carrying Felinor may not aim at it; a Unit beside it is aimed at still.
+    fn a_felinor_card_may_not_aim_at_it(radiant: bool) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": WALL, "lane": 1 }, { "def": ID, "lane": 2, "radiant": radiant }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [HIT_JOB, FILLER], "mana": 10, "library": filler(6) },
+        }));
+        s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Felinor]);
+        let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        let targets = s.play_targets(HIT_JOB);
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
+    }
+
+    #[test]
+    fn r5237010_a_felinor_attacking_it_deals_it_nothing_on_both_faces() {
+        a_felinor_attacking_it_deals_it_nothing(false, HEALTH);
+        a_felinor_attacking_it_deals_it_nothing(true, 2 * HEALTH);
+    }
+
+    #[test]
+    fn r5237010_a_felinor_card_may_not_aim_at_it_on_both_faces() {
+        a_felinor_card_may_not_aim_at_it(false);
+        a_felinor_card_may_not_aim_at_it(true);
+    }
+
     mod base {
         use super::*;
 
