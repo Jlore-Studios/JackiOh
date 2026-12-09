@@ -12627,7 +12627,7 @@
       "planned_at": "2026-12-09T19:55:36Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
-      "planned_model": "claude-sonnet-5-5",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
       "queued_at": "2026-12-09T18:08:00Z",
