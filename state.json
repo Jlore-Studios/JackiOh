@@ -280,7 +280,7 @@
   },
   "rate_limited_until": null,
   "secrets": {
-    "at": "2026-12-07T18:08:42Z",
+    "at": "2026-12-09T06:56:31Z",
     "set": [
       "CLAUDE_CODE_OAUTH_TOKEN",
       "CLAUDE_CODE_OAUTH_TOKEN_2",
@@ -290,7 +290,11 @@
       "CLAUDE_CODE_OAUTH_TOKEN_6",
       "CLAUDE_CODE_OAUTH_TOKEN_7",
       "CLAUDE_CODE_OAUTH_TOKEN_8",
-      "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY"
+      "CLAUDE_CODE_OAUTH_TOKEN_SQUISHY",
+      "MUSE_1",
+      "MUSE_2",
+      "MUSE_3",
+      "MUSE_4"
     ]
   },
   "suggest": {
