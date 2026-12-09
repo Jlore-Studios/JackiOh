@@ -13612,6 +13612,8 @@
       }
     },
     "6266": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T19:37:41Z",
@@ -13625,8 +13627,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; tail -5 apps/web/src/i18n/zh-CN.json; grep -n \\\"This lobby is full\\\\|no player has that\\\\|taking over\\\" apps/web/src/i18n/zh-CN.json; grep -n \\\"R711000 every \u2026\n- Bash: {\"command\": \"cd apps/web/src; python3 - <<'E'\\np='i18n/zh-CN.json'\\ns=open(p,encoding='utf8').read()\\nold='\\\"Your tokens could not be read.\\\": \\\"\\u65e0\\u6cd5\\u8bfb\\u53d6\\u4f60\\u7684\\u4ee3\\u5e01\\u3002\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 40,125p lobby/LobbyScreen.test.tsx; sed -n 355,400p lobby/LobbyScreen.test.tsx; sed -n 590,640p lobby/LobbyScreen.test.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; grep -n \\\"refusalOf\\\\|onEnter\\\\|lobbyTestid.enter\\\" lobby/LobbyScreen.tsx | head -20; grep -n \\\"export function refusal\\\" -A8 test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 350,375p lobby/LobbyScreen.tsx; sed -n 500,516p lobby/LobbyScreen.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; python3 - <<'E'\\np='lobby/LobbyScreen.test.tsx'\\ns=open(p,encoding='utf8').read()\\nmarker='/** R5801001: a co-op lobby where the m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; sed -n 140,160p together/FriendsButton.test.tsx; grep -n \\\"i18n\\\" together/*.test.tsx | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254/apps/web/src; python3 - <<'E'\\np='together/FriendsButton.test.tsx'\\ns=open(p,encoding='utf8').read()\\ns=s.replace('import { navTestid } from \\\".\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; cat > .bot-notes.md.new <<'E'\\n## State\\nPlan followed. Done: zh-CN.json keys, i18n.test.ts test, LobbyScreen.test.tsx describe (4 tests), Frie\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6254/b9c45e5c-0b06-48b3-bca6-835b3d48973d/tasks/baal0cm1e.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6254/b9c45e5c-0b06-48b3-bca6-835b3d48973d/tasks/baal0cm1e.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6254/b9c45e5c-0b06-48b3-bca6-835b3d48973d/tasks/baal0cm1e.output ] && ! pgrep -f vitest >/dev/null; do sleep 3; done; tail -\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6254/b9c45e5c-0b06-48b3-bca6-835b3d48973d/tasks/baal0cm1e.output ] && ! pgrep -f vitest >/dev/null; do sleep 3; done; tail -\u2026\n- Bash: {\"command\": \"tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6254/b9c45e5c-0b06-48b3-bca6-835b3d48973d/tasks/baal0cm1e.output; pkill -f \\\"until \\\\[ -s\\\" ; true\"}\n- said: All three files pass. Now typecheck and eslint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6254; (pnpm --dir apps/web typecheck 2>&1 | tail -8); pnpm exec eslint apps/web/src/i18n apps/web/src/lobby apps/web/src/together 2>&1 | tail -15; gi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader\"} --> A Chinese reader now sees the three server refusals in Chinese. English readers see them unchanged. I changed no server or protocol code and no spec\u2026"
       },
       "issue": 6254,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T21:11:19Z",
         "from_run": "48388144958",
         "gates": [
           {
@@ -13718,7 +13723,11 @@
         "source": "build",
         "until": "2026-12-09T21:40:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-09T21:10:22Z",
+      "run_id": "pending:352f40ae-1796850657",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16334655399,
@@ -13736,6 +13745,9 @@
         "provider": "claude-6",
         "run": "48388144958"
       },
+      "started_at": "2026-12-09T21:11:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -13749,9 +13761,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T21:01:02Z",
+    "at": "2026-12-09T21:11:19Z",
     "url": "",
-    "what": "plan #6261 on muse-2"
+    "what": "review #6266 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-09T20:51:52Z",
