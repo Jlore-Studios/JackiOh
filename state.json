@@ -13283,6 +13283,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6262": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -37343,13 +37346,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T02:47:37Z",
-        "number": 4990,
-        "title": "Patch: a GIGA Joro or Lava Golem is summoned only where all four of its zones are free, so neither is lost when the one zone picked for it is too small",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-26T04:59:13Z",
         "number": 5006,
         "reason": "the config itself asks for this. R3822000 calls the three affliction weights \"untuned starts, to revisit after #3574's sweep\", and that sweep has run. The proposal follows `training/improve.md` exactly: one change, 400 paired games, keep 1.0 only when `edgeLow` is above 0, otherwise revert and record the screen. Either way the only code it leaves is a number and its recorded tally, plus scenes if it's kept.",
@@ -38790,6 +38786,13 @@
         "at": "2026-12-09T20:40:44Z",
         "number": 6261,
         "title": "Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T20:40:54Z",
+        "number": 6262,
+        "title": "Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
