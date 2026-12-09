@@ -204,7 +204,7 @@ func TestPipelineOwner_TakingTheGuardOffAnyScheduledJobFails(t *testing.T) {
 			if stripped == text {
 				t.Fatalf("%s: guard %d not taken off", name, n)
 			}
-			if len(pipelineOwnerUnguarded(stripped)) == 0 {
+			if len(pipelineOwnerUnguarded(stripped)) == 0 && !pipelineOwnerSpare(text, stripped) {
 				t.Errorf("%s: with guard %d taken off, the check still passes", name, n)
 			}
 		}
@@ -212,6 +212,22 @@ func TestPipelineOwner_TakingTheGuardOffAnyScheduledJobFails(t *testing.T) {
 	if scheduled == 0 {
 		t.Fatal("no scheduled workflow read")
 	}
+}
+
+// pipelineOwnerSpare is whether the one guard `stripped` lacks sat on a job the rule does not ask
+// to carry it: one that needs another job and cannot run when that one was skipped. super.yml's
+// first jobs keep theirs although each needs `limits` (#6079), which carries the guard for them.
+func pipelineOwnerSpare(text, stripped string) bool {
+	before, after := pipelineOwnerJobs(text), pipelineOwnerJobs(stripped)
+	if len(before) != len(after) {
+		return false
+	}
+	for i, job := range before {
+		if job.cond != after[i].cond {
+			return job.needs && !pipelineOwnerStatusFn.MatchString(job.cond)
+		}
+	}
+	return false
 }
 
 // pipelineOwnerStripNth takes off the n-th guard: a plain `if:` line goes, and a wrapped one keeps

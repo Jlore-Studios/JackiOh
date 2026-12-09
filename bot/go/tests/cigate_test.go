@@ -445,8 +445,10 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 // run and a push to `main`, the events cigate.Gated names (never a merge-queue build or a dispatch);
 // `changes` waits for nothing (#6038), and the gate's name carries the run's size from it, as
 // cigate.GateJob reads it; every job that does the run's heavy work, past `changes`, needs the gate,
-// and the gate is skipped where they are (`full`). super.yml's every first job waits there too, but
-// not its schedule's, which only starts the daily run; and nothing waits with the variable unset.
+// and the gate is skipped where they are (`full`). super.yml's every first job waits there too (one
+// that needs nothing but `limits`, which reads the run's limits in seconds and waits for nothing,
+// #6079), but not its schedule's, which only starts the daily run; and nothing waits with the
+// variable unset.
 func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	text := workflowsRead(t, "ci.yml")
 	gate := workflowsJob(t, text, "gate")
@@ -477,7 +479,7 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	firsts := 0
 	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(super[strings.Index(super, "\njobs:\n"):], -1) {
 		job := workflowsJob(t, super, m[1])
-		if m[1] == "daily" || strings.Contains(job, "    needs:") {
+		if m[1] == "daily" || m[1] == "limits" || (strings.Contains(job, "    needs:") && !strings.Contains(job, "    needs: limits\n")) {
 			assertNotIn(t, "environment:", job)
 			continue
 		}

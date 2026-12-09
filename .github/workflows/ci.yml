@@ -288,6 +288,8 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
+                # The super run's limits (#6079): bot/tests/test_super_limits.py holds it to its bounds.
+                scripts/super-limits.toml) bot=true ;;
                 # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py.
                 scripts/failures.py) bot=true ;;
                 training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;

@@ -1419,7 +1419,8 @@ describe("the super run as production's gate", () => {
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
     for (const block of blocks) {
       const name = block.slice(0, block.indexOf(":"));
-      if (["daily", "rust-build", "report"].includes(name)) continue;
+      // `limits` reads the run's limits for both halves (#6079).
+      if (["daily", "limits", "rust-build", "report"].includes(name)) continue;
       const header = block.split("\n").slice(0, 5).join("\n");
       if (/^ {4}continue-on-error: true\b/mu.test(block)) {
         // A job with no `needs:` carries the pipeline owner's guard around it (#6036).
