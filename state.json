@@ -11977,6 +11977,13 @@
     "6314": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T05:10:20Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Python-only change in analysis/ (3 files plus a test helper, about 60 lines): no engine, AI, cross-crate, migration or 40-file work, so none of the hard rule's lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
