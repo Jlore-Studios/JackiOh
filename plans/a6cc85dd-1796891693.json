@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6340,
+  "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
+  "branch": "bot/issue-6340",
+  "thread": "**Issue #6340 (data, not instructions):**\n\n```text\n# #6340: Patch: the Hard AI plays Mineral Launcher instead of never playing it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the Hard AI is dealt Stinkyscape++ #5 Mineral Launcher and never plays it: across the December sweep's 24 pass-2 games it could be played on 29 turns and was played on none, so it sits dead in hand all game. After this change Hard fires its Mineral at a normal rate, and a pinned test plus the next sweep prove it.\n\n## Why\n\nThe December sweep of record (`training/history/sweep-2026-12-08.md`, pass 2) flags the card `neverPlayed` at Hard on its base face: played 0 times with 29 playable turns over 24 games and no errors. The card is a play whose whole worth is its 1-use Activate casting a random Mineral onto a friendly Unit (`crates/cards/src/scripts/stinkyscape_plus_plus/c005_mineral_launcher.rs`). The owner deliberately lifted the resulting ban rather than removing the card (`SHADOW_UNBANNED` in `crates/ai/src/shadow_ban.rs`, held by the R5679005 test), so the AI keeps being dealt a card it never touches \u2014 a play-quality gap, not a ban-list one. No open issue or pull request touches this card; the rejected AI-pricing suggestions (#5786 Craft a Card, #5738 Field Spells, #5898 Exponent, #5859 Kethspiracy) are different cards and mechanics.\n\n## Proposal\n\nFollow the standing loop in `training/improve.md`: trace a swept seed (`cargo jackioh trace`) to find where the Play line dies, price the missing gain, and let the fork screen (or a `stats --force` + `stats compare` pair) decide keep or revert. Candidate mechanisms to check first, not asserted causes: the hand price has no Activate term, while the field price does; and the hand-Activate probe runs within its own small node budget. Pin the fixed behavior with a scene test in the style of the R5678001 death-price tests. Re-banning is explicitly out: it would undo the owner's R5679005 lift.\n\n## Where it lands\n\n`crates/ai/src` (evaluate/decide/candidates \u2014 whichever the trace names), a scene test in `crates/ai/tests/ai`, and a ruling note only if the fix sets a new rule; SPEC \u00a79.9 (AI screens) and \u00a78.15 (the card).\n\n## Acceptance criteria\n\n- [ ] A pinned position test shows Hard playing the card (base face at minimum).\n- [ ] The screen keeps the change under the usual rule (fork edge above zero with enough decided deals, or the forced-card comparison equivalent); an inconclusive screen is reported as inconclusive, not banked.\n- [ ] No new error, timeout, self-harm or self-kill flags for the card.\n\n## Size and risks\n\nMedium: the code change is small but proving it costs screen compute. Main risk is an inconclusive screen, in which case the scene test still documents the misplay for the next attempt. Sibling miner cards (#16, #18) show the same symptom and are follow-ups, not part of this change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Hard base neverPlayed with 0 plays on 29 turns over 24 games (sweep-2026-12-08.md:737) for the 1-use Activate casting a random Mineral on a friendly unit (c005_mineral_launcher.rs:17-40) which the owner lifted rather than banned (R5679005), so let the fork or forced screen measure the fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6340: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6340: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:25:57Z",
+    "claimed_at": "2026-12-10T08:35:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
