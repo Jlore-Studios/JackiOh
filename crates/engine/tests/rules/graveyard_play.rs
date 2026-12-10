@@ -7,16 +7,12 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, events_json, ids, matches_object, put, put_at, slot,
+    Bench, act, act_result, events_json, hero_health, ids, matches_object, put, put_at, slot,
 };
 use crate::rules::fixtures::play_pipeline_b::{
     QUEST_REWARD_KEY, discover_spell, grave_spell, grave_trap, grave_unit, in_graveyard, lobbyist, monkey,
     only, pb_playing, plantation, quest_card, round_trip, second_wind, three_spell, titan, zero_spell,
 };
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
-}
 
 fn plays_json(state: &GameState, instance_id: &str, player: PlayerId) -> Vec<Value> {
     plays_in(state, player, instance_id)

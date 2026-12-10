@@ -1644,8 +1644,9 @@ mod win_rate_strength {
         WinRateRow, WinRateSource, WinRateTable, clear_overrides, register_win_rates,
     };
 
-    /// The rated cards: the first `RATED` ids of the pool, alternately winners and losers.
-    const RATED: usize = 100;
+    /// The rated cards: the first `1 / RATED_SHARE` of the pool's ids (#3573's 100 of 800), alternately
+    /// winners and losers.
+    const RATED_SHARE: usize = 8;
     const GAMES: i32 = 80;
     const WINNER_WINS: i32 = 72;
     const LOSER_WINS: i32 = 8;
@@ -1656,7 +1657,7 @@ mod win_rate_strength {
             source: WinRateSource::Live,
             cards: ai_pool()
                 .into_iter()
-                .take(RATED)
+                .take(ai_pool().len() / RATED_SHARE)
                 .enumerate()
                 .map(|(at, id)| WinRateRow {
                     id,

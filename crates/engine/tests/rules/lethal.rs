@@ -17,17 +17,8 @@ use crate::rules::fixtures::combat::{
 };
 use crate::rules::fixtures::combat_judge::{banisher, banisher_cleave, register_combat_judge_fixtures};
 use crate::rules::fixtures::combat_reactions::{POOL, POOL_SIZE, register_e6_fixtures};
-use crate::rules::fixtures::harness::{act_ok, live, new_game, put, put_at, slot};
+use crate::rules::fixtures::harness::{act_ok, board, live, put, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
-
-/// p1's main phase, turn 4, so nothing `put` is summoning sick (§4.1).
-fn board(seed: &str) -> GameState {
-    let mut state = new_game(seed, None);
-    state.turn = 4;
-    state.active = P1;
-    state.phase = Phase::Main;
-    state
-}
 
 fn on_unit(instance: &CardInstance) -> AttackTarget {
     AttackTarget::Unit {

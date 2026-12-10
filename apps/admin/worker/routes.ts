@@ -6,11 +6,16 @@ export type Forwarded = { method: string | null; path: string } | { method: null
 /** #6022: the server never sees it, so access.ts checks the caller (apps/edge's `AWAKE_PATH`). */
 export const AWAKE_PATH = "/api/admin/awake";
 
+/** #6025: the traffic report, answered by this Worker itself so it wakes no container. */
+export const TRAFFIC_PATH = "/api/admin/traffic";
+
 /** What src/api.ts calls. */
 export const FORWARDED: readonly Forwarded[] = [
   { method: "GET", path: "/api/auth/me" },
   // #6022: GET alone, ahead of its prefix.
   { method: "GET", path: AWAKE_PATH },
+  // #6025: GET alone, ahead of its prefix, for the same reason.
+  { method: "GET", path: TRAFFIC_PATH },
   { method: null, prefix: "/api/admin/" },
   { method: null, prefix: "/api/dev/" },
   { method: "GET", path: "/api/quests" },

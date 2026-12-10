@@ -10,11 +10,7 @@ fn glicko(rating: f64, deviation: f64) -> Glicko {
 }
 
 fn glicko_with(rating: f64, deviation: f64, volatility: f64) -> Glicko {
-    Glicko {
-        rating,
-        deviation,
-        volatility,
-    }
+    Glicko { rating, deviation, volatility }
 }
 
 fn game(opponent: Glicko, score: Score) -> RatedOpponent {
@@ -79,10 +75,7 @@ mod r603_glicko_2_matches_glickmans_worked_example {
         assert!((after.rating - 1464.06).abs() < 0.01);
         assert!((after.deviation - 151.52).abs() < 0.01);
         assert!((after.volatility - 0.05999).abs() < 0.00001);
-        expect_reference(
-            after,
-            glicko_with(1464.050670819481, 151.516521926373, 0.05999598440084),
-        );
+        expect_reference(after, glicko_with(1464.050670819481, 151.516521926373, 0.05999598440084));
     }
 
     #[test]
@@ -116,10 +109,7 @@ mod r603_draws_count_as_half_a_win {
                 game(glicko(1700.0, 300.0), 0.5),
             ],
         );
-        expect_reference(
-            after,
-            glicko_with(1509.107200047628, 151.516520727744, 0.05999567822515),
-        );
+        expect_reference(after, glicko_with(1509.107200047628, 151.516520727744, 0.05999567822515));
     }
 
     #[test]
@@ -128,10 +118,7 @@ mod r603_draws_count_as_half_a_win {
         for side in [a, b] {
             assert_eq!(side.rating, float(RATING_START));
             expect_reference(
-                Glicko {
-                    rating: 1500.0,
-                    ..side
-                },
+                Glicko { rating: 1500.0, ..side },
                 glicko_with(1500.0, 290.318959913803, 0.05999896145086),
             );
         }
@@ -140,14 +127,8 @@ mod r603_draws_count_as_half_a_win {
     #[test]
     fn r603_a_draw_pulls_an_underdog_up_and_a_favorite_down_reference() {
         let (under, over) = rate(glicko(1400.0, 80.0), glicko(1600.0, 120.0), 0.5);
-        expect_reference(
-            under,
-            glicko_with(1408.306768783764, 79.272855907714, 0.05999850515082),
-        );
-        expect_reference(
-            over,
-            glicko_with(1581.089049161912, 115.693290645246, 0.05999851743814),
-        );
+        expect_reference(under, glicko_with(1408.306768783764, 79.272855907714, 0.05999850515082));
+        expect_reference(over, glicko_with(1581.089049161912, 115.693290645246, 0.05999851743814));
     }
 }
 
@@ -158,17 +139,11 @@ mod r603_one_rated_game_is_one_rating_period {
     fn r603_a_win_and_a_loss_between_new_players_are_mirror_images_reference() {
         let (winner, loser) = rate(START_GLICKO, START_GLICKO, 1.0);
         expect_reference(
-            Glicko {
-                rating: winner.rating + 500.0,
-                ..winner
-            },
+            Glicko { rating: winner.rating + 500.0, ..winner },
             glicko_with(1662.310895033019, 290.318962017920, 0.0599996753731),
         );
         expect_reference(
-            Glicko {
-                rating: loser.rating + 500.0,
-                ..loser
-            },
+            Glicko { rating: loser.rating + 500.0, ..loser },
             glicko_with(1337.689104966981, 290.318962017920, 0.0599996753731),
         );
     }
@@ -176,24 +151,15 @@ mod r603_one_rated_game_is_one_rating_period {
     #[test]
     fn r603_an_upset_moves_both_sides_by_their_own_deviations_each_from_the_others_rating_before_reference() {
         let (underdog, favorite) = rate(glicko(1350.0, 60.0), glicko(1720.0, 45.0), 1.0);
-        expect_reference(
-            underdog,
-            glicko_with(1368.629463000698, 60.547858911524, 0.06000902052519),
-        );
-        expect_reference(
-            favorite,
-            glicko_with(1709.330958947476, 46.03837643654, 0.06000892422778),
-        );
+        expect_reference(underdog, glicko_with(1368.629463000698, 60.547858911524, 0.06000902052519));
+        expect_reference(favorite, glicko_with(1709.330958947476, 46.03837643654, 0.06000892422778));
     }
 
     #[test]
     fn r603_a_result_far_from_the_expected_one_takes_the_other_branch_of_the_volatility_bracket_reference() {
         // Δ² > φ² + v here, so step 5 starts B at ln(Δ² − φ² − v) rather than stepping down from a.
         let after = period(glicko(1500.0, 50.0), &[game(glicko(2400.0, 30.0), 1.0)]);
-        expect_reference(
-            after,
-            glicko_with(1514.856410184712, 51.062871777297, 0.06001314423775),
-        );
+        expect_reference(after, glicko_with(1514.856410184712, 51.062871777297, 0.06001314423775));
     }
 
     #[test]
@@ -218,11 +184,7 @@ mod r603_one_rated_game_is_one_rating_period {
             }
         );
         assert_eq!(
-            [
-                float(RATING_START),
-                float(RATING_DEVIATION_START),
-                RATING_VOLATILITY_START
-            ],
+            [float(RATING_START), float(RATING_DEVIATION_START), RATING_VOLATILITY_START],
             [1000.0, 350.0, 0.06]
         );
     }
@@ -233,10 +195,9 @@ mod r603_step_5_to_the_bit {
     use jackioh_shared::config::{BOT_PROMOTION_DEVIATION_BOOST, GLICKO_SCALE};
     use jackioh_shared::ranked::glicko2::widen_for_promotions;
 
-    /// R603: step 5 solves for the new volatility only to GLICKO_CONVERGENCE (about 3e-8), so a 1e-8
-    /// reference cannot see the step taken another way. These hold Glickman's §5 (f, the bracket's start on
-    /// either side of Δ² against φ² + v, the Illinois update and its halving) to the bit, on the paper's
-    /// period and on a far result.
+    /// R603: step 5 solves the volatility only to GLICKO_CONVERGENCE (about 3e-8), which a 1e-8 reference
+    /// cannot see; these hold Glickman's §5 (f, the bracket's start, the Illinois update and its halving) to
+    /// the bit.
     #[test]
     fn r603_the_volatility_step_is_glickmans_section_5_to_the_bit() {
         let paper = period(
@@ -253,11 +214,7 @@ mod r603_step_5_to_the_bit {
             "{paper:?}"
         );
         let win = period(glicko(1500.0, 50.0), &[game(glicko(2400.0, 30.0), 1.0)]);
-        assert_eq!(
-            win,
-            glicko_with(1514.8564101846532, 51.062871777196214, 0.06001314423490439),
-            "{win:?}"
-        );
+        assert_eq!(win, glicko_with(1514.8564101846532, 51.062871777196214, 0.06001314423490439), "{win:?}");
         let loss = period(glicko(1500.0, 50.0), &[game(glicko(600.0, 30.0), 0.0)]);
         assert_eq!(
             loss,
@@ -266,22 +223,17 @@ mod r603_step_5_to_the_bit {
         );
     }
 
-    /// R603: a period with no games keeps rating and volatility and widens the deviation by the volatility in
-    /// quadrature (Glickman's step 6 alone).
+    /// R603: a period with no games keeps rating and volatility and widens the deviation (step 6 alone).
     #[test]
     fn r603_a_period_with_no_games_widens_only_the_deviation() {
         let after = period(glicko(1500.0, 200.0), &[]);
         let phi = 200.0 / GLICKO_SCALE;
         let widened = (phi * phi + 0.06 * 0.06).sqrt() * GLICKO_SCALE;
         assert_eq!((after.rating, after.volatility), (1500.0, 0.06));
-        assert!(
-            (after.deviation - widened).abs() < 1e-9,
-            "{after:?} against {widened}"
-        );
+        assert!((after.deviation - widened).abs() < 1e-9, "{after:?} against {widened}");
     }
 
-    /// R1560000: each promotion widens a bot's deviation by BOT_PROMOTION_DEVIATION_BOOST in quadrature,
-    /// under the cap, and leaves its rating and volatility.
+    /// R1560000: a promotion widens a bot's deviation by BOT_PROMOTION_DEVIATION_BOOST in quadrature, capped.
     #[test]
     fn r1560000_each_promotion_widens_the_deviation_in_quadrature_under_the_cap() {
         let settled = glicko(1500.0, 50.0);

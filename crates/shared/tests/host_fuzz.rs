@@ -1,27 +1,18 @@
 //! The two match host machines on seeded random events (#4392; SPEC §9.3, §9.5, §13, R79, R744, R776000,
-//! R1253000, R1452, R4013000, R4848000): `DuelHost` and `DuosHost` played the way a server's actor plays
-//! them, with a harness standing in for the host (timers, a virtual clock, rows written, refused or taken by
-//! another host, persisted clocks) that rebuilds a host from the written rows as the server does
-//! (`match_actor.rs`, `duos/actor.rs`). Each step draws one weighted event; after it the harness checks:
+//! R1253000, R1452, R4013000, R4848000), played as the server's actors play them (`match_actor.rs`,
+//! `duos/actor.rs`) by a harness that keeps timers, a virtual clock and the rows written, refused or taken,
+//! and rebuilds a host from those rows. After each weighted event it checks:
 //!
-//!  1. the log rebuilds the game: whenever no write is outstanding, folding the written rows gives the
-//!     game the host holds;
-//!  2. the log is well formed: seqs run from 1 with no gap, and no nonce is in two rows;
-//!  3. a stale timer changes nothing: firing an id the host no longer holds gives no output and leaves
-//!     the host as it was;
-//!  4. a match ends once: one `Record`, `Voided` or `CeilingDraw` after the game is over, none before it,
-//!     and no row after it;
-//!  5. a restart holds the game: a host rebuilt from the log has the game and the next seq of the one it
-//!     replaces;
-//!  6. a silent table moves on (the duel's): while the game is not over and no write is outstanding, a
-//!     clock timer other than the ceiling is armed (R79, R4848000), after each step and after each expiry of
-//!     a copy of the host played on from there with no seat acting;
+//!  1. with no write outstanding, folding the written rows gives the host's game;
+//!  2. seqs run from 1 with no gap, and no nonce is in two rows;
+//!  3. a stale timer gives no output and leaves the host as it was;
+//!  4. one `Record`, `Voided` or `CeilingDraw`, only once the game is over, and no row after it;
+//!  5. a host rebuilt from the log has the same game and next seq;
+//!  6. the duel's: while the game goes on and no write is outstanding, a clock timer other than the
+//!     ceiling is armed (R79, R4848000), also on a silent copy played through each expiry;
 //!
-//! and that no output is `Panicked`. Every draw is the engine's `Rng` (CLAUDE.md rule 4 binds a pure
-//! crate's tests too), so a failure's seed alone reproduces it: set `REPRO` and run the `repro_one_seed` test.
-//!
-//! No module or test here is named `fuzz` or `selfplay`: the `rust (test tools, wasm)` job
-//! skips tests with those names (`.github/ci/rust-test.toml`).
+//! and that no output is `Panicked`. Draws are the engine's `Rng` (rule 4): `REPRO=<seed>` with
+//! `repro_one_seed` reproduces a failure.
 
 use std::collections::VecDeque;
 use std::fmt;
@@ -105,10 +96,7 @@ struct Violation {
 }
 
 fn violation(invariant: Invariant, detail: impl Into<String>) -> Violation {
-    Violation {
-        invariant,
-        detail: detail.into(),
-    }
+    Violation { invariant, detail: detail.into() }
 }
 
 #[derive(Debug)]
@@ -314,10 +302,7 @@ fn check_same_game(
     refused_rows: usize,
 ) -> Result<(), Violation> {
     if refused_rows > 0 {
-        return Err(violation(
-            invariant,
-            format!("the fold refused {refused_rows} row(s) the log holds"),
-        ));
+        return Err(violation(invariant, format!("the fold refused {refused_rows} row(s) the log holds")));
     }
     if host_hash != folded_hash {
         return Err(violation(
@@ -334,10 +319,7 @@ fn check_ends_once(endings: usize, over: bool, rows_after_end: usize) -> Result<
     if endings != expected {
         return Err(violation(
             Invariant::EndsOnce,
-            format!(
-                "{endings} ending(s) while the game is {}",
-                if over { "over" } else { "not over" }
-            ),
+            format!("{endings} ending(s) while the game is {}", if over { "over" } else { "not over" }),
         ));
     }
     if rows_after_end > 0 {
@@ -353,19 +335,13 @@ fn check_restart(before: (&str, i64), after: (&str, i64)) -> Result<(), Violatio
     if before.0 != after.0 {
         return Err(violation(
             Invariant::RestartHolds,
-            format!(
-                "the host held game {}, the rebuilt one holds {}",
-                before.0, after.0
-            ),
+            format!("the host held game {}, the rebuilt one holds {}", before.0, after.0),
         ));
     }
     if before.1 != after.1 {
         return Err(violation(
             Invariant::RestartHolds,
-            format!(
-                "the host's next seq was {}, the rebuilt one's is {}",
-                before.1, after.1
-            ),
+            format!("the host's next seq was {}, the rebuilt one's is {}", before.1, after.1),
         ));
     }
     Ok(())
@@ -373,10 +349,7 @@ fn check_restart(before: (&str, i64), after: (&str, i64)) -> Result<(), Violatio
 
 fn check_stale_unchanged(before: &str, after: &str, outputs: usize) -> Result<(), Violation> {
     if outputs > 0 {
-        return Err(violation(
-            Invariant::StaleTimer,
-            format!("a stale timer gave {outputs} output(s)"),
-        ));
+        return Err(violation(Invariant::StaleTimer, format!("a stale timer gave {outputs} output(s)")));
     }
     if before != after {
         return Err(violation(Invariant::StaleTimer, "a stale timer changed the host"));
@@ -387,23 +360,15 @@ fn check_stale_unchanged(before: &str, after: &str, outputs: usize) -> Result<()
 /// A `Panicked` output is a failure (R1253000 makes it a recorded one).
 fn check_no_panic(panicked_outputs: usize) -> Result<(), Violation> {
     if panicked_outputs > 0 {
-        return Err(violation(
-            Invariant::Panicked,
-            format!("{panicked_outputs} Panicked output(s)"),
-        ));
+        return Err(violation(Invariant::Panicked, format!("{panicked_outputs} Panicked output(s)")));
     }
     Ok(())
 }
 
-/// Invariant 6 (R79, R4848000): with every seat silent the game still moves on: while it is not over and no
-/// write is outstanding, a match clock timer other than the ceiling is armed.
+/// Invariant 6 (R79, R4848000): with every seat silent the game moves on: while it goes on and no write is
+/// outstanding, a clock timer other than the ceiling is armed.
 fn check_live(over: bool, held: bool, armed: &[TimerKey]) -> Result<(), Violation> {
-    if over
-        || held
-        || armed
-            .iter()
-            .any(|key| MatchClock::owns(*key) && *key != TimerKey::Ceiling)
-    {
+    if over || held || armed.iter().any(|key| MatchClock::owns(*key) && *key != TimerKey::Ceiling) {
         return Ok(());
     }
     Err(violation(
@@ -421,12 +386,7 @@ fn play_out(host: &mut DuelHost, timers: &mut Timers, outputs: Vec<DuelOutput>, 
                 timers.apply(command);
                 Vec::new()
             }
-            DuelOutput::Append { .. } => host.step(
-                DuelEvent::Logged {
-                    outcome: LogOutcome::Written,
-                },
-                now,
-            ),
+            DuelOutput::Append { .. } => host.step(DuelEvent::Logged { outcome: LogOutcome::Written }, now),
             DuelOutput::Record { .. } => host.step(DuelEvent::ResultRecorded, now),
             DuelOutput::CeilingDraw { .. } | DuelOutput::Voided { .. } => return true,
             _ => Vec::new(),
@@ -438,15 +398,12 @@ fn play_out(host: &mut DuelHost, timers: &mut Timers, outputs: Vec<DuelOutput>, 
     host.game().result.is_some()
 }
 
-/// Invariant 6's probe (R79, R4848000, found #4848): a copy of `host` with every seat silent, its `timers`
-/// coming due in deadline order and every row written, keeps a clock other than the ceiling armed until the
-/// game ends or `HOST_FUZZ_SILENT_EXPIRIES` have come due. Its arguments are left as they were.
+/// Invariant 6's probe (R79, R4848000, #4848): a copy of `host` with every seat silent, its timers firing in
+/// deadline order and rows written, keeps a clock other than the ceiling armed until the game ends or
+/// `HOST_FUZZ_SILENT_EXPIRIES` fire. The arguments are left as they were.
 fn check_silent(host: &DuelHost, timers: &Timers, now: i64) -> Result<(), Violation> {
     let mut host = host.clone();
-    let mut timers = Timers {
-        live: timers.live.clone(),
-        seen: Vec::new(),
-    };
+    let mut timers = Timers { live: timers.live.clone(), seen: Vec::new() };
     let mut now = now;
     for expiry in 1..=HOST_FUZZ_SILENT_EXPIRIES {
         let Some((key, id, at)) = timers.take_next() else {
@@ -459,10 +416,7 @@ fn check_silent(host: &DuelHost, timers: &Timers, now: i64) -> Result<(), Violat
         }
         let armed: Vec<TimerKey> = timers.live.keys().copied().collect();
         check_live(false, false, &armed).map_err(|silent| {
-            violation(
-                Invariant::Live,
-                format!("{} after {expiry} silent expiries", silent.detail),
-            )
+            violation(Invariant::Live, format!("{} after {expiry} silent expiries", silent.detail))
         })?;
     }
     Ok(())
@@ -471,10 +425,7 @@ fn check_silent(host: &DuelHost, timers: &Timers, now: i64) -> Result<(), Violat
 fn check_floors(coverage: &Coverage, floors: &Floors) -> Result<(), Violation> {
     for ((name, reached), (_, floor)) in coverage.named().into_iter().zip(floors.named()) {
         if reached < floor {
-            return Err(violation(
-                Invariant::Floor,
-                format!("{name}: {reached} is below its floor {floor}"),
-            ));
+            return Err(violation(Invariant::Floor, format!("{name}: {reached} is below its floor {floor}")));
         }
     }
     Ok(())
@@ -520,21 +471,14 @@ fn play<R: Rig>(n: u64) -> Result<Played, Failure> {
         rig.step().map_err(|violation| fail(&rig, violation))?;
     }
     rig.finish().map_err(|violation| fail(&rig, violation))?;
-    Ok(Played {
-        coverage: rig.coverage(),
-        fingerprint: rig.fingerprint(),
-    })
+    Ok(Played { coverage: rig.coverage(), fingerprint: rig.fingerprint() })
 }
 
 fn deck_for(seed: &str, salt: &str) -> Vec<String> {
     build_ai_deck(
         &mut Rng::new(&format!("{seed}:{salt}"), 0),
         DECK_SIZE,
-        &AiDeckOptions {
-            banned: Some(vec![]),
-            gated_sets: Some(vec![]),
-            ..AiDeckOptions::default()
-        },
+        &AiDeckOptions { banned: Some(vec![]), gated_sets: Some(vec![]), ..AiDeckOptions::default() },
     )
 }
 
@@ -553,10 +497,7 @@ fn is_quick_end(body: &ActionBody) -> bool {
 fn is_duos_quick_end(body: &DuosActionBody) -> bool {
     matches!(
         body,
-        DuosActionBody::Concede
-            | DuosActionBody::Duel {
-                body: ActionBody::Concede | ActionBody::OfferDraw
-            }
+        DuosActionBody::Concede | DuosActionBody::Duel { body: ActionBody::Concede | ActionBody::OfferDraw }
     )
 }
 
@@ -614,20 +555,12 @@ enum HeldPick {
     Restart,
 }
 
-const HELD_STEP: [(u32, HeldPick); 4] = [
-    (50, HeldPick::Resolve),
-    (20, HeldPick::Relay),
-    (10, HeldPick::Resend),
-    (10, HeldPick::Restart),
-];
+const HELD_STEP: [(u32, HeldPick); 4] =
+    [(50, HeldPick::Resolve), (20, HeldPick::Relay), (10, HeldPick::Resend), (10, HeldPick::Restart)];
 
 fn write_outcome(draw: &mut Draw, may_diverge: bool) -> LogOutcome {
     if may_diverge {
-        draw.weighted(&[
-            (80, LogOutcome::Written),
-            (12, LogOutcome::Failed),
-            (8, LogOutcome::Diverged),
-        ])
+        draw.weighted(&[(80, LogOutcome::Written), (12, LogOutcome::Failed), (8, LogOutcome::Diverged)])
     } else {
         draw.weighted(&[(85, LogOutcome::Written), (15, LogOutcome::Failed)])
     }
@@ -635,11 +568,7 @@ fn write_outcome(draw: &mut Draw, may_diverge: bool) -> LogOutcome {
 
 /// Another host's nonce at the same seq: its own, unless the row is a server's (R270).
 fn other_nonce(nonce: &str, seq: i64) -> String {
-    if nonce.starts_with(SERVER_NONCE_PREFIX) {
-        nonce.to_string()
-    } else {
-        format!("other-{seq}")
-    }
+    if nonce.starts_with(SERVER_NONCE_PREFIX) { nonce.to_string() } else { format!("other-{seq}") }
 }
 
 // The 1v1 machine
@@ -683,11 +612,7 @@ struct DuelRig {
 
 impl DuelBase {
     fn opening(&self) -> ReplayInput {
-        ReplayInput {
-            seed: self.seed.clone(),
-            decks: self.decks.clone(),
-            ..ReplayInput::default()
-        }
+        ReplayInput { seed: self.seed.clone(), decks: self.decks.clone(), ..ReplayInput::default() }
     }
 
     fn fold_rows(&self, rows: &[(i64, Action)]) -> (GameState, usize) {
@@ -709,11 +634,7 @@ impl DuelBase {
             }
             if action.nonce.starts_with(&bot_nonce) {
                 let player = action.player_id;
-                let home = if snapshot(&state).seats_swapped {
-                    player.opponent()
-                } else {
-                    player
-                };
+                let home = if snapshot(&state).seats_swapped { player.opponent() } else { player };
                 moved[home] = Some(state.turn);
             }
             state = result.state;
@@ -732,10 +653,7 @@ impl DuelBase {
             series_game: false,
             finished: store.finished,
             next_seq: rows.iter().fold(0, |highest, (seq, _)| highest.max(*seq)) + 1,
-            acked: rows
-                .iter()
-                .map(|(seq, action)| (action.nonce.clone(), action.player_id, *seq))
-                .collect(),
+            acked: rows.iter().map(|(seq, action)| (action.nonce.clone(), action.player_id, *seq)).collect(),
             clocks: store.clocks.clone(),
             bots: self.bots.clone(),
             bot_moved_turn: self.bot_moved_turn(rows),
@@ -766,10 +684,9 @@ impl DuelRig {
         while let Some(output) = queue.pop_front() {
             let mut next: Vec<DuelOutput> = Vec::new();
             match output {
-                DuelOutput::Send {
-                    home,
-                    message: SeatMessage::View { view, .. },
-                } => sent[home] = Some(*view),
+                DuelOutput::Send { home, message: SeatMessage::View { view, .. } } => {
+                    sent[home] = Some(*view)
+                }
                 DuelOutput::Pushed { views, .. } => {
                     for home in [P1, P2] {
                         let pushed = views[home].as_deref();
@@ -828,9 +745,7 @@ impl DuelRig {
                     self.voided = true;
                 }
                 DuelOutput::Panicked { .. } => self.panics += 1,
-                DuelOutput::LetGo {
-                    reason: LetGo::Diverged,
-                } => self.rebuild_now = true,
+                DuelOutput::LetGo { reason: LetGo::Diverged } => self.rebuild_now = true,
                 DuelOutput::OfferRematch { home, .. } => {
                     next = self.host.step(DuelEvent::RematchSent { home }, self.now);
                 }
@@ -907,12 +822,8 @@ impl DuelRig {
             return Err(violation);
         }
         check_no_panic(self.panics)?;
-        let rows: Vec<(i64, &str)> = self
-            .store
-            .rows
-            .iter()
-            .map(|(seq, action)| (*seq, action.nonce.as_str()))
-            .collect();
+        let rows: Vec<(i64, &str)> =
+            self.store.rows.iter().map(|(seq, action)| (*seq, action.nonce.as_str())).collect();
         check_log_well_formed(&rows)?;
         if self.held.is_none() {
             self.check_rebuilds()?;
@@ -966,10 +877,8 @@ impl DuelRig {
     }
 
     fn random_person(&mut self) -> PlayerId {
-        let people: Vec<PlayerId> = [P1, P2]
-            .into_iter()
-            .filter(|home| self.base.bots[*home].is_none())
-            .collect();
+        let people: Vec<PlayerId> =
+            [P1, P2].into_iter().filter(|home| self.base.bots[*home].is_none()).collect();
         *self.draw.pick(&people).unwrap_or(&P1)
     }
 
@@ -979,11 +888,7 @@ impl DuelRig {
     }
 
     fn act(&mut self, home: PlayerId, nonce: String, body: ActionBody) {
-        self.feed(DuelEvent::Action {
-            by: ActionBy::Home { home },
-            nonce,
-            body,
-        });
+        self.feed(DuelEvent::Action { by: ActionBy::Home { home }, nonce, body });
     }
 
     fn relay(&mut self) {
@@ -992,17 +897,12 @@ impl DuelRig {
             0 => {
                 let aim = self.draw.chance(70).then_some(Aim {
                     source: AimEnd::Hero { player: home },
-                    target: self.draw.chance(50).then_some(AimEnd::Hero {
-                        player: home.opponent(),
-                    }),
+                    target: self.draw.chance(50).then_some(AimEnd::Hero { player: home.opponent() }),
                 });
                 DuelEvent::Aim { home, aim }
             }
             1 => {
-                let index = self
-                    .draw
-                    .chance(70)
-                    .then(|| i32::try_from(self.draw.below(4)).unwrap_or(0));
+                let index = self.draw.chance(70).then(|| i32::try_from(self.draw.below(4)).unwrap_or(0));
                 DuelEvent::Hover { home, index }
             }
             _ => {
@@ -1059,9 +959,7 @@ impl DuelRig {
         let Some((_, row)) = self.draw.pick(&clients).cloned() else {
             return;
         };
-        let owner = [P1, P2]
-            .into_iter()
-            .find(|home| self.host.playing(*home) == row.player_id);
+        let owner = [P1, P2].into_iter().find(|home| self.host.playing(*home) == row.player_id);
         let Some(owner) = owner else { return };
         let home = if own { owner } else { owner.opponent() };
         if own {
@@ -1076,12 +974,7 @@ impl DuelRig {
         let home = self.random_person();
         let nonce = format!("bad-{}", self.steps);
         let other = self.host.legal(self.host.playing(home.opponent()));
-        let stale: Vec<ActionBody> = self
-            .store
-            .rows
-            .iter()
-            .map(|(_, action)| action.body.clone())
-            .collect();
+        let stale: Vec<ActionBody> = self.store.rows.iter().map(|(_, action)| action.body.clone()).collect();
         let body = if self.draw.chance(50) {
             tame(&mut self.draw, &other, is_quick_end)
         } else {
@@ -1102,22 +995,10 @@ impl DuelRig {
             self.decides.len() - 1
         };
         let request = self.decides.remove(at);
-        let legal: Vec<ActionBody> = self
-            .host
-            .legal(request.seat)
-            .into_iter()
-            .filter(|body| !r188_forbidden(body))
-            .collect();
-        let body = if self.draw.chance(85) {
-            self.draw.pick(&legal).cloned()
-        } else {
-            None
-        };
-        let version = if self.draw.chance(10) {
-            request.version - 1
-        } else {
-            request.version
-        };
+        let legal: Vec<ActionBody> =
+            self.host.legal(request.seat).into_iter().filter(|body| !r188_forbidden(body)).collect();
+        let body = if self.draw.chance(85) { self.draw.pick(&legal).cloned() } else { None };
+        let version = if self.draw.chance(10) { request.version - 1 } else { request.version };
         self.coverage.decisions += 1;
         self.feed(DuelEvent::Decided {
             home: request.home,
@@ -1169,9 +1050,8 @@ impl DuelRig {
                 let rows: Vec<(i64, Action)> = self.store.rows.clone();
                 if let Some((_, row)) = self.draw.pick(&rows).cloned()
                     && !row.nonce.starts_with(SERVER_NONCE_PREFIX)
-                    && let Some(owner) = [P1, P2]
-                        .into_iter()
-                        .find(|home| self.host.playing(*home) == row.player_id)
+                    && let Some(owner) =
+                        [P1, P2].into_iter().find(|home| self.host.playing(*home) == row.player_id)
                 {
                     self.coverage.nonce_resends += 1;
                     self.act(owner, row.nonce, row.body);
@@ -1191,23 +1071,15 @@ impl Rig for DuelRig {
         let seed = format!("host-fuzz-duel-{n}");
         let decks = (deck_for(&seed, "a"), deck_for(&seed, "b"));
         let seats_a_bot = n.is_multiple_of(HOST_FUZZ_BOT_EVERY);
-        let bot = BotSeat {
-            strength: 2,
-            speed: 1.0,
-            persona: PersonaName::Balanced,
-            hidden: n.is_multiple_of(2),
-        };
+        let bot =
+            BotSeat { strength: 2, speed: 1.0, persona: PersonaName::Balanced, hidden: n.is_multiple_of(2) };
         let base = DuelBase {
             seed,
             decks,
             bots: PerPlayer::new(None, seats_a_bot.then_some(bot)),
             ranked: seats_a_bot && (n / HOST_FUZZ_BOT_EVERY).is_multiple_of(2),
         };
-        let store = DuelStore {
-            rows: Vec::new(),
-            clocks: initial_clocks(EPOCH),
-            finished: false,
-        };
+        let store = DuelStore { rows: Vec::new(), clocks: initial_clocks(EPOCH), finished: false };
         let setup = base.setup(&store);
         let shadow = (setup.game.clone(), 0);
         let (host, outputs) = DuelHost::new(setup, EPOCH);
@@ -1232,11 +1104,7 @@ impl Rig for DuelRig {
             shadow_refused: 0,
             steps: 0,
             last_event: "(new)".to_string(),
-            coverage: Coverage {
-                matches: 1,
-                bot_matches: u64::from(seats_a_bot),
-                ..Coverage::default()
-            },
+            coverage: Coverage { matches: 1, bot_matches: u64::from(seats_a_bot), ..Coverage::default() },
         };
         rig.drive(outputs);
         rig.feed(DuelEvent::Arm);
@@ -1257,15 +1125,15 @@ impl Rig for DuelRig {
         } else {
             self.free_step()?;
         }
-        // A rebuilt host's own first write may diverge too (Duos seed 292): rebuild until one holds.
+        // A rebuilt host's first write may diverge too (Duos seed 292): rebuild until one holds.
         while self.rebuild_now && !self.voided {
             self.restart()?;
         }
         self.check_all()
     }
 
-    /// Invariant 4's "over", read off the game itself: a result, a ceiling draw (R1253000) or a voided match;
-    /// while a write is outstanding, only an ending already seen counts.
+    /// Invariant 4's "over", off the game: a result, a ceiling draw (R1253000) or a void; while a write is
+    /// outstanding, only an ending already seen.
     fn over(&self) -> bool {
         if self.held.is_some() {
             return self.endings > 0;
@@ -1282,12 +1150,7 @@ impl Rig for DuelRig {
             return Ok(());
         }
         let (state, refused) = self.fold_rows();
-        check_same_game(
-            Invariant::LogRebuilds,
-            &hash_state(self.host.game()),
-            &hash_state(&state),
-            refused,
-        )
+        check_same_game(Invariant::LogRebuilds, &hash_state(self.host.game()), &hash_state(&state), refused)
     }
 
     fn steps(&self) -> usize {
@@ -1303,12 +1166,7 @@ impl Rig for DuelRig {
     }
 
     fn fingerprint(&self) -> String {
-        let nonces: Vec<&str> = self
-            .store
-            .rows
-            .iter()
-            .map(|(_, action)| action.nonce.as_str())
-            .collect();
+        let nonces: Vec<&str> = self.store.rows.iter().map(|(_, action)| action.nonce.as_str()).collect();
         format!("{} {}", nonces.join(","), hash_state(self.host.game()))
     }
 }
@@ -1363,11 +1221,7 @@ impl DuosRig {
             next_seq: rows.iter().fold(0, |highest, (seq, _)| highest.max(*seq)) + 1,
             acked: rows
                 .iter()
-                .map(|(seq, action)| DuosAck {
-                    nonce: action.nonce.clone(),
-                    seat: action.seat,
-                    seq: *seq,
-                })
+                .map(|(seq, action)| DuosAck { nonce: action.nonce.clone(), seat: action.seat, seq: *seq })
                 .collect(),
             team_b: self.team_b,
         }
@@ -1415,23 +1269,14 @@ impl DuosRig {
                     self.ceiling = true;
                 }
                 DuosHostOutput::Panicked { .. } => self.panics += 1,
-                DuosHostOutput::LetGo {
-                    reason: DuosLetGo::Diverged,
-                } => self.rebuild_now = true,
-                DuosHostOutput::LetGo {
-                    reason: DuosLetGo::MatchGone,
-                } => {
+                DuosHostOutput::LetGo { reason: DuosLetGo::Diverged } => self.rebuild_now = true,
+                DuosHostOutput::LetGo { reason: DuosLetGo::MatchGone } => {
                     self.bad_flag.get_or_insert_with(|| {
-                        violation(
-                            Invariant::EndsOnce,
-                            "the match was let go as gone while its row exists",
-                        )
+                        violation(Invariant::EndsOnce, "the match was let go as gone while its row exists")
                     });
                 }
                 DuosHostOutput::CheckRow => {
-                    next = self
-                        .host
-                        .step(DuosHostEvent::RowChecked { exists: true }, self.now);
+                    next = self.host.step(DuosHostEvent::RowChecked { exists: true }, self.now);
                 }
                 _ => {}
             }
@@ -1472,10 +1317,8 @@ impl DuosRig {
             self.shadow_refused = usize::from(refused.is_some());
         }
         if self.shadow.1 < self.store.rows.len() {
-            let tail: Vec<DuosAction> = self.store.rows[self.shadow.1..]
-                .iter()
-                .map(|(_, action)| action.clone())
-                .collect();
+            let tail: Vec<DuosAction> =
+                self.store.rows[self.shadow.1..].iter().map(|(_, action)| action.clone()).collect();
             let folded = duos_fold_from(self.shadow.0.clone(), &tail, self.shadow.1);
             self.shadow_refused += usize::from(folded.refused_at.is_some());
             self.shadow = (folded.state, self.store.rows.len());
@@ -1485,12 +1328,7 @@ impl DuosRig {
     fn check_rebuilds(&mut self) -> Result<(), Violation> {
         self.advance_shadow();
         let host_hash = duos_hash(self.host.game());
-        check_same_game(
-            Invariant::LogRebuilds,
-            &host_hash,
-            &duos_hash(&self.shadow.0),
-            self.shadow_refused,
-        )?;
+        check_same_game(Invariant::LogRebuilds, &host_hash, &duos_hash(&self.shadow.0), self.shadow_refused)?;
         if self.steps.is_multiple_of(HOST_FUZZ_FULL_FOLD_EVERY) {
             let (state, refused) = self.fold_rows();
             check_same_game(
@@ -1508,12 +1346,8 @@ impl DuosRig {
             return Err(violation);
         }
         check_no_panic(self.panics)?;
-        let rows: Vec<(i64, &str)> = self
-            .store
-            .rows
-            .iter()
-            .map(|(seq, action)| (*seq, action.nonce.as_str()))
-            .collect();
+        let rows: Vec<(i64, &str)> =
+            self.store.rows.iter().map(|(seq, action)| (*seq, action.nonce.as_str())).collect();
         check_log_well_formed(&rows)?;
         if self.held.is_none() {
             self.check_rebuilds()?;
@@ -1634,12 +1468,8 @@ impl DuosRig {
     fn bad_action(&mut self) {
         let seat = self.random_person();
         let nonce = format!("bad-{}", self.steps);
-        let stale: Vec<DuosActionBody> = self
-            .store
-            .rows
-            .iter()
-            .map(|(_, action)| action.body.clone())
-            .collect();
+        let stale: Vec<DuosActionBody> =
+            self.store.rows.iter().map(|(_, action)| action.body.clone()).collect();
         let body = if self.draw.chance(50) {
             let other = self.random_person();
             let legal = self.host.legal(other);
@@ -1662,25 +1492,12 @@ impl DuosRig {
             self.decides.len() - 1
         };
         let request = self.decides.remove(at);
-        let legal: Vec<DuosActionBody> = self
-            .host
-            .legal(request.seat)
-            .into_iter()
-            .filter(|body| !ai_forbidden(body))
-            .collect();
-        let body = if self.draw.chance(85) {
-            self.draw.pick(&legal).cloned()
-        } else {
-            None
-        };
+        let legal: Vec<DuosActionBody> =
+            self.host.legal(request.seat).into_iter().filter(|body| !ai_forbidden(body)).collect();
+        let body = if self.draw.chance(85) { self.draw.pick(&legal).cloned() } else { None };
         self.coverage.decisions += 1;
         let failed = self.draw.chance(8);
-        self.feed(DuosHostEvent::Decided {
-            seat: request.seat,
-            body,
-            cursor: request.cursor + 1,
-            failed,
-        });
+        self.feed(DuosHostEvent::Decided { seat: request.seat, body, cursor: request.cursor + 1, failed });
     }
 
     fn free_step(&mut self) -> Result<(), Violation> {
@@ -1763,16 +1580,10 @@ impl Rig for DuosRig {
             },
         }))
         .expect("create options");
-        let team_b = if n % 4 == 3 {
-            DuosTeamB::People
-        } else {
-            DuosTeamB::Ai
-        };
-        let game = duos_fold(&jackioh_engine::duos::DuosReplayInput {
-            options: options.clone(),
-            log: Vec::new(),
-        })
-        .state;
+        let team_b = if n % 4 == 3 { DuosTeamB::People } else { DuosTeamB::Ai };
+        let game =
+            duos_fold(&jackioh_engine::duos::DuosReplayInput { options: options.clone(), log: Vec::new() })
+                .state;
         let (host, outputs) = DuosHost::new(
             DuosSetup {
                 match_id: "duos-fuzz".to_string(),
@@ -1791,10 +1602,7 @@ impl Rig for DuosRig {
             host,
             now: EPOCH,
             timers: Timers::default(),
-            store: DuosStore {
-                rows: Vec::new(),
-                finished: false,
-            },
+            store: DuosStore { rows: Vec::new(), finished: false },
             held: None,
             decides: Vec::new(),
             draw: Draw::new(Machine::Duos, n),
@@ -1809,10 +1617,7 @@ impl Rig for DuosRig {
             shadow_refused: 0,
             steps: 0,
             last_event: "(new)".to_string(),
-            coverage: Coverage {
-                matches: 1,
-                ..Coverage::default()
-            },
+            coverage: Coverage { matches: 1, ..Coverage::default() },
         };
         rig.drive(outputs);
         rig.feed(DuosHostEvent::Arm);
@@ -1833,15 +1638,14 @@ impl Rig for DuosRig {
         } else {
             self.free_step()?;
         }
-        // A rebuilt host's own first write may diverge too (Duos seed 292): rebuild until one holds.
+        // Duos seed 292 again: rebuild until a rebuilt host's first write holds.
         while self.rebuild_now {
             self.restart()?;
         }
         self.check_all()
     }
 
-    /// Invariant 4's "over", read off the game itself: a result or a ceiling draw (R1253000); while a write
-    /// is outstanding, only an ending already seen counts.
+    /// Invariant 4's "over", off the game: a result or a ceiling draw (R1253000); mid-write, only one seen.
     fn over(&self) -> bool {
         if self.held.is_some() {
             return self.endings > 0;
@@ -1879,12 +1683,7 @@ impl Rig for DuosRig {
     }
 
     fn fingerprint(&self) -> String {
-        let nonces: Vec<&str> = self
-            .store
-            .rows
-            .iter()
-            .map(|(_, action)| action.nonce.as_str())
-            .collect();
+        let nonces: Vec<&str> = self.store.rows.iter().map(|(_, action)| action.nonce.as_str()).collect();
         format!("{} {}", nonces.join(","), duos_hash(self.host.game()))
     }
 }
@@ -1964,9 +1763,8 @@ fn daily_host_fuzz_sweep() {
     play_many::<DuosRig>(HOST_FUZZ_DAILY_SEEDS);
 }
 
-/// Issue #5761: the daily sweep's Duos seed 292 diverged a write at step 100, and the host rebuilt for it,
-/// past its ceiling on `Arm`, wrote the ceiling's row, which diverged too: the step rebuilds again before
-/// its checks, as the server's actor does, instead of holding a host it let go to the log.
+/// #5761: Duos seed 292 diverged a write at step 100, and the rebuilt host, past its ceiling on `Arm`, wrote
+/// a row that diverged too: the step rebuilds again before its checks, as the server's actor does.
 #[test]
 fn a_rebuilt_host_whose_own_first_write_diverges_is_rebuilt_again() {
     if let Err(failure) = play::<DuosRig>(HOST_FUZZ_REBUILT_TWICE_SEED) {
@@ -2018,14 +1816,7 @@ fn a_failure_names_its_machine_seed_step_and_event() {
         violation: violation(Invariant::EndsOnce, "two endings"),
     };
     let text = failure.to_string();
-    for part in [
-        "duos",
-        "seed 17",
-        "step 42",
-        "event Arm",
-        "EndsOnce",
-        "REPRO = Some((Machine::Duos, 17))",
-    ] {
+    for part in ["duos", "seed 17", "step 42", "event Arm", "EndsOnce", "REPRO = Some((Machine::Duos, 17))"] {
         assert!(text.contains(part), "{part} is missing from {text}");
     }
 }
@@ -2112,26 +1903,12 @@ fn the_stale_checker_fails_a_timer_that_changed_the_host() {
     assert_eq!(check_stale_unchanged("a", "a", 0), Ok(()));
 
     let mut duel = DuelRig::new(1);
-    let (key, (id, _)) = duel
-        .timers
-        .live
-        .first()
-        .map(|(key, held)| (*key, *held))
-        .expect("an armed timer");
-    let error = duel
-        .fire_checked(key, id)
-        .expect_err("a live timer changed the host");
+    let (key, (id, _)) = duel.timers.live.first().map(|(key, held)| (*key, *held)).expect("an armed timer");
+    let error = duel.fire_checked(key, id).expect_err("a live timer changed the host");
     assert_eq!(error.invariant, Invariant::StaleTimer);
     let mut duos = DuosRig::new(1);
-    let (key, (id, _)) = duos
-        .timers
-        .live
-        .first()
-        .map(|(key, held)| (*key, *held))
-        .expect("an armed timer");
-    let error = duos
-        .fire_checked(key, id)
-        .expect_err("a live timer changed the host");
+    let (key, (id, _)) = duos.timers.live.first().map(|(key, held)| (*key, *held)).expect("an armed timer");
+    let error = duos.fire_checked(key, id).expect_err("a live timer changed the host");
     assert_eq!(error.invariant, Invariant::StaleTimer);
 }
 
@@ -2148,25 +1925,14 @@ fn the_liveness_checker_fails_a_game_waiting_on_the_ceiling_alone() {
         let error = check_live(false, false, armed).expect_err("nothing but the ceiling is armed");
         assert_eq!(error.invariant, Invariant::Live, "{armed:?}");
     }
-    assert_eq!(
-        check_live(false, false, &[TimerKey::Ceiling, TimerKey::Prompt]),
-        Ok(())
-    );
-    assert_eq!(
-        check_live(true, false, &[TimerKey::Ceiling]),
-        Ok(()),
-        "a game over waits on nothing"
-    );
-    assert_eq!(
-        check_live(false, true, &[]),
-        Ok(()),
-        "a write outstanding moves it on"
-    );
+    assert_eq!(check_live(false, false, &[TimerKey::Ceiling, TimerKey::Prompt]), Ok(()));
+    assert_eq!(check_live(true, false, &[TimerKey::Ceiling]), Ok(()), "a game over waits on nothing");
+    assert_eq!(check_live(false, true, &[]), Ok(()), "a write outstanding moves it on");
 }
 
-/// Invariant 6's probe meets #4848's board: p1's Mr. Vanilla attacks into p2's face-down S #22 Gatinsir,
-/// whose Phalanxes' Cries once asked p2 four Discovers on p1's turn (R2176000, R4848000); they are
-/// answered at random inside the attack now (R5710000), so p1's turn moves on and p2 is asked nothing.
+/// Invariant 6's probe on #4848's board: p1's Mr. Vanilla attacks into p2's face-down S #22 Gatinsir, whose
+/// Phalanxes' Cries once asked p2 four Discovers on p1's turn (R2176000, R4848000); answered at random now
+/// (R5710000), so the turn moves on and p2 is asked nothing.
 #[test]
 fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_and_finds_nothing_asked() {
     use jackioh_engine::testkit::{cursor_where, json, scenario};
@@ -2222,11 +1988,7 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         .find(|body| matches!(body, ActionBody::Attack { attacker_id, .. } if *attacker_id == attacker))
         .expect("Mr. Vanilla may attack");
     let outputs = host.step(
-        DuelEvent::Action {
-            by: ActionBy::Home { home: P1 },
-            nonce: "attack".to_string(),
-            body: attack,
-        },
+        DuelEvent::Action { by: ActionBy::Home { home: P1 }, nonce: "attack".to_string(), body: attack },
         EPOCH,
     );
     play_out(&mut host, &mut timers, outputs, EPOCH);
@@ -2239,15 +2001,9 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         // Its Weapons fuse into it (R77).
         .filter(|card| card.def_id.contains("stinkyscape-082"))
         .count();
+    assert_eq!(phalanxes, 2, "PREMISE: Gatinsir revealed and summoned its Phalanxes");
     assert_eq!(
-        phalanxes, 2,
-        "PREMISE: Gatinsir revealed and summoned its Phalanxes"
-    );
-    assert_eq!(
-        (
-            game.active,
-            game.pending.as_ref().map(|pending| pending.player_id)
-        ),
+        (game.active, game.pending.as_ref().map(|pending| pending.player_id)),
         (P1, None),
         "R5710000: Gatinsir revealed and its Phalanxes asked p2 nothing on p1's turn"
     );
@@ -2261,10 +2017,7 @@ fn a_run_below_its_floor_fails() {
     assert!(error.detail.starts_with("matches"), "{}", error.detail);
     let met = floors(Machine::Duos);
     assert_eq!(check_floors(&met, &floors(Machine::Duos)), Ok(()));
-    let short = Coverage {
-        stale_timers: met.stale_timers - 1,
-        ..met
-    };
+    let short = Coverage { stale_timers: met.stale_timers - 1, ..met };
     let error = check_floors(&short, &floors(Machine::Duos)).expect_err("too few stale timers");
     assert!(error.detail.starts_with("stale_timers"), "{}", error.detail);
 }

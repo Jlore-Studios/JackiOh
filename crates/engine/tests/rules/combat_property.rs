@@ -402,7 +402,6 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
     out
 }
 
-/// 1,000 random combats (BUILD M2, §4.3, §4.4, §4.5).
 mod m2_gate_1_000_random_combats_build_m2_s4_3_s4_4_s4_5 {
     use super::*;
 

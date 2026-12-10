@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::indestructible;
 use crate::rules::fixtures::harness::{
-    Bench, both, events_of_type, ids, live, live_mut, new_game, put_at, slot,
+    Bench, both, events_of_type, ids, live, live_mut, new_game, pluck, put_at, slot,
 };
 
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
@@ -220,16 +220,6 @@ fn summoned(card: &CardInstance) -> GameEvent {
         "row": "units",
         "lane": 1,
     }))
-}
-
-fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
-    match serde_json::to_value(events).expect("events serialize") {
-        Value::Array(items) => items
-            .into_iter()
-            .map(|item| item.get(key).cloned().unwrap_or(Value::Null))
-            .collect(),
-        other => panic!("expected a list of events, got {other}"),
-    }
 }
 
 // destroy

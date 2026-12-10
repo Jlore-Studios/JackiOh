@@ -9,7 +9,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactElement } from "r
 import { canonicalCode } from "@jackioh/shared";
 import { ROOM_CODE_FORMAT, ROOM_CODE_LENGTH } from "@jackioh/server-config";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale, type Params } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
 import { getDuosLive } from "../net/duos.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -40,7 +40,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
   const headingId = useId();
   const joinId = useId();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ key: string; params?: Params } | null>(null);
   const [code, setCode] = useState("");
   const [mine, setMine] = useState<readonly MyLobby[]>([]);
   const liveErrorId = useId();
@@ -87,7 +87,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
       },
       (cause: unknown) => {
         setBusy(false);
-        setError(t(messageOf(cause)));
+        setError({ key: messageOf(cause) });
       },
     );
   };
@@ -96,7 +96,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
     event.preventDefault();
     const canonical = canonicalCode(code, ROOM_CODE_FORMAT);
     if (canonical === null) {
-      setError(t("A code is {length} letters and digits.", { length: String(ROOM_CODE_LENGTH) }));
+      setError({ key: "A code is {length} letters and digits.", params: { length: String(ROOM_CODE_LENGTH) } });
       return;
     }
     navigate(paths.lobby(canonical));
@@ -193,7 +193,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
       </form>
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
-          {error}
+          {t(error.key, error.params)}
         </p>
       )}
     </section>

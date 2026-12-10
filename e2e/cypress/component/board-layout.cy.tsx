@@ -176,10 +176,8 @@ describe("R504 an empty hand keeps its place at every size", () => {
   }
 });
 
-// #2877: hero plates keep one size however many effects they carry. The plate (portrait, seat
-// label, primary power) is fixed per layout; the seat's modifiers, secrets and Rift flag live in
-// one tray hung off it, out of flow, toward the field. Past the layout's allowance the last slot
-// is a `+N` chip opening the full list.
+// #2877: hero plates keep one size however many effects they carry: modifiers, secrets and the Rift flag hang in
+// one out-of-flow tray, and past the layout's allowance the last slot is a `+N` chip opening the full list.
 describe("#2877 hero plates keep one size however many effects they carry", () => {
   /** Eight modifiers, long labels among them, in the view's order. */
   const EIGHT = [
@@ -356,10 +354,8 @@ describe("#2877 hero plates keep one size however many effects they carry", () =
   }
 });
 
-// #2330: where the board has the room the four rows are one height and a DEF card is drawn at full
-// size; on a phone the backrow keeps B29's 44 px floor, and no field card leaves its zone. #2556: on a
-// phone a DEF card's footprint fills its unit zone's width or height, whichever runs out first, unless
-// it is already at full size.
+// #2330: with room, the four rows are one height and a DEF card is full size; on a phone the backrow keeps B29's
+// 44 px floor and no field card leaves its zone. #2556: a phone's DEF card fills its zone's width or height.
 describe("#2330 equal board rows, and DEF cards only as small as their zone needs", () => {
   /** The issue's sizes; `roomy` is the 761px-and-up layouts (a desktop, a tablet held upright). */
   const SIZES = [
@@ -475,12 +471,10 @@ describe("#2330 equal board rows, and DEF cards only as small as their zone need
   }
 });
 
-// #2932: on a phone held upright a field card keeps a card shape (its width over its height between
-// 0.72, the phone's card, and 0.86, the shape the desktop draws units at) and grows by height; the four
-// rows share the field's height; the seats are thinner and give theirs to the field; the match bar
-// rides the top strip; and a unit's Activate control and keyword marks stand in its zone's corner. #2876's
-// other claims hold as they were: no mat above or below the lanes, and the hand, `--card-h` and the
-// screen budget unchanged.
+// #2932: on an upright phone a field card keeps a card shape (width over height between 0.72 and 0.86) and grows by
+// height, the rows share the field's height, the seats give theirs to the field, the match bar rides the top strip,
+// and a unit's Activate control and marks sit in its zone's corner. #2876's claims hold: no mat around the lanes, and
+// the hand, `--card-h` and the screen budget unchanged.
 describe("#2876, #2932 phone portrait cards keep a card shape and the field keeps the height", () => {
   /** The issue's phones, upright. */
   const SIZES = [
@@ -517,12 +511,9 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
   const PLATE_MAX_SHARE = 0.8;
 
   /**
-   * The numbers before this change, measured in this very harness (this file's board, `fullBoardView()`
-   * with no rail, mounted in `.app-shell--wide`, in Cypress's browser) with the stylesheets of the
-   * commit in question swapped in: `board.css`, `activate.css` and `cards.css` of `main` (c95f4c3ea),
-   * and of the commit before #2900 (67fa9e5d3^). They are constants because those stylesheets cannot be
-   * mounted beside this change. Main's seats at every phone, and at 390x664 an ATK unit's drawn box and
-   * its row (the zone's height); before #2900, the same unit's box.
+   * The numbers before this change, measured in this harness with the stylesheets swapped in (`board.css`,
+   * `activate.css` and `cards.css` of `main` at c95f4c3ea, and of 67fa9e5d3^, before #2900). They are constants
+   * because those stylesheets cannot be mounted beside this change.
    */
   const MAIN: Readonly<Record<string, { you: number; opponent: number }>> = {
     "390x844": { you: 103.2, opponent: 103.2 },
@@ -600,9 +591,7 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
   }
 
   /**
-   * Resolve `--card-h` to pixels with a hidden probe in the board's scope. Custom properties
-   * compute to their specified value (`clamp(44px, …)`), so `getComputedStyle` never yields
-   * pixels for one; a probe with `height: var(--card-h)` does.
+   * `--card-h` in pixels, via a hidden probe: `getComputedStyle` gives a custom property's specified value, never pixels.
    */
   function cardHPx(board: HTMLElement): number {
     return probePx(board, "var(--card-h)");
@@ -764,9 +753,8 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
             if (box.width === 0 || box.height === 0) continue;
             const name = button.dataset.testid ?? button.className;
             if (box.width >= TOUCH_PX - SLACK_PX && box.height >= TOUCH_PX - SLACK_PX) continue;
-            // The tray's chips were never 44px targets: an ellipsis needs `overflow: hidden`, which clips the
-            // band, and the opponent's chips lie under the pills' own 44px band (inspectable.css). Both hold on
-            // `main` (18.5px chips, the same clipped band), so they are not this change's to measure here.
+            // The tray's chips were never 44px targets (an ellipsis clips the band; the opponent's lie under the pills'
+            // band) and are the same on `main`, so they are not measured here.
             if (button.classList.contains("modifier-badge")) continue;
             // A smaller button takes its tap across a 44px band round its center (index.css, R2122000).
             const reach = TOUCH_PX / 2 - 2;
@@ -1227,10 +1215,8 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
   for (const size of SHORT_SIZES) {
     const where = `${size.label} ${size.width}x${size.height}`;
     it(`#4427 at ${where} nothing scrolls, End turn and your whole hand are on the screen, and every field row keeps its floor, with no rail and with the top strip's rail`, () => {
-      // The control bar's own rail (`mountBoard(true)`, which the #2876 rows run) is drawn on an
-      // upright phone only by Duos, whose card budget is `duos.css`'s; every other route passes
-      // `phoneRailTop`. At 375x548 with that rail the page is 1px taller than the screen (End turn
-      // stays on it): the Duos follow-up of #4427.
+      // On an upright phone only Duos draws the control bar's own rail (`mountBoard(true)`); every other route passes
+      // `phoneRailTop`. At 375x548 with the rail the page is 1px taller than the screen, End turn still on it (#4427).
       for (const rail of ["none", "top strip"] as const) {
         cy.viewport(size.width, size.height);
         if (rail === "top strip") mountTopRail();

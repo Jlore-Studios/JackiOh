@@ -1,5 +1,4 @@
-//! R1834005 (SPEC §14.2, R1454): ladder bots' cosmetics and wardrobe draw, pure over plain records
-//! (`src/bots/cosmetics.rs`); storing a refresh is the server's.
+//! R1834005 (SPEC §14.2, R1454): ladder bots' cosmetics and wardrobe draw (`src/bots/cosmetics.rs`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -94,11 +93,7 @@ fn deck_of(first: usize) -> Vec<String> {
 }
 
 fn dealt(cards: &[String]) -> BotDeck {
-    BotDeck {
-        cards: cards.to_vec(),
-        portrait: "vanilla".to_string(),
-        slots: None,
-    }
+    BotDeck { cards: cards.to_vec(), portrait: "vanilla".to_string(), slots: None }
 }
 
 fn dealt_trio(decks: [&[String]; 3]) -> FrozenTrio {
@@ -109,10 +104,7 @@ fn dealt_trio(decks: [&[String]; 3]) -> FrozenTrio {
         slots: None,
     };
     let [a, b, c] = decks;
-    FrozenTrio {
-        name: "Conquest".to_string(),
-        decks: (frozen(0, a), frozen(1, b), frozen(2, c)),
-    }
+    FrozenTrio { name: "Conquest".to_string(), decks: (frozen(0, a), frozen(1, b), frozen(2, c)) }
 }
 
 fn bot(id: &str, created_at: i64, decks: Vec<BotDeck>) -> BotFacts {
@@ -188,10 +180,7 @@ fn r1834005_deterministic_from_the_seed() {
     let seed = "pool-seed:bot-determined";
 
     let first = redraw(seed, &dressed, BOT_COSMETIC_FITS, registry, &eligible, NOW).expect("a first draw");
-    assert_eq!(
-        redraw(seed, &dressed, BOT_COSMETIC_FITS, registry, &eligible, NOW),
-        Some(first.clone())
-    );
+    assert_eq!(redraw(seed, &dressed, BOT_COSMETIC_FITS, registry, &eligible, NOW), Some(first.clone()));
 
     let wardrobe = draw_wardrobe(seed, fit, &eligible, &none);
     assert_eq!(draw_wardrobe(seed, fit, &eligible, &none), wardrobe);
@@ -200,29 +189,16 @@ fn r1834005_deterministic_from_the_seed() {
     assert_eq!(draw_account(seed, registry, fit, &wardrobe), account);
     assert_eq!(first.cosmetics.account, account);
     let slots = draw_slots(&format!("{seed}:deck:0"), registry, fit, &wardrobe);
-    assert_eq!(
-        draw_slots(&format!("{seed}:deck:0"), registry, fit, &wardrobe),
-        slots
-    );
+    assert_eq!(draw_slots(&format!("{seed}:deck:0"), registry, fit, &wardrobe), slots);
     let decks = first.decks.as_ref().expect("its decks, given slots");
     assert_eq!(decks[0].slots.as_ref(), Some(&slots));
     let played: Vec<&[String]> = vec![&a, &b, &b, &c, &d].into_iter().map(Vec::as_slice).collect();
     let cards = draw_card_picks(seed, registry, fit, &wardrobe, &account, &played);
-    assert_eq!(
-        draw_card_picks(seed, registry, fit, &wardrobe, &account, &played),
-        cards
-    );
+    assert_eq!(draw_card_picks(seed, registry, fit, &wardrobe, &account, &played), cards);
     assert_eq!(first.cosmetics.cards, cards);
 
-    let other = redraw(
-        "pool-seed:bot-other",
-        &dressed,
-        BOT_COSMETIC_FITS,
-        registry,
-        &eligible,
-        NOW,
-    )
-    .expect("a first draw");
+    let other = redraw("pool-seed:bot-other", &dressed, BOT_COSMETIC_FITS, registry, &eligible, NOW)
+        .expect("a first draw");
     assert_ne!(other, first);
     assert!(
         other.cosmetics.account != first.cosmetics.account || other.decks != first.decks,
@@ -243,41 +219,13 @@ static EVERYONE_OWNS: CosmeticFit = CosmeticFit {
     earned_wear: &[],
     full_art_wear: &[],
     ownership: &[
-        CosmeticOwnership {
-            cosmetic: "foil-prism",
-            card: Some("core-002"),
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "table-velvet",
-            card: None,
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "full-art-big-d-fender",
-            card: Some("core-001"),
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "full-art-gary-the-gambler",
-            card: Some("core-004"),
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "full-art-mr-vanilla",
-            card: Some("core-008"),
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "full-art-tempo-timmy",
-            card: Some("core-011"),
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "portrait-gary",
-            card: None,
-            share: 1.0,
-        },
+        CosmeticOwnership { cosmetic: "foil-prism", card: Some("core-002"), share: 1.0 },
+        CosmeticOwnership { cosmetic: "table-velvet", card: None, share: 1.0 },
+        CosmeticOwnership { cosmetic: "full-art-big-d-fender", card: Some("core-001"), share: 1.0 },
+        CosmeticOwnership { cosmetic: "full-art-gary-the-gambler", card: Some("core-004"), share: 1.0 },
+        CosmeticOwnership { cosmetic: "full-art-mr-vanilla", card: Some("core-008"), share: 1.0 },
+        CosmeticOwnership { cosmetic: "full-art-tempo-timmy", card: Some("core-011"), share: 1.0 },
+        CosmeticOwnership { cosmetic: "portrait-gary", card: None, share: 1.0 },
     ],
 };
 
@@ -291,10 +239,7 @@ fn r2755000_no_bot_wears_the_jlorious_card_back_however_widely_owned() {
         first_granted_at: Some(long_ago),
     };
     let owners = vec![widely(JLORIOUS_CARD_BACK), widely("card-back-nebula")];
-    assert_eq!(
-        eligible(registry(), &owners, NOW),
-        vec![holding("card-back-nebula", None)]
-    );
+    assert_eq!(eligible(registry(), &owners, NOW), vec![holding("card-back-nebula", None)]);
 }
 
 #[test]
@@ -306,7 +251,7 @@ fn r3335002_no_bot_wears_a_fleet_reward_or_the_jlorious_starship() {
         owners: BOT_COSMETIC_MIN_OWNERS * 100,
         first_granted_at: Some(long_ago),
     };
-    // A bot is never Jlorious (R640000) and earns no Fleet level: its wardrobe draws none of those rewards.
+    // A bot is never Jlorious (R640000) and earns no Fleet level, so draws none of those.
     let mut owners: Vec<CosmeticOwners> = registry()
         .iter()
         .filter(|cosmetic| cosmetic.track.is_some())
@@ -315,10 +260,7 @@ fn r3335002_no_bot_wears_a_fleet_reward_or_the_jlorious_starship() {
     assert_eq!(owners.len(), FLEET_TRACK_LEVELS as usize);
     owners.push(widely(JLORIOUS_STARSHIP));
     owners.push(widely("card-back-nebula"));
-    assert_eq!(
-        eligible(registry(), &owners, NOW),
-        vec![holding("card-back-nebula", None)]
-    );
+    assert_eq!(eligible(registry(), &owners, NOW), vec![holding("card-back-nebula", None)]);
 }
 
 #[test]
@@ -334,32 +276,12 @@ fn r1834005_nothing_below_the_owner_floor_or_too_young() {
         first_granted_at: first,
     };
     let owners = vec![
-        row(
-            "full-art-big-d-fender",
-            Some("core-001"),
-            BOT_COSMETIC_MIN_OWNERS,
-            Some(shipped_by),
-        ),
-        row(
-            "full-art-big-d-fender",
-            Some("core-001"),
-            BOT_COSMETIC_MIN_OWNERS,
-            Some(shipped_by),
-        ),
+        row("full-art-big-d-fender", Some("core-001"), BOT_COSMETIC_MIN_OWNERS, Some(shipped_by)),
+        row("full-art-big-d-fender", Some("core-001"), BOT_COSMETIC_MIN_OWNERS, Some(shipped_by)),
         row("foil-prism", Some("core-002"), widely, Some(long_ago)),
         row("table-velvet", None, BOT_COSMETIC_MIN_OWNERS, Some(long_ago)),
-        row(
-            "full-art-gary-the-gambler",
-            Some("core-004"),
-            BOT_COSMETIC_MIN_OWNERS - 1,
-            Some(long_ago),
-        ),
-        row(
-            "full-art-mr-vanilla",
-            Some("core-008"),
-            widely,
-            Some(shipped_by + 1),
-        ),
+        row("full-art-gary-the-gambler", Some("core-004"), BOT_COSMETIC_MIN_OWNERS - 1, Some(long_ago)),
+        row("full-art-mr-vanilla", Some("core-008"), widely, Some(shipped_by + 1)),
         row("full-art-tempo-timmy", Some("core-011"), widely, None),
         row("foil-prism", None, widely, Some(long_ago)),
         row("table-velvet", Some("core-002"), widely, Some(long_ago)),
@@ -409,14 +331,8 @@ fn r1834005_nothing_below_the_owner_floor_or_too_young() {
                 let id = slots.get(kind).expect("a slot of every kind");
                 assert!(owns(entry(&registry, kind, id), None, owned), "{seed}: {id}");
             }
-            let cards = draw_card_picks(
-                &seed,
-                &registry,
-                &EVERYONE_OWNS,
-                owned,
-                &account,
-                &[deck.as_slice()],
-            );
+            let cards =
+                draw_card_picks(&seed, &registry, &EVERYONE_OWNS, owned, &account, &[deck.as_slice()]);
             for picks in &cards {
                 for kind in CARD_SLOT_KINDS {
                     if let Some(id) = picks.get(kind) {
@@ -452,11 +368,7 @@ static SHARES: [CosmeticFit; 1] = [CosmeticFit {
     card_picks: &[],
     earned_wear: &[],
     full_art_wear: &[("full-art-big-d-fender", 0.3)],
-    ownership: &[CosmeticOwnership {
-        cosmetic: "full-art-big-d-fender",
-        card: Some("core-001"),
-        share: 0.4,
-    }],
+    ownership: &[CosmeticOwnership { cosmetic: "full-art-big-d-fender", card: Some("core-001"), share: 0.4 }],
 }];
 
 struct Worn {
@@ -499,11 +411,7 @@ fn wear(fit: &CosmeticFit) -> Worn {
         }
         let cards = draw_card_picks(&seed, registry, fit, &none, &picks, &[deck.as_slice()]);
         for card in &cards {
-            assert!(
-                deck.contains(&card.card_id),
-                "{seed}: {} is no card of the deck",
-                card.card_id
-            );
+            assert!(deck.contains(&card.card_id), "{seed}: {} is no card of the deck", card.card_id);
             for kind in CARD_SLOT_KINDS {
                 assert!(
                     card.get(kind).is_none() || card.get(kind) != picks.get(kind),
@@ -516,10 +424,7 @@ fn wear(fit: &CosmeticFit) -> Worn {
             picking.push(many);
         }
         let printed = draw_card_picks(&seed, registry, fit, &dfender, &picks, &[deck.as_slice()]);
-        if printed
-            .iter()
-            .any(|card| card.card_id == "core-001" && card.full_art == Some(false.into()))
-        {
+        if printed.iter().any(|card| card.card_id == "core-001" && card.full_art == Some(false.into())) {
             off += 1;
         }
         for held in holdings(&draw_wardrobe(&seed, fit, &eligible, &none)) {
@@ -527,10 +432,7 @@ fn wear(fit: &CosmeticFit) -> Worn {
         }
     }
     Worn {
-        account: account
-            .into_iter()
-            .map(|(id, count)| (id, share(count)))
-            .collect(),
+        account: account.into_iter().map(|(id, count)| (id, share(count))).collect(),
         slots: slots.into_iter().map(|(id, count)| (id, share(count))).collect(),
         per_card: share(picking.len()),
         cards_per_deck: picking.iter().sum::<usize>() as f64 / picking.len().max(1) as f64,
@@ -551,17 +453,9 @@ fn slot_share(fit: &CosmeticFit, cosmetic: &Cosmetic) -> f64 {
         return 0.0;
     }
     let registry = registry();
-    let of_kind = |id: &str| {
-        registry
-            .iter()
-            .any(|entry| entry.id == id && entry.kind == cosmetic.kind)
-    };
+    let of_kind = |id: &str| registry.iter().any(|entry| entry.id == id && entry.kind == cosmetic.kind);
     if fit.slots.iter().any(|(id, _)| of_kind(id)) {
-        return fit
-            .slots
-            .iter()
-            .find(|(id, _)| *id == cosmetic.id)
-            .map_or(0.0, |(_, share)| *share);
+        return fit.slots.iter().find(|(id, _)| *id == cosmetic.id).map_or(0.0, |(_, share)| *share);
     }
     let starters = registry
         .iter()
@@ -574,8 +468,7 @@ fn slot_share(fit: &CosmeticFit, cosmetic: &Cosmetic) -> f64 {
     }
 }
 
-/// Every share `wear` measured against `fit`'s: `wear_share` of seats printing Big D-fender's full art,
-/// `owned_share` of bots owning it.
+/// Each share `wear` measured against `fit`'s: seats printing Big D-fender's full art, bots owning it.
 fn assert_worn_as(fit: &CosmeticFit, wear_share: f64, owned_share: f64) {
     let worn = wear(fit);
     for cosmetic in registry().iter().filter(|cosmetic| {
@@ -596,11 +489,7 @@ fn assert_worn_as(fit: &CosmeticFit, wear_share: f64, owned_share: f64) {
         }
     }
     close(worn.per_card, fit.per_card_share, "the per-card share");
-    close(
-        worn.cards_per_deck,
-        fit.cards_per_deck_mean.round(),
-        "the cards a picking deck picks",
-    );
+    close(worn.cards_per_deck, fit.cards_per_deck_mean.round(), "the cards a picking deck picks");
     close(worn.full_art_off, 1.0 - wear_share, "a full art switched off");
     for (held, share) in &worn.owning {
         let expected = if *held == holding("full-art-big-d-fender", Some("core-001")) {
@@ -617,11 +506,7 @@ fn r1834005_pool_shares_within_tolerance() {
     for age in [0, 7, 8, 30, 31, 90, 91, 400] {
         assert_eq!(fit_for(BOT_COSMETIC_FITS, age), &BOT_COSMETIC_PRIOR, "age {age}");
     }
-    assert_worn_as(
-        &BOT_COSMETIC_PRIOR,
-        BOT_COSMETIC_PRIOR_FULL_ART_WEAR,
-        BOT_COSMETIC_PRIOR_OWNERSHIP,
-    );
+    assert_worn_as(&BOT_COSMETIC_PRIOR, BOT_COSMETIC_PRIOR_FULL_ART_WEAR, BOT_COSMETIC_PRIOR_OWNERSHIP);
 
     let fit = fit_for(&SHARES, 20);
     assert_eq!(fit, &SHARES[0]);
@@ -630,15 +515,11 @@ fn r1834005_pool_shares_within_tolerance() {
     close(worn.slots["table-felt"], 0.7, "a deck's felt playmat");
     assert!(!worn.slots.contains_key("table-neon-grid"));
     assert!(!worn.account.contains_key("foil-cracked-ice"));
-    close(
-        worn.account["field-none"],
-        BOT_COSMETIC_PRIOR_DEFAULT_SHARE,
-        "the unlisted backdrop's default",
-    );
+    close(worn.account["field-none"], BOT_COSMETIC_PRIOR_DEFAULT_SHARE, "the unlisted backdrop's default");
 }
 
-/// A fit that lists two playmats nobody starts with: Marble worn by two seats in ten and owned by
-/// four people in ten, Chessboard worn by one in ten and owned by one in four.
+/// Two playmats nobody starts with: Marble worn by 2 seats in 10 and owned by 4 in 10, Chessboard worn by 1
+/// in 10 and owned by 1 in 4.
 static OWNED_SHARES: CosmeticFit = CosmeticFit {
     max_age_days: Some(90),
     samples: BOT_COSMETIC_FIT_MIN_SAMPLES,
@@ -655,16 +536,8 @@ static OWNED_SHARES: CosmeticFit = CosmeticFit {
     earned_wear: &[],
     full_art_wear: &[],
     ownership: &[
-        CosmeticOwnership {
-            cosmetic: "table-marble",
-            card: None,
-            share: 0.4,
-        },
-        CosmeticOwnership {
-            cosmetic: "table-chessboard",
-            card: None,
-            share: 0.25,
-        },
+        CosmeticOwnership { cosmetic: "table-marble", card: None, share: 0.4 },
+        CosmeticOwnership { cosmetic: "table-chessboard", card: None, share: 0.25 },
     ],
 };
 
@@ -693,19 +566,11 @@ fn r1834005_a_fitted_non_starter_is_worn_at_its_share_of_seats() {
     }
     for ownership in OWNED_SHARES.ownership {
         let held = holding(ownership.cosmetic, ownership.card);
-        close(
-            share(owning.get(&held).copied().unwrap_or(0)),
-            ownership.share,
-            &format!("owning {held:?}"),
-        );
+        close(share(owning.get(&held).copied().unwrap_or(0)), ownership.share, &format!("owning {held:?}"));
     }
     for (id, expected) in OWNED_SHARES.slots {
         for (what, worn) in [("the account's", &account), ("a deck's", &slots)] {
-            close(
-                share(worn.get(*id).copied().unwrap_or(0)),
-                *expected,
-                &format!("{what} {id}"),
-            );
+            close(share(worn.get(*id).copied().unwrap_or(0)), *expected, &format!("{what} {id}"));
         }
     }
 }
@@ -714,25 +579,13 @@ fn r1834005_a_fitted_non_starter_is_worn_at_its_share_of_seats() {
 static CARD_SHARES: CosmeticFit = CosmeticFit {
     max_age_days: Some(90),
     samples: BOT_COSMETIC_FIT_MIN_SAMPLES,
-    slots: &[
-        ("foil-none", 1.0),
-        ("finish-plain", 1.0),
-        ("border-standard", 1.0),
-    ],
+    slots: &[("foil-none", 1.0), ("finish-plain", 1.0), ("border-standard", 1.0)],
     per_card_share: 1.0,
     cards_per_deck_mean: 1.0,
     card_picks: &[("foil-rainbow", 1.0)],
-    earned_wear: &[CosmeticWear {
-        cosmetic: "foil-glitter",
-        card: "core-001",
-        share: 0.6,
-    }],
+    earned_wear: &[CosmeticWear { cosmetic: "foil-glitter", card: "core-001", share: 0.6 }],
     full_art_wear: &[],
-    ownership: &[CosmeticOwnership {
-        cosmetic: "foil-glitter",
-        card: Some("core-001"),
-        share: 0.5,
-    }],
+    ownership: &[CosmeticOwnership { cosmetic: "foil-glitter", card: Some("core-001"), share: 0.5 }],
 };
 
 #[test]
@@ -750,21 +603,11 @@ fn r1834005_a_fitted_cards_picks_wear_an_earned_foil_at_its_share() {
             let wardrobe = draw_wardrobe(&seed, &CARD_SHARES, &eligible, &none);
             let picks = draw_account(&seed, registry, &CARD_SHARES, &wardrobe);
             assert_eq!(picks.get(CosmeticKind::Foil), Some("foil-none"), "{seed}");
-            let cards = draw_card_picks(
-                &seed,
-                registry,
-                &CARD_SHARES,
-                &wardrobe,
-                &picks,
-                &[deck.as_slice()],
-            );
+            let cards = draw_card_picks(&seed, registry, &CARD_SHARES, &wardrobe, &picks, &[deck.as_slice()]);
             let [card] = cards.as_slice() else {
                 panic!("{seed}: one card of its own, the fit's mean, not {cards:?}");
             };
-            let foil = card
-                .foil
-                .clone()
-                .unwrap_or_else(|| panic!("{seed}: {card:?} picks no foil"));
+            let foil = card.foil.clone().unwrap_or_else(|| panic!("{seed}: {card:?} picks no foil"));
             if foil == "foil-glitter" {
                 assert_eq!(card.card_id, "core-001", "{seed}: Glitter off its card");
                 assert!(
@@ -776,11 +619,7 @@ fn r1834005_a_fitted_cards_picks_wear_an_earned_foil_at_its_share() {
         }
         assert_eq!(worn.len(), 2, "{size} cards: {worn:?}");
         let glitter = share(worn.get("foil-glitter").copied().unwrap_or(0));
-        close(
-            glitter,
-            worn_by_people,
-            &format!("{size} cards: Glitter on core-001"),
-        );
+        close(glitter, worn_by_people, &format!("{size} cards: Glitter on core-001"));
         close(
             share(worn.get("foil-rainbow").copied().unwrap_or(0)),
             1.0 - worn_by_people,
@@ -815,30 +654,16 @@ fn r1834005_an_aging_bot_owns_at_its_ages_share_not_more() {
     let mut owners = 0;
     for n in 0..POOL {
         let mut aging = bot(&format!("bot-aging-{n}"), born, vec![dealt(&deck)]);
-        let first = redraw(
-            &format!("refresh-0:{n}"),
-            &aging,
-            &AGING,
-            registry,
-            &eligible,
-            NOW,
-        )
-        .expect("a first draw");
+        let first = redraw(&format!("refresh-0:{n}"), &aging, &AGING, registry, &eligible, NOW)
+            .expect("a first draw");
         let owned_first = holdings(&first.cosmetics.wardrobe).contains(&dfender);
         aging.decks = first.decks.expect("its deck, given slots");
         aging.cosmetics = Some(first.cosmetics);
         for refresh in 1..=AGINGS {
             let at = NOW + refresh * BOT_COSMETIC_REDRAW_DAYS * DAY;
             assert_eq!(fit_for(&AGING, (at - born) / DAY), &AGING[0]);
-            let aged = redraw(
-                &format!("refresh-{refresh}:{n}"),
-                &aging,
-                &AGING,
-                registry,
-                &eligible,
-                at,
-            )
-            .expect("a bot past BOT_COSMETIC_REDRAW_DAYS ages");
+            let aged = redraw(&format!("refresh-{refresh}:{n}"), &aging, &AGING, registry, &eligible, at)
+                .expect("a bot past BOT_COSMETIC_REDRAW_DAYS ages");
             if let Some(decks) = aged.decks {
                 aging.decks = decks;
             }
@@ -846,30 +671,19 @@ fn r1834005_an_aging_bot_owns_at_its_ages_share_not_more() {
         }
         let cosmetics = aging.cosmetics.as_ref().expect("its cosmetics");
         let owned = holdings(&cosmetics.wardrobe).contains(&dfender);
-        assert_eq!(
-            owned, owned_first,
-            "bot {n}: its age's share did not change, nor did it"
-        );
-        assert_eq!(
-            cosmetics.seed,
-            format!("refresh-0:{n}"),
-            "the first draw's seed is kept"
-        );
+        assert_eq!(owned, owned_first, "bot {n}: its age's share did not change, nor did it");
+        assert_eq!(cosmetics.seed, format!("refresh-0:{n}"), "the first draw's seed is kept");
         if owned {
             owners += 1;
         }
     }
-    close(
-        owners as f64 / POOL as f64,
-        0.4,
-        "owning Big D-fender's full art after aging",
-    );
+    close(owners as f64 / POOL as f64, 0.4, "owning Big D-fender's full art after aging");
 }
 
 // Drawn again: a deck dealt again, and a bot that ages
 
-/// A bot up to a week old picks something of its own for cards of every deck; one up to a month
-/// old owns Big D-fender's full art once it is eligible and never prints it.
+/// A bot up to a week old picks its own for every deck's cards; to a month, owns Big D-fender's full art,
+/// unprinted.
 static REDRAW_FITS: [CosmeticFit; 2] = [
     CosmeticFit {
         max_age_days: Some(7),
@@ -924,44 +738,25 @@ fn r1834005_redealt_decks_draw_again() {
     let mut dressed = bot("bot-redealt", born, vec![dealt(&a), dealt(&b)]);
 
     assert_eq!(
-        redraw(
-            "bare",
-            &bot("bot-bare", born, Vec::new()),
-            &REDRAW_FITS,
-            registry,
-            &nothing,
-            NOW
-        ),
+        redraw("bare", &bot("bot-bare", born, Vec::new()), &REDRAW_FITS, registry, &nothing, NOW),
         None
     );
     let first = redraw("first", &dressed, &REDRAW_FITS, registry, &nothing, NOW).expect("a first draw");
     let decks = first.decks.clone().expect("its decks, given slots");
-    assert_eq!(
-        decks.iter().map(|deck| &deck.cards).collect::<Vec<_>>(),
-        vec![&a, &b]
-    );
+    assert_eq!(decks.iter().map(|deck| &deck.cards).collect::<Vec<_>>(), vec![&a, &b]);
     let slots: Vec<&DeckSlots> = decks.iter().filter_map(|deck| deck.slots.as_ref()).collect();
     assert_eq!(slots.len(), 2, "every deck wears slots");
     assert_owned(&first.cosmetics.account, &slots, &first.cosmetics.wardrobe);
     assert_eq!(first.trio, None, "it holds no trio");
     assert_eq!(first.cosmetics.drawn_at, NOW);
     let cards = picked(&first.cosmetics.cards);
-    assert!(
-        cards.iter().any(|card| a.iter().any(|id| id == card)),
-        "{cards:?}"
-    );
-    assert!(
-        cards.iter().any(|card| b.iter().any(|id| id == card)),
-        "{cards:?}"
-    );
+    assert!(cards.iter().any(|card| a.iter().any(|id| id == card)), "{cards:?}");
+    assert!(cards.iter().any(|card| b.iter().any(|id| id == card)), "{cards:?}");
     dressed.decks = decks;
     dressed.cosmetics = Some(first.cosmetics.clone());
 
     for at in [NOW, NOW + BOT_COSMETIC_REDRAW_DAYS * DAY - 1] {
-        assert_eq!(
-            redraw("nothing-due", &dressed, &REDRAW_FITS, registry, &nothing, at),
-            None
-        );
+        assert_eq!(redraw("nothing-due", &dressed, &REDRAW_FITS, registry, &nothing, at), None);
     }
 
     dressed.decks[1] = dealt(&c);
@@ -980,10 +775,7 @@ fn r1834005_redealt_decks_draw_again() {
         cards.iter().all(|card| a.iter().chain(&c).any(|id| id == card)),
         "a pick of a card it no longer plays: {cards:?}"
     );
-    assert!(
-        cards.iter().any(|card| c.iter().any(|id| id == card)),
-        "{cards:?}"
-    );
+    assert!(cards.iter().any(|card| c.iter().any(|id| id == card)), "{cards:?}");
     dressed.decks = decks;
     dressed.cosmetics = Some(second.cosmetics.clone());
 
@@ -993,10 +785,7 @@ fn r1834005_redealt_decks_draw_again() {
     assert_eq!(third.decks, None);
     let trio = third.trio.clone().expect("its trio, given slots");
     let (x, y, z) = &trio.decks;
-    let trio_slots: Vec<&DeckSlots> = [x, y, z]
-        .into_iter()
-        .filter_map(|deck| deck.slots.as_ref())
-        .collect();
+    let trio_slots: Vec<&DeckSlots> = [x, y, z].into_iter().filter_map(|deck| deck.slots.as_ref()).collect();
     assert_eq!(trio_slots.len(), 3, "every trio deck wears slots");
     assert_owned(&third.cosmetics.account, &trio_slots, &third.cosmetics.wardrobe);
     dressed.trio = Some(trio);
@@ -1008,10 +797,7 @@ fn r1834005_redealt_decks_draw_again() {
     let aged = redraw("aged", &dressed, &REDRAW_FITS, registry, &now_eligible, due)
         .expect("a bot past BOT_COSMETIC_REDRAW_DAYS ages");
     assert_eq!(aged.cosmetics.drawn_at, due);
-    assert_eq!(
-        holdings(&aged.cosmetics.wardrobe),
-        now_eligible.iter().cloned().collect::<BTreeSet<_>>()
-    );
+    assert_eq!(holdings(&aged.cosmetics.wardrobe), now_eligible.iter().cloned().collect::<BTreeSet<_>>());
     let mut expected = third.cosmetics.cards.clone();
     match expected.iter_mut().find(|picks| picks.card_id == "core-001") {
         Some(picks) => picks.full_art = Some(false.into()),
@@ -1037,17 +823,7 @@ fn r1834005_redealt_decks_draw_again() {
     dressed.decks = decks;
     dressed.trio = Some(trio);
     dressed.cosmetics = Some(aged.cosmetics);
-    assert_eq!(
-        redraw(
-            "after",
-            &dressed,
-            &REDRAW_FITS,
-            registry,
-            &now_eligible,
-            due + DAY
-        ),
-        None
-    );
+    assert_eq!(redraw("after", &dressed, &REDRAW_FITS, registry, &now_eligible, due + DAY), None);
 }
 
 fn trio_of(bot: &BotFacts) -> FrozenTrio {
@@ -1067,15 +843,8 @@ fn aged_from(
     aging.decks = first.decks.expect("its deck, given slots");
     aging.cosmetics = Some(first.cosmetics);
     held(&mut aging);
-    let aged = redraw(
-        seed,
-        &aging,
-        BOT_COSMETIC_FITS,
-        registry,
-        &[],
-        NOW + BOT_COSMETIC_REDRAW_DAYS * DAY,
-    )
-    .expect("a bot past BOT_COSMETIC_REDRAW_DAYS ages");
+    let aged = redraw(seed, &aging, BOT_COSMETIC_FITS, registry, &[], NOW + BOT_COSMETIC_REDRAW_DAYS * DAY)
+        .expect("a bot past BOT_COSMETIC_REDRAW_DAYS ages");
     (aging, aged)
 }
 
@@ -1090,29 +859,14 @@ fn r1834005_each_dealt_deck_draws_its_slots_from_its_own_stream() {
         .map(|n| format!("decks:{n}"))
         .find_map(|seed| {
             let drawn = redraw(&seed, &fresh, BOT_COSMETIC_FITS, registry, &[], NOW).expect("a first draw");
-            let first = draw_slots(
-                &format!("{seed}:deck:0"),
-                registry,
-                fit,
-                &drawn.cosmetics.wardrobe,
-            );
-            let second = draw_slots(
-                &format!("{seed}:deck:1"),
-                registry,
-                fit,
-                &drawn.cosmetics.wardrobe,
-            );
+            let first = draw_slots(&format!("{seed}:deck:0"), registry, fit, &drawn.cosmetics.wardrobe);
+            let second = draw_slots(&format!("{seed}:deck:1"), registry, fit, &drawn.cosmetics.wardrobe);
             (first != second).then_some((seed, drawn))
         })
         .expect("a seed whose two decks draw different slots");
     let decks = drawn.decks.expect("both decks, given slots");
     for (n, deck) in decks.iter().enumerate() {
-        let own = draw_slots(
-            &format!("{seed}:deck:{n}"),
-            registry,
-            fit,
-            &drawn.cosmetics.wardrobe,
-        );
+        let own = draw_slots(&format!("{seed}:deck:{n}"), registry, fit, &drawn.cosmetics.wardrobe);
         assert_eq!(deck.slots, Some(own), "deck {n}");
     }
 }
@@ -1126,10 +880,7 @@ fn r1834005_a_redeal_before_the_bot_ages_keeps_its_wardrobe_and_gains_nothing() 
     let born = NOW - 20 * DAY;
     let fresh = bot("bot-fresh", born, vec![dealt(&deck_of(1))]);
     let first = redraw("kept", &fresh, &REDRAW_FITS, registry, &eligible, NOW).expect("a first draw");
-    assert!(
-        holdings(&first.cosmetics.wardrobe).contains(&dfender),
-        "PREMISE: a fresh draw deals it"
-    );
+    assert!(holdings(&first.cosmetics.wardrobe).contains(&dfender), "PREMISE: a fresh draw deals it");
     let mut held = bot("bot-kept", born, vec![dealt(&deck_of(1))]);
     held.cosmetics = Some(BotCosmetics {
         wardrobe: OwnedCosmetics::default(),
@@ -1140,15 +891,8 @@ fn r1834005_a_redeal_before_the_bot_ages_keeps_its_wardrobe_and_gains_nothing() 
     });
     let again = redraw("kept", &held, &REDRAW_FITS, registry, &eligible, NOW + DAY)
         .expect("a redealt deck draws again");
-    assert!(
-        holdings(&again.cosmetics.wardrobe).is_empty(),
-        "{:?}",
-        again.cosmetics.wardrobe
-    );
-    assert_eq!(
-        again.cosmetics.drawn_at, NOW,
-        "not aging, it keeps its draw's date"
-    );
+    assert!(holdings(&again.cosmetics.wardrobe).is_empty(), "{:?}", again.cosmetics.wardrobe);
+    assert_eq!(again.cosmetics.drawn_at, NOW, "not aging, it keeps its draw's date");
 }
 
 /// R1834005: an aging bot redraws every account pick and deck slot it does not own, so it wears what it owns.
@@ -1229,10 +973,7 @@ fn r1834005_an_aging_bot_drops_a_cards_pick_it_does_not_own() {
         }
     });
     assert!(
-        aged.cosmetics
-            .cards
-            .iter()
-            .all(|picks| picks.get(CosmeticKind::Foil) != Some(unowned.id.as_str())),
+        aged.cosmetics.cards.iter().all(|picks| picks.get(CosmeticKind::Foil) != Some(unowned.id.as_str())),
         "{:?}",
         aged.cosmetics.cards
     );
@@ -1247,30 +988,18 @@ static EARNED_TWO: CosmeticFit = CosmeticFit {
     cards_per_deck_mean: BOT_COSMETIC_PRIOR_CARDS_PER_DECK,
     card_picks: &[],
     earned_wear: &[
-        CosmeticWear {
-            cosmetic: "foil-glitter",
-            card: "core-001",
-            share: 1.0,
-        },
-        CosmeticWear {
-            cosmetic: "foil-sunburst",
-            card: "core-001",
-            share: 1.0,
-        },
+        CosmeticWear { cosmetic: "foil-glitter", card: "core-001", share: 1.0 },
+        CosmeticWear { cosmetic: "foil-sunburst", card: "core-001", share: 1.0 },
     ],
     full_art_wear: &[],
     ownership: &[],
 };
 
-/// R1834005: a fit of earned wear alone still has a bot wear what it earned; a card takes the first foil
-/// that rolls.
+/// R1834005: a fit of earned wear alone still wears what it earned; a card takes the first foil rolled.
 #[test]
 fn r1834005_a_card_wears_the_first_earned_foil_that_rolls_under_a_fit_of_earned_wear_alone() {
     let registry = registry();
-    let owned = wardrobe(
-        &[("foil-glitter", "core-001"), ("foil-sunburst", "core-001")],
-        &[],
-    );
+    let owned = wardrobe(&[("foil-glitter", "core-001"), ("foil-sunburst", "core-001")], &[]);
     let first = registry
         .iter()
         .find(|cosmetic| cosmetic.id == "foil-glitter" || cosmetic.id == "foil-sunburst")
@@ -1302,21 +1031,12 @@ static TWO_TABLES: CosmeticFit = CosmeticFit {
     earned_wear: &[],
     full_art_wear: &[],
     ownership: &[
-        CosmeticOwnership {
-            cosmetic: "table-marble",
-            card: None,
-            share: 1.0,
-        },
-        CosmeticOwnership {
-            cosmetic: "table-chessboard",
-            card: None,
-            share: 1.0,
-        },
+        CosmeticOwnership { cosmetic: "table-marble", card: None, share: 1.0 },
+        CosmeticOwnership { cosmetic: "table-chessboard", card: None, share: 1.0 },
     ],
 };
 
-/// R1834005: two fitted non-starters of one kind are each worn at their share of seats, the second over
-/// the seats left.
+/// R1834005: two fitted non-starters of a kind are each worn at their share, the second over seats left.
 #[test]
 fn r1834005_each_fitted_non_starter_of_a_kind_is_worn_at_its_share_the_second_as_the_first() {
     let registry = registry();

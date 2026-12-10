@@ -1,18 +1,11 @@
-// Spec 50 — the busy-board frame probe (issue #3605; SPEC §2.4's lane, backrow and hand caps,
-// §3–§4's combat, §6's keywords; BUILD M5-T3's `window.__jackioh`, M5-T4's assertion-only waits).
-// The worst case both sides share (`support/busyBoard.ts`, quoted by #3604's later parts): five
-// looping minions and two set traps a side, Mythic and Legendary animated faces (#3386), a full
-// hand of playable cards. Idle samples the untouched board with the pointer over a minion;
-// combat samples a scripted turn of two attacks and a spell through the effects layer (FxLayer).
-// The third `it` proves the gate bites: an injected busy loop must fail the p95 budget. R5390000: and the effects
-// director must have shed to its first stage (the looping decorations' cap) under that load, as the page root's
-// `data-fx-shed` shows: a blocked page trips a steady-state window on its second frame.
+// Spec 50, the busy-board frame probe (#3605; SPEC §2.4's caps, §3–§4's combat, §6's keywords; BUILD M5-T3, M5-T4)
+// over `support/busyBoard.ts`'s shared worst case. Idle samples the untouched board with the pointer over a minion;
+// combat samples a scripted turn of two attacks and a spell through FxLayer. The third `it` proves the gate bites:
+// an injected busy loop must fail the p95 budget, and (R5390000) the effects director must have shed to its first
+// stage, as the page root's `data-fx-shed` shows.
 //
-// Headless approximations, not pointer-exact costs: Chromium has no pointer, so the idle hover is
-// dispatched mouse events (`hoverBoardMinion`), and `document.getAnimations()` counts compositor
-// and CSS animations alike, so it is reported, never judged. Judged are only each phase's p95 and
-// long-task count, with 5× headroom for CI's shared runners; this spec stays out of the PR smoke
-// list (daily super run only).
+// Headless approximations: the hover is dispatched mouse events, and `document.getAnimations()` is reported, never
+// judged. Only each phase's p95 and long-task count are, with 5× headroom for shared runners. Daily super run only.
 
 import { SHED_LOOPS } from "../../../apps/web/src/fx/shed.ts";
 import {
@@ -48,10 +41,9 @@ const PROBE_JSON = ["1", "true"].includes(String(Cypress.expose("probeJson") ?? 
 const PROBE_TIMEOUT_MS = 120_000;
 
 /**
- * #3712: the client's audio requests, the voice prefetch's above all (it fetches every line's bytes,
- * apps/web/src/audio/engine.ts `schedulePrefetch`), kept out of the Command Log. Logged, each one
- * re-renders and scrolls Cypress's reporter on this page's main thread, which the idle window counted
- * as the board's long tasks. Unlogged, they still reach the server.
+ * #3712: the client's audio requests (the voice prefetch's above all, audio/engine.ts `schedulePrefetch`) are kept
+ * out of the Command Log, whose re-renders the idle window counted as the board's long tasks. They still reach the
+ * server.
  */
 const AUDIO_REQUESTS = "**/audio/**";
 
@@ -96,13 +88,9 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
     cy.window({ log: false }).then((win) => {
       collect = startProbe(win, FRAME_PROBE_COMBAT_SECONDS).done;
     });
-    // The only legal attack target is the lane-5 Taunt wall (Right-house defender):
-    // the lane-1 Megabase cannot be attacked (Can't Defend) and cannot be spell-targeted
-    // (Immune to Spells). Paragon mk2 (lane 3) pops the wall's Divine Shield and Tylannt
-    // (lane 2, 4 HP) survives the strike back; the wall then dies and Reborns while Pocket
-    // Peptides answers on its own, so no prompt ever opens mid-window. Neither side set
-    // Traitorous Blood, My Pawn wants a lethal hero attack and Explosive Runes a hero
-    // attack, so the attacks trigger nothing else.
+    // The only legal attack target is the lane-5 Taunt wall: the lane-1 Megabase has Can't Defend and Immune to
+    // Spells. Paragon mk2 pops the wall's Divine Shield, Tylannt survives the strike back, and the wall dies and
+    // Reborns while Pocket Peptides answers on its own, so no prompt opens mid-window and no other trap triggers.
     cy.unitIds("p1").then((attackers) => {
       const charger = attackers[2];
       const second = attackers[1];

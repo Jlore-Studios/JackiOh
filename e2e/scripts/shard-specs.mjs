@@ -1,33 +1,23 @@
-// `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): the e2e specs shard k of K runs in
-// CI, as one comma-separated `--spec` list (.github/actions/e2e-shard). The daily super run
-// (.github/workflows/super.yml) splits every spec over K jobs; a pull request's `e2e smoke`
-// (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099), the
-// specs it adds or code-changes (#5562), the specs that quote or path-name a fixture deck it adds
-// or edits, or whose support helper does (#5924, #6151), and the specs SPEC_MAP lists for a folder
-// it changes (#6013), with `--smoke`. Each job boots its own client and server, so R144's reseed at
-// boot still gives every shard a fresh server.
-// `--component-changed` (no k and K) prints the component specs a pull request plays in
-// ci.yml's `e2e component (changed)`: those it edits and those SPEC_MAP lists for a folder it changes,
-// within COMPONENT_CHANGED_BUDGET_S, or nothing (#6013).
-// `--new` and `--component-new` (no k and K) print the e2e and the component specs a pull request adds, or
-// nothing: ci.yml's `e2e smoke (new specs, run k/3)` plays each three times before it merges (#6014), since a spec
-// that passes one time in three otherwise shows first in the daily run. The added paths come from
-// JACKIOH_ADDED_PATHS (one a line), or with JACKIOH_SMOKE_DIFF=1 from the same diff.
+// `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): shard k of K's specs, one
+// comma-separated `--spec` list (.github/actions/e2e-shard). super.yml splits every spec over K jobs; a pull
+// request's `e2e smoke` (ci.yml, `--smoke`) runs SMOKE plus the specs its changed cards reach (#5099), the specs it
+// adds or code-changes (#5562), those quoting or path-naming a fixture deck it touches, directly or through a support
+// helper (#5924, #6151), and those SPEC_MAP lists for a folder it changes (#6013). Each job boots its own client and
+// server, so R144's reseed at boot still gives every shard a fresh server.
+// `--component-changed` prints the component specs `e2e component (changed)` plays: those edited and those SPEC_MAP
+// lists, within COMPONENT_CHANGED_BUDGET_S (#6013). `--new` and `--component-new` print the specs a pull request adds,
+// which `e2e smoke (new specs, run k/3)` plays three times (#6014); the paths come from JACKIOH_ADDED_PATHS, or with
+// JACKIOH_SMOKE_DIFF=1 from the diff.
 //
-// The split balances measured time: longest spec first, each to the shard with the least so far
-// (WEIGHTS, seconds per spec on a CI runner; a spec not listed counts DEFAULT_WEIGHT). Within a shard
-// the specs keep their numeric order, as a full run would play them. Every spec lands in exactly one
-// shard for any K, so a new spec is never left out; refresh WEIGHTS when the timings drift. `--component` splits
-// cypress/component/*.cy.tsx by COMPONENT_WEIGHTS the same way, for the super run's component jobs (#3439).
+// The split balances measured time: longest first, each to the least-loaded shard (WEIGHTS; an unlisted spec counts
+// DEFAULT_WEIGHT), each shard in numeric order. Every spec lands in exactly one shard for any K. `--component` splits
+// cypress/component/*.cy.tsx by COMPONENT_WEIGHTS the same way (#3439).
 //
-// SPEC_MAP (scripts/spec-map.json) lists, for every e2e and component spec, the paths whose change plays it
-// on a pull request: a path ending in `/` is a folder and covers the files directly in it, any other path
-// one file. Each spec's list holds at least the folders of the apps/web/src files it imports and the
-// e2e/support files it imports, those files' own imports followed, and may name more by hand;
-// apps/web/src/net/e2e-smoke-selection.test.ts holds the map to the tree, every spec in it once. The
-// changed paths come from JACKIOH_CHANGED_PATHS (one a line), or with JACKIOH_SMOKE_DIFF=1 from the diff
-// of the pull request's merge commit against its first parent, as `jackioh changed-cards` reads it; with
-// neither, the map adds nothing.
+// SPEC_MAP (scripts/spec-map.json) lists, per spec, the paths whose change plays it: a path ending in `/` covers the
+// files directly in that folder. Each list holds at least the folders of the apps/web/src and e2e/support files the
+// spec imports, followed through their imports; apps/web/src/net/e2e-smoke-selection.test.ts holds it to the tree. The
+// changed paths come from JACKIOH_CHANGED_PATHS, or with JACKIOH_SMOKE_DIFF=1 from the merge commit's diff against its
+// first parent, as `jackioh changed-cards` reads it.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -43,12 +33,10 @@ const JACKIOH_BIN = "target/release/jackioh";
 const CHANGED_CARDS_TIMEOUT_MS = 60_000;
 
 /**
- * The per-pull-request smoke list (CLAUDE.md, CI), one spec per user-facing flow: 01 a
- * hotseat game and its replay hash, 06 a networked match, 10 the invite gate, 13 practice against the
- * AI, 19 the queue modes and a series, 51 the menus' shell (R3728000). Specs 46 (every menu on one
- * screen, R1581000) and 47 (every control's tap area under a finger, R2122000) run in the daily super
- * run only: issue #4092, an owner decision, cut them because each took a smoke shard to itself (7.1-7.7
- * and 5.6-6.0 minutes) and set the slowest chain through CI. Spec number prefixes, as WEIGHTS keys them.
+ * The per-pull-request smoke list (CLAUDE.md, CI), one spec per user-facing flow: 01 a hotseat game and its replay
+ * hash, 06 a networked match, 10 the invite gate, 13 practice against the AI, 19 the queue modes and a series, 51 the
+ * menus' shell (R3728000). Specs 46 (R1581000) and 47 (R2122000) run daily only, by the owner's call in #4092: each
+ * took a smoke shard to itself. Keys are spec number prefixes, as WEIGHTS's.
  */
 export const SMOKE = ["01", "06", "10", "13", "19", "51"];
 
@@ -60,28 +48,16 @@ export const SMOKE_EXTRA_BUDGET_S = 120;
 const NEVER_ADDED = ["46", "47"];
 
 /**
- * Seconds of COMPONENT_WEIGHTS a pull request's `e2e component (changed)` job may play (#6013): with its
- * setup and the component dev server's first compile, about two to three minutes, the job stays well
- * inside ci.yml's eight. A spec heavier than the whole budget, and the first past it with all after it,
- * are left to the daily run.
+ * Seconds of COMPONENT_WEIGHTS `e2e component (changed)` may play (#6013), so the job stays well inside ci.yml's
+ * eight minutes. A spec heavier than the budget, and the first past it with all after it, are left to the daily run.
  */
 export const COMPONENT_CHANGED_BUDGET_S = 180;
 
 /**
- * Seconds per spec on ubuntu-latest, Chrome and Electron's slower: CI run 36973335249 (main at
- * e762937, the TypeScript server). Specs 01, 06 and 19 are #2181's: the smoke shards run on a
- * 4-core runner against the release jackioh-server, Chrome for Testing 154 (main at 17d45db), each
- * spec's Cypress "Duration"; 19 then waited about 50 s in its All random test for the rating window to
- * widen after the rated game before it. #4485 has 19 reseed before each test and 51 shoot only with
- * `--expose shots=1`: their 39 and 73 are the Cypress "Duration" of a run of each on a 4-core sandbox
- * against the release server (19 took 39 s there, 51 took 73 s without the shots and 133 s with them),
- * until the smoke run on that pull request measures them; replace both with its "Duration".
- * Specs 29-36 are estimates (29-32 from the turns they play, spec 03's length per turn; 36 from its play-through of the Meditative set, about six
- * minutes in Chromium on a loaded machine); 50 from
- * its sampling windows (5 s idle + 8 s combat) plus its setup turns, until it has run (#3605);
- * 46 and 47 are #3728's estimates for its seven sizes (`MENU_SIZES`), scaled from 46's 52 s at two
- * sizes (#2181) and 47's 35 s at one, until each is measured;
- * once they have run, replace them with measured times (#79).
+ * Seconds per spec on ubuntu-latest (Electron's slower): CI run 36973335249. Specs 01, 06 and 19 are #2181's, from
+ * the smoke shards' Cypress "Duration" against the release jackioh-server. #4485's 19 (39) and 51 (73, without
+ * `--expose shots=1`) come from a 4-core sandbox until a smoke run measures them. 29-36, 50 (#3605) and #3728's 46
+ * and 47 are estimates; once they have run, replace them with measured times (#79).
  * [WEIGHTS provenance begin] — generated by `node scripts/refresh-weights.mjs --write`, do not edit by hand
  * origins are per-spec above; no super-run provenance recorded yet
  * [WEIGHTS provenance end]
@@ -236,7 +212,7 @@ export function componentSelection(every, paths, mapped) {
   return { specs, edited, left, load, budget: COMPONENT_CHANGED_BUDGET_S };
 }
 
-/** SMOKE, then the edited specs (#5562) and the specs quoting an edited fixture deck (#5924), then the specs SPEC_MAP lists for a changed folder (`mapped`, #6013), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
+/** SMOKE, then the edited specs (#5562), those quoting an edited fixture deck (#5924), those SPEC_MAP maps (`mapped`, #6013) and the reached ones ("names" before "deals"), each lightest first, while their weights total at most SMOKE_EXTRA_BUDGET_S * count; the rest, and an edited spec heavier than one shard's budget, are `left` to the daily run. */
 export function smokeSelection(every, ids, edited, count, world, fixtures = [], mapped = new Map()) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);

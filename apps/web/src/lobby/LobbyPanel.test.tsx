@@ -3,6 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ROOM_CODE_LENGTH } from "@jackioh/server-config";
+
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { at, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { LobbyPanel } from "./LobbyPanel.tsx";
 import { lobbyTestid } from "./testids.ts";
@@ -27,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
   vi.unstubAllGlobals();
 });
 
@@ -137,5 +141,30 @@ describe("#1900 the way back to a live co-op game", () => {
     expect(reads).toBe(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId(lobbyTestid.liveRetry)).toBeNull();
+  });
+});
+
+describe("#6377 create and join refusals worded at draw time", () => {
+  it("a failed create refusal follows a later language switch", async () => {
+    serve([], (call) =>
+      call.method === "POST" && call.path === "/api/lobbies" ? refusal(409, "full", "This lobby is full.") : undefined,
+    );
+    render(<LobbyPanel format="duel" mode="bo1" />);
+    fireEvent.click(screen.getByTestId(lobbyTestid.create));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("This lobby is full.");
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("a bad-code join refusal follows a later language switch, length intact", async () => {
+    serve();
+    render(<LobbyPanel format="coop" />);
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "abc123" } });
+    fireEvent.click(screen.getByTestId(lobbyTestid.joinSubmit));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(
+      `A code is ${ROOM_CODE_LENGTH} letters and digits.`,
+    );
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent(`代码是 ${ROOM_CODE_LENGTH} 位字母和数字。`);
   });
 });

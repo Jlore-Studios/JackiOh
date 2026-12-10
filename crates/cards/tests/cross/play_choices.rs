@@ -54,6 +54,36 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
         let seed = "r151-chaos";
         let pool = catalog::query(&json_as(json!({ "type": ["Field Spell", "Trap", "Field Trap"] })));
         let backrow = subsystems::CHAOS_EFFECTS.iter().position(|effect| effect.name == "backrow");
+        // Call to Chaos played at `cursor`, every p1 prompt it opens answered with its first option.
+        let played_at = |cursor: u32| -> Scenario {
+            let mut g = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [CALL_TO_CHAOS, RENO], "mana": 10 },
+                "p2": { "hand": [RENO] },
+            }));
+            g.state_mut().rng_cursor = cursor;
+            g.play(CALL_TO_CHAOS, json!({}));
+            while let Some(pending) = g.state().pending.clone() {
+                if pending.player_id != P1 {
+                    break;
+                }
+                let Some(first) = pending.options.first() else {
+                    break;
+                };
+                g.answer(json!(first.key));
+            }
+            g
+        };
+        // p1's backrow Heroic Powers whose rolled power p1's mana pays for.
+        let affordable = |g: &Scenario| -> Vec<CardInstance> {
+            let mana = g.state().players.p1.mana.current;
+            [1, 2, 3, 4, 5]
+                .into_iter()
+                .filter_map(|lane| g.backrow(P1, lane))
+                .filter(|card| card.def_id == HEROIC_POWER)
+                .filter(|power| subsystems::power_of(power).is_some_and(|rolled| rolled.x <= mana))
+                .collect()
+        };
         let mut cursor: Option<u32> = None;
         let mut at: u32 = 0;
         while at < 200_000 && cursor.is_none() {
@@ -61,31 +91,22 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
             let rolled = rng.int(subsystems::CHAOS_EFFECTS.len() as i32);
             if Some(rolled as usize) == backrow {
                 let picked = rng.int(pool.len() as i32);
-                if pool.get(picked as usize).map(|def| def.id.as_str()) == Some(HEROIC_POWER) {
+                // Which power it rolls is the roll's too (R380): the cursor is one that rolls one p1
+                // can pay for.
+                if pool.get(picked as usize).map(|def| def.id.as_str()) == Some(HEROIC_POWER)
+                    && !affordable(&played_at(at)).is_empty()
+                {
                     cursor = Some(at);
                 }
             }
             at += 1;
         }
         assert!(cursor.is_some());
-        let cursor = must(cursor, "a cursor that rolls the backrow effect and picks a Heroic Power first");
-
-        let mut g = scenario(json!({
-            "seed": seed,
-            "p1": { "hand": [CALL_TO_CHAOS, RENO], "mana": 10 },
-            "p2": { "hand": [RENO] },
-        }));
-        g.state_mut().rng_cursor = cursor;
-        g.play(CALL_TO_CHAOS, json!({}));
-        while let Some(pending) = g.state().pending.clone() {
-            if pending.player_id != P1 {
-                break;
-            }
-            let Some(first) = pending.options.first() else {
-                break;
-            };
-            g.answer(json!(first.key));
-        }
+        let cursor = must(
+            cursor,
+            "a cursor that rolls the backrow effect, picks a Heroic Power first and rolls an affordable power",
+        );
+        let g = played_at(cursor);
 
         let powers: Vec<CardInstance> = [1, 2, 3, 4, 5]
             .into_iter()
@@ -104,12 +125,7 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
                 .filter(|action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == power.id))
                 .collect()
         };
-        let mana = g.state().players.p1.mana.current;
-        let affordable: Vec<CardInstance> = powers
-            .iter()
-            .filter(|power| subsystems::power_of(power).is_some_and(|rolled| rolled.x <= mana))
-            .cloned()
-            .collect();
+        let affordable = affordable(&g);
         assert!(!affordable.is_empty());
         for power in &affordable {
             assert!(!listed_for(g.state(), power).is_empty());
