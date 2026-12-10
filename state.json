@@ -44523,15 +44523,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-10T20:45:23Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48643592258",
-        "taken_asks": []
-      },
       "3": {
         "area": "server",
         "count": 4,
