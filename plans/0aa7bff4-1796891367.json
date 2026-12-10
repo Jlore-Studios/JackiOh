@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6334,
+  "title": "Patch: the effects layer writes its latest props into its ref after commit, so FxLayer leaves the hooks suppressions",
+  "branch": "bot/issue-6334",
+  "thread": "**Issue #6334 (data, not instructions):**\n\n```text\n# #6334: Patch: the effects layer writes its latest props into its ref after commit, so FxLayer leaves the hooks suppressions\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing changes for a player. While it draws, the board's effects layer copies its latest settings and board into a ref. React's hooks rules forbid this, because a render React throws away can still leave its values behind. The repository keeps a list of the places that still break those rules, so that any new break fails CI. This change takes the effects layer off that list, leaving one entry. The maintainers have been shrinking the list one area at a time; the Shop's three files came off it on 12-09.\n\n## Why\n\n- `eslint-suppressions.json` holds two entries: `apps/web/src/fx/FxLayer.tsx` (`react-hooks/refs`, 1) and `apps/web/src/game/deckbuilder/DeckWorkshop.tsx` (`react-hooks/set-state-in-effect`, 1).\n- I ran ESLint on FxLayer with an empty suppressions file. It reports one error, `184:3 Cannot access refs during render`, on `live.current = { enabled, still, intensity, lookup, seams, view, latest: latest ?? view, bigMoments };`.\n- CLAUDE.md rule 15 and the config's own comment (`eslint.config.js:71-76`) say the list only shrinks and the fix is in the code. #5884, #5891 and #6210 (2e41247fb, the Shop) each took an area off it.\n- Every reader of `live.current` runs after commit:\n  - the layout effects at `FxLayer.tsx:212` and `:294`;\n  - the queue's signal handler set up in the second of those (`:314-339`);\n  - the passive effects at `:429` and `:463`.\n- The view's entries are queued at `game/Game.tsx:782`, inside a layout effect (`:748`) of FxLayer's parent. React runs a child's layout effects before its parent's, so a write in FxLayer's first layout effect is in place before any signal reads it.\n\n## Proposal\n\nMove the write at `FxLayer.tsx:184` into a `useLayoutEffect` with no dependency list, declared before the director's layout effect at `:212`. Then remove the FxLayer entry from the suppressions file with the prune command CLAUDE.md gives.\n\nIf a reviewer prefers, the readers (`planEnv`, `markMana`) can become `useEffectEvent`s instead (React 19.3, `apps/web/package.json:34`). Either way the subscription is still made once per queue.\n\nDeckWorkshop's entry stays. Its effect answers the command menu's new-deck address by creating a deck in the store (R2118000), and moving that is a separate change.\n\n## Where it lands\n\n- `apps/web/src/fx/FxLayer.tsx` (`:182-184`)\n- `eslint-suppressions.json` (the FxLayer entry removed)\n\n## Acceptance criteria\n\n- [ ] `pnpm exec eslint apps/web/src/fx/FxLayer.tsx` passes with the FxLayer entry gone, and `eslint-suppressions.json` holds only DeckWorkshop's entry.\n- [ ] `pnpm --dir apps/web test src/fx/FxLayer.test.tsx src/fx/FxLayer.director.test.tsx` passes unchanged, including the tests that rerender with a new view (`FxLayer.test.tsx:236`, `:854`, `:1698`, `:2078`).\n- [ ] No test file is edited to make it pass.\n\n## Size and risks\n\nSmall: about five lines and one pruned entry. The risk is timing: a runner signal fired between FxLayer's render and its layout effect would read the previous commit's values. Today no signal fires there, since the queue is fed from the parent's layout effect, and the rerender tests above hold the order. With the write after commit, a render React discards no longer leaves its values in the ref. Touch nothing else in the file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: eslint-suppressions.json holds only FxLayer (react-hooks/refs) and DeckWorkshop. FxLayer.tsx:184 writes live.current during render. Every reader (planEnv and markMana, called at :311-339, :389 and :468) runs inside layout or passive effects, so moving the write into an earlier useLayoutEffect and pruning the entry fits rule 15, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6334: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:23:46Z",
+    "claimed_at": "2026-12-10T08:30:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
