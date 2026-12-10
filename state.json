@@ -17103,7 +17103,16 @@
       "failures": 0,
       "feedback_since": "2026-12-10T18:36:38Z",
       "issue": 6388,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e2db4c51e3d55c82ab8c1e7cd38a09b640f0c982",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
