@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6401,
+  "title": "Patch: code-guess rate limits refuse before the database lookup",
+  "branch": "bot/issue-6401",
+  "thread": "**Issue #6401 (data, not instructions):**\n\n```text\n# #6401: Patch: code-guess rate limits refuse before the database lookup\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nJoining a game with a room or lobby code works exactly as today: right codes open, wrong codes count against the hourly allowance, and too many tries still answer that too many codes were tried. What changes is on the server. Today every try runs a database read first and is counted after, so a caller already past their allowance still costs the server one lookup per try before getting the same refusal. After this change, tries that are already out of allowance are refused up front, before the lookup runs, while polls and retries of an already-counted code still cost nothing extra.\n\n## Why\n\n- R4008000's code-guess limit counts distinct codes per account and per address so that guessing costs the guesser (`crates/server/src/api/guesses.rs:1-14`).\n- But `CodeGuesses::lookup` awaits the database door first and claims the guess only after (`crates/server/src/api/guesses.rs:73-82`). Both callers hand it real database work: lobby enter passes `load` (`crates/server/src/lobby/mod.rs:650-653`), room join passes its room read (`crates/server/src/actor/rooms.rs:426-437`).\n- So a caller past either allowance still costs one lookup per request before receiving the same 429. The lobby door can even write on a mere read: dropping blocked guests (`crates/server/src/lobby/mod.rs:283-298`) and moving an old catalog forward (`crates/server/src/lobby/mod.rs:302-310`).\n- The peek this needs already exists and counts nothing: `retry_after_ms` answers nonzero exactly when an allowance is spent (`crates/server/src/api/http.rs:1110-1125`), and `claim` already uses it to recognise an already-counted pair (`crates/server/src/api/guesses.rs:61`).\n- No open issue or pull request covers this ordering: #6387 and #6396 batch per-person block checks in other code, and #1397 is about codes versus blocks, a closed design question.\n\n## Proposal\n\n- In `CodeGuesses::lookup` only, before running the door: read the code exactly as today (a malformed code still passes through free), and when neither the (account, code) nor the (address, code) pair was counted this window while either allowance is already spent, return the same 429 `rate_limited` answer `claim` would give, without running the door and without counting anything.\n- Keep `get_lobby`'s order untouched: whether the reader is a member (and so not guessing) is known only after the load (`crates/server/src/lobby/mod.rs:616-619`), so the peek cannot apply there without changing who counts.\n- Mirror `claim`'s check order (account allowance, then address) so the refusal names the same scope and retry delay.\n\n## Where it lands\n\n- `crates/server/src/api/guesses.rs` (`lookup`, with unit tests beside it); the lobby, room and challenge callers are unchanged.\n- SPEC stays as written (the \u00a79.8 limits and R4008000): same allowance, same counting, same refusals, so no ruling note changes.\n\n## Acceptance criteria\n\n- [ ] A caller past the per-account allowance gets 429 on room join and lobby enter with the database door never running (a test observes the door not running).\n- [ ] A caller past only the per-address allowance gets 429 naming that scope with its retry delay.\n- [ ] A wrong code inside the allowance is still counted once, and re-reading it (the lobby screen's poll) still costs nothing extra.\n- [ ] A member reading their own lobby and a malformed code behave exactly as before.\n- [ ] The server crate's affected tests pass, plus `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings`.\n\n## Size and risks\n\n- Small: one function plus tests, no migration, no API or wire change; medium difficulty at most.\n- The one behaviour edge is a first read whose allowance is already spent: closed by scoping the peek to `lookup` (enter and join, where every caller counts) and by letting already-counted pairs through. A request that spends the allowance between the peek and the claim falls back to today's post-door 429, so the worst case is the status quo.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed lookup awaits the DB door before claiming (guesses.rs:79-80), so spent callers cost a lookup and lobby reads can write (lobby/mod.rs:283-298), while the peek keeps the same 429s, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6401: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T19:20:40Z",
+    "claimed_at": "2026-12-10T19:28:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
