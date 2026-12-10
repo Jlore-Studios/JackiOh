@@ -13881,6 +13881,15 @@
       "failures": 0,
       "feedback_since": "2026-12-10T11:47:55Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T12:17:03Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git status --short | head; (cargo test -p jackioh-tools --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling 2>&1 | \u2026\n- Bash: {\"command\": \"grep -n \\\"fn comments_density_stays_under_each_ceiling\\\" -B5 -A40 crates/tools/tests/acceptance.rs | head -120; grep -n \\\"fn comment_bytes\\\\|fn comment_density\\\\|fn count_comment\\\" -A40 \u2026\n- Bash: {\"command\": \"./target/debug/jackioh comments --help 2>&1 | head -20; ./target/debug/jackioh comments report --json 2>&1 | python3 -c \\\"import json,sys;d=json.load(sys.stdin);print(d['units']['apps/ad\u2026\n- tool error: Exit code 1 /bin/bash: line 1: ./target/debug/jackioh: No such file or directory Traceback (most recent call last): File \"<string>\", line 1, in <module> import json,sys;d=json.load(sys.stdin);print(d\u2026\n- Bash: {\"command\": \"grep -n \\\"^const BIN\\\\|BIN:\\\" crates/tools/tests/acceptance.rs | head -3; ls target/*/jackioh 2>/dev/null; grep -n \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"cd apps/admin; for f in worker/pipeline.ts worker/pipeline.test.ts worker/index.ts src/Pipeline.tsx src/types.ts src/tabs/pipeline.tsx worker/routes.ts src/test/canned.ts src/Dashboard.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6346/apps/admin; grep -nE '^\\\\s*(//|/\\\\*|\\\\*)|\\\\S\\\\s+//' worker/pipeline.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6346/apps/admin; python3 - <<'EOF'\\nimport re\\np='worker/pipeline.ts'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert a in s,a[:40]\\n s=s.replac\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"; pnpm --dir apps/admin run typecheck 2>&1 | tail -3; pnpm exec eslint apps/admin 2>&1 | tail -5\", \"timeout\":\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's Pipeline tab shows what is live where, the super run, the gather filing and the hosts' usage\"} --> Closes #6028 The admin Worker now answers `GET /api/admin/pipeline` itself, and a new Pipeline tab shows the result. The route wakes n\u2026"
+      },
       "interruptions": 0,
       "issue": 6028,
       "kind": "revise",
