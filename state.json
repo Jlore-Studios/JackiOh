@@ -6545,7 +6545,7 @@
       "started_at": "2026-12-10T10:07:39Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "6081": {
       "failures": 0,
