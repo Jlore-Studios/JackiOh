@@ -13113,13 +13113,16 @@
         ],
         "building": [],
         "ends": "2026-12-10T10:55:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T10:58:04Z",
         "paths": [
           "apps/web/src/dungeon/store.ts",
           "apps/web/src/dungeon/start/StartScreen.tsx",
           "apps/web/src/dungeon/map/RunScreen.tsx",
           "apps/web/src/dungeon/map/RunScreen.test.tsx"
         ],
-        "since": "2026-12-10T08:55:51Z"
+        "since": "2026-12-10T08:55:51Z",
+        "why": "it waited 120 minutes behind #6350, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
