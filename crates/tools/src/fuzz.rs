@@ -3031,8 +3031,7 @@ fn signature_of(stage: FailureStage, message: &str) -> String {
     format!("[{}] {}", stage.as_str(), blank_message(message))
 }
 
-/// A failure message with what varies between seeds blanked (quoted text, card and instance ids, hashes,
-/// numbers) and trimmed: the shape both the 1v1 and the Duos waves' signatures share (#6342).
+/// A failure message blanked of what varies between seeds: the shape both waves' signatures share (#6342).
 pub(crate) fn blank_message(message: &str) -> String {
     let shape = blank_numbers(&blank_hashes(&blank_instance_ids(&blank_card_ids(
         &blank_quoted(message),

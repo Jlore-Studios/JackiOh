@@ -1131,10 +1131,7 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
-/// The stage a Duos failure message names by its own prefix, as Duos has no stage taxonomy (#6342): the
-/// loop's `panic:`, `growth:` and `checkpoint:` prefixes, a monitor's `at step N:` (an invariant), a fold
-/// that refused or differs (`the fold`, `fold hash`), a forged action's `<name> probe after step`; any other
-/// message is `duos`.
+/// A Duos failure's stage, read off its message's prefix (#6342); `duos` when it names none.
 fn duos_stage(message: &str) -> &'static str {
     let invariant = message.strip_prefix("at step ").is_some_and(|rest| {
         let digits = rest.chars().take_while(char::is_ascii_digit).count();
@@ -1157,15 +1154,13 @@ fn duos_stage(message: &str) -> &'static str {
     }
 }
 
-/// A stable signature for a Duos failure message, blanked as the 1v1 waves' are (#6265, #6342): never empty,
-/// as it starts with the stage.
+/// A Duos failure's signature, blanked as the 1v1 waves' are (#6342); never empty.
 fn duos_signature(message: &str) -> String {
     format!("[{}] {}", duos_stage(message), blank_message(message))
 }
 
 /// `--duos --json`: the wave's failures, each measure's heaviest actions and the growth bounds (#1364).
-/// Failures carry the seed, the message, the create options (#1573) and a `signature` (#6342) the
-/// merge queue's slice compares between the head and the base build.
+/// Failures carry the seed, the message, the create options (#1573) and a `signature` (#6342).
 fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> serde_json::Value {
     let passed: Vec<&DuosSeedOutcome> = outcomes
         .iter()
@@ -1209,8 +1204,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 mod tests {
     use super::*;
 
-    /// #6342: ids, numbers, quoted text and hashes blank away, so two runs of one failure share a signature
-    /// whatever seed, step or id they carry; the stage keeps a panic apart from a growth failure.
+    /// #6342: ids and numbers blank away; the stage keeps a panic apart from a growth failure.
     #[test]
     fn a_duos_failure_signature_blanks_ids_and_numbers_and_tells_a_panic_from_growth() {
         let shape = |step: u32, id: &str, hash: &str| {
@@ -1233,7 +1227,6 @@ mod tests {
             duos_signature("panic: attempt to subtract with overflow")
         );
 
-        // The stage is read off the message's own prefix, one per shape the loop writes.
         let stage = duos_stage;
         assert_eq!(stage("at step 4: duel 0: I1 sick attack by c1"), "invariant");
         assert_eq!(
@@ -1257,13 +1250,12 @@ mod tests {
         );
         assert_eq!(stage("no ending within 900 actions (round 4)"), "duos");
         assert_eq!(stage("A1 was waited on but chose nothing in round 2"), "duos");
-        // `at step` alone, or a probe's words mid-way, are not an invariant.
         assert_eq!(stage("at step soon: I1"), "duos");
         assert_eq!(stage(""), "duos");
         assert!(duos_signature("").starts_with("[duos]"));
     }
 
-    /// #6342: every failure `--duos --json` lists carries its message's signature, never empty.
+    /// #6342: every failure lists a non-empty signature.
     #[test]
     fn duos_wave_json_writes_a_non_empty_signature_for_every_failure() {
         register_all();
