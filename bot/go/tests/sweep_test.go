@@ -635,11 +635,14 @@ func TestSweep_PlannedIssuesAndBotPullsGetADifficulty(t *testing.T) {
 // `bot:working` is retired (#2748): before the sweep deletes it, every thread that carries it,
 // closed ones too (a run goes on after its thread closes), gets the live label of the run its
 // record names, so a held thread stays held: the one its claim kept (`live`), or, for a claim
-// from before, what its kind, action, revision's source and fullsend tree say.
+// from before, what its kind, action and revision's source say. A thread that also carries a label
+// of the method #5852 removed is held as an ordinary build, and the sweep deletes that label too,
+// taking it off every thread.
 func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	gh.Labels = pyjson.New()
-	for _, name := range append(config.Labels.Keys(), config.LabelWorking) {
+	retired := "bot:" + config.RetiredMode
+	for _, name := range append(config.Labels.Keys(), config.LabelWorking, retired) {
 		gh.Labels.Set(name, pyjson.New("name", name))
 	}
 	working := config.LabelWorking
@@ -648,8 +651,8 @@ func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 	gh.AddPull(52, "bot/issue-9", fakes.Pull{Labels: []string{config.LabelPR, working}}) // a CI fix
 	gh.AddPull(53, "bot/issue-8", fakes.Pull{Labels: []string{config.LabelPR, working}}) // a review run
 	gh.AddPull(54, "bot/issue-7", fakes.Pull{Labels: []string{config.LabelPR, working}}) // a revision
-	gh.AddIssue(55, fakes.Issue{Labels: []string{working, "bot:fullsend"}})              // its reconcile
-	gh.AddIssue(56, fakes.Issue{Labels: []string{working, "bot:fullsend"}})              // its split
+	gh.AddIssue(55, fakes.Issue{Labels: []string{working, retired}})                     // a tree's, from before
+	gh.AddIssue(56, fakes.Issue{Labels: []string{working, retired}})                     // and another
 	gh.AddIssue(57, fakes.Issue{Labels: []string{working}, State: "closed"})             // closed, still going
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day})
 	for number, record := range map[int]*pyjson.Object{
@@ -657,7 +660,7 @@ func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 		52: pyjson.New("kind", "revise", "action", "revise", "source", "ci"),
 		53: pyjson.New("kind", "review", "action", "review"),
 		54: pyjson.New("kind", "revise", "action", "revise", "source", "request"),
-		55: pyjson.New("kind", "build", "action", "build", "tree", pyjson.New("mode", "fullsend")),
+		55: pyjson.New("kind", "build", "action", "build", "tree", pyjson.New("mode", config.RetiredMode)),
 		56: pyjson.New("kind", "build", "action", "build"),
 		57: pyjson.New("kind", "build", "action", "build", "live", "building"),
 	} {
@@ -668,11 +671,13 @@ func TestSweep_TheRetiredWorkingLabelMovesToItsRunsLiveLabel(t *testing.T) {
 	assertIn(t, "#52: `bot:working` is retired, so `bot:fixing-ci`", notes)
 	assertIn(t, "deleted the retired label `bot:working`", notes)
 	assertNotIn(t, working, gh.Labels)
+	assertIn(t, "deleted the retired label `"+retired+"`", notes)
+	assertNotIn(t, retired, gh.Labels)
 	for number, want := range map[int][]string{
 		50: {config.LabelBuilding}, 51: {config.LabelPlanning, config.LabelNeedsPlan},
 		52: {config.LabelPR, config.LabelFixingCI}, 53: {config.LabelPR, config.LabelReviewing},
-		54: {config.LabelPR, config.LabelRevising}, 55: {config.LabelReconciling, "bot:fullsend"},
-		56: {config.LabelSplitting, "bot:fullsend"}, 57: {config.LabelBuilding},
+		54: {config.LabelPR, config.LabelRevising}, 55: {config.LabelBuilding},
+		56: {config.LabelBuilding}, 57: {config.LabelBuilding},
 	} {
 		assertEqual(t, gh.LabelNames(number), setOf(want...), number)
 	}

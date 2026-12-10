@@ -89,45 +89,7 @@ func Rating(text string) (map[string]string, string) {
 		"why": py.SliceTo(strings.Join(py.Split(py.OrStr(found.Get("why"), "")), " "), 300)}, rest
 }
 
-// SendBack is one part a fullsend reconcile sends back to the subscription that built it (#2748,
-// section 2): its issue number and what is wrong with it.
-type SendBack struct {
-	Part     int
-	Findings string
-}
-
-var SendBackChars int = 4000
-
-// sendBacks is a reconcile's `"send_back"` list: each part once (its first entry), a number or
-// `#41`, with findings, at most `MaxFindings` of them.
-func sendBacks(raw any) []SendBack {
-	out := []SendBack{}
-	entries, ok := raw.([]any)
-	if !ok {
-		return out
-	}
-	seen := map[int]bool{}
-	for _, entry := range entries {
-		o, ok := entry.(*pyjson.Object)
-		if !ok || len(out) >= MaxFindings {
-			continue
-		}
-		part, err := py.Int(o.Get("part"))
-		if text, isText := o.Get("part").(string); isText {
-			part, err = py.Int(strings.TrimPrefix(py.Strip(text), "#"))
-		}
-		findings := py.SliceTo(py.Strip(py.OrStr(o.Get("findings"), "")), SendBackChars)
-		if err != nil || part <= 0 || seen[part] || findings == "" {
-			continue
-		}
-		seen[part] = true
-		out = append(out, SendBack{part, findings})
-	}
-	return out
-}
-
-// BuildReport is verdicts.BuildReport. Status is "done", "blocked", "send_back" (a fullsend
-// reconcile sending parts back) or "unknown".
+// BuildReport is verdicts.BuildReport. Status is "done", "blocked" or "unknown".
 type BuildReport struct {
 	Status   string
 	Title    string
@@ -139,8 +101,6 @@ type BuildReport struct {
 	// HumanRequired: a blocked builder says only a person can do it (#793): a change to a path the bot
 	// may not touch, a secret, a dashboard or an account (`human.py`).
 	HumanRequired bool
-	// SendBack: the parts a fullsend reconcile sends back to their builders (#2748).
-	SendBack []SendBack
 	// CILocal: a CI fix's builder ran the failing check locally and says how it went (`passed`,
 	// lowercased; #2948).
 	CILocal string
@@ -211,14 +171,10 @@ func BuildReport_(text string) *BuildReport {
 	value, rest := Header(text, "bot")
 	found, ok := value.(*pyjson.Object)
 	if !ok {
-		return &BuildReport{Status: "unknown", Body: rest, SendBack: []SendBack{}, Options: []Option{}}
+		return &BuildReport{Status: "unknown", Body: rest, Options: []Option{}}
 	}
 	status := py.Lower(py.Str(found.GetOr("status", "")))
-	sent := []SendBack{}
-	if status == "send_back" {
-		sent = sendBacks(found.Get("send_back"))
-	}
-	if status != "done" && status != "blocked" && (status != "send_back" || len(sent) == 0) {
+	if status != "done" && status != "blocked" {
 		status = "unknown"
 	}
 	title := py.SliceTo(strings.Join(py.Split(py.Str(found.GetOr("title", ""))), " "), 200)
@@ -226,7 +182,7 @@ func BuildReport_(text string) *BuildReport {
 	nextModel := py.SliceTo(py.Lower(strings.Trim(py.Strip(py.OrStr(found.Get("next_model"), "")), "`")), 40)
 	human := status == "blocked" && found.Get("human_required") == true
 	local := py.SliceTo(py.Lower(py.Strip(py.OrStr(found.Get("ci_local"), ""))), 20)
-	report := &BuildReport{status, title, question, rest, nextModel, human, sent, local, "", []Option{}, 0, ""}
+	report := &BuildReport{status, title, question, rest, nextModel, human, local, "", []Option{}, 0, ""}
 	if status == "blocked" && !human {
 		report.Problem = py.SliceTo(py.Strip(py.OrStr(found.Get("problem"), "")), ProblemChars)
 		report.Options, report.Default, report.Why = options(found)

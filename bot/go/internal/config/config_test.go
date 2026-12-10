@@ -49,10 +49,10 @@ func outcome(fn func() any) *pyjson.Object {
 }
 
 func TestLabelsAsEachBotHasThem(t *testing.T) {
-	night := &identity.Identity{Name: "the night bot", LabelPrefix: "bot:", Modes: []string{"fullsend"},
+	night := &identity.Identity{Name: "the night bot", LabelPrefix: "bot:", Modes: []string{},
 		Suggestions: true}
 	squishy := &identity.Identity{Name: "Squishy", LabelPrefix: "squishy:",
-		Modes: []string{"oneshot", "split", "split-bot", "fullsend"}, Suggestions: false}
+		Modes: []string{"split", "split-bot"}, Suggestions: false}
 	f, err := os.Open("testdata/identities.jsonl")
 	if err != nil {
 		t.Fatal(err)

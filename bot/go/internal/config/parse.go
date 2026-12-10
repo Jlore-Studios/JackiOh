@@ -456,11 +456,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if c.SpotCheckEvery < 0 {
 		raiseConfig("spot_check_every: must be 0 (no spot-check) or more")
 	}
-	c.FullsendAdopt = pyjson.Truthy(raw.GetOr("fullsend_adopt", optional.Get("fullsend_adopt")))
-	c.FullsendSendBacks = py.MustInt(raw.GetOr("fullsend_send_backs", optional.Get("fullsend_send_backs")))
-	if c.FullsendSendBacks < 0 {
-		raiseConfig("fullsend_send_backs: must be 0 (none sent back) or more")
-	}
 	c.OwnReviewRun = pyjson.Truthy(raw.GetOr("own_review_run", optional.Get("own_review_run")))
 	c.PlanAndBuild = pyjson.Truthy(raw.GetOr("plan_and_build", optional.Get("plan_and_build")))
 	c.OwnReviewReserveMinutes = py.MustInt(raw.GetOr("own_review_reserve_minutes",

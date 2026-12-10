@@ -5,8 +5,8 @@ raw Opus, using Opus over a Sonnet builder, or putting Haiku 5.5 under Sonnet an
 hard items, with every call at `xhigh`?
 
 **Short answer:** keep Opus for hard, and Sonnet to build medium. Three changes shipped with this note
-(section 4): the own review's reviewer is Opus on every Claude lane, a hard fullsend part may be built on
-a Claude account's Sonnet seat, and Sonnet's effort is split across the accounts as a test. The advisor,
+(section 4): the own review's reviewer is Opus on every Claude lane, a hard part of a tree may be built on
+a Claude account's Sonnet seat (removed with the method in #5852), and Sonnet's effort is split across the accounts as a test. The advisor,
 a plan-check call, Haiku and a medium-plan test are not built, and section 5 says why. Every change of
 model stays a new agent on the same lane: nothing here switches a model inside a session.
 
@@ -92,9 +92,10 @@ All in this branch; the bots cannot make these (`bot/` and `.harness/` are forbi
    subscription, same lane, same run; every call a fresh session, none resumed. It reverses #2903's
    "one model" for the reviewer only; the fixer is still the model that built. Muse, agy and Codex have
    one seat and are unchanged; a hard item was Opus already; Squishy runs no own review run.
-2. **A hard fullsend part may be built on a Claude account's Sonnet seat** (`plan.BuilderSeat`,
+2. **A hard part of a tree may be built on a Claude account's Sonnet seat** (`plan.BuilderSeat`,
    `plan/hold.go`), after Muse and the other medium seats, from an Opus plan; the reconcile (Opus) checks it,
-   and a part it sends back goes to Opus on a Claude account (`plan.SentBackSeat`).
+   and a part it sends back goes to Opus on a Claude account (`plan.SentBackSeat`). #5852 removed the
+   trees, their parts and this routing (2026-12).
 3. **Sonnet at `high` on claude-1, -5, -6, -8 and `xhigh` on claude-2, -3, -4, -7**
    (`.harness/providers.json`), balanced by Sonnet runs since 11-03 (about 103 and 114). See "The
    Sonnet effort test" in `bot/README.md` for what to compare and when to stop.
@@ -128,7 +129,8 @@ All in this branch; the bots cannot make these (`bot/` and `.harness/` are forbi
 
 ## Not measured
 
-- Whether Sonnet can build a whole hard item: it never has, and the parts trial reaches only fullsend trees.
+- Whether Sonnet can build a whole hard item: it never has, and the parts trial reached only the trees #5852
+  removed.
 - Any effect of effort: no run varied it before this change.
 - Reviewer catch rates by model: approval rates are equal, and nothing pairs two reviewers on one change.
 - The cost of Fable as a reviewer, the only Claude above Opus.

@@ -2,17 +2,16 @@
 
 How an issue is titled and labeled, how a patch is numbered, and how a patch that takes several
 pull requests is split up. It binds people and agents alike. The night bot's own `bot:*` labels are
-in [`bot/README.md`](../bot/README.md#labels), its fullsend mode `bot:fullsend` and a fullsend
-parent, `bot:tree`, among them ([Fullsend](../bot/README.md#fullsend)), and the live labels a run
-puts on the item it holds, one at a time by the kind of run (`bot:planning`, `bot:splitting`,
-`bot:building`, `bot:revising`, `bot:fixing-ci`, `bot:resolving` for a merge conflict's resolution
-(#2948), `bot:reviewing`, `bot:reconciling`; they replaced the retired working label in #2748),
+in [`bot/README.md`](../bot/README.md#labels), the live labels a run puts on the item it holds
+among them, one at a time by the kind of run (`bot:planning`, `bot:splitting`, `bot:building`,
+`bot:revising`, `bot:fixing-ci`, `bot:resolving` for a merge conflict's resolution (#2948),
+`bot:reviewing`; they replaced the retired working label in #2748),
 `bot:merging` on a bot pull request whose auto-merge is on, `bot:waiting` on an item held for the
 subscription that owns it, `bot:waiting-turn` on an approved draft waiting for an overlapping
 pull request ahead of it to merge (#2948), and `bot:main-red` on a bot pull request red only where
 `main` is red too, which gets no CI fix until `main` is green (#6048), and Squishy's `squishy:*`
-ones (the same, plus its modes `squishy:oneshot`, `squishy:split`, `squishy:split-bot` and
-`squishy:fullsend`, and a split's parent, `squishy:tree`) in [its section](../bot/README.md#squishy).
+ones (the same, plus its modes `squishy:split` and `squishy:split-bot`, and a split's parent,
+`squishy:tree`) in [its section](../bot/README.md#squishy).
 
 Open an issue through one of the forms **New issue** lists (`.github/ISSUE_TEMPLATE/`: Patch, Bug,
 Architecture or CI, Night bot): each starts the title (`Patch: `), puts on the type labels and asks
@@ -33,7 +32,7 @@ Every issue carries at least one type label:
 | `major version` | A `vX.Y.0` release that changes the game or the codebase broadly enough to bump the minor or major version (v0.2.0, v0.3.0, v1.0.0), and each of its parts |
 | `architecture` | The repository, tooling, CI, deploys and agent setup |
 | `night bot` | The night bot and Squishy themselves: `bot/`, `.harness/`, `.squishy/` and their workflows |
-| `tracking` | A tracker, the production issue (beside `production merge`) and the status issues (the night bot's status issue, #148, and its usage issue, #2749): the bots may comment on one and rewrite their own, but never queue, plan, build or split it, nor adopt it as a fullsend tree, whatever else it is labelled. The night bot puts it on its status issue and on the open production issue itself (#2748) |
+| `tracking` | A tracker, the production issue (beside `production merge`) and the status issues (the night bot's status issue, #148, and its usage issue, #2749): the bots may comment on one and rewrite their own, but never queue, plan, build or split it, whatever else it is labelled. The night bot puts it on its status issue and on the open production issue itself (#2748) |
 | `production merge` | The production issue `promote-production.yml` keeps open (`Production: …`, with the queue of what is not live yet; a fresh one takes over each week, and the closed ones are its history) and the pull requests that promote main into production, which the super run tests. The workflow retitles the issue and comments on it, opens and merges the pull requests, and finds the open issue by this label, so leave it on, and leave its titles to the workflow. It also labels them `human` and assigns both people. Production moves by itself on each super run on the `_staging` branch that passes every gating job (each move of `_staging` starts one), at most every six hours and at least once a day (#6016), and sooner on a comment: `/promote [sha]`, `/skip-super <reason>` (the emergency way, past the super run) and `/cancel` (`docs/deploy-cloudflare.md`, section 2.1); `_staging` moves by itself every two hours to main's newest green commit (`promote-staging.yml`, #3275), and holds still while the super run on it is red, until the night bot's fix closes its issue |
 
 A pull request also gets its **kind** and, for a card change, its **tier** from the classifier
@@ -471,7 +470,7 @@ sample of All Random. The base build needs the flag, so the first such compariso
 
 A ruling the spec does not make yet takes the lowest number free in its issue's block (CLAUDE.md
 rule 3, R690000): issue N owns the thousand numbers R(N×1000) to R(N×1000+999), so issue #690 owns
-R690000–R690999 and issue #900 owns R900000–R900999. A sub-issue (a fullsend part, a tracker's
+R690000–R690999 and issue #900 owns R900000–R900999. A sub-issue (a split's, or a tracker's
 part) uses its own number's block, not its parent's, and a pull request with no issue uses its own
 number's; GitHub numbers issues and pull requests in one sequence, so no two blocks overlap. The
 note is `spec/rulings/R<n>.md`, zero-padded to four digits at least (`R690000.md`). Branches on

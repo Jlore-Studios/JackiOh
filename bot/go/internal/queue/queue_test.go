@@ -14,7 +14,7 @@ import (
 // The night bot's identity, as the Python reads `.harness/config.json`; config's stub holds none.
 func TestMain(m *testing.M) {
 	config.Slash = "/harness"
-	config.Modes = []string{"fullsend"}
+	config.Modes = []string{}
 	config.LabelPrefix = "bot:"
 	config.BranchPrefix = "bot/"
 	config.LabelBuild, config.LabelRevise, config.LabelCross = "bot:build", "bot:revise", "bot:cross-review"
@@ -129,8 +129,6 @@ func TestRecordRulesMatchPython(t *testing.T) {
 			"rating_source", RatingSource(map[string]bool{"difficulty:easy": true}, record),
 			"rating_source_none", RatingSource(nil, record),
 			"rated", Rated(nil, record),
-			"fullsend", IsFullsend("", record),
-			"part", IsPart(record),
 			"cleared", Cleared(record),
 			"carries", Carries(record),
 		)
@@ -171,9 +169,6 @@ func TestThreadsAndRepliesMatchPython(t *testing.T) {
 	squishy := cfgOthers(config.Others)[0]
 	if got := OwnerReply(9, squishy); got != data.Str("owner_reply") {
 		t.Errorf("OwnerReply = %q, want %q", got, data.Str("owner_reply"))
-	}
-	if got := PartsReply(3, []int{4, 5}); got != data.Str("parts_reply") {
-		t.Errorf("PartsReply = %q, want %q", got, data.Str("parts_reply"))
 	}
 	branches := []string{BranchForIssue(12), WipBranch(13)}
 	if !slices.Equal(branches, pyjson.Strings(data.Get("branches"))) {

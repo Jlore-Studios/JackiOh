@@ -208,9 +208,6 @@ func Need(c *queue.Candidate) (string, string, string) {
 		return "plan", queue.PlanFloor(c), why
 	}
 	tier, why := config.MinTier[difficulty], ""
-	if c.Kind == "build" && c.Part && queue.PlanMeets(c) && rank(tier) > rank(config.PartFloor) {
-		tier, why = config.PartFloor, "a fullsend part, built from its plan"
-	}
 	if c.Kind == "revise" {
 		// A revision that answers a final audit is the auditor's own fix (#2748, section 4): it goes at the
 		// audit's tier, but handed off at the item's.
