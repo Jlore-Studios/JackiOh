@@ -37220,6 +37220,10 @@
       "6332": {
         "at": "2026-12-10T08:23:07Z",
         "why": "Confirmed: fill() uses String(value) (i18n.ts:148). Shop.tsx:159,182 and PackDetail.tsx:228,232 pass bare numbers, while JlorePill.tsx:74 and WalletPanel.tsx:26 group theirs. RunScreen.tsx:85 prints t(\"Score\") plus ': {score}', while RunOverScreen.tsx:74 uses formatNumber. Keep the name-keyed scan small. Build it after or before #3, not with it."
+      },
+      "6333": {
+        "at": "2026-12-10T08:23:10Z",
+        "why": "Confirmed: dungeon/store.ts:407 stores the notice already translated, and the stores return translated refusals (store.ts:646,733,768,769, assault/store.ts). StartScreen.tsx:67 and DayScreen.tsx:147 draw them raw. RunScreen.tsx:124's t(refusal) only works from English. DeckEditor.tsx:70 already uses StatusLine for this. Do it one after the other with #2."
       }
     },
     "auto_approved": [
