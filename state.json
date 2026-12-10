@@ -6976,7 +6976,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-09T06:51:01Z",
+      "feedback_since": "2026-12-09T21:32:27Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-09T08:47:22Z",
@@ -7018,7 +7018,7 @@
         "provider": "claude-8",
         "run": "48247027804"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-09T21:32:27Z",
       "stop_requested": false,
       "taken_asks": [],
