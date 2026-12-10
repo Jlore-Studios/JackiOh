@@ -39636,20 +39636,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6382": {
-        "at": "2026-12-10T15:09:13Z",
-        "why": "Confirmed DuosDecision in duos.rs:64 keeps only fallback and panic while match_.rs:189 keeps full Decisions, so log only reason/action/stats with a row cap for the analysis loader."
-      },
-      "6383": {
-        "at": "2026-12-10T15:10:12Z",
-        "why": "Confirmed on main: play_steps.rs:812-813 hands Silas a single zone while the sibling Golem branch at 825-830 takes the GIGA fit, reproducing the graveyard ending R3837001:9-11 rejects under lasting GIGA (R5700060); no test covers a GIGA Silas."
-      },
-      "6384": {
-        "at": "2026-12-10T15:10:17Z",
-        "why": "Confirmed on main: testkit/invariants.rs has no settled hole-lane check (hole only swallowed at :1517) while R3554000:9-11 exiles anything standing there; two same-class fixes just shipped outside the monitor and open #6341 judges only offered plays."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
@@ -39704,7 +39691,10 @@
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:07:54Z",
       "2026-12-10T15:09:16Z",
-      "2026-12-10T15:09:16Z"
+      "2026-12-10T15:09:16Z",
+      "2026-12-10T15:10:19Z",
+      "2026-12-10T15:10:19Z",
+      "2026-12-10T15:10:19Z"
     ],
     "decided": [
       {
