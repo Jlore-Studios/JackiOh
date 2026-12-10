@@ -11219,11 +11219,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-10T03:19:04Z",
+        "at": "2026-12-10T03:35:06Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules line holds because the fix changes placement logic in crates/engine/src/starship.rs"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Engine rules: the fix changes how starship_zone in crates/engine/src/starship.rs places a dying piece's new hull, which is engine rules code"
       },
       "failures": 0,
       "forced": false,
