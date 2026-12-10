@@ -13001,6 +13001,13 @@
     "6333": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:49:36Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: client-only wording change in apps/web (stores plus four screens, no engine, AI, cross-crate design, migration, or 40-file scale)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
