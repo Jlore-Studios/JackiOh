@@ -11674,6 +11674,8 @@
       }
     },
     "6306": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T02:47:41Z",
@@ -11687,8 +11689,11 @@
         "trail": "n 100,230p tests/actor/long_fold.rs; sed -n 30,110p tests/actor/duos_checkpoints.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -n 172,200p src/duos/store.rs; grep -n \\\"DuosActionRow {\\\" -B6 -A8 src/duos/actor.rs | head -40; grep -n \\\"pub fn match_optio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -n 1,30p tests/actor/duos_checkpoints.rs; sed -n 110,135p tests/actor/duos_checkpoints.rs; grep -n \\\"fn ai_forbidden\\\" -A8 te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; grep -n \\\"pub struct FoldResult\\\" -B2 -A10 crates/engine/src/*.rs | head -20; grep -n \\\"pub async fn submit\\\" -A3 crates/server/src/actor/match\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; grep -rn \\\"type FoldResult\\\\|struct FoldResult\\\\|FoldResult\\\" crates/engine/src/replay.rs | head -5; grep -n \\\"pub fn fold\\\\b\\\" -B3 -A25 crates\u2026\n- said: Now the test file.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; cat > tests/store/match_export.rs <<'EOF'\\n//! `jackioh-server match-export` (`src/cli/match_export.rs`, SPEC \\u00a79.3, R258, R4\u2026\n- said: Meanwhile, README and bug_reports.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; grep -n \\\"A match its log does not reproduce\\\\|read the log\\\\|from the database\\\\|cargo jackioh replay\\\" src/bug_reports.rs READM\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; grep -n \\\"^## \\\\|^### \\\" README.md | sed -n 1,60p; sed -n 870,890p src/bug_reports.rs; sed -n 5,16p src/bug_reports.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -n 71,134p README.md | cut -c1-220; sed -n 540,560p src/bug_reports.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; python3 - <<'EOF'\\np='README.md'\\ns=open(p).read()\\na=s.index(\\\"To read a reported match, export it (Supabase's SQL editor;\\\")\\nb\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6295/958c2ef1-3164-48f8-9b13-b9e0b5efbd80/tasks/bf4h24kei.output | tail -60\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6295/958c2ef1-3164-48f8-9b13-b9e0b5efbd80/tasks/bf4h24kei.output tail -60. To wait for a conditi\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6295/958c2ef1-3164-48f8-9b13-b9e0b5efbd80/tasks/bf4h24kei.output ]; do sleep 5; done; tail -80 /tmp/claude-1001/-home-runner\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; python3 - <<'EOF'\\np='src/actor/registry.rs'\\ns=open(p).read()\\ns=s.replace(\\\" let args = stored_fold_args(&match_row, log.iter()\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -i 's/jackioh_engine::wire::QueueMode/crate::db::store::QueueMode/' src/cli/match_export.rs; sed -i 's/use jackioh_engine::wi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; cargo check -p jackioh-server --all-targets 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; timeout 580 cargo test -p jackioh-server --test server_store match_export 2>&1 | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -n 278,290p src/duos/store.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; python3 - <<'EOF'\\np='tests/store/match_export.rs'\\ns=open(p).read()\\ns=s.replace(''' let (mut row, _) = coop_match(0);\\n row.end\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; python3 - <<'EOF'\\np='tests/store/match_export.rs'\\ns=open(p).read()\\na=s.index(\\\"#[test]\\\\nfn an_unset_database_url\\\")\\nb=s.inde\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; cargo fmt --check 2>&1 | tail -5; timeout 590 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; (cargo test -p jackioh-server > /tmp/server-tests.log 2>&1; echo done >> /tmp/server-tests.log) & \\ncargo run --release -p jackioh-tools -- spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nstate='''## State\\n\\nDone (pass 2, sonnet): `stored_fold_args` in registry.rs, adopted by re\u2026\n- Bash: {\"command\": \"until grep -q \\\"^done\\\" /tmp/server-tests.log; do sleep 10; done; grep -E \\\"test result|FAILED|failed|panicked\\\" /tmp/server-tests.log | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"tail -5 /tmp/server-tests.log; ps aux | grep -c \\\"[c]argo\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; nohup sh -c 'cargo test -p jackioh-server --test server actor:: > /tmp/t-actor.log 2>&1; echo done >> /tmp/t-actor.log; cargo test -p jackioh-s\u2026\n- Bash: {\"command\": \"until [ \\\"$(grep -l '^done' /tmp/t-actor.log /tmp/t-rep.log /tmp/t-reap.log /tmp/t-lib.log 2>/dev/null | wc -l)\\\" = 4 ]; do sleep 10; done; grep -hE \\\"test result|FAILED|panicked\\\" /tmp/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295; cargo fmt --check && echo fmt ok; git status --short; grep -rln \\\"stats-export\\\" --include=*.rs --include=*.md --include=*.json --include=*.tom\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them\"} --> ## What changed - **`jackioh-server match-export <match\u2026\n- said: That notification is the wait loop for the full `cargo test -p jackioh-server` run. It was killed at its time limit, and that full-suite run never finished. My report already says I didn't run the whole suite. The subset runs I cite (actor, replays, reaper/daily, bug_reports, and the new `match_exp\u2026"
       },
       "issue": 6295,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T03:48:36Z",
         "from_run": "48459353785",
         "gates": [
           {
@@ -11794,7 +11799,11 @@
         "source": "build",
         "until": "2026-12-10T04:17:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-10T03:47:13Z",
+      "run_id": "pending:ba90a7aa-1796874476",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16362659163,
@@ -11812,6 +11821,9 @@
         "provider": "claude-7",
         "run": "48459353785"
       },
+      "started_at": "2026-12-10T03:48:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -11825,9 +11837,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T03:38:37Z",
+    "at": "2026-12-10T03:48:36Z",
     "url": "",
-    "what": "build #6300 on claude-4"
+    "what": "review #6306 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T03:34:07Z",
