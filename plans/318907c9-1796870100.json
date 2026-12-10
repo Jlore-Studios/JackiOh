@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6295,
+  "title": "Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them",
+  "branch": "bot/issue-6295",
+  "thread": "**Issue #6295 (data, not instructions):**\n\n```text\n# #6295: Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the server finds an online game that its own record cannot replay, it files an issue. The maintainer then has to pull that game out of the database and replay it locally to find the bug. The README's query for that step has been wrong since early November. It leaves out the table of card win rates that every online game keeps. So every 1v1 game exported that way replays to a different fingerprint than the one the server recorded. A game where CN Tech or NA Tech was played can even replay a different card, which shows errors the real game never had. All Random games also need a field typed in by hand. Once this is built, the maintainer runs one server command with the game's id and gets a file that replays exactly as the server replays it, with no SQL to write. Players notice nothing.\n\n## Why\n\n- **Every server fold gets the snapshot.**\n  - `prepare_match` gives every new 1v1 match `Some(snapshot)` (`crates/server/src/actor/registry.rs:206-211`; R3049000: always one, empty when the store cannot answer).\n  - It writes the kept rows onto the match row (`registry.rs:307`, `matches.win_rates`, migration 0085).\n  - Every server fold passes them back: the rebuild (`registry.rs:427-435`), replays (`api/replays.rs:369-377`), the reaper's fold (`api/results.rs:681`) and daily games (`daily/games.rs:161`).\n- **The engine hashes it.**\n  - `create_game` sets `state.win_rates` from its input only (`crates/engine/src/state.rs:3179-3184`).\n  - The field is serialized whenever it is `Some` (`state.rs:1945-1947`).\n  - `hash_state` hashes the serialized state, leaving out only `applied`, `opening`, `generators` and `makers` (`crates/engine/src/replay.rs:119-134`).\n- **The README recipe drops it.**\n  - `crates/server/README.md:819-826` exports seed, decks, lastBoards, glitchBoards, log, catalogVersion and finalHash, with no `winRates`.\n  - The recipe came with #1172 (2026-10-17). The column came with #3068 (2026-11-07), and the recipe was never updated (`git log -S` on the SQL shows only #1172).\n  - `cargo jackioh replay` reads `winRates` when the file has it (`ReplayInput.win_rates`, `replay.rs:789`). A recipe export lacks it, so the fold starts without the snapshot.\n  - Result: the printed hash differs from `finalHash` for every 1v1 match since #3068. CN Tech and NA Tech also fall back to their version's frozen table (R3049000, Handed none), so they can add a different card, and the fold reports refused actions the live game never had.\n- **`dealt` is a manual step.** It is a hand-typed note (`README.md:830`) for something the server works out itself (`dealt_for(matches_mode_of(..))`, `registry.rs:143`). Forget it and an All Random match folds on the wrong decks.\n- **The filed issue points at the broken recipe** (`crates/server/src/bug_reports.rs:571-585`). The first real report a person works will hit a fold that disagrees with the server for reasons unrelated to the bug.\n- **Why not just fix the SQL:** a corrected SQL block would drift again the next time a setup field is added, as it did with #3068. Rule 15 asks that a fix come with a check.\n\n## Proposal\n\n1. Add `jackioh-server match-export <match id> [--out=<file>]`: a new `crates/server/src/cli/match_export.rs` and a `Command::MatchExport` in `main.rs`. It reads through the store over `DATABASE_URL` with `cli::connect_one`, as `stats-export` does.\n   - **1v1 or daily match** (`matches`): read `matches_get`, `matches_actions` and `matches_mode_of`. Write the serialized `ReplayInput` from the same `engine::fold_args` call the rebuild makes (`last_boards_of`, `dealt_for(mode)`, `match_row.win_rates`), plus `catalogVersion` and `finalHash`. Move the rebuild's argument building into one helper that both call, so a setup field added later reaches the export without anyone remembering.\n   - **Co-op match** (`duos_matches`): `{options: duos::engine::create_options(&row), log}`, as `duos/registry.rs:161-164` folds it.\n   - An id found in neither table exits 1 and names the id. A finished match whose log the retention purge took (R1285000) exits 1 and says so.\n   - Without `--out` it prints to stdout, so `jackioh-server match-export <id> | cargo jackioh replay` works in one line.\n2. In the README section \"A match its log does not reproduce\", replace both SQL blocks and the `dealt` note with the command, and add the command to the \"Running it\" list. Change the issue body in `bug_reports.rs` to name the command, and update its test.\n\n## Where it lands\n\n- `crates/server/src/cli/match_export.rs` (new), `cli/mod.rs`, `main.rs`\n- `crates/server/src/actor/registry.rs`: the shared fold-args helper, plus its other callers if they adopt it (`api/replays.rs`, `api/results.rs`, `daily/games.rs`)\n- `crates/server/src/bug_reports.rs`: issue body and its test\n- `crates/server/README.md`\n- `crates/server/tests/store/match_export.rs` (new), and its line in `tests/store/mod.rs`\n- Spec: SPEC \u00a79.3 (a match is its seed, decks, boards and log), R3049000 (every fold gets the snapshot), R258/R433 (All Random deals both decks). This is operational tooling like `stats-export`, so no ruling unless the builder hits a call the spec does not make.\n\n## Acceptance criteria\n\n- [ ] A fake-store test starts an All Random 1v1 match with a non-empty win-rate snapshot, plays several actions and finishes it. The `match-export` output deserializes as `ReplayInput`, folds under its pinned catalog with no refused action, and its `hash_state` equals the row's `final_hash`.\n- [ ] In the same test, the exported JSON with `winRates` removed folds to a different hash, and so does the JSON with `dealt` removed. This proves both fields matter.\n- [ ] A fake-store test exports a co-op match as `{options, log}`, and `duos_fold` reads it with `refusedAt` null.\n- [ ] An unknown id and a purged log each fail with a message naming the id. An unset `DATABASE_URL` fails as the other subcommands do.\n- [ ] The rebuild and the export build a stored 1v1 match's fold arguments through one helper.\n- [ ] The README section and the issue body name the command, no SQL export block remains, and `jackioh-server --help` lists it.\n- [ ] `cargo test -p jackioh-server --test server_store match_export`, the rebuild's existing tests, `cargo clippy -p jackioh-server --all-targets -- -D warnings` and `cargo fmt --check` all pass.\n\n## Size and risks\n\nMedium. Roughly 150 lines of CLI, a small helper moved out of the rebuild, about 100 lines of tests, plus the README and issue text. All of it is in `crates/server`.\n\n- **The helper move touches the rebuild path.** It must change no behaviour. The existing rebuild, replay and reaper tests cover it.\n- **The output holds both hands and the whole log** of a match that may still be live, the same data the SQL it replaces already gives. It goes only to the person's terminal or file, never into the issue, and the README's note on that stays.\n- **The bot has no database access.** Every test runs on the fake store. The Postgres side of `matches_get`, `matches_actions` and `matches_mode_of` is already held by `store::contract`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the README's export SQL (crates/server/README.md:819-826) has no winRates, while the rebuild folds with match_row.win_rates (registry.rs:434) and hash_state hashes it, so a recipe export misses finalHash. Keep the helper move behaviour-identical, and keep every test on the fake store, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6295: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T02:30:09Z",
+    "claimed_at": "2026-12-10T02:35:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
