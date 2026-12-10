@@ -6455,7 +6455,7 @@
       "started_at": "2026-12-10T08:14:34Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "6080": {
       "action": "build",
