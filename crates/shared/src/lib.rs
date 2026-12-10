@@ -18,6 +18,7 @@
 //! - [`face`] (#3106): what a card face prints; [`log`] (#3108): the game log's lines.
 //! - Daily games (#3727, SPEC §9.13): `host::daily` is their clock, [`notify`] their "your move" emails and
 //!   pushes.
+//! - [`formats`] (R6368000, §9.9): which format picks pair and the format a pair plays.
 
 pub mod bots;
 pub mod config;
@@ -25,6 +26,7 @@ pub mod cosmetics;
 pub mod deck;
 pub mod economy;
 pub mod face;
+pub mod formats;
 pub mod host;
 pub mod loadout;
 pub mod log;

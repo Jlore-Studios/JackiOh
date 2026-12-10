@@ -784,6 +784,15 @@ What a ticket, a room or a series freezes of a player's decks, and the seat a ma
 `DeckSlots` (R1834002), `FrozenDeck` (R642), `FrozenTrio` (R259) and `MatchSeat`. `absent_or_null`
 (`src/lib.rs`) keeps a deck's absent, `null` and chosen portrait apart.
 
+## `src/formats.rs`: the format a pair plays (R6368000, §9.9)
+
+`formats_pair(a, b)` says whether two players' `FormatPick`s (the engine's: `all`, `random` or a format's
+id) pair: `all` only with `all`, a format with the same format or with `random`, `random` with any format or
+with `random`. `resolve_format(a, b, seed)` is the pick the pair plays, `None` when they do not pair: `all`
+for two `all`s, else a format, two `random`s drawing one from `Format::ALL` on the seed's own
+`{seed}:format` stream, so every replay draws the same. No `jackioh-wasm-core` body calls them yet: the part
+that wires the client adds one as a variant (the host contract, item 1). Tests: `tests/formats.rs`.
+
 ## Tests
 
 `tests/series.rs` holds the series rules' tests, moved from `crates/server`'s API tests

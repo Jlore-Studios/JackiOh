@@ -354,6 +354,7 @@ pub fn next_seats(
                 gated_sets: Some(vec![]),
                 strength: Some(0.0),
                 win_rates: None,
+                format: None,
             },
         )
     };

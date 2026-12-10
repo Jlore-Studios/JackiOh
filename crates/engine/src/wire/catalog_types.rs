@@ -504,6 +504,95 @@ impl LeanPick {
             LeanPick::Set(set) => set,
         }
     }
+
+    /// R6368000: `resolve` within `format`; a set outside it is `None`.
+    pub fn resolve_in(self, format: Option<Format>) -> Option<SetName> {
+        let Some(format) = format else {
+            return Some(self.resolve());
+        };
+        match self {
+            LeanPick::Newest => format.newest_set(),
+            LeanPick::Set(set) => format.holds(set).then_some(set),
+        }
+    }
+}
+
+/// R6368000: a format's row, the sets a deck dealt in it draws from (§9.9).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FormatRow {
+    pub format: Format,
+    pub name: &'static str,
+    #[cfg_attr(feature = "ts", ts(as = "Vec<SetName>"))]
+    pub sets: &'static [SetName],
+}
+
+/// Generates `Format` and `FORMAT_TABLE` from the format table's rows.
+macro_rules! format_table {
+    ($( $variant:ident = $id:literal { name: $name:literal, sets: [$( $set:ident ),+ $(,)?] } ),+ $(,)?) => {
+        string_union! {
+            /// R6368000: a format, the sets one game's random decks deal from (§9.9), written by its id.
+            pub enum Format { $( $variant = $id ),+ }
+        }
+
+        /// R6368000: every format's row, in `Format`'s order.
+        pub const FORMAT_TABLE: &[FormatRow] = &[
+            $( FormatRow {
+                format: Format::$variant,
+                name: $name,
+                sets: &[ $( SetName::$set ),+ ],
+            } ),+
+        ];
+    };
+}
+
+// The format table (R6368000). Rows are only appended: two `random` picks draw in this order.
+format_table![
+    Core = "core" { name: "Core", sets: [Core] },
+    Classic = "classic" { name: "Classic", sets: [Core, Classic, ClassicPlus] },
+    Meditative = "meditative" { name: "Meditative", sets: [Core, Meditative, MeditativePlus] },
+    Stinkyscape = "stinkyscape" { name: "Stinkyscape", sets: [Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus] },
+];
+
+impl Format {
+    pub const fn row(self) -> &'static FormatRow {
+        &FORMAT_TABLE[self as usize]
+    }
+
+    pub const fn sets(self) -> &'static [SetName] {
+        self.row().sets
+    }
+
+    pub fn holds(self, set: SetName) -> bool {
+        self.sets().contains(&set)
+    }
+
+    /// R1371 within a format: the last of `SHIPPED_SETS` it holds.
+    pub fn newest_set(self) -> Option<SetName> {
+        SHIPPED_SETS.iter().rev().copied().find(|set| self.holds(*set))
+    }
+}
+
+/// R6368000: a player's pick to be paired on: every shipped set (R380), any format or one.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+pub enum FormatPick {
+    #[default]
+    #[serde(rename = "all")]
+    All,
+    #[serde(rename = "random")]
+    Random,
+    #[serde(untagged)]
+    Format(Format),
 }
 
 impl Serialize for LeanPick {
@@ -2145,5 +2234,115 @@ mod tests {
         assert_eq!(shadow_ban_ceiling(SetName::TrainingGrounds, 60), Some(30));
         assert_eq!(shadow_ban_ceiling(SetName::Core, 100), None);
         assert_eq!(shadow_ban_ceiling(SetName::Boss, 10), None);
+    }
+
+    #[test]
+    fn r6368000_the_format_table_holds_one_row_per_format_and_every_formats_sets_ship() {
+        use SetName::*;
+        let expected: [(Format, &str, &str, &[SetName]); 4] = [
+            (Format::Core, "core", "Core", &[Core]),
+            (
+                Format::Classic,
+                "classic",
+                "Classic",
+                &[Core, Classic, ClassicPlus],
+            ),
+            (
+                Format::Meditative,
+                "meditative",
+                "Meditative",
+                &[Core, Meditative, MeditativePlus],
+            ),
+            (
+                Format::Stinkyscape,
+                "stinkyscape",
+                "Stinkyscape",
+                &[Stinkyscape, StinkyscapePlus, StinkyscapePlusPlus],
+            ),
+        ];
+        assert_eq!(FORMAT_TABLE.len(), expected.len());
+        assert_eq!(Format::ALL.len(), expected.len());
+        for (at, (format, id, name, sets)) in expected.into_iter().enumerate() {
+            let row = &FORMAT_TABLE[at];
+            assert_eq!(Format::ALL[at], format);
+            assert_eq!(row.format, format);
+            assert_eq!(format.row(), row);
+            assert_eq!(format.as_str(), id);
+            assert_eq!(row.name, name);
+            assert_eq!(row.sets, sets);
+            assert_eq!(format.sets(), sets);
+            for set in sets {
+                assert!(set_ships(*set), "{id}: {set} does not ship");
+                assert!(format.holds(*set));
+            }
+            assert_eq!(
+                serde_json::to_value(row).ok(),
+                Some(serde_json::json!({ "format": id, "name": name, "sets": sets })),
+            );
+        }
+        for format in Format::ALL {
+            assert!(SetName::ALL.iter().all(|set| set.as_str() != format.as_str()));
+            assert!(!["all", "random"].contains(&format.as_str()));
+        }
+    }
+
+    #[test]
+    fn r6368000_a_format_pick_reads_and_writes_all_random_or_a_formats_id() {
+        assert_eq!(FormatPick::default(), FormatPick::All);
+        let mut picks = vec![(FormatPick::All, "all"), (FormatPick::Random, "random")];
+        picks.extend(
+            Format::ALL
+                .iter()
+                .map(|format| (FormatPick::Format(*format), format.as_str())),
+        );
+        for (pick, text) in picks {
+            assert_eq!(serde_json::to_value(pick).ok(), Some(serde_json::json!(text)));
+            let back: Result<FormatPick, _> = serde_json::from_value(serde_json::json!(text));
+            assert_eq!(back.ok(), Some(pick), "{text}");
+        }
+        for refused in [
+            serde_json::json!("Core"),
+            serde_json::json!("Stinkyscape"),
+            serde_json::json!("All"),
+            serde_json::json!("newest"),
+            serde_json::json!(""),
+            serde_json::json!(null),
+            serde_json::json!(1),
+            serde_json::json!({ "Format": "core" }),
+        ] {
+            let read: Result<FormatPick, _> = serde_json::from_value(refused.clone());
+            assert!(read.is_err(), "{refused} read as {read:?}");
+        }
+    }
+
+    #[test]
+    fn r6368000_newest_in_a_format_is_its_newest_shipped_set_and_a_lean_outside_it_resolves_to_none() {
+        let newest = [
+            (Format::Core, SetName::Core),
+            (Format::Classic, SetName::ClassicPlus),
+            (Format::Meditative, SetName::MeditativePlus),
+            (Format::Stinkyscape, SetName::StinkyscapePlusPlus),
+        ];
+        for (format, set) in newest {
+            assert_eq!(format.newest_set(), Some(set));
+            assert_eq!(LeanPick::Newest.resolve_in(Some(format)), Some(set));
+        }
+        for format in Format::ALL {
+            for set in SHIPPED_SETS {
+                let resolved = LeanPick::Set(set).resolve_in(Some(*format));
+                assert_eq!(resolved, format.holds(set).then_some(set), "{format} {set}");
+            }
+        }
+        assert_eq!(
+            LeanPick::Set(SetName::FelinorsVsHumans).resolve_in(Some(Format::Stinkyscape)),
+            None
+        );
+        assert_eq!(
+            LeanPick::Set(SetName::TrainingGrounds).resolve_in(Some(Format::Core)),
+            None
+        );
+        for pick in LeanPick::choices() {
+            assert_eq!(pick.resolve_in(None), Some(pick.resolve()));
+        }
     }
 }

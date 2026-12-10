@@ -6,7 +6,8 @@
 //! set's floor goes before the theme's before the units', R1370). A pick that would leave the theme and
 //! units floors out of reach together is drawn again from the same roll (R4784000). Everything comes from
 //! the rng passed in. The soft gate (R1390) never deals a card of a set in `gated_sets`; the Quickdraw cap
-//! (R817000) and a ladder bot's `strength` (#750, R1454) add no rng draw.
+//! (R817000) and a ladder bot's `strength` (#750, R1454) add no rng draw. A `format` (R6368000) deals only
+//! its sets' cards, as gating every set outside it would, so it adds no rng draw either.
 
 use std::cmp::Ordering;
 use std::ops::{Index, IndexMut};
@@ -14,7 +15,8 @@ use std::ops::{Index, IndexMut};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::MAX_MANA;
 use jackioh_engine::{
-    CardDef, CardType, CatalogQueryArgs, Rng, SHIPPED_SETS, SetName, Tag, WinRateTable, query, query_cost,
+    CardDef, CardType, CatalogQueryArgs, Format, Rng, SHIPPED_SETS, SetName, Tag, WinRateTable, query,
+    query_cost,
 };
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -123,11 +125,22 @@ pub struct AiDeckOptions {
     /// `None` leans on nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
+    /// R6368000: the format whose sets the deck is dealt from, on top of the gate; `None` deals from every
+    /// shipped set, the deck it always did. An `include` or a `lean_set` outside it is refused (a panic);
+    /// a gated `lean_set` leans on `ungated_lean_in`'s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Format>,
 }
 
 /// R1390: the set a deck leans on under the gate `gated`: `lean` when the gate leaves it, else the newest
 /// set that ships and is not gated, else none.
 pub fn ungated_lean(lean: Option<SetName>, gated: &[SetName]) -> Option<SetName> {
+    ungated_lean_in(lean, gated, None)
+}
+
+/// R6368000, R1390 within a format: `ungated_lean`, falling back only to the newest set that ships, is in
+/// `format` and is not gated, else none; never to a set outside the format. No format is `ungated_lean`.
+pub fn ungated_lean_in(lean: Option<SetName>, gated: &[SetName], format: Option<Format>) -> Option<SetName> {
     let set = lean?;
     if !gated.contains(&set) {
         return Some(set);
@@ -136,7 +149,7 @@ pub fn ungated_lean(lean: Option<SetName>, gated: &[SetName]) -> Option<SetName>
         .iter()
         .rev()
         .copied()
-        .find(|shipped| !gated.contains(shipped))
+        .find(|shipped| !gated.contains(shipped) && format.is_none_or(|format| format.holds(*shipped)))
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -588,7 +601,8 @@ pub struct TracedAiDeck {
     pub lean_forced: i32,
 }
 
-/// Distinct non-token ids of every set, `size` of them; panics if the pool is too small.
+/// Distinct non-token ids of every set (of the format's, R6368000), `size` of them; panics if the pool is too
+/// small.
 pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<String> {
     build_ai_deck_traced(rng, size, options).deck
 }
@@ -601,6 +615,13 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     let include: &[String] = options.include.as_deref().unwrap_or(&[]);
     let mana_cap = options.mana_cap.unwrap_or(MAX_MANA);
     let gated: &[SetName] = options.gated_sets.as_deref().unwrap_or(AI_DECK_GATED_SETS);
+    // R6368000: the format narrows the pool where the gate does; no format holds every set.
+    let in_format = |set: SetName| options.format.is_none_or(|format| format.holds(set));
+    if let (Some(format), Some(lean)) = (options.format, options.lean_set)
+        && !format.holds(lean)
+    {
+        panic!("buildAiDeck: the lean set {lean} is outside the {format} format");
+    }
 
     // The deck-legal pool of every set (§2.6 L3, R184, R380).
     let every: Vec<&CardDef> = query(&CatalogQueryArgs::default());
@@ -614,6 +635,12 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         };
         if banned.contains(id) {
             panic!("buildAiDeck: include \"{id}\" is banned");
+        }
+        if !in_format(def.set) {
+            panic!(
+                "buildAiDeck: include \"{id}\" is of {}, outside the deck's format",
+                def.set
+            );
         }
         if include_ids.contains(id) {
             panic!("buildAiDeck: include \"{id}\" is listed twice");
@@ -632,7 +659,10 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         .iter()
         .copied()
         .filter(|def| {
-            !banned.contains(&def.id) && !include_ids.contains(&def.id) && !gated.contains(&def.set)
+            !banned.contains(&def.id)
+                && !include_ids.contains(&def.id)
+                && !gated.contains(&def.set)
+                && in_format(def.set)
         })
         .collect();
     if ((include_defs.len() + pool.len()) as i32) < size {
@@ -665,7 +695,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     } else {
         (f64::from(size) * AI_DECK.theme_min_share).ceil() as i32
     };
-    let lean = ungated_lean(options.lean_set, gated);
+    let lean = ungated_lean_in(options.lean_set, gated, options.format);
     let lean_needed = if lean.is_none() {
         0
     } else {
