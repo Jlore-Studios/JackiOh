@@ -12950,6 +12950,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6331": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37282,13 +37285,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T00:42:51Z",
-        "number": 5229,
-        "title": "Patch: the AI counts the Burn and Toxic a hit adds on top of its damage, as it already counts a hit that turns into Burn",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T00:51:54Z",
         "number": 5230,
         "title": "Patch: End turn keeps reading a move as left while a card is picked up or an attacker is aimed, so it no longer pulses as if the turn is done and Confirm end turn still asks",
@@ -38718,6 +38714,13 @@
         "at": "2026-12-10T06:00:30Z",
         "number": 6320,
         "title": "Patch: refresh-weights --write brings its own comments up to date",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:23:18Z",
+        "number": 6331,
+        "title": "Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
