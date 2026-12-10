@@ -12201,6 +12201,8 @@
       }
     },
     "6316": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T04:06:17Z",
@@ -12214,8 +12216,11 @@
         "trail": "- Spec check is still compiling in the background; the diff review is done and the ruling body is well under the size cap. Waiting on the spec check result before the final gate and report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do\"} -->\n- What changed: `stats compare` now reads the decided floor. `PairedDifference` in [crates/tools/src/stats.rs](/home/runner/work/_temp/work/item-6291/crates/tools/src/stats.rs) gains `decided`, `turned_to_wins` and `turned_to_losses` from the arena's `decided_of`, reusing its `SCREEN_MIN_DECIDED` wit\u2026\n- How it was tested: `cargo test -p jackioh-tools stats` gives 40 passed, including the new 40-game case (4 turned to wins, interval `+10.0` with `+0.6` to `+19.4`, inconclusive printed) and the at-floor case (20 decided, no inconclusive line; 19 with a draw, inconclusive). The existing `r1284000_com\u2026\n- Decisions: the split is named `turned_to_wins`/`turned_to_losses` because each pair is one seed on two builds, not the deal screen's both-won/both-lost. Rejected a floor of its own for forced runs and hiding the interval of an inconclusive read, both recorded in the ruling. No inconclusive line pri\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6291 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6291/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6291,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T05:16:45Z",
         "from_run": "48469424111",
         "gates": [
           {
@@ -12316,7 +12321,14 @@
         "source": "build",
         "until": "2026-12-10T05:45:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-10T05:15:22Z",
+      "run_id": "pending:8fc4f1e9-1796879762",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T05:16:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -12330,9 +12342,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T05:00:48Z",
+    "at": "2026-12-10T05:16:45Z",
     "url": "",
-    "what": "plan #6314 on claude-1"
+    "what": "review #6316 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-10T04:50:41Z",
