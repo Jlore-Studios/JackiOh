@@ -10213,6 +10213,8 @@
       }
     },
     "6282": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T23:45:21Z",
@@ -10226,8 +10228,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon fight timer and the run stats read one elapsed-time formatter\"} -->\n- One shared elapsed-time formatter for the dungeon, so a run past the hour reads the same on both screens.\n- What changed:\n- - New [elapsed.ts](/home/runner/work/_temp/work/item-6272/apps/web/src/dungeon/elapsed.ts) exports `formatElapsedTime(elapsedMs)`: `M:SS` below the hour, `H:MM:SS` past it, floored and clamped at zero. It holds the only remaining `SECONDS_PER_MINUTE`, `MINUTES_PER_HOUR` and `CLOCK_DIGITS` under `ap\u2026\n- - [RunTimer.tsx](/home/runner/work/_temp/work/item-6272/apps/web/src/dungeon/fight/RunTimer.tsx): `formatRunTime` now delegates to the shared formatter; its doc examples updated.\n- - [config.ts](/home/runner/work/_temp/work/item-6272/apps/web/src/dungeon/fight/config.ts): deleted the `SECONDS_PER_MINUTE` and `CLOCK_DIGITS` exports; only `FIGHT_TIMER_TICK_MS` and `FIGHT_DIFFICULTY` remain.\n- - [DungeonStats.tsx](/home/runner/work/_temp/work/item-6272/apps/web/src/dungeon/stats/DungeonStats.tsx): deleted the local constants and `formatElapsed`; both call sites use `formatElapsedTime`.\n- - [RunTimer.test.tsx](/home/runner/work/_temp/work/item-6272/apps/web/src/dungeon/fight/RunTimer.test.tsx): past-the-hour line now expects `\"1:02:05\"`, plus a cross-pin `3_723_000` \u2192 `\"1:02:03\"` matching the stats fixture.\n- How I tested it (commands I ran, what they printed):\n- - `pnpm --dir apps/web test src/dungeon` \u2014 11 test files, 181 tests, all passed (includes the updated `RunTimer.test.tsx`, untouched `DungeonStats.test.tsx` with its `\"1:02:03\"` pins, and `RunScreen.test.tsx` with `\"Time: 1:05\"`).\n- - `pnpm --dir apps/web typecheck` \u2014 clean.\n- - `pnpm exec eslint` over the five touched files \u2014 clean.\n- - `grep` for `CLOCK_DIGITS`/`SECONDS_PER_MINUTE` under `apps/web/src/dungeon/` \u2014 exactly one definition of each, both in `elapsed.ts`.\n- - `git status` shows only the four edits plus the new file; no Rust, spec or ruling files touched, so `cargo fmt`, clippy and `spec check` are unaffected.\n- Decisions the task did not settle:\n- - Put the constants in `elapsed.ts` as private (not re-exported), since no caller needs them directly; rejected exporting them in case a future screen wants them \u2014 that can be added when needed.\n- - Kept the `Math.max(0, \u2026)` clamp from the fight timer in the shared formatter; the stats screen never passes negatives, so its output is unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6272 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6272/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6272,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T00:46:50Z",
         "from_run": "48433462394",
         "gates": [
           {
@@ -10319,7 +10324,14 @@
         "source": "build",
         "until": "2026-12-10T01:16:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-10T00:46:10Z",
+      "run_id": "pending:61a0b8e4-1796863595",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T00:46:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10333,9 +10345,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-10T00:37:59Z",
+    "at": "2026-12-10T00:46:50Z",
     "url": "",
-    "what": "review #6281 on muse-2"
+    "what": "review #6282 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T00:36:11Z",
