@@ -13093,6 +13093,13 @@
     "6337": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:46:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No line of the rule holds: a one-predicate change in crates/server/src/env.rs, one shared fixture and two test files, with no engine rules, AI, migration or cross-crate design, and about 4 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
