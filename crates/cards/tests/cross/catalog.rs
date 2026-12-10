@@ -4514,6 +4514,111 @@ mod r1177001_a_token_is_one_by_all_four_signals_spec_5_7 {
     }
 }
 
+/// SPEC §1, read at compile time on purpose: its first paragraph gives the card and token totals that §7's
+/// first sentence repeats, and the census is what both must say.
+const OVERVIEW_NOTE: &str = include_str!("../../../../spec/01-overview.md");
+
+/// `n` (under a thousand) in the spec's words: "two hundred and twenty-seven", "forty-nine".
+fn words(n: usize) -> String {
+    const ONES: [&str; 20] = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+    ];
+    const TENS: [&str; 8] = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+    assert!(n < 1000, "words() reads under a thousand, not {n}");
+    let below_hundred = |n: usize| match n {
+        0..=19 => ONES[n].to_string(),
+        _ if n.is_multiple_of(10) => TENS[n / 10 - 2].to_string(),
+        _ => format!("{}-{}", TENS[n / 10 - 2], ONES[n % 10]),
+    };
+    match (n / 100, n % 100) {
+        (0, rest) => below_hundred(rest),
+        (hundreds, 0) => format!("{} hundred", ONES[hundreds]),
+        (hundreds, rest) => format!("{} hundred and {}", ONES[hundreds], below_hundred(rest)),
+    }
+}
+
+mod sections_one_and_seven_token_totals_match_the_census {
+    use super::*;
+
+    /// The sets §1 counts: all but Infinite Assault, which it leaves out (R4577000).
+    fn counted() -> Vec<&'static SetCensus> {
+        CENSUS.iter().filter(|set| set.set != "Infinite Assault").collect()
+    }
+
+    #[test]
+    fn words_reads_numbers_as_the_spec_writes_them() {
+        assert_eq!(words(0), "zero");
+        assert_eq!(words(49), "forty-nine");
+        assert_eq!(words(100), "one hundred");
+        assert_eq!(words(217), "two hundred and seventeen");
+        assert_eq!(words(227), "two hundred and twenty-seven");
+    }
+
+    #[test]
+    fn section_1_gives_each_sets_card_count_and_the_token_total_of_the_census() {
+        let first = OVERVIEW_NOTE.lines().nth(2).expect("§1 has a first paragraph");
+        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the ten sets\"");
+        let (total, after) =
+            after.split_once(" cards of the ten sets (").expect("§1 says \"N cards of the ten sets (\"");
+        let (list, after) = after.split_once(')').expect("§1's set list closes");
+        let named: Vec<(usize, &str)> = list
+            .split(", ")
+            .map(|item| {
+                let (count, name) = item.split_once(' ').expect("each set reads \"N Name\"");
+                (count.parse().unwrap_or_else(|_| panic!("§1's \"{item}\" has no count")), name)
+            })
+            .collect();
+        let sets = counted();
+        let want: Vec<(usize, &str)> = sets.iter().map(|set| (set.card_count(), set.set)).collect();
+        assert_eq!(named, want, "§1's per-set card counts differ from the census's");
+        let cards: usize = sets.iter().map(|set| set.card_count()).sum();
+        assert_eq!(
+            total.parse::<usize>().ok(),
+            Some(cards),
+            "§1's card total is {total}, the census's {cards}"
+        );
+        let (_, after) = after.split_once("their ").expect("§1 says \"their N tokens\"");
+        let (tokens, _) = after.split_once(" tokens").expect("§1 says \"their N tokens\"");
+        let want_tokens: usize = sets.iter().map(|set| set.token_count()).sum();
+        assert_eq!(
+            tokens.parse::<usize>().ok(),
+            Some(want_tokens),
+            "§1's token total is {tokens}, the census's {want_tokens}"
+        );
+    }
+
+    #[test]
+    fn section_7_opens_with_the_token_total_of_the_census_in_words() {
+        let sentence = TOKENS_NOTE.lines().nth(2).expect("§7 has a first paragraph");
+        let (count, _) = sentence.split_once(" token definitions").expect("§7 opens \"N token definitions\"");
+        let want_tokens: usize = counted().iter().map(|set| set.token_count()).sum();
+        let want = words(want_tokens);
+        assert!(
+            count.to_lowercase() == want && count.starts_with(char::is_uppercase),
+            "§7 opens \"{count} token definitions\", the census's total is {want_tokens} (\"{want}\")"
+        );
+    }
+}
+
 mod faces_that_change_more_than_text_b2_7_e40 {
     use super::*;
 

@@ -67,11 +67,13 @@ generations = load_generations(".")  # a repository root
 ```
 
 `load_sweep` is one row per card, tier and face (`card`, `tier`, `face` (`base` or `radiant`; `base` when a line
-has none), `games`, `drawn_games`, `affordable_turns`, `plays`, `errors`, `timeouts` (what flags a card, after the
+has none), `games`, `drawn_games`, `affordable_turns`, `playable_turns` (the turns the card could be played,
+R2425000; 0 for a line that predates it), `plays`, `errors`, `timeouts` (what flags a card, after the
 sweep re-timed each slow decision, R977000), `raw_timeouts` (the slow decisions before the re-timer, shown beside
 `timeouts` and read by no flag; 0 for a line that predates it), `eval_delta_sum`, `eval_delta_count`,
-`eval_delta_mean` (NaN with no plays), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm`) and
-`unswept`). It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
+`eval_delta_mean` (NaN with no plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s
+count; 0 for a line that predates it), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
+`selfKill`) and `unswept`). It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
 and face it has already read.
 
 `load_sweep_pass2` reads the pass-2 lines `load_sweep` skips, the pass that bans (SPEC §9.9, R390), and skips
@@ -164,7 +166,7 @@ exactly, means to three places).
 | `fixtures/counts.report.json` | `stats report --games --source=all` over it, as JSON: the figures notebook 02's switch and upgrade columns are held to; `crates/tools/src/stats.rs`'s R1994000 test holds it to the command |
 | `fixtures/live-40.jsonl` | 40 more AI games, filed as live ones: `make_live.py` gives them live ids, patches v0.2.5e (16) and v0.2.5f (24), the modes bo1 and bo3 and a human first seat. Not played by anyone: the notebooks' live and patch comparisons need records of that shape |
 | `fixtures/sweep-small.jsonl` | `cargo jackioh sweep --json` over four cards (pass 1 at Easy and Hard), then `sweep --pass2` over the one at-risk id `core-001` (four lines: Easy and Hard, base and Radiant), as it wrote them |
-| `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line. The real histories are empty until the first promotion |
+| `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line |
 
 To remake them (after a change to the record's shape or to R377's arithmetic, never to quiet a failing test):
 

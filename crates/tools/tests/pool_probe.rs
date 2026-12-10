@@ -135,6 +135,12 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
         ai.contains("cargo test -p jackioh-ai --features jackioh-engine/pool-probe"),
         "{ai}"
     );
+    let shared = report(stdout, "", "shared's", "jackioh-shared");
+    assert!(shared.contains("failed 2 of the shared's tests"), "{shared}");
+    assert!(
+        shared.contains("cargo test -p jackioh-shared --features jackioh-engine/pool-probe"),
+        "{shared}"
+    );
     let broken = report(
         "",
         "error: could not compile `jackioh-cards` (lib test) due to 1 previous error",
@@ -166,4 +172,10 @@ fn every_server_test_passes_with_every_random_pool_rotated() {
 #[ignore = "daily: rebuilds the tools' tests under the pool-probe feature and runs them; the engine's pool_probe canary keeps the rotation itself per pull request"]
 fn every_tools_test_passes_with_every_random_pool_rotated() {
     run_probe("jackioh-tools", "tools'");
+}
+
+#[test]
+#[ignore = "daily: rebuilds the shared suite under the pool-probe feature and runs it; the engine's pool_probe canary keeps the rotation itself per pull request"]
+fn every_shared_test_passes_under_a_rotated_pool() {
+    run_probe("jackioh-shared", "shared's");
 }

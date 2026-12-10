@@ -257,6 +257,7 @@ SWEEP_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "playable_turns": "int64",
     "plays": "int64",
     "errors": "int64",
     "timeouts": "int64",
@@ -264,6 +265,7 @@ SWEEP_COLUMNS = {
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
+    "losing_plays": "int64",
     "flags": "object",
     "unswept": "bool",
 }
@@ -281,6 +283,9 @@ def _sweep_row(line: dict) -> dict:
         "games": line["games"],
         "drawn_games": line["drawnGames"],
         "affordable_turns": line["affordableTurns"],
+        # R2425000: the turns the card could be played, beside the turns it could be paid for. A line
+        # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
+        "playable_turns": line.get("playableTurns", 0),
         "plays": line["plays"],
         "errors": line["errors"],
         "timeouts": line["timeouts"],
@@ -291,6 +296,9 @@ def _sweep_row(line: dict) -> dict:
         "eval_delta_count": count,
         # The mean change of the AI's evaluation per play; no plays, no mean (not a mean of zero).
         "eval_delta_mean": line["evalDeltaSum"] / count if count > 0 else float("nan"),
+        # R390: the plays on which the AI lost the game, out of the mean (`selfKill`'s count). A line
+        # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
+        "losing_plays": line.get("losingPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
     }
@@ -300,14 +308,17 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     """A sweep's pass-1 lines (`cargo jackioh sweep --json`) as one row per card, tier and face.
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
-    with none), games, drawn_games, affordable_turns, plays, errors, timeouts, raw_timeouts, eval_delta_sum,
-    eval_delta_count, eval_delta_mean (NaN with no plays), flags (a list of `error`, `timeout`, `neverPlayed`
-    and `selfHarm`, as the sweep wrote them) and unswept (never once affordable in hand: no evidence either
-    way). `timeouts` is what flags a card (after the sweep re-timed each slow decision, R977000);
-    `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read by no flag (0 for a
-    line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced` card) is skipped, so
-    the files of a whole sweep may be named together. A blank line is skipped; a line that is not a result,
-    or a card, tier and face an earlier line holds, raises a ValueError naming its file and line.
+    with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
+    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
+    eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
+    game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
+    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them) and unswept (never once affordable in
+    hand: no evidence either way). `timeouts` is what flags a card (after the sweep re-timed each slow
+    decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
+    by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
+    card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
+    that is not a result, or a card, tier and face an earlier line holds, raises a ValueError naming its file
+    and line.
     """
     if isinstance(paths, (str, Path)):
         paths = [paths]
@@ -615,7 +626,7 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
     first), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
     no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
-    line does not say). Generations count across both lanes, so a number is one line: the history's line
+    line does not say). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
     which no history holds). A history directory that does not exist is no history; two history lines for
     one generation, or a line that cannot be read, raise a ValueError naming its file and line.
