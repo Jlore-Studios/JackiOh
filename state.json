@@ -6257,7 +6257,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T01:22:46Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:eafc0321-1796887076",
+      "run_id": "48494543031",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T07:18:34Z",
       "stop_requested": false,
