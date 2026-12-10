@@ -15794,6 +15794,7 @@
       "planned_at": "2026-12-10T23:04:16Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
+      "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-4",
       "queued_at": "2026-12-10T22:23:56Z",
