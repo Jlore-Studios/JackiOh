@@ -14493,6 +14493,13 @@
         "provider": "claude-7",
         "since": "2026-12-10T11:06:14Z"
       }
+    },
+    "6357": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T09:00:14Z",
+      "issue": 6340,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
