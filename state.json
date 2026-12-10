@@ -10583,6 +10583,13 @@
     "6288": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T01:37:08Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Adds one Cypress spec and a spec-map entry. It changes no engine, AI or migration code, touches about 2 files, and needs no cross-crate agreement, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
