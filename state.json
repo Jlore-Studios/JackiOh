@@ -10813,15 +10813,6 @@
       "failures": 0,
       "feedback_since": "2026-12-10T03:57:42Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-10T04:37:17Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Nothing new yet \u2014 the builds are still running, and I'll continue with the release server build and the local spec 42 replay as soon as they complete.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6289 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6289/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 6277,
       "kind": "review",
