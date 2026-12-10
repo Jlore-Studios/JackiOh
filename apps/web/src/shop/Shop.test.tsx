@@ -17,7 +17,7 @@ import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsFor
 import { REVEAL_STAGGER_MS, flightsMs, segmentMs } from "../economy/bars.ts";
 import { announceWallet } from "../economy/wallet.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
 import { keptPaths, type BoughtPackResponse, type CollectionResponse, type OpenedCosmeticPackResponse, type OwnedCosmeticsResponse } from "../net/api.ts";
 import { clearReadCache, expireRead } from "../net/readCache.ts";
@@ -244,6 +244,18 @@ async function openDetail(pack: string): Promise<void> {
 }
 
 describe("#1309 the Jlore shop", () => {
+  it("R711000 grouped Shop wallet and ten-pack total", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 2500 } } });
+    render(<Shop token={TOKEN} />);
+    // The wallet reads as the Jlore pill does: grouped.
+    expect(await screen.findByTestId(T.wallet)).toHaveTextContent(`${formatNumber(2500)} Jlore`);
+
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.quick(10)));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("10");
+    expect(screen.getByTestId(T.total)).toHaveTextContent(`${formatNumber(10 * PACK_PRICE_JLORE)} Jlore`);
+  });
+
   it("#5819 a short wallet's tile opens a detail whose Buy waits and names the shortfall", async () => {
     shopServer();
     render(<Shop token={TOKEN} />);
@@ -406,7 +418,7 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByTestId(T.inc)).toBeDisabled();
     fireEvent.click(screen.getByTestId(T.inc));
     expect(screen.getByTestId(T.qty)).toHaveTextContent(String(PACKS_BUY_MAX));
-    expect(screen.getByTestId(T.total)).toHaveTextContent(`${String(PACKS_BUY_MAX * PACK_PRICE_JLORE)} Jlore`);
+    expect(screen.getByTestId(T.total)).toHaveTextContent(`${formatNumber(PACKS_BUY_MAX * PACK_PRICE_JLORE)} Jlore`);
     expect(screen.queryByTestId(T.shortfall("Core"))).toBeNull();
     expect(screen.getByTestId(T.buy("Core"))).toBeEnabled();
     cleanup();

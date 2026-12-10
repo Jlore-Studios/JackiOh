@@ -84,7 +84,11 @@ card and every other at-risk card the AI was dealt as filler; a row is one card,
 `face`) summed over every pass-2 game it was dealt in, forced or filler, as the verdict sums it, with `forced`
 (some line forced it; a filler-only row is false), `games`, `drawn_games`, `affordable_turns`, `playable_turns`,
 `plays`, `errors`, `timeouts`, `raw_timeouts` (as in pass 1: only `timeouts` raises the `timeout` flag),
-`eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no plays) and `losing_plays`. `flags` are what
+`capped_games` (the games still running at the move cap, R5248000, counted inside `timeouts` and `raw_timeouts`, so
+`timeouts - capped_games` is the verdict's slow decisions; forced games only, like `timeouts`; read by no flag),
+`eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no plays), `losing_plays` and `winning_plays` (the
+plays on which the AI went on to win, over every game the card was dealt in; read by no flag; a slice that predates
+`capped_games` or `winning_plays` reads 0). `flags` are what
 pass 2's own numbers raise at ban strength (`error`, `timeout`, `neverPlayed`, `selfHarm`, `selfKill`),
 `half_flags` the same at half strength, and `status` reads them: `banned` (a flag), `watched` (cleared of a ban,
 but a half flag keeps it on `SHADOW_WATCH`), `unswept` (never affordable in these games) or `cleared`. The status

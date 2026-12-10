@@ -7,8 +7,8 @@
 // would take with those times for `--shards` (scripts/super-limits.toml's count today) and one shard more, against COMPONENT_SHARD_LIMIT_S, and the slowest
 // shard of each run read had its specs been dealt this way (a run's own times, which spread wider than their
 // median): how a pull request says whether the job needs another shard. `--write` puts the two tables into
-// shard-specs.mjs; their comments, which say where the numbers came from, are a person's to bring up to date with
-// what this prints.
+// shard-specs.mjs and rewrites each table's delimited provenance block (run-id range, branch, dates read) from
+// the runs just read, so the comments name the runs the numbers came from with nothing left to fix by hand.
 //
 // A spec no run measured keeps the weight it has. A component spec under COMPONENT_LISTED_FROM_S is left out of
 // its table and counts shard-specs.mjs's default, as the table's comment says. Two e2e specs that share a number
@@ -137,6 +137,53 @@ export function replaceTable(source, name, table) {
   const found = source.match(pattern) ?? [];
   if (found.length !== 1) throw new Error(`${String(found.length)} tables named ${name} in shard-specs.mjs, expected 1`);
   return source.replace(pattern, () => table);
+}
+
+/**
+ * The generated provenance fragment for the runs `--write` read: `over the <n> super runs on `<branch>` from
+ * <first-id> (<YYYY-MM-DD>) to <last-id> (<YYYY-MM-DD>)`, oldest to newest. `runInfos` are the runs actually
+ * read, each with the run's numeric `id` and its `createdAt` (`created_at` is accepted too); sorted inside so
+ * `gh`'s return order changes nothing. Throws when no runs were read, so `--write` never stamps an empty range.
+ */
+export function renderProvenance(runInfos, branch) {
+  const runs = [...(runInfos ?? [])];
+  if (runs.length === 0) throw new Error("no runs read: refusing to stamp provenance");
+  if (typeof branch !== "string" || branch.length === 0) throw new Error("no branch: refusing to stamp provenance");
+  const sorted = runs.map((run) => ({ id: String(run.id), createdAt: String(run.createdAt ?? run.created_at ?? "") }));
+  for (const run of sorted) {
+    if (!/^\d+$/.test(run.id)) throw new Error(`run ${run.id} has no numeric id: refusing to stamp provenance`);
+    if (!/^\d{4}-\d{2}-\d{2}/.test(run.createdAt)) {
+      throw new Error(`run ${run.id} has no created_at date: refusing to stamp provenance`);
+    }
+  }
+  sorted.sort((a, b) => Number(a.id) - Number(b.id));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  return `over the ${String(sorted.length)} super runs on \`${branch}\` from ${first.id} (${first.createdAt.slice(0, 10)}) to ${last.id} (${last.createdAt.slice(0, 10)})`;
+}
+
+/**
+ * `source` with the delimited `[<name> provenance begin]` … `[<name> provenance end]` block's inner lines
+ * replaced by `provenance` (one ` * `-prefixed line a row); the marker lines stay byte-identical, as does every
+ * hand-written word outside them. Throws unless the source holds exactly one begin and one end marker for
+ * `name`, in order.
+ */
+export function replaceProvenance(source, name, provenance) {
+  const lines = source.split("\n");
+  const beginAt = [];
+  const endAt = [];
+  lines.forEach((line, at) => {
+    if (line.includes(`[${name} provenance begin]`)) beginAt.push(at);
+    if (line.includes(`[${name} provenance end]`)) endAt.push(at);
+  });
+  if (beginAt.length !== 1 || endAt.length !== 1) {
+    throw new Error(`${String(beginAt.length)} begins and ${String(endAt.length)} ends named ${name}, expected 1 each`);
+  }
+  if (!(beginAt[0] < endAt[0])) throw new Error(`[${name} provenance begin] sits past its end: refusing to stamp provenance`);
+  const body = String(provenance)
+    .split("\n")
+    .map((line) => ` * ${line}`);
+  return [...lines.slice(0, beginAt[0] + 1), ...body, ...lines.slice(endAt[0])].join("\n");
 }
 
 /** The super run's component shards: `component` under `[shards]` in scripts/super-limits.toml's text. */
@@ -272,9 +319,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 
   if (args.includes("--write")) {
+    if (runs.length === 0) {
+      process.stderr.write("no completed super runs read: refusing to stamp provenance\n");
+      process.exit(1);
+    }
+    const runInfos = runs.map((run) => {
+      const [id, , createdAt] = run.split(" ");
+      return { id, createdAt };
+    });
+    const provenance = renderProvenance(runInfos, branch);
     const path = join(root, "scripts/shard-specs.mjs");
     const source = readFileSync(path, "utf8");
-    writeFileSync(path, replaceTable(replaceTable(source, "WEIGHTS", weights), "COMPONENT_WEIGHTS", componentWeights));
-    process.stderr.write("wrote WEIGHTS and COMPONENT_WEIGHTS into scripts/shard-specs.mjs: bring their comments up to date\n");
+    const tables = replaceTable(replaceTable(source, "WEIGHTS", weights), "COMPONENT_WEIGHTS", componentWeights);
+    writeFileSync(path, replaceProvenance(replaceProvenance(tables, "WEIGHTS", provenance), "COMPONENT_WEIGHTS", provenance));
+    process.stderr.write(`wrote WEIGHTS and COMPONENT_WEIGHTS and their provenance (${provenance}) into scripts/shard-specs.mjs\n`);
   }
 }

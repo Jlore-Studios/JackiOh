@@ -1126,6 +1126,18 @@ describe("B31 the run-over screen settles the run", () => {
     expect(screen.getByTestId(dungeonMapTestid.stat("damageDealt"))).toHaveTextContent(formatNumber(12345));
   });
 
+  // B31
+  it("B31 the run map groups the score as the run-over screen does", async () => {
+    plan.score = 1234;
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+    // The HUD reads the run-over screen's sentence, grouped the same way.
+    expect(screen.getByTestId(dungeonMapTestid.score)).toHaveTextContent(`Score: ${formatNumber(1234)}`);
+    cleanup();
+    await setLocale("zh-CN");
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+    expect(screen.getByTestId(dungeonMapTestid.score)).toHaveTextContent(`分数：${formatNumber(1234)}`);
+  });
+
   // #4742
   it("R4742000 the run-over screen's Main menu sits with Start a new run and goes to Play, keeping the run", () => {
     at("/");
