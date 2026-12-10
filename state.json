@@ -34017,14 +34017,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6277": {
-        "at": "2026-12-10T00:04:01Z",
-        "why": "Confirmed on main that DEF rest is an inline transform on the card root at Card.tsx:554 that damage keyframes at animations.css:323-346 override because they hold no 90-degree turn, and the plan retargets the switch keyframes at animations.css:1300-1363 so no double-turn."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
       "2026-12-09T02:22:55Z",
@@ -34064,7 +34058,8 @@
       "2026-12-09T20:40:32Z",
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
-      "2026-12-09T23:34:39Z"
+      "2026-12-09T23:34:39Z",
+      "2026-12-10T00:04:04Z"
     ],
     "decided": [
       {
