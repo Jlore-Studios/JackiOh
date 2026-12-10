@@ -6325,7 +6325,7 @@
       "verdict_rounds": 1
     },
     "6026": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -6371,10 +6371,9 @@
         "reason": "planned on opus",
         "trail": " \"Read the contract's truncate list\"}\n- Bash: {\"command\": \"grep -rn \\\"TRUNCATE\\\" crates/server/tests/store/contract.rs | head -3; grep -rn \\\"const TRUNCATE\\\" crates/server/tests/ | head\", \"description\": \"Locate the TRUNCATE constant used by the \u2026\n- Bash: {\"command\": \"sed -n 405,430p crates/server/tests/store/contract.rs\", \"description\": \"Read the contract TRUNCATE statement\"}\n- said: I've traced every listed table through migration 0110. The aggregation-relevant points first: - **Time columns:** the tables you listed all store `timestamptz`. The server passes epoch ms and converts with `to_timestamp($n::double precision / 1000.0)` (`crates/server/src/db/pg.rs:157-160`). - **Exc\u2026\n- Bash: {\"command\": \"grep -n \\\"results_insert\\\\|insert into public.results\\\" -r crates/server/src --include=*.rs | grep -v \\\"^crates/server/src/db/\\\" | head; grep -n \\\"mode.*check\\\\|mode text\\\" crates/server\u2026\n- Bash: {\"command\": \"sed -n 3340,3380p crates/server/src/db/pg.rs; grep -n \\\"profiles_created\\\\|on public.profiles\\\" crates/server/migrations/*.sql | head\", \"description\": \"Read the match mode derivation and\u2026\n- Bash: {\"command\": \"grep -n \\\"pub async fn series_with_game\\\" -A25 crates/server/src/db/pg.rs | head -35; sed -n 3380,3400p crates/server/src/db/pg.rs\", \"description\": \"Read series lookup and the mode fallb\u2026\n- Bash: {\"command\": \"grep -n \\\"create index\\\\|create unique index\\\" crates/server/migrations/0009_series.sql crates/server/migrations/0014_game_records.sql crates/server/migrations/0041_card_totals.sql crate\u2026\n- Bash: {\"command\": \"sed -n 128,136p crates/server/migrations/0009_series.sql; sed -n 90,98p crates/server/migrations/0014_game_records.sql\", \"description\": \"Read series games index and game_records filter i\u2026\n- Bash: {\"command\": \"sed -n 60,100p crates/server/migrations/0089_daily_games.sql; grep -n \\\"lost_on_time\\\\|lostOnTime\\\\|out of time\\\\|ran out\\\" crates/server/src/daily/games.rs | head -10\", \"description\": \"\u2026\n- Bash: {\"command\": \"sed -n 95,110p crates/server/src/daily/games.rs; sed -n 418,440p crates/server/src/daily/games.rs\", \"description\": \"Read how a daily game is lost on time\"}\n- Bash: {\"command\": \"grep -rn \\\"Fled\\\\b\\\\|FledDecisive\\\\|VotedOut\\\\b\\\" crates/engine/src/state.rs crates/engine/src/wire/*.rs 2>/dev/null | head -8; grep -rn \\\"enum GameOverReason\\\" -A30 crates/engine/src | \u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\\\\"daily.sweeper\\\\\\\"\\\" crates/server/tests crates/server/src | grep -v \\\"alerts.rs\\\" | head; grep -n \\\"pub async fn results_insert\\\" -A25 crates/server/src/db/pg.rs | grep -n\u2026\n- Bash: {\"command\": \"sed -n 830,870p crates/server/tests/actor/ws_server.rs\", \"description\": \"Read the test that lists spawned loop names\"}\n- Bash: {\"command\": \"cat crates/server/tests/db/grants.sql | head -30; sed -n 390,450p crates/server/tests/sql/02_rls_as_client.sql\", \"description\": \"Read db grants and RLS client checks\"}\n- Bash: {\"command\": \"sed -n 1,35p crates/server/migrations/0053_bot_grind.sql\", \"description\": \"Read the bot grind migration\"}\n- Bash: {\"command\": \"grep -n \\\"^time\\\\|^sqlx\\\\|^tokio\\\" crates/server/Cargo.toml; grep -n \\\"^time\\\\b\\\\|^time =\\\" Cargo.toml\", \"description\": \"Check time and sqlx crate features\"}\n- Bash: {\"command\": \"grep -n \\\"migrations\\\\|server/src\\\" crates/tools/tests/acceptance.rs | head -30\", \"description\": \"Check acceptance scans on migrations and server code\"}\n- Bash: {\"command\": \"grep -rn \\\"ceiling\\\" crates/tools/tests/acceptance.rs | grep -i comment | head -5; grep -rn \\\"COMMENT_\\\\(CEILING\\\\|SHARE\\\\|RATIO\\\\)\\\" crates/tools/src crates/tools/tests | head -5\", \"des\u2026\n- Bash: {\"command\": \"sed -n 40,60p crates/tools/tests/acceptance.rs; grep -n \\\"server\\\\|admin\\\" crates/tools/comment-density.json | head\", \"description\": \"Read the comment density rule and server ceilings\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn matches_mode_of\\\" crates/server/src/db/fake.rs; grep -n \\\"pub struct MatchRow\\\" -A30 crates/server/src/db/store.rs | grep -n \\\"ranked\\\\|started_at\\\\|ended_at\\\\|room_code\u2026\n- Bash: {\"command\": \"grep -n \\\"0108\\\\|0107_card_rollups\\\\|0110\\\" docs/architecture.md | head; grep -n \\\"admin\\\\b\\\\|Admin\\\" crates/server/README.md | sed -n 1,5p\", \"description\": \"Check architecture doc migra\u2026\n- Bash: {\"command\": \"awk 'NR>=780 && NR<=830 && /async fn/' crates/server/tests/actor/ws_server.rs; grep -n \\\"^\\\\[\\\\|name\\\\|test\\\" .github/ci/rust-test.toml | head -30\", \"description\": \"Find loop-list test n\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6026/.bot-plan.md\", \"content\": \"**Goal.** This plan changes the issue in four places:\\n\\n1. **The rebuild is `POST /api/admin/stats/daily/rebuild` wit\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/server/Cargo.toml | head -30; grep -n \\\"^mod\\\\|^pub mod\\\\|mod api\\\\|mod actor\\\" crates/server/tests/server.rs | head\", \"description\": \"Verify ser\u2026\n- Bash: {\"command\": \"sed -n 55,100p crates/server/Cargo.toml\", \"description\": \"Check whether other test targets are declared\"}\n- Bash: {\"command\": \"sed -n 1,15p crates/server/Cargo.toml\", \"description\": \"Check package autotests setting\"}\n- Bash: {\"command\": \"wc -w -c .bot-plan.md\", \"description\": \"Count words and characters in the plan\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6026/.bot-plan.md\", \"old_string\": \" - **Percentiles use `percentile_disc`,** with the fractions `ADMIN_DAILY_MEDIAN` and `ADMIN_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6026/.bot-plan.md\", \"old_string\": \" - **The fixture:** across seven days, games of every mode (a series' second game, a room, a \u2026\n- Bash: {\"command\": \"grep -ln \\\"jlore_grants_profile_reason_at_idx\\\\|results_ended_at_idx\\\" crates/server/tests/sql/*.sql crates/server/tests/store/*.rs | head\", \"description\": \"Check whether tests enumerate\u2026\n- Bash: {\"command\": \"grep -n \\\"results_ended_at_idx\\\\|jlore_grants_profile_reason_at_idx\\\" -B3 -A3 crates/server/tests/sql/01_schema_invariants.sql | head -40\", \"description\": \"Read how schema invariants lis\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-10T07:18:34Z",
       "owner_why": "it plans it",
@@ -6387,9 +6386,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T01:22:46Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "48494543031",
+      "run_id": "pending:e6e05c0e-1796897168",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T07:18:34Z",
+      "started_at": "2026-12-10T10:06:47Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -14690,9 +14689,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T10:05:53Z",
+    "at": "2026-12-10T10:06:47Z",
     "url": "",
-    "what": "review #6352 on claude-8"
+    "what": "build #6026 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T09:42:01Z",
