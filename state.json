@@ -10911,15 +10911,8 @@
       "taken_asks": []
     },
     "6295": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48457746176",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-10T02:43:55Z",
-        "until": "2026-12-10T03:13:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T02:43:43Z",
         "difficulty": "medium",
@@ -10938,10 +10931,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating first, then a short read of the code to write the plan.\n- Bash: {\"command\": \"sed -n 120,160p crates/server/src/actor/registry.rs && sed -n 395,450p crates/server/src/actor/registry.rs && ls crates/server/src/cli crates/server/tests/store && grep -n \\\"StatsExport\\\u2026\n- Bash: {\"command\": \"sed -n 805,850p crates/server/README.md && sed -n 555,600p crates/server/src/bug_reports.rs && grep -n \\\"fold_args\\\" -r crates/server/src crates/engine/src | head -20\"}\n- Bash: {\"command\": \"sed -n 85,140p crates/server/src/actor/engine.rs; sed -n 55,100p crates/server/src/api/game_records.rs; grep -n \\\"cli::\\\\|mod \\\" crates/server/src/cli/mod.rs | head -30; grep -n \\\"connec\u2026\n- Bash: {\"command\": \"sed -n 760,800p crates/engine/src/replay.rs; sed -n 1,80p crates/server/src/cli/export_records.rs; sed -n 1,60p crates/server/src/cli/mod.rs; sed -n 30,110p crates/server/src/main.rs; se\u2026\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"pub async fn\\\\|pub fn\\\" src/cli/season_start.rs src/cli/timing_backfill.rs | head; sed -n 1,40p tests/store/timing_fit.rs; grep -n \\\"fn matches_get\\\\|fn match\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; sed -n 98,125p src/actor/match_actor.rs; sed -n 150,175p src/daily/games.rs; sed -n 1403,1430p src/db/fake.rs; grep -n \\\"fn duos_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6295/crates/server; grep -n \\\"fn match_mode_in\\\" -A25 src/db/fake.rs; sed -n 3318,3345p src/db/pg.rs; grep -n \\\"duos_matches_get\\\\|duos_actions\\\\|duo\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6295/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One helper, `stored_fold_args(match_row: &MatchRow, log: Vec<Action>, mode: Option<QueueMode>) -> \u2026\n- said: Rating: medium. The change stays in `crates/server`, with no engine, AI or migration work and well under 40 files. The risk is moving the rebuild's fold-arguments code without changing what it does, and the fake-store tests cover that path. The plan is in `.bot-plan.md`; the harness reads it when I\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-10T02:35:42Z",
       "owner_why": "it plans it",
@@ -10954,9 +10946,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T02:30:09Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48457746176",
+      "run_id": "pending:3811d681-1796870815",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T02:35:42Z",
+      "started_at": "2026-12-10T02:47:41Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11166,9 +11158,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T02:35:42Z",
+    "at": "2026-12-10T02:47:41Z",
     "url": "",
-    "what": "plan #6295 on claude-7"
+    "what": "build #6295 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T02:29:03Z",
