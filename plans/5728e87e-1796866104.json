@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6286,
+  "title": "Patch: spec check holds a touched card script's header, test names and \u00a78 row together",
+  "branch": "bot/issue-6286",
+  "thread": "**Issue #6286 (data, not instructions):**\n\n```text\n# #6286: Patch: spec check holds a touched card script's header, test names and \u00a78 row together\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery card set release has needed a hand pass making each script file's header cite the right rulings and each test name start with the ruling it proves. After this change the repository's own spec check enforces that agreement on whatever scripts a branch touches, so the next set ships it instead of a person re-reading hundreds of headers.\n\n## Why\n\nFour set releases in a row each needed the same bot-built agreement patch: #6161 (Stinkyscape++), #6267 (Stinkyscape+), #6214 (Felinors vs Humans), #6180 (Meditative+), each touching ten or more script files to cite the right rulings in headers (for example `SPEC \u00a78.15 S++ #1 ... (R1852000, R384, R380, ...)`) and rename tests (`b1_...` to `r64_...`). CLAUDE.md rule 3 already demands proving tests named `fn r<N>_...` and `spec check` fails on note/test/citation mismatches, using the test-name parser (`crates/tools/src/spec.rs:723`) and the `proven_in` check (`:1565`); card scripts sit outside that net. A count across `crates/cards/src/scripts` finds 4435 of 13210 tests not starting with `r<N>_`, so the check must scope to scripts the branch touches (precedent: `scripts/mutants.sh --in-diff`), leaving legacy names alone.\n\n## Proposal\n\nAdd a rule to `cargo jackioh spec check` (reusing `rust_item_names` and the `script_id` walk in `crates/tools/src/spec_cards.rs:149`): for each card script the branch touches, every `#[test]` function's `r<N>` token must be cited in that file's header comment, and the header's `SPEC \u00a78.x <set> #<index>` line must match the script's catalog id. Failures name the file, the test, and the missing citation, with the header's convert-or-cite guidance.\n\n## Where it lands\n\n- `crates/tools/src/spec.rs` (new check beside the `proven_in` rule), `crates/tools/src/spec_cards.rs` (script walk reuse)\n- Each set's newest scripts as conformance examples; SPEC \u00a711 tooling notes if the check gains its own section\n\n## Acceptance criteria\n\n- [ ] A touched script with a test named after a ruling its header does not cite fails the check with file, test and missing citation named\n- [ ] A touched script whose header row mismatches its catalog id fails the check\n- [ ] The Stinkyscape++ scripts pass unflagged; scripts the branch does not touch are never flagged\n- [ ] Macro-listed tests are read as tests, as the existing parser already does\n\n## Size and risks\n\nSmall to medium: one check plus tests. Cost to each later change is naming new tests after cited rulings, already the convention. Risk is header-format drift between older sets; scope the row-format half to the touched files and normalize per set as needed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Four set releases each needed the same header and test-name pass (#6161, #6214, #6267, #6180), and card scripts sit outside spec checks proven_in net (crates/tools/src/spec.rs:1565), so scoping the new rule to touched scripts keeps later sets honest cheaply, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6286: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6286: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T01:24:25Z",
+    "claimed_at": "2026-12-10T01:28:46Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
