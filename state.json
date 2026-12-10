@@ -12911,7 +12911,11 @@
       "issue": 6025,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T09:27:30Z",
+        "provider": "muse-1",
+        "sha": "07eda4e476cd1c97ccbb5fe764d229f7d51e4459"
+      },
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-10T08:12:37Z",
