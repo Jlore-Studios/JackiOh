@@ -13047,6 +13047,13 @@
     "6335": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:48:06Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "A small, contained refactor: one new server export test, one generated TS file, deletions in apps/edge, and a ci-scope line. It touches no engine, AI or migration code, and it changes about 10 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
