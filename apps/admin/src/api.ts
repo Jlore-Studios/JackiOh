@@ -9,6 +9,7 @@ import type {
   ClearPart,
   Ladder,
   LeaderboardResponse,
+  LiveReport,
   NewsPost,
   NewsResponse,
   QuestView,
@@ -134,6 +135,8 @@ export function adminApi(token: TokenSource) {
       const text = params.toString();
       return call<AuditResponse>(text === "" ? "/api/admin/audit" : `/api/admin/audit?${text}`);
     },
+    // R6023000: wakes the server, so the Live tab asks `awake` first.
+    live: () => call<LiveReport>("/api/admin/live"),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

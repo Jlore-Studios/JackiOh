@@ -100,6 +100,7 @@ describe("adminApi", () => {
       "/api/admin/audit?before_id=6&profile_id=p&route=PUT+%2Fapi%2Fadmin%2Frating&since=100&until=200",
       undefined,
     ],
+    ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["wallet", (api) => api.wallet(), "GET", "/api/wallet", undefined],
     ["quests", (api) => api.quests(), "GET", "/api/quests", undefined],
     ["giveXp", (api) => api.giveXp("Classic", 250), "POST", "/api/dev/xp", { setId: "Classic", xp: 250 }],

@@ -2875,6 +2875,11 @@ impl Tx<'_> {
         dispatch!(self, presence_last_seen(profile_ids))
     }
 
+    /// R6023000: how many profiles beat at `since` or after.
+    pub async fn presence_count_since(&mut self, since: i64) -> StoreResult<i64> {
+        dispatch!(self, presence_count_since(since))
+    }
+
     /// B47, one read for a friends list: those named that a Conquest series not over holds, in order named.
     pub async fn presence_in_series(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
         dispatch!(self, presence_in_series(profile_ids))
