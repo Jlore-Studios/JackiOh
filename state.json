@@ -11863,10 +11863,11 @@
     "what": "build #6291 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-10T03:56:01Z",
+    "at": "2026-12-10T04:04:40Z",
     "notes": [
-      "started revise #6289 on muse-4 (run 48468323923)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6305 (`crates/tools/README.md`), until 22:04 at most; #6298 behind #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most; #6299 behind #6301 (being built now) (`spec/07-tokens.md`), until 23:38 at most"
+      "started build #6291 on muse-2 (run 48469424111)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6298 behind #6291 (being built now), #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most; #6299 behind #6301 (being built now) (`spec/07-tokens.md`), until 23:38 at most",
+      "runner gate: started 0 of 1 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12570,7 +12571,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T03:56:01Z",
+  "loop_tick": "2026-12-10T04:04:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
