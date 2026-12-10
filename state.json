@@ -6205,13 +6205,21 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6306
+          6306,
+          6025
         ],
-        "building": [],
+        "building": [
+          6025
+        ],
         "ends": "2026-12-10T09:32:46Z",
         "paths": [
           "crates/server/src/actor/registry.rs",
-          "crates/server/README.md"
+          "crates/server/README.md",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/src/test/canned.ts",
+          "apps/admin/README.md"
         ],
         "since": "2026-12-10T07:32:46Z"
       },
