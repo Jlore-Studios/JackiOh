@@ -13448,6 +13448,13 @@
     "6342": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T09:12:02Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Touches only crates/tools (fuzz.rs, duos_fuzz.rs) plus a test: no engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
