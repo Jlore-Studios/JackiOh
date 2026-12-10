@@ -15442,6 +15442,13 @@
     "6424": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:48:30Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "CI-only sharding fix in one script plus its test and a README sentence: no engine rules, AI, cross-crate design, migration, or 40-file scope, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
