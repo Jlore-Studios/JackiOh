@@ -49,6 +49,10 @@ type GateResult struct {
 	// Unfit are the parts of a gate that runs in parts (`config.Gate.Parts`) that did not fit its
 	// time: the one that was running when it ran out, and every one after it.
 	Unfit []string
+	// LeftToCI: it ran out of time only after every part that tests a crate the change touches
+	// passed, so only the others were left to CI (#6310). Still inconclusive, but not counted as
+	// running out of time (`NoteTimeouts`).
+	LeftToCI bool
 }
 
 // TimedOutRun is a gate that ran out of time (`run_gate` gives it timeout(1)'s exit code).
@@ -63,7 +67,7 @@ func (x *GateResult) ToDict() *pyjson.Object {
 	}
 	return pyjson.New("name", x.Name, "run", x.Run, "ok", x.OK, "exit_code", x.ExitCode,
 		"seconds", x.Seconds, "tail", x.Tail, "pre_existing", x.PreExisting, "skipped", x.Skipped,
-		"inconclusive", x.Inconclusive, "unfit", unfit)
+		"inconclusive", x.Inconclusive, "unfit", unfit, "left_to_ci", x.LeftToCI)
 }
 
 // FromDict is the result `ToDict` wrote, as a run's result file and a kept build hold it.
@@ -79,6 +83,7 @@ func FromDict(g *pyjson.Object) *GateResult {
 		Skipped:      py.OrStr(g.Get("skipped"), ""),
 		Inconclusive: g.Truthy("inconclusive"),
 		Unfit:        pyjson.Strings(g.GetOr("unfit", []any{})),
+		LeftToCI:     g.Truthy("left_to_ci"),
 	}
 }
 
@@ -88,7 +93,8 @@ var RunGate = runGate
 // runGate runs the gate's command, or each of its parts in order (`config.Gate.Parts`), inside the
 // gate's time: `timeout_minutes`, or `timeoutS` when that is less. The parts share that one budget:
 // the first to fail ends the gate with its exit code, and when the time runs out the part that was
-// running and those after it are the result's `Unfit`.
+// running and those after it are the result's `Unfit`. When at least one part finished and none of
+// the unfit ones tests a crate the change touches, the result is `LeftToCI`.
 func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int /* = None */) *GateResult {
 	started := time.Now()
 	limit := gate.TimeoutMinutes * 60
@@ -103,6 +109,7 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 	var output string
 	var code int
 	var unfit []string
+	leftToCI := false
 	for i, part := range parts {
 		left := budget - time.Since(started)
 		var proc completed
@@ -117,10 +124,12 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		if proc.timedOut {
 			output += py.DecodeReplace(proc.stdout) + "\n" + py.DecodeReplace(proc.stderr) + fmt.Sprintf("\n(timed out after %ds)", limit)
 			code = TimedOut
+			leftToCI = len(gate.Parts) > 0 && i > 0
 			for _, later := range parts[i:] {
 				if later.Name != "" {
 					unfit = append(unfit, later.Name)
 				}
+				leftToCI = leftToCI && !later.Touched
 			}
 			break
 		}
@@ -140,6 +149,7 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		Seconds:  py.RoundN(time.Since(started).Seconds(), 1),
 		Tail:     redact.Redact(py.SliceFrom(output, -TailChars), nil),
 		Unfit:    unfit,
+		LeftToCI: leftToCI,
 	}
 }
 
@@ -197,6 +207,9 @@ func Table(results []*GateResult) string {
 			verdict = "skipped (" + r.Skipped + ")"
 		case r.OK:
 			verdict = "pass"
+		case r.Inconclusive && r.LeftToCI:
+			verdict = "passed every group of the crates the change touches; out of time for the rest, left to CI" +
+				" (did not fit: " + strings.Join(r.Unfit, ", ") + ")"
 		case r.Inconclusive:
 			verdict = "timed out: inconclusive, left to CI"
 			note := fmt.Sprintf("**%s** ran out of time after %.0fs", r.Name, r.Seconds)

@@ -104,6 +104,7 @@ GitHub's runners have no IPv6.
 | Secret | What it is | Read by |
 | --- | --- | --- |
 | `CODE_PEPPER` | The Workers' pepper, its one copy that can be read back, since a Worker's secret cannot ([deploy-cloudflare.md](deploy-cloudflare.md) section 3) | no workflow: a person setting it on a new Worker |
+| `CF_ANALYTICS_TOKEN` | The dev dashboard's Cloudflare API token, with Account Analytics: Read and Zone Analytics: Read for jackioh.com only, so its Worker can answer `GET /api/admin/traffic` (#6025). A Cloudflare Worker secret on both admin Workers, set by a person (apps/admin/README.md, Left to a person) | no workflow: a person setting it on both admin Workers |
 
 ## Variables
 

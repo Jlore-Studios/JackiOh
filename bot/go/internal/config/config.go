@@ -546,10 +546,12 @@ type Gate struct {
 	Parts []GatePart
 }
 
-// GatePart is one command of a gate that runs in parts: a group's name and its command.
+// GatePart is one command of a gate that runs in parts: a group's name and its command. Touched: it
+// tests a crate the change touches (`gates.Order`), or it is the one command that tests every crate.
 type GatePart struct {
-	Name string
-	Run  string
+	Name    string
+	Run     string
+	Touched bool
 }
 
 func NewGate(name, run string, timeoutMinutes int) *Gate {
