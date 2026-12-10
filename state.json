@@ -17612,9 +17612,11 @@
         "by": "`muse` (medium)",
         "sha": "ca025a11e130a01a22cf47711d861c917b62e2c9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T21:31:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T22:01:49Z",
         "family": "muse",
@@ -17624,6 +17626,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: site Worker wakes server for real CORS preflight only, refuses NUL path segments itself\"} -->\n- What changed and why: the site Worker now refuses the two junk requests that used to boot the container for a 404. `isRoutedRequest` takes a required `preflight` boolean, so an `OPTIONS` passes only with `Access-Control-Request-Method` (the same test the server's CORS layer makes); `matchesRoute` d\u2026\n- How I tested it (commands I ran, what they printed):\n- - `pnpm exec vitest run --project edge` \u2014 5 files, 250 tests passed, including new `R6416000` tests: every-route OPTIONS unrouted without the header / routed with it; `%00` false, `%2500`/`%E0`/`%ZZ` true; worker-level headerless OPTIONS and `GET /api/catalog/%00` get 404 with static security heade\u2026\n- - `pnpm --dir apps/edge typecheck` \u2014 clean; `pnpm exec eslint apps/edge` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 3228 rulings, 7534 proofs, 86020 citations: ok; `cargo fmt --check` \u2014 clean.\n- Decisions the issue did not settle, with the rejected alternative:\n- - Required `preflight: boolean`, no default \u2014 a default `false` would let a future caller silently revive the gap; passing headers/Request was rejected to keep `routing.ts` runtime-free.\n- - Header presence only, no `Origin` check \u2014 the server treats any such OPTIONS as a preflight, so checking `Origin` would refuse requests the server answers.\n- - `PROBE_PATH` stays first \u2014 a preflight-shaped probe (e.g. header-carrying OPTIONS to `/api/.env`) is still refused; locked by a test.\n- - Extracted a `decodeName` helper instead of inline try/catch (eslint `no-useless-assignment`); no behavior difference.\n- Reviewer look-twice: line 47 of `apps/edge/src/routing.ts` holds the `\"\\u0000\"` escape \u2014 an earlier edit wrote a literal NUL byte there, which I replaced and verified byte-free with Python (`file` reports clean JavaScript source).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6416 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6416/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6416,
       "kind": "review",
       "live": "reviewing",
