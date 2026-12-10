@@ -109,6 +109,7 @@ describe("adminApi", () => {
       "/api/admin/players/p-1/matches?before=1760000000000_e0000000-0000-4000-8000-000000000001",
       undefined,
     ],
+    ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["traffic1", (api) => api.traffic(1), "GET", "/api/admin/traffic?days=1", undefined],
     ["traffic7", (api) => api.traffic(7), "GET", "/api/admin/traffic?days=7", undefined],
     ["traffic30", (api) => api.traffic(30), "GET", "/api/admin/traffic?days=30", undefined],

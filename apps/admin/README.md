@@ -64,6 +64,16 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   and the last starts and stops, newest first (`GET /api/admin/awake`, above). The other tabs' reads wake
   the server, so Overview reads awake alone; the e2e server has no such route (the Worker answers it), so
   there it shows the 404's message.
+- **Live** (`src/tabs/live.tsx`, order 10; `src/Live.tsx`, #6023, R6023000): the games the server holds
+  now, each with its mode, seats (a bot or the co-op AI marked), turn, start, time since its last action,
+  watchers and whether it is finished (a finished one stays listed through its rematch window), then the
+  people online, the open sockets by kind with the dev's own share, and each queue's depth and longest
+  wait (`GET /api/admin/live`). It reads awake first: asleep, it says "The server is asleep: no games,
+  nobody online" and reads nothing else, and a failed awake read shows its message and reads nothing
+  else, so the tab never wakes the server by itself. Awake, it reads live at once and every
+  `LIVE_POLL_MS` (ten seconds) through `usePoll`, and stops once an answer shows no game in play and no
+  socket but the dev's own: it then reads "Nobody is on. Click to refresh", which asks awake again.
+  `online` counts the dev too, so the stop reads the sockets.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
   `scope=local`); then **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore
@@ -190,6 +200,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
 - `src/Players.test.tsx`: a submitted name lists the accounts and choosing one lists its matches, typing
   alone sends nothing, the refusal word for word, Older, and a newer search dropping an older answer.
+- `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
+  stop when nobody else is on, and its click; no live read after the idle wait (fake timers).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
@@ -221,7 +233,9 @@ drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `me
 `admin-sign-out`, `admin-status` (with `data-state`), the tab bar `admin-tabs` with one `admin-tab-<id>`
 per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per tab, the poll's `admin-paused`
 ("Paused. Click to refresh"), the chart's `admin-chart` with `admin-chart-value`, and per section `admin-account-*`, `admin-awake-*`
-(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
+(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-live`
+with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
+`admin-live-match` (with `data-match-id`, `data-finished`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`

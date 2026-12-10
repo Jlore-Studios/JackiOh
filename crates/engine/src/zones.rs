@@ -339,7 +339,7 @@ pub struct AcceptsStackCardOptions {
 }
 
 /// §3.2, B5 E21: can a Stack card top it? Not if held (R64, B3.1 rule 6), carrying (R446) or Locked to plays
-/// (R688).
+/// (R688), nor, for a play, in the Black Hole's lane (R3554000).
 pub fn accepts_stack_card(
     state: &GameState,
     slot: impl Into<ZoneSlot>,
@@ -358,6 +358,10 @@ pub fn accepts_stack_card(
     }
     // R3554002, R4221001: nor onto a voided zone; a move there (an animated card going home) does nothing.
     if crate::geometry::is_void(state, slot) {
+        return false;
+    }
+    // R3554000: no play enters the hole; a move or rotation into it still lands and is swallowed.
+    if options.move_ != Some(true) && crate::geometry::in_hole(state, slot) {
         return false;
     }
     slot.row == Row::Units || carried_at(state, slot).is_none()
