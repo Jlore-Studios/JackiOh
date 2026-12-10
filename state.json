@@ -15369,13 +15369,6 @@
     "6382": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48583742342",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-10T15:59:19Z",
-        "until": "2026-12-10T16:29:19Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T15:59:06Z",
         "difficulty": "hard",
@@ -15384,6 +15377,21 @@
         "why": "Rule 2 (the AI): the change goes into crates/ai/src/duos.rs, both the Duos AI's decision struct (DuosDecision) and the gate's per-game loop, and it also needs a ruling, spec \u00a713.7 and the Python analysis loader"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6389,
+          6362,
+          6361
+        ],
+        "building": [],
+        "ends": "2026-12-10T18:02:22Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-10T16:02:22Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T15:50:01Z",
