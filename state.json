@@ -6284,14 +6284,26 @@
       "verdict_rounds": 1
     },
     "6024": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-8",
+      "owner_since": "2026-12-10T17:33:14Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-10T01:22:53Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "run_id": "pending:781c7d0c-1796923937",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T17:33:14Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "6025": {
       "action": "build",
@@ -16579,9 +16591,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T17:32:01Z",
+    "at": "2026-12-10T17:33:14Z",
     "url": "",
-    "what": "revise #6363 on claude-1"
+    "what": "plan #6024 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T17:13:35Z",
