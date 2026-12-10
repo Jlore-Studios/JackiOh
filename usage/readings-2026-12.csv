@@ -9280,3 +9280,8 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-10T20:39:34Z,claude-6,stream,call,48631975348,25,2026-12-10T21:40:00Z,,,allowed,70,,
 2026-12-10T20:44:42Z,claude-6,stream,call,48631975348,25,2026-12-10T21:40:00Z,,,allowed,100,,
 2026-12-10T21:23:49Z,claude-6,stream,call,48631975348,26,2026-12-10T21:40:00Z,,,allowed,100,,
+2026-12-10T21:18:46Z,claude-8,ping,before,48649717761,46,2026-12-10T23:10:00Z,,,allowed,85,,
+2026-12-10T21:19:21Z,claude-8,stream,call,48649717761,47,2026-12-10T23:10:00Z,,,allowed,85,,
+2026-12-10T21:27:56Z,claude-8,stream,call,48649717761,48,2026-12-10T23:10:00Z,,,allowed,85,,
+2026-12-10T20:45:34Z,muse-1,usage-command,before,48643381999,1,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,
+2026-12-10T20:55:58Z,muse-1,usage-command,call,48643381999,1,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,
