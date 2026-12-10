@@ -10490,12 +10490,13 @@
     "what": "review #6283 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-10T00:44:13Z",
+    "at": "2026-12-10T00:53:00Z",
     "notes": [
-      "delivered review #6281 on muse-2 (run 48441454766): approved",
-      "delivered build #6272 on muse-1 (run 48433462394): built",
-      "started review #6282 on muse-1 (run 48442765843)",
-      "nothing more to start: nothing is queued"
+      "#6281: green and waiting for a person to merge it, so `muse-2` gives up its claim on it",
+      "delivered build #6276 on muse-3 (run 48433616870): built",
+      "started review #6283 on muse-3 (run 48443876480)",
+      "nothing more to start: nothing is queued",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11199,7 +11200,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T00:44:13Z",
+  "loop_tick": "2026-12-10T00:53:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
