@@ -13139,6 +13139,13 @@
     "6339": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:45:08Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Only the Python analysis loader, its tests and its README change; none of the engine, AI, cross-crate, migration or 40-file lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
