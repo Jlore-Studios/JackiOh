@@ -13020,17 +13020,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/admin/README.md",
+            "apps/admin/src/tabs.test.ts"
+          ],
+          "from": "e7af386aafdca9e7fc93868cd28af17cb08e87e2",
+          "main": "00ded86e3feb4f6911ea3017fcd0cd938adcd368"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "48605334902",
+            "provider": "claude-7",
+            "run": "48662716984",
             "tier": "strong"
           }
         ],
-        "sha": "e7af386aafdca9e7fc93868cd28af17cb08e87e2",
+        "sha": "578c5689c377e80bba18bb7d74f6f4efe05e6260",
         "tiers": {
           "claude": "strong"
         }
