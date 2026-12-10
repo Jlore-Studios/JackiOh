@@ -39521,7 +39521,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6377": {
+        "at": "2026-12-10T15:07:39Z",
+        "why": "LobbyPanel words create/join refusals at catch time (LobbyPanel.tsx:90,99) and renders raw (:196) while liveError stores raw (:73) and words at render (:119), with zh-CN.json:4423 proving the staleness Chinese readers see."
+      }
+    },
     "auto_approved": [
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
