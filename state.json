@@ -12015,15 +12015,8 @@
       "taken_asks": []
     },
     "6313": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48476125858",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-10T05:11:28Z",
-        "until": "2026-12-10T05:41:28Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T05:11:16Z",
         "difficulty": "medium",
@@ -12042,10 +12035,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6313/crates/server/src/api/queue.rs\", \"offset\": 680, \"limit\": 100}\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- spec next 6313 2>&1 | tail -3; ls spec/pending | head; sed -n 770,840p crates/server/tests/api/queue.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6313; ls spec/pending | head; ls spec/rulings | grep -E '^R(6313|5159|897)' ; cat spec/rulings/R5159000.md; grep -n \\\"r897000\\\\|r5159000\\\\|mod \\\\|sea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6313; cat spec/pending/5717.md | head -5; sed -n 496,520p crates/server/tests/api/queue.rs; sed -n 660,700p crates/server/tests/api/queue.rs; sed -n \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6313/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One helper, two callers.** `crates/server/src/api/queue.rs` has the catalog branch (`:697-720`) wi\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is about 20 lines in crates/server's try_pair, one test and one ruling note, in about four files with no engine, AI, migration or cross-crate contract involved.\"} -->\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-6313/d41220ae-1aa9-419e-8696-d8cf09f108e5/tasks/buf6whj7p.output\", \"limit\": 5}\n- said: `cargo jackioh spec next 6313` returned `R6313000`, which is the id the plan already uses. The plan in `.bot-plan.md` stands as written. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is about 20 lines in crates/server's try_pair, one test and one ruling no\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-10T04:59:44Z",
       "owner_why": "it plans it",
@@ -12058,9 +12050,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-10T04:53:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48476125858",
+      "run_id": "pending:ae9af523-1796879948",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T04:59:44Z",
+      "started_at": "2026-12-10T05:19:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12329,9 +12321,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T05:18:54Z",
+    "at": "2026-12-10T05:19:51Z",
     "url": "",
-    "what": "build #6312 on muse-4"
+    "what": "build #6313 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T04:50:41Z",
