@@ -40935,12 +40935,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6401": {
-        "at": "2026-12-10T19:20:32Z",
-        "why": "Confirmed lookup awaits the DB door before claiming (guesses.rs:79-80), so spent callers cost a lookup and lobby reads can write (lobby/mod.rs:283-298), while the peek keeps the same 429s."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T19:20:59Z",
       "2026-12-09T19:21:57Z",
@@ -40997,7 +40992,8 @@
       "2026-12-10T15:36:25Z",
       "2026-12-10T15:37:27Z",
       "2026-12-10T15:37:27Z",
-      "2026-12-10T19:06:30Z"
+      "2026-12-10T19:06:30Z",
+      "2026-12-10T19:20:34Z"
     ],
     "decided": [
       {
