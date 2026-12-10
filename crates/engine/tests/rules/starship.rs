@@ -1391,3 +1391,119 @@ mod r2249000_a_dormant_starship_arrives_in_the_middle_of_the_backrow {
         assert_eq!(ship_zone(&s), (Row::Units, 1));
     }
 }
+
+mod r6300000_a_dormant_starship_never_enters_the_black_holes_lane {
+    use super::*;
+    use jackioh_engine::geometry::BlackHole;
+
+    /// p1's turn 9 under a Black Hole in lane 3: plains in unit lanes 1, 2 and 4, the Reborn piece phoenix in 5,
+    /// countdown Traps in `backrow`, lane 3 empty in both rows and lane 2's backrow zone Locked; phoenix is
+    /// bolted and is back before it fuses (R1852000), so no zone outside the hole's lane is open.
+    fn hull_under_the_hole(backrow: &[i32]) -> Scenario {
+        let traps: Vec<Value> = backrow
+            .iter()
+            .map(|lane| json!({ "def": countdown.id, "lane": lane }))
+            .collect();
+        let mut s = board_with_backrow(
+            "p1",
+            json!([bolt.id]),
+            json!([
+                { "def": plain.id, "lane": 1 },
+                { "def": plain.id, "lane": 2 },
+                { "def": plain.id, "lane": 4 },
+                { "def": phoenix.id, "lane": 5 },
+            ]),
+            json!(traps),
+            json!([plain.id]),
+            json!([]),
+        );
+        s.state_mut().black_hole = Some(BlackHole::new(BLACK_HOLE_LANE, None));
+        lock_zone(
+            s.state_mut(),
+            ZoneSlot {
+                player: P1,
+                row: Row::Backrow,
+                lane: 2,
+            },
+        );
+        let phoenix_id = id_at(&s, P1, 5);
+        bolt_at(&mut s, &phoenix_id);
+        assert_eq!(id_at(&s, P1, 5), phoenix_id, "Reborn refilled lane 5");
+        s
+    }
+
+    /// The card's zone, on the field.
+    fn zone_of(s: &Scenario, id: &str) -> (Row, i32) {
+        match s.card(id).zone.clone() {
+            Zone::Field { row, lane, .. } => (row, lane),
+            other => panic!("{id} is not on the field: {other:?}"),
+        }
+    }
+
+    /// Nothing of p1's stands in the hole's lane, in either row.
+    fn hole_lane_empty(s: &Scenario) {
+        assert!(s.unit(P1, BLACK_HOLE_LANE).is_none(), "unit lane 3 is empty");
+        assert!(
+            s.backrow(P1, BLACK_HOLE_LANE).is_none(),
+            "backrow lane 3 is empty"
+        );
+    }
+
+    /// Launches p1's hull and asserts it is a launched Starship, still in `zone` after the state check.
+    fn launched_and_kept(s: &mut Scenario, id: &str, zone: (Row, i32)) {
+        launch(s, id);
+        assert!(s.state().black_hole.is_some(), "the hole still stands");
+        assert!(is_launched_starship(s.card(id)), "the hull launched");
+        assert_eq!(zone_of(s, id), zone, "the hole did not swallow it");
+        hole_lane_empty(s);
+    }
+
+    #[test]
+    fn r6300000_with_only_a_locked_zone_left_outside_the_black_holes_lane_the_hull_takes_it_and_survives_its_launch()
+     {
+        let mut s = hull_under_the_hole(&[1, 4, 5]);
+        let ship = ship_of(&s, P1);
+        assert_eq!(zone_of(&s, &ship.id), (Row::Backrow, 2));
+        assert!(is_locked(
+            s.state(),
+            ZoneSlot {
+                player: P1,
+                row: Row::Backrow,
+                lane: 2,
+            }
+        ));
+        assert_eq!(piece_defs(&ship), vec![phoenix.id.clone()]);
+        hole_lane_empty(&s);
+        launched_and_kept(&mut s, &ship.id, (Row::Backrow, 2));
+    }
+
+    #[test]
+    fn r6300000_with_every_zone_outside_the_black_holes_lane_taken_the_hull_stacks_on_lane_2_and_survives_its_launch()
+     {
+        let mut s = hull_under_the_hole(&[1, 2, 4, 5]);
+        let beneath = s
+            .state()
+            .players
+            .p1
+            .units
+            .iter()
+            .flatten()
+            .flatten()
+            .find(|card| card.def_id == plain.id && matches!(card.zone, Zone::Field { lane: 2, .. }))
+            .map(|card| card.id.clone())
+            .expect("lane 2's plain");
+        let ship = ship_of(&s, P1);
+        assert_eq!(zone_of(&s, &ship.id), (Row::Units, 2));
+        assert_eq!(id_at(&s, P1, 2), ship.id, "the Starship tops lane 2");
+        let slot = ZoneSlot {
+            player: P1,
+            row: Row::Units,
+            lane: 2,
+        };
+        let pile = pile_at(s.state(), slot).expect("lane 2's pile").clone();
+        assert_eq!(pile.len(), 2);
+        assert_eq!(pile[1].id, beneath, "the plain lies beneath the Starship");
+        hole_lane_empty(&s);
+        launched_and_kept(&mut s, &ship.id, (Row::Units, 2));
+    }
+}
