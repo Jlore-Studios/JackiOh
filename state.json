@@ -15165,7 +15165,8 @@
     "6378": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T15:07:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6379": {
       "owner": "muse-4",
@@ -39619,13 +39620,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T20:52:40Z",
-        "number": 5351,
-        "title": "Patch: a game found on a freshly woken server no longer sends its waiting player to a game that does not exist yet",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T20:53:19Z",
         "number": 5353,
         "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
@@ -41055,6 +41049,13 @@
         "at": "2026-12-10T15:07:58Z",
         "number": 6377,
         "title": "Patch: the lobby panel words its create and join refusals when it draws them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:08:08Z",
+        "number": 6378,
+        "title": "Patch: quests and Infinite Assault share one countdown helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
