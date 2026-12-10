@@ -1,9 +1,10 @@
 // R3025000: `/account`'s other ways to sign in, against a stubbed `fetch`.
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AUTH_MESSAGES, startIdentityLink } from "../net/auth.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { AUTH_MESSAGES, AuthError, startIdentityLink } from "../net/auth.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -55,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -130,6 +132,69 @@ describe("R3025000 linking on the account screen", () => {
     render(<LinkedAccounts token={TOKEN} />);
     expect(screen.queryByTestId(linkedTestid.notice)).toBeNull();
     expect(screen.queryByTestId(linkedTestid.error)).toBeNull();
+  });
+});
+
+describe("R711000 the link notice and refusal follow the reader's language", () => {
+  const UNLINKED = "Unlinked. It no longer signs in to this account.";
+  const LINKED = "Linked. You can sign in with it now.";
+
+  it("R711000 a language switch re-words the link notice and refusal", async () => {
+    // The notice after an unlink.
+    serve([
+      { identity_id: "id-email", provider: "email" },
+      { identity_id: "id-google", provider: "google" },
+    ]);
+    render(<LinkedAccounts token={TOKEN} />);
+    await settle();
+    fireEvent.click(screen.getByTestId(linkedTestid.unlink));
+    await waitFor(() => {
+      expect(screen.getByTestId(linkedTestid.notice)).toHaveTextContent(UNLINKED);
+    });
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(linkedTestid.notice)).toHaveTextContent("已取消关联。它不再能登录这个账号。");
+    cleanup();
+    resetLocaleForTests();
+
+    // The refusal of a link that failed at once.
+    vi.mocked(startIdentityLink).mockRejectedValueOnce(new AuthError("linkRefused"));
+    serve([{ identity_id: "id-email", provider: "email" }]);
+    render(<LinkedAccounts token={TOKEN} />);
+    await settle();
+    fireEvent.click(screen.getByTestId(linkedTestid.link));
+    await waitFor(() => {
+      expect(screen.getByTestId(linkedTestid.error)).toHaveTextContent(AUTH_MESSAGES.linkRefused);
+    });
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(linkedTestid.error)).toHaveTextContent("无法关联那个账号。它可能已经关联了另一个 JackiOh 账号。");
+    cleanup();
+    resetLocaleForTests();
+
+    // The two results read on mount.
+    serve([{ identity_id: "id-email", provider: "email" }]);
+    holdLinkResult("failed");
+    render(<LinkedAccounts token={TOKEN} />);
+    expect(screen.getByTestId(linkedTestid.error)).toHaveTextContent(AUTH_MESSAGES.linkRefused);
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(linkedTestid.error)).toHaveTextContent("无法关联那个账号。它可能已经关联了另一个 JackiOh 账号。");
+    await settle();
+    cleanup();
+    resetLocaleForTests();
+
+    holdLinkResult("linked");
+    render(<LinkedAccounts token={TOKEN} />);
+    expect(screen.getByTestId(linkedTestid.notice)).toHaveTextContent(LINKED);
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(linkedTestid.notice)).toHaveTextContent("已关联。现在可以用它登录了。");
+    await settle();
   });
 });
 

@@ -38,6 +38,7 @@ type Fixture = { code: string; jsx?: boolean };
 // `no-restricted-syntax` selectors have no generic fixture: each one's line, by its message's start. An
 // entry with none fails the test, so a new ban brings its fixture.
 const SYNTAX_FIXTURES: [string, Fixture][] = [
+  ["No translated sentence in React state", { code: 'setError(t("x"));\n' }],
   ["No raw HTML in JSX", { code: 'export const x = <div dangerouslySetInnerHTML={{ __html: "" }} />;\n', jsx: true }],
   ["No innerHTML assignment", { code: 'el.innerHTML = "";\n' }],
   ["No outerHTML assignment", { code: 'el.outerHTML = "";\n' }],
@@ -144,4 +145,30 @@ describe("eslint.config.js's no-restricted-* bans (#6030)", () => {
     }
     expect(failures).toEqual([]);
   }, 120_000);
+});
+
+describe("R711000 a translated sentence kept in React state (#6399)", () => {
+  const PATH = "apps/web/src/game/zz-probe.ts";
+  const MESSAGE = "No translated sentence in React state";
+
+  async function hits(code: string): Promise<boolean> {
+    const [result] = await eslint.lintText(code, { filePath: join(ROOT, PATH) });
+    return result!.messages.some((m) => m.ruleId === "no-restricted-syntax" && m.message.startsWith(MESSAGE));
+  }
+
+  it("R711000 reports t() as a setter's or useState's argument, a branch of one, or an arrow's body, and leaves a closure that translates later alone", async () => {
+    for (const code of [
+      'setError(t("x"));',
+      'useState(cond ? t("x") : null);',
+      'useState(cond && t("x"));',
+      'useState(cond || t("x"));',
+      'useState(() => t("x"));',
+      'setNotice(() => t("x"));',
+    ]) {
+      expect(await hits(code), code).toBe(true);
+    }
+    for (const code of ['setStatus({ say: () => t("x") });', 'setError("x");', 'setError(authMessageOf(cause));', 'const text = t("x");']) {
+      expect(await hits(code), code).toBe(false);
+    }
+  });
 });

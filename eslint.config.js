@@ -158,6 +158,17 @@ export default defineConfig(
           message:
             "No new Function: a player's text must never become code (#4016).",
         },
+        {
+          // #6399: a language switch redraws the client and remounts nothing, so a sentence translated into state stays
+          // in the old language. Matches `t()` as a setter's or `useState`'s argument, a branch of a `?:`, `&&` or `||`
+          // argument, and an updater's or lazy initializer's arrow body; a closure that translates later is left alone.
+          selector:
+            "CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > CallExpression[callee.name='t'], " +
+            "CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > :matches(ConditionalExpression, LogicalExpression) > CallExpression[callee.name='t'], " +
+            "CallExpression[callee.name=/^(set[A-Z][A-Za-z]*|useState)$/] > ArrowFunctionExpression > CallExpression[callee.name='t']",
+          message:
+            "No translated sentence in React state: keep the English sentence, or a StatusLine (apps/web/src/statusLine.ts), and translate when drawing, as `{t(notice)}` (R711000).",
+        },
       ],
       // This list replaces #4013's for the files both blocks name, so it restates `Math.random` (#6030).
       "no-restricted-properties": ["error", MATH_RANDOM, ...HTML_SINK_PROPERTIES],
