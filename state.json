@@ -15222,6 +15222,8 @@
       }
     },
     "6363": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T10:06:47Z",
@@ -15235,8 +15237,11 @@
         "trail": "tern\": \"per.?million|commentDensity|comment_density|CommentDensity\", \"path\": \"bot/go\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"(?i)comment.{0,20}(density|ceiling|ratio)\", \"output_mode\": \"files_with_matches\", \"glob\": \"!target/**\"}\n- Bash: {\"command\": \"grep -n -i \\\"comment\\\" crates/tools/README.md | head -20; grep -n -i \\\"density\\\\|ceiling\\\" crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Read how the comment check is run\u2026\n- Bash: {\"command\": \"cargo jackioh comments report --json 2>/dev/null | python3 -c \\\"\\nimport json,sys\\nd=json.load(sys.stdin)\\nc=json.load(open('crates/tools/comment-density.json'))\\nfor k in ('crates/serve\u2026\n- Bash: {\"command\": \"cargo jackioh comments report --json 2>/dev/null | head -c 800\", \"description\": \"Look at the report's JSON shape\", \"timeout\": 600000}\n- said: Every unit is under its ceiling: crates/server is at 126250 ppm against 126495, and apps/admin at 63325 against 75992. Now the server suite.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6026/7a2783be-6f0d-4b6e-8d3f-40be12130ffb/tasks/bog9qznxg.output | tail -30\", \"description\": \"Check the server suite's progress\"}\n- said: While the suite runs, I'll check whether a \"Patch:\" pull request needs a patch fragment.\n- Bash: {\"command\": \"ls crates/cards/patches/ | head; ls crates/cards/patches/pending 2>/dev/null | head; git log --stat -3 --format='--- %s' -- crates/cards/patches/pending | head -30\", \"description\": \"See \u2026\n- Bash: {\"command\": \"cat crates/cards/patches/pending/a-cast-unit-that-enters-giga-is-announced-in-the-zone-it.json; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Read a pen\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6026/docs/issues-and-patches.md\", \"offset\": 115, \"limit\": 70}\n- said: No card data ships, so no fragment is needed. The title keeps its `Patch:` prefix. I'll wait for the server suite.\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6026/7a2783be-6f0d-4b6e-8d3f-40be12130ffb/tasks/bog9qznxg.output ] || ! pgrep -f \\\"cargo test -p jackioh-server\\\" >/dev/null\u2026\n- said: The whole server suite passed: 181 lib, 2114 server, 849 store and the export tests. Next, the tools acceptance suite, which runs the comment-density, purity and README scans.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance --color never 2>&1 | grep -E \\\"^test result|FAILED|panicked|^failures|---- \\\" | head -40; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"R\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | tail -5; pnpm --dir apps/admin typecheck 2>&1 | tail -3; pnpm exec eslint apps/admin apps/edge 2>&1 | tail -5; echo eslint-exit $?\", \"descript\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | grep -E \\\"Test Files|Tests |FAIL\\\" | head\", \"description\": \"Show the admin test totals\", \"timeout\": 600000}\n- said: serverRoutes.ts was regenerated in `apps/edge`, so I'll run the edge tests and typecheck too.\n- Bash: {\"command\": \"pnpm exec vitest run --project edge 2>&1 | grep -E \\\"Test Files|Tests |FAIL\\\" | head; pnpm --dir apps/edge typecheck 2>&1 | tail -3; echo tc-exit ${PIPESTATUS[0]}; git diff apps/edge/src\u2026\n- Bash: {\"command\": \"docker rm -f jk6026pg 2>&1; docker ps --format '{{.Names}}' | head\", \"description\": \"Remove the scratch Postgres container\"}\n- Bash: {\"command\": \"grep -rn \\\"jackioh-pg-test\\\" crates/server/tests/ scripts/ 2>/dev/null | head -3; docker ps --format '{{.Names}} {{.Status}} {{.CreatedAt}}'\", \"description\": \"Check where the other conta\u2026\n- Bash: {\"command\": \"sed -n 40,75p crates/server/tests/sql/run.sh; grep -n \\\"trap\\\\|docker rm\\\\|KEEP\\\" crates/server/tests/sql/run.sh\", \"description\": \"Read how run.sh manages its container\"}\n- said: My sql/run.sh run left that container running, as the script does by design. I'll remove it.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test\", \"description\": \"Remove the SQL test run's container\"}\n- Bash: {\"command\": \"until ! pgrep -f \\\"test -p jackioh-tools --test acceptance\\\" >/dev/null; do sleep 15; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6026/7a2783be-6f0d-4b6e-8d3f-40be12130f\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6026/7a2783be-6f0d-4b6e-8d3f-40be12130ffb/tasks/besdtdypc.output\", \"description\": \"Read the acceptance results\"}\n- said: Acceptance passed, 88 of 88. My wait loop is still running because `pgrep -f` matches its own command line, so I'll stop it.\n- Bash: {\"command\": \"pkill -f \\\"until ! pgrep -f\\\" ; sleep 1; pgrep -fa \\\"until ! pgrep\\\" || echo stopped\", \"description\": \"Stop the leftover wait loop\"}\n- tool error: Exit code 144\n- said: The loop has stopped. Last come the spec, patches, classify and fmt checks.\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; cargo fmt --check && echo FMT-OK\", \"description\": \"Run spec check, patches check and fmt check\", \"tim\u2026\n- Bash: {\"command\": \"git rev-parse --verify -q origin/main >/dev/null && echo has-origin; timeout 580 cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"description\": \"Run classify against\u2026\n- said: classify reports `Internal` with no claim needed. I'll finish the notes and reread the ruling so the report matches it.\n- Bash: {\"command\": \"cat spec/rulings/R6026000.md; cat spec/pending/6026.md; git diff --stat | tail -3\", \"description\": \"Read the ruling note and diff size\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+\\\"\\\"\\\"## State\\n\\n- Run 2 (build, opus): done. Everything in the plan is built\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's Statistics tab shows games, players, retention and the economy by day, one stored row a day\", \"next_model\": \"opus\"} --> ## What changed and why Issue #6026 asks the dev dashboard to show how the game is doing day by day, without scan\u2026"
       },
       "issue": 6026,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T12:23:00Z",
         "from_run": "48521583166",
         "gates": [
           {
@@ -15344,7 +15349,11 @@
         "source": "build",
         "until": "2026-12-10T12:51:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-10T12:21:46Z",
+      "run_id": "pending:2e4acca7-1796905343",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16405375563,
@@ -15362,6 +15371,9 @@
         "provider": "claude-7",
         "run": "48521583166"
       },
+      "started_at": "2026-12-10T12:23:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -15375,9 +15387,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T12:11:01Z",
+    "at": "2026-12-10T12:23:00Z",
     "url": "",
-    "what": "review #6361 on claude-8"
+    "what": "review #6363 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T12:07:33Z",
