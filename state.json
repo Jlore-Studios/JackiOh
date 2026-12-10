@@ -10414,13 +10414,9 @@
     "what": "suggestions (ai) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-10T01:08:12Z",
+    "at": "2026-12-10T01:16:54Z",
     "notes": [
-      "started suggest on muse-1 (run 48445955312)",
-      "started suggest on muse-2 (run 48446027720)",
-      "started suggest on claude-6 (run 48446112234)",
-      "nothing more to start: nothing is queued",
-      "#6284: typed it Task"
+      "#6282: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11124,7 +11120,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T01:08:12Z",
+  "loop_tick": "2026-12-10T01:16:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
