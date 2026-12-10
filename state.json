@@ -20990,13 +20990,6 @@
       ],
       "tokens_spent": [
         {
-          "at": "2026-11-25T03:20:30Z",
-          "cache": 460269,
-          "cost": 0.578,
-          "input": 16,
-          "output": 5218
-        },
-        {
           "at": "2026-11-25T03:35:18Z",
           "cache": 1081750,
           "cost": 0.9797,
@@ -22388,14 +22381,21 @@
           "cost": 2.739,
           "input": 106,
           "output": 40096
+        },
+        {
+          "at": "2026-12-10T03:17:06Z",
+          "cache": 22142,
+          "cost": 0.0632,
+          "input": 2,
+          "output": 167
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-10T03:40:00Z",
-          "utilization": 0.08
+          "utilization": 0.09
         },
-        "observed_at": "2026-12-10T02:45:36Z",
+        "observed_at": "2026-12-10T03:17:06Z",
         "status": "allowed"
       }
     },
@@ -38384,6 +38384,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-10T03:09:25Z,claude-4,ping,before,48462018162,9,2026-12-10T03:40:00Z,,,allowed,100,,"
+    ]
   },
   "version": 1
 }
