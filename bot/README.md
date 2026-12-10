@@ -1388,8 +1388,11 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      `timeout_minutes` (15): the groups of the crates the diff touches first, then the rest in CI's
      order, and no group when every Rust line is off. Whatever the harness cannot read runs
      everything. A check that runs out of time is inconclusive: it blocks nothing, never runs again
-     on `main`, and CI decides; the run's summary names the groups that did not fit. Each delivery
-     counts it, and a check that ran out of time in most of its last twenty builds (11) gets one
+     on `main`, and CI decides; the run's summary names the groups that did not fit. A run that
+     passed every group of the crates the diff touches and ran out of time only in the others leaves
+     those to CI, and is not counted as running out of time (#6310): a broad change turns on groups
+     no 15 minutes holds, and CI runs them anyway. Each delivery counts the rest, and a check that ran
+     out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once
      ([`go/internal/deliver/gatetimeouts.go`](go/internal/deliver/gatetimeouts.go)). On the bot's
      machine a run skips checks marked `"machine": false` (clippy and the tests), which CI runs, and
