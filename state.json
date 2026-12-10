@@ -15439,9 +15439,15 @@
     "what": "review #6361 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T13:43:27Z",
+    "at": "2026-12-10T13:51:20Z",
     "notes": [
-      "runner gate: started 0 of 3 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered revise #6361 on claude-8 (run 48554746822): built",
+      "delivered revise #6356 on claude-7 (run 48553296172): approved",
+      "delivered revise #6359 on claude-4 (run 48551343703): built",
+      "started review #6359 on claude-4 (run 48561849658)",
+      "started review #6361 on claude-8 (run 48562014532)",
+      "nothing more to start: nothing is queued",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (89 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -16147,7 +16153,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T13:43:27Z",
+  "loop_tick": "2026-12-10T13:51:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
