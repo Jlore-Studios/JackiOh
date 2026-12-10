@@ -14826,6 +14826,8 @@
       }
     },
     "6360": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T10:58:17Z",
@@ -14839,8 +14841,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them\"} -->\n- ## What changed\n- Refusals and the dungeon patch notice are now worded when drawn, never stored:\n- - New [statusLine.ts](/home/runner/work/_temp/work/item-6333/apps/web/src/statusLine.ts): `StatusLine = { say: () => string }`, moved unchanged out of `DeckEditor.tsx` (which now imports it, no behavior change).\n- - [dungeon/store.ts](/home/runner/work/_temp/work/item-6333/apps/web/src/dungeon/store.ts): `notice` is the `\"patchEndedRun\"` flag instead of the translated sentence; `start`/`act`/`buyLevel` return `StatusLine | null`. Store-owned literals sit inside `say` as `() => t(\"\u2026\")`; engine/binding English\u2026\n- - [assault/store.ts](/home/runner/work/_temp/work/item-6333/apps/web/src/assault/store.ts): same treatment for `start`/`act`/`tryAgain` (`assaultCreate`, `assaultReduce`, midnight and terminal literals included) and `commitAction`.\n- - Screens hold `StatusLine` and draw `say()`: [StartScreen.tsx](/home/runner/work/_temp/work/item-6333/apps/web/src/dungeon/start/StartScreen.tsx) (notice flag mapped to `t(\u2026)` at draw; live setup-memo refusal still engine English, translated with `t()` at draw), [RunScreen.tsx](/home/runner/work/_\u2026\n- ## How you tested it\n- - A temporary repro test confirmed the bug first (stored English refusal and notice stayed English after `setLocale(\"zh-CN\")`), then was deleted.\n- - `pnpm exec vitest run` on: both store tests, `StartScreen`, `RunScreen`, `FightScreen`, `DayScreen`, new `AssaultPage.test.tsx`, `i18n.test.ts` (literal-coverage + memo-deps scans), deckbuilder `browse`/`DeckWorkshop`, and dependent `DungeonPage`/route/page-title/dialog tests \u2014 all green, includi\u2026\n- - `pnpm exec tsc`, `pnpm exec eslint` on all 18 touched/new files, `cargo fmt --check`, `cargo jackioh spec check` (3225 rulings, 7528 proofs: ok). No Rust files changed, so no crate tests or clippy delta.\n- ## Decisions the issue did not settle\n- - Fixed dungeon `FightScreen` too, though the plan listed four screens: it held the identical one-way `t(answer.refusal)`-at-draw pattern (rejected alternative: leave a known instance of the exact bug being fixed). No locale-switch test was added for it; the `say()` + `useLocale()` mechanism is pro\u2026\n- - `DungeonNotice` is a single-flag union; the start screen maps it with a ternary whose else branch is unreachable (`never`), keeping the English literal directly inside `t()` so the zh-CN scan still sees it (rejected: a helper returning the sentence, which would hide the literal from the scan).\n- - `step`/`commitAction` discriminate refusal vs. state with `\"say\" in x` instead of `typeof` checks (rejected: keeping `Core | string` helpers and wrapping only at the boundary, which would split the wording rule across two layers).\n- - `AssaultPage.test.tsx` mocks `useAssault` with a controllable fake, matching how the other screen tests inject fakes, rather than driving the real store.\n- ## Look twice\n- - `StartScreen.tsx` notice ternary (`dungeon.notice === \"patchEndedRun\" ? t(\u2026) : dungeon.notice`) \u2014 the else arm is `never` by construction.\n- - `RunScreen.test.tsx`'s `fakeDungeon` now calls `t(refusal)` in `say`, mirroring the store; English-only assertions are unaffected since `t()` returns English unchanged in the default locale.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6333 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6333/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6333,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T11:58:54Z",
         "from_run": "48530537140",
         "gates": [
           {
@@ -14941,7 +14946,14 @@
         "source": "build",
         "until": "2026-12-10T12:25:59Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T11:55:59Z",
+      "run_id": "pending:f580fe31-1796903792",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T11:58:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -14955,9 +14967,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T11:47:55Z",
+    "at": "2026-12-10T11:58:54Z",
     "url": "",
-    "what": "revise #6346 on claude-1"
+    "what": "review #6360 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T11:44:02Z",
