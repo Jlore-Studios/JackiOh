@@ -37212,7 +37212,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6331": {
+        "at": "2026-12-10T08:23:04Z",
+        "why": "Confirmed: DuosRoute.tsx:248 passes `&& !watching`, so opening the replay stops usePlayAgain's reads (:183) and its goToMatch. The 1v1 table keeps a RematchWatcher mounted beside its replay for this case (match.tsx:458-464). R2092000:44-45 says it reads 'while the result is up', so the plan should update that line."
+      }
+    },
     "auto_approved": [
       "2026-12-09T06:46:48Z",
       "2026-12-09T09:04:55Z",
