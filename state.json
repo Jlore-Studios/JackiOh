@@ -11893,9 +11893,11 @@
         "by": "`claude` (strong)",
         "sha": "434de937edf6dd01a12b62c3a6b1a18c11de27bc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T03:24:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T04:11:04Z",
         "family": "claude",
@@ -11905,6 +11907,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 3p spec/01-overview.md; sed -n 3p spec/07-tokens.md; sed -n 164p spec/07-tokens.md\"}\n- Grep: {\"pattern\": \"TOKENS_NOTE|r1177001\", \"path\": \"crates/cards/tests/cross/catalog.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(path, line, pairs):\\n L=open(path).read().split('\\\\n')\\n s=L[line-1]\\n for a,b in pairs:\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\n L[\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='scripts/ci-scope.sh'\\ns=open(p).read()\\na=\\\"# test reads spec/07-tokens.md's table of tokens, radiant_stats.rs\\\"\\nassert s.count(a)==1\\ns=s.replace(a,\\\"# test reads s\u2026\n- Bash: {\"command\": \"grep -n \\\"^ set:\\\" crates/cards/src/census.rs\"}\n- said: Now write the test.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/tests/cross/catalog.rs'\\ns=open(p).read()\\nanchor=\\\"mod faces_that_change_more_than_text_b2_7_e40 {\\\"\\nassert s.count(anchor)==1\\nnew='''/// SPEC \\u00a71\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6301/94ddb801-7e58-473e-8a6b-d3311fdac45d/tasks/bz9f2wspj.output; do sleep 10; done; tail -20 /tm\u2026\n- said: Passing. Now the mutation checks, fmt, clippy, spec check and the web test.\n- Bash: {\"command\": \"cp spec/01-overview.md /tmp/o.bak; cp spec/07-tokens.md /tmp/t.bak\\nsed -i '3s/their 227 tokens/their 217 tokens/' spec/01-overview.md\\ncargo test -p jackioh-cards --test cards sections_\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head; (cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5); cargo jackioh spec check 2>&1 | tail -5; cargo jackioh catalog check 2>&1 | ta\u2026\n- Bash: {\"command\": \"sh scripts/ci-scope.sh --help 2>&1 | head -3; pnpm --dir apps/web test src/net/ci-scope.test.ts 2>&1 | tail -8\", \"timeout\": 600000}\n- said: Clippy flags `n % 10 == 0`; use `is_multiple_of`.\n- Bash: {\"command\": \"sed -i 's/_ if n % 10 == 0 => TENS/_ if n.is_multiple_of(10) => TENS/' crates/cards/tests/cross/catalog.rs\\ncargo fmt --check 2>&1 | head; cargo clippy -p jackioh-cards --all-targets -- \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the spec's token totals count the ten Terminus Starships that Stinkyscape++ Balance Changes I added, and a test holds them to the census\"} --> \u00a71 and \u00a77 now give 227 tokens, and a new cards test holds both sentences to `census::CENSUS`. ## What changed \u2026"
       },
+      "interruptions": 0,
       "issue": 6301,
       "kind": "review",
       "live": "reviewing",
