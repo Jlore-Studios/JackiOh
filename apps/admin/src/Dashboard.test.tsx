@@ -1,4 +1,5 @@
 // From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
+// One tab is mounted at a time, so each suite opens the tab its section sits under first.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +9,7 @@ import { UNREACHABLE_MESSAGE, adminApi } from "./api.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
+import { tabs } from "./tabs.ts";
 import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
@@ -15,6 +17,7 @@ import { BARS, CLEAR_PARTS } from "./types.ts";
 import { SHIPPED_SETS } from "./wire.ts";
 
 function open(routes: Record<string, Route> = {}) {
+  window.location.hash = "";
   const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
   const onSignOut = vi.fn();
   const user = userEvent.setup();
@@ -26,19 +29,105 @@ const status = (): HTMLElement => screen.getByTestId(testids.status);
 
 const refusal = (message: string): Route => ({ status: 400, body: { error: { code: "invalid_request", message } } });
 
-/** Waits for the reads a section makes on opening. */
-async function loaded(): Promise<void> {
+async function openTab(user: ReturnType<typeof userEvent.setup>, id: string): Promise<void> {
+  await user.click(screen.getByTestId(testids.tab(id)));
+}
+
+/** Waits for the Overview tab's reads. */
+async function loadedOverview(): Promise<void> {
+  await screen.findByTestId(testids.awakeState);
+}
+
+/** Waits for the Account tab's reads (holdings and rating). */
+async function loadedAccount(): Promise<void> {
   await screen.findByTestId(testids.ratingValue("constructed"));
-  await screen.findAllByTestId(testids.leaderboardRow);
-  await screen.findAllByTestId(testids.newsRow);
-  await screen.findAllByTestId(testids.auditRow);
   await screen.findAllByTestId(testids.questRow);
 }
+
+/** Waits for the Leaderboard tab's reads. */
+async function loadedLeaderboard(): Promise<void> {
+  await screen.findAllByTestId(testids.leaderboardRow);
+}
+
+/** Waits for the News tab's reads. */
+async function loadedNews(): Promise<void> {
+  await screen.findAllByTestId(testids.newsRow);
+}
+
+/** Waits for the Audit tab's reads. */
+async function loadedAudit(): Promise<void> {
+  await screen.findAllByTestId(testids.auditRow);
+}
+
+describe("Tabs", () => {
+  it("opens on Overview, with a tile per tab", async () => {
+    open();
+    await loadedOverview();
+    expect(screen.getByTestId(testids.tab("overview"))).toHaveAttribute("aria-selected", "true");
+    for (const tab of tabs) {
+      expect(screen.getByTestId(testids.tab(tab.id))).toHaveTextContent(tab.title);
+    }
+    for (const id of ["account", "leaderboard", "news", "audit"]) {
+      expect(screen.getByTestId(testids.overviewTile(id))).toHaveTextContent(id === "account" ? "Account" : id[0]?.toUpperCase() + id.slice(1));
+    }
+  });
+
+  it("opening a tab issues only that tab's reads", async () => {
+    const { fake, user } = open();
+    await loadedOverview();
+    const getCalls = (): string[] => fake.calls.filter((call) => call.method === "GET").map((call) => call.url);
+    expect(getCalls()).toEqual(["/api/admin/awake"]);
+    await openTab(user, "account");
+    await loadedAccount();
+    const accountGets = getCalls();
+    expect(accountGets).toContain("/api/wallet");
+    expect(accountGets).toContain("/api/quests");
+    expect(accountGets).toContain("/api/admin/rating");
+    expect(accountGets).not.toContain("/api/admin/leaderboard?ladder=constructed");
+    expect(accountGets).not.toContain("/api/admin/news");
+    expect(accountGets).not.toContain("/api/admin/audit");
+    await openTab(user, "leaderboard");
+    await loadedLeaderboard();
+    expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
+  });
+
+  it("keeps the tab in the URL hash across a reload", async () => {
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
+    expect(window.location.hash).toBe("#/news");
+  });
+
+  it("opens the hash's tab on boot, and falls back to Overview for an unknown hash", async () => {
+    window.location.hash = "#/leaderboard";
+    const fake = fakeFetch({ ...dashboardRoutes() });
+    const onSignOut = vi.fn();
+    const user = userEvent.setup();
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} />);
+    await loadedLeaderboard();
+    expect(screen.getByTestId(testids.tab("leaderboard"))).toHaveAttribute("aria-selected", "true");
+    expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
+    void user;
+    void fake;
+  });
+
+  it("falls back to Overview for an unknown hash", async () => {
+    window.location.hash = "#/nope";
+    const fake = fakeFetch({ ...dashboardRoutes() });
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} />);
+    await loadedOverview();
+    expect(screen.getByTestId(testids.tab("overview"))).toHaveAttribute("aria-selected", "true");
+    expect(fake.sent("GET", "/api/admin/awake")).toHaveLength(1);
+  });
+});
 
 describe("Account", () => {
   it("shows who the server says the account is, and Sign out signs out", async () => {
     const { onSignOut, user } = open();
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     expect(screen.getByTestId(testids.accountUsername)).toHaveTextContent("devname");
     expect(screen.getByTestId(testids.accountProfileId)).toHaveTextContent("p-dev");
     expect(screen.getByTestId(testids.accountStrict)).toHaveTextContent(/^Yes/u);
@@ -48,8 +137,10 @@ describe("Account", () => {
   });
 
   it("every request carries the account's token", async () => {
-    const { fake } = open();
-    await loaded();
+    const { fake, user } = open();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     expect(fake.calls.length).toBeGreaterThan(0);
     for (const call of fake.calls) expect(call.headers["authorization"]).toBe("Bearer dev-token");
   });
@@ -58,7 +149,7 @@ describe("Account", () => {
 describe("#6022 Server", () => {
   it("shows asleep since its last stop, and every start and stop newest first", async () => {
     open();
-    await loaded();
+    await loadedOverview();
     const state = await screen.findByTestId(testids.awakeState);
     expect(state).toHaveTextContent(`Asleep since ${when(AT + 4000)}`);
     expect(state).toHaveAttribute("data-running", "false");
@@ -76,7 +167,7 @@ describe("#6022 Server", () => {
         body: { ...ASLEEP, running: true, startedAt: AT + 3000, lastRequestAt: AT + 5000, sleepsAt: AT + 9000, inFlight: 0 },
       },
     });
-    await loaded();
+    await loadedOverview();
     const state = await screen.findByTestId(testids.awakeState);
     expect(state).toHaveTextContent(`Awake since ${when(AT + 3000)}`);
     expect(screen.getByTestId(testids.awakeLastRequest)).toHaveTextContent(when(AT + 5000));
@@ -86,7 +177,7 @@ describe("#6022 Server", () => {
 
   it("shows the Worker's refusal word for word", async () => {
     open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
-    await loaded();
+    // No awake state answers a refusal, so wait for the error itself.
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
       "Access said no.",
     );
@@ -95,8 +186,10 @@ describe("#6022 Server", () => {
 
 describe("Holdings and Dev tools", () => {
   it("shows the account's Jlore and held quests", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     expect(screen.getByTestId(testids.walletJlore)).toHaveTextContent("1234");
     const rows = screen.getAllByTestId(testids.questRow);
     expect(rows.map((row) => row.dataset["questId"])).toEqual(["q-1", "q-2"]);
@@ -104,15 +197,19 @@ describe("Holdings and Dev tools", () => {
   });
 
   it("offers every shipped set's track", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     const options = within(screen.getByTestId(testids.set)).getAllByRole("option");
     expect(options.map((option) => option.getAttribute("value"))).toEqual([...SHIPPED_SETS]);
   });
 
   it("Give XP sends the chosen set and the typed amount, and the status line shows the answer", async () => {
     const { fake, user } = open({ "POST /api/dev/xp": { body: { track: { setId: "Classic", xp: 250, level: 2, rewardsClaimed: 1 } } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.selectOptions(screen.getByTestId(testids.set), "Classic");
     await user.type(screen.getByTestId(testids.xpInput), "250");
     await user.click(screen.getByTestId(testids.xpGive));
@@ -125,7 +222,9 @@ describe("Holdings and Dev tools", () => {
 
   it("Give Jlore sends the typed amount", async () => {
     const { fake, user } = open({ "POST /api/dev/jlore": { body: { jlore: 1734 } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.type(screen.getByTestId(testids.jloreInput), "500");
     await user.click(screen.getByTestId(testids.jloreGive));
     await waitFor(() => {
@@ -143,7 +242,9 @@ describe("Holdings and Dev tools", () => {
       ...CLEAR_PARTS.map((part): [string, string] => [testids.clear(part), `/api/dev/clear/${part}`]),
     ];
     const { fake, user } = open(Object.fromEntries(tools.map(([, path]) => [`POST ${path}`, { body: { written: 3 } }])));
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     for (const [testid, path] of tools) {
       await user.click(screen.getByTestId(testid));
       await waitFor(() => {
@@ -157,7 +258,9 @@ describe("Holdings and Dev tools", () => {
 
   it("Complete quest sends the held quest chosen", async () => {
     const { fake, user } = open({ "POST /api/dev/quests/q-2/complete": { body: { completed: "q-2", jlore: 20, xp: 40 } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     const select = screen.getByTestId(testids.questSelect);
     expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(
       QUESTS.quests.map((quest) => quest.title),
@@ -171,7 +274,9 @@ describe("Holdings and Dev tools", () => {
 
   it("shows a refusal word for word", async () => {
     const { user } = open({ "POST /api/dev/jlore": refusal("Jlore is a positive whole number.") });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.click(screen.getByTestId(testids.jloreGive));
     await waitFor(() => {
       expect(status()).toHaveAttribute("data-state", "failed");
@@ -179,24 +284,29 @@ describe("Holdings and Dev tools", () => {
     expect(status()).toHaveTextContent("Jlore is a positive whole number.");
   });
 
-  it("holds every action while a request is out", async () => {
+  it("holds every action of the open tab while a request is out", async () => {
     const { user } = open({ "POST /api/dev/fill": "never" });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.click(screen.getByTestId(testids.fill));
     expect(status()).toHaveTextContent("Working…");
-    for (const testid of [testids.xpGive, testids.jloreGive, testids.questGive, testids.ratingSet("random"), testids.newsPost]) {
+    for (const testid of [testids.xpGive, testids.jloreGive, testids.questGive, testids.ratingSet("random")]) {
       expect(screen.getByTestId(testid), testid).toBeDisabled();
     }
   });
 
-  it("an answered request reads every section again", async () => {
+  it("an answered request reads the open tab again", async () => {
     const { fake, user } = open({ "POST /api/dev/fill": { body: { cards: 300, cosmetics: 80 } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
     const before = reads();
     await user.click(screen.getByTestId(testids.fill));
     await waitFor(() => {
-      expect(reads()).toBe(before + Object.keys(dashboardRoutes()).length - 2);
+      // The Account tab reads wallet, quests and rating again.
+      expect(reads()).toBe(before + 3);
     });
   });
 
@@ -206,7 +316,9 @@ describe("Holdings and Dev tools", () => {
         throw new Error("boom");
       },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
     const before = reads();
     await user.click(screen.getByTestId(testids.fill));
@@ -219,8 +331,10 @@ describe("Holdings and Dev tools", () => {
 
 describe("Rating", () => {
   it("shows each ladder's rating, deviation, volatility, hand-set flag and earned rating", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     expect(screen.getByTestId(testids.ratingValue("constructed"))).toHaveTextContent("1800");
     expect(screen.getByTestId(testids.ratingDeviation("constructed"))).toHaveTextContent("50.12");
     expect(screen.getByTestId(testids.ratingVolatility("constructed"))).toHaveTextContent("0.06");
@@ -235,8 +349,10 @@ describe("Rating", () => {
   });
 
   it("offers Reset to earned only on a hand-set ladder", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     expect(screen.getByTestId(testids.ratingReset("constructed"))).toBeInTheDocument();
     expect(screen.queryByTestId(testids.ratingReset("random"))).toBeNull();
   });
@@ -246,7 +362,9 @@ describe("Rating", () => {
       "PUT /api/admin/rating": { body: { ladders: [] } },
       "POST /api/admin/rating/reset": { body: { ladders: [] } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.type(screen.getByTestId(testids.ratingInput("random")), "1650.5");
     await user.click(screen.getByTestId(testids.ratingSet("random")));
     await waitFor(() => {
@@ -263,7 +381,9 @@ describe("Rating", () => {
 
   it("shows the server's range when it refuses a rating", async () => {
     const { user } = open({ "PUT /api/admin/rating": refusal("A rating is a number from 100 to 3000.") });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
     await user.type(screen.getByTestId(testids.ratingInput("constructed")), "99999");
     await user.click(screen.getByTestId(testids.ratingSet("constructed")));
     await waitFor(() => {
@@ -274,8 +394,10 @@ describe("Rating", () => {
 
 describe("Leaderboard", () => {
   it("shows every row, people and bots marked, a bot's strength and persona beside it, a hand-set rating marked", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "leaderboard");
+    await loadedLeaderboard();
     const rows = screen.getAllByTestId(testids.leaderboardRow);
     expect(rows.map((row) => [row.dataset["profileId"], row.dataset["kind"]])).toEqual(
       CONSTRUCTED.rows.map((row) => [row.profileId, row.kind]),
@@ -296,7 +418,6 @@ describe("Leaderboard", () => {
     expect(placing).toHaveTextContent("Person");
     expect(placing).toHaveTextContent("Normal · placements 3/10");
     expect(screen.getByTestId(testids.leaderboardSeason)).toHaveTextContent("Season 2026-11");
-    // Read-only: a row holds no control.
     for (const row of rows) {
       expect(within(row).queryAllByRole("button")).toEqual([]);
       expect(row.querySelector("input, select, textarea")).toBeNull();
@@ -305,7 +426,9 @@ describe("Leaderboard", () => {
 
   it("switches ladder", async () => {
     const { fake, user } = open();
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "leaderboard");
+    await loadedLeaderboard();
     expect(screen.getByTestId(testids.ladder("constructed"))).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByTestId(testids.ladder("random")));
     await waitFor(() => {
@@ -318,8 +441,10 @@ describe("Leaderboard", () => {
 
 describe("News posts", () => {
   it("lists every post as plain text, newest first, a taken-down one without Take down", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     const rows = screen.getAllByTestId(testids.newsRow);
     expect(rows.map((row) => row.dataset["postId"])).toEqual(NEWS.posts.map((post) => post.id));
     const [live, gone] = rows;
@@ -334,14 +459,18 @@ describe("News posts", () => {
   });
 
   it("says a post pays no reward", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     expect(screen.getByTestId(testids.news)).toHaveTextContent(NO_REWARD_NOTE);
   });
 
   it("Post sends the title and summary as typed, and clears the form once posted", async () => {
     const { fake, user } = open({ "POST /api/admin/news": { status: 201, body: { post: NEWS.posts[0] } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     await user.type(screen.getByTestId(testids.newsTitle), "Server move");
     await user.type(screen.getByTestId(testids.newsSummary), "We move tonight. Expect a short break!");
     await user.click(screen.getByTestId(testids.newsPost));
@@ -358,7 +487,9 @@ describe("News posts", () => {
 
   it("keeps the form and shows the server's words when it refuses a post", async () => {
     const { user } = open({ "POST /api/admin/news": refusal("A summary is one or two sentences.") });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     await user.type(screen.getByTestId(testids.newsTitle), "T");
     await user.type(screen.getByTestId(testids.newsSummary), "no stop");
     await user.click(screen.getByTestId(testids.newsPost));
@@ -370,7 +501,9 @@ describe("News posts", () => {
 
   it("Take down sends the post's id", async () => {
     const { fake, user } = open({ "DELETE /api/admin/news/n-2": { body: { post: { ...NEWS.posts[0], takenDownAt: AT } } } });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     await user.click(screen.getByTestId(testids.newsTakeDown));
     await waitFor(() => {
       expect(fake.sent("DELETE", "/api/admin/news/n-2")).toHaveLength(1);
@@ -397,7 +530,9 @@ describe("News posts", () => {
             };
       },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
     await user.click(screen.getByTestId(testids.newsTakeDown));
     await waitFor(() => {
       expect(status()).toHaveTextContent("That post is taken down already.");
@@ -416,8 +551,10 @@ describe("News posts", () => {
 
 describe("Audit", () => {
   it("lists every action with its request, before and after as JSON text", async () => {
-    open();
-    await loaded();
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     const rows = screen.getAllByTestId(testids.auditRow);
     expect(rows.map((row) => row.dataset["actionId"])).toEqual(["7", "6"]);
     const [latest, older] = rows;
@@ -428,24 +565,27 @@ describe("Audit", () => {
     expect(latest).toHaveTextContent(json(action?.before));
     expect(latest).toHaveTextContent(json(action?.after));
     expect(latest).toHaveTextContent(when(AT));
-    // An account that is gone is named by its profile id.
     expect(older).toHaveTextContent("p-gone");
     expect(older).toHaveTextContent("null");
   });
 
   it("names a deleted account as gone when both profileId and username are empty", async () => {
-    open({
+    const { user } = open({
       "GET /api/admin/audit": {
         body: { actions: [{ ...AUDIT.actions[0], id: 8, profileId: "", username: "" }], nextBeforeId: null },
       },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     expect(screen.getByTestId(testids.auditRow)).toHaveTextContent("an account that is gone");
   });
 
   it("Refresh reads it again", async () => {
     const { fake, user } = open();
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.click(screen.getByTestId(testids.auditRefresh));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(2);
@@ -457,7 +597,9 @@ describe("Audit", () => {
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.type(screen.getByTestId(testids.auditProfile), "p-dev");
     await user.type(screen.getByTestId(testids.auditRoute), "PUT /api/admin/rating");
     await user.click(screen.getByTestId(testids.auditApply));
@@ -486,7 +628,9 @@ describe("Audit", () => {
     const { fake, user } = open({
       "GET /api/admin/audit?before_id=6": { body: { actions: [older, oldest], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.click(screen.getByTestId(testids.auditOlder));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
@@ -508,7 +652,9 @@ describe("Audit", () => {
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.type(screen.getByTestId(testids.auditProfile), "p-dev");
     await user.type(screen.getByTestId(testids.auditRoute), "PUT /api/admin/rating");
     await user.click(screen.getByTestId(testids.auditApply));
@@ -533,7 +679,9 @@ describe("Audit", () => {
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
     await user.click(screen.getByTestId(testids.auditApply));
@@ -554,7 +702,9 @@ describe("Audit", () => {
     const { fake, user } = open({
       [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
     await user.click(screen.getByTestId(testids.auditApply));
@@ -582,7 +732,9 @@ describe("Audit", () => {
       [`GET /api/admin/audit?${window}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: 7 } },
       [`GET ${olderUrl}`]: { body: { actions: [older], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
     await user.click(screen.getByTestId(testids.auditApply));
@@ -608,7 +760,9 @@ describe("Audit", () => {
       "GET /api/admin/audit?profile_id=p-dev": refusal("The server is busy."),
       "GET /api/admin/audit?before_id=6": { body: { actions: [], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.type(screen.getByTestId(testids.auditProfile), "p-dev");
     await user.click(screen.getByTestId(testids.auditApply));
     await waitFor(() => {
@@ -619,13 +773,11 @@ describe("Audit", () => {
         within(screen.getByTestId(testids.audit)).getByTestId(testids.loadError),
       ).toHaveTextContent("The server is busy.");
     });
-    // The failed read keeps the old rows and their cursor.
     expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
     await user.click(screen.getByTestId(testids.auditOlder));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
     });
-    // No page pairs the old cursor with the new filter.
     expect(
       fake.calls.filter((call) => call.url.includes("before_id") && call.url.includes("profile_id")),
     ).toHaveLength(0);
@@ -651,7 +803,9 @@ describe("Audit", () => {
       "GET /api/admin/audit?before_id=6": () => gated,
       "GET /api/admin/audit?profile_id=p-dev": { body: { actions: [only], nextBeforeId: null } },
     });
-    await loaded();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
     await user.click(screen.getByTestId(testids.auditOlder));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
@@ -665,7 +819,6 @@ describe("Audit", () => {
     await act(async () => {
       resolveOlder({ body: { actions: [stale], nextBeforeId: 5 } });
     });
-    // The overtaken Older answer changes nothing.
     expect(screen.getAllByTestId(testids.auditRow).map((row) => row.dataset["actionId"])).toEqual(["9"]);
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });

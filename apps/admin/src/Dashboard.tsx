@@ -1,54 +1,45 @@
-// The dashboard, one page: Account, Server (#6022), Holdings and Dev tools, Rating, Leaderboard, News posts, Audit. One
-// request at a time (every action button waits while one is out); the status line shows its answer, and
-// each answer from the server, success or refusal, moves `revision`, so every section reads what the request left; no answer moves nothing.
+// The dashboard in tabs: Overview, then one slot per view to come, then
+// Account, Leaderboard, News, Audit. Only the open tab is mounted, so only its
+// reads issue; the tab lives in the URL hash, so a reload keeps it. One request
+// at a time (every action button waits while one is out); the status line shows
+// its answer, and each answer from the server, success or refusal, moves
+// `revision`, so the open tab reads again; no answer moves nothing.
 
-import { useCallback, useId, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
-import { Audit } from "./Audit.tsx";
-import { Awake } from "./Awake.tsx";
-import { Holdings } from "./Holdings.tsx";
-import { Leaderboard } from "./Leaderboard.tsx";
-import { News } from "./News.tsx";
-import { Rating } from "./Rating.tsx";
-import type { Run, SectionProps } from "./section.ts";
+import type { Run } from "./section.ts";
+import { tabs } from "./tabs.ts";
 import { testids } from "./testids.ts";
 import type { AdminMe } from "./types.ts";
 
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; text: string } | { kind: "failed"; text: string };
 
-function Account({ me, onSignOut }: { me: AdminMe; onSignOut: () => void }): ReactElement {
-  const ids = useId();
-  return (
-    <section data-testid={testids.account} aria-labelledby={`${ids}-heading`}>
-      <h2 id={`${ids}-heading`}>Account</h2>
-      <dl className="facts">
-        <dt>Username</dt>
-        <dd data-testid={testids.accountUsername}>{me.username}</dd>
-        <dt>Profile</dt>
-        <dd data-testid={testids.accountProfileId}>
-          <code>{me.profileId}</code>
-        </dd>
-        <dt>Strict server</dt>
-        <dd data-testid={testids.accountStrict}>
-          {me.strict ? "Yes: two-step sign-in is required, and a hand-set rating is off the public ladder" : "No"}
-        </dd>
-        <dt>Two-step sign-in</dt>
-        <dd data-testid={testids.accountSecondFactor}>{me.secondFactor ? "Yes" : "No"}</dd>
-      </dl>
-      <div className="row">
-        <button type="button" data-testid={testids.signOut} onClick={onSignOut}>
-          Sign out
-        </button>
-      </div>
-    </section>
-  );
+function tabFromHash(): string {
+  const id = window.location.hash.replace(/^#\/?/u, "");
+  return tabs.some((tab) => tab.id === id) ? id : "overview";
 }
 
 export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; onSignOut: () => void }): ReactElement {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [revision, setRevision] = useState(0);
+  const [openId, setOpenId] = useState<string>(() => tabFromHash());
   const busy = useRef(false);
+
+  useEffect(() => {
+    const onHash = (): void => {
+      setOpenId(tabFromHash());
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
+
+  const open = useCallback((id: string) => {
+    window.location.hash = `#/${id}`;
+    setOpenId(id);
+  }, []);
 
   const run = useCallback<Run>((action) => {
     if (busy.current) return;
@@ -68,18 +59,38 @@ export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; 
     );
   }, []);
 
-  const section: SectionProps = { api, revision, working: status.kind === "working", run };
+  const current = tabs.find((tab) => tab.id === openId) ?? tabs[0];
+  if (current === undefined) throw new Error("the dashboard has no tabs");
 
   return (
     <main data-testid={testids.dashboard}>
       <h1>JackiOh dev dashboard</h1>
-      <Account me={me} onSignOut={onSignOut} />
-      <Awake {...section} />
-      <Holdings {...section} />
-      <Rating {...section} />
-      <Leaderboard {...section} />
-      <News {...section} />
-      <Audit {...section} />
+      <nav data-testid={testids.tabs} aria-label="Dashboard tabs">
+        <div className="row" role="tablist">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={openId === tab.id}
+              data-testid={testids.tab(tab.id)}
+              onClick={() => {
+                open(tab.id);
+              }}
+            >
+              {tab.title}
+            </button>
+          ))}
+        </div>
+      </nav>
+      <current.Panel
+        api={api}
+        me={me}
+        onSignOut={onSignOut}
+        revision={revision}
+        working={status.kind === "working"}
+        run={run}
+      />
       <p
         className={`status ${status.kind}`}
         data-testid={testids.status}

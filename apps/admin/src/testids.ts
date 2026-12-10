@@ -33,6 +33,21 @@ export const testids = {
   status: "admin-status",
   loadError: "admin-load-error",
 
+  // Tabs (Dashboard.tsx, tabs.ts): the bar and one button per tab.
+  tabs: "admin-tabs",
+  tab: (id: string) => `admin-tab-${id}`,
+
+  // Overview (Overview.tsx): the tile grid and one tile per tab.
+  overview: "admin-overview",
+  overviewTile: (id: string) => `admin-overview-tile-${id}`,
+
+  // Polling (poll.tsx): the paused control.
+  paused: "admin-paused",
+
+  // Chart (Chart.tsx): the figure and the value under the pointer.
+  chart: "admin-chart",
+  chartValue: "admin-chart-value",
+
   // Account.
   account: "admin-account",
   accountUsername: "admin-account-username",
