@@ -11,6 +11,7 @@ mod card_lists;
 mod carried;
 mod catalog;
 mod changed;
+mod changed_sample;
 mod claims;
 mod classify;
 mod comments;
