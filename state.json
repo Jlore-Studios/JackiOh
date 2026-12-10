@@ -14532,6 +14532,8 @@
       }
     },
     "6350": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:55:10Z",
@@ -14545,8 +14547,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: group Shop, dungeon, practice and Market digits like the Jlore pill\"} -->\n- Every Jlore, Ember, score and XP amount now passes through `formatNumber` at its call site, so screens that printed bare digits read grouped like the Jlore pill and the run-over screen.\n- **What changed**\n- - Shop wallet, tile price, pack total, shortfalls and the confirm-dialog `total` (`Shop.tsx`, `FeaturedHero.tsx`, `PackDetail.tsx`); practice `+Jlore, +XP` line (`earning.ts`); purchases summary `price` (`routes/purchases.tsx`).\n- - Dungeon map HUD now uses the run-over screen's `Score: {score}` sentence, so Chinese readers get the existing `\u5206\u6570\uff1a` entry (`RunScreen.tsx`); TileScreens' five Coin/Ticket prices; `StartScreen` Embers and level cost; `store.ts` refusal cost; MarketPrompt `yuan()` helper plus both aria-labels.\n- - New scan in `i18n.test.ts`: any `t()` params object with a `jlore`, `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(\u2026)` call fails naming file and line, with a probe test proving it and a comment stating the fixed-list limit (`total`, `cost`, `gain` are grou\u2026\n- - Tests: new `R711000 grouped Shop wallet and ten-pack total` (2500 \u2192 grouped, ten-pack \u2192 grouped `1,000 Jlore`), updated 2000-total expectation to `formatNumber`; new `B31 the run map groups the score as the run-over screen does` (1234 grouped in English and `zh-CN`); new `R1303000 paid practice g\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts`: 14 passed, including the probe test and the clean-tree scan.\n- - `Shop.test.tsx` + `earning.test.ts`: 91 passed. `RunScreen` + `StartScreen` + `MarketPrompt` + `purchases`: 100 passed. `routes/shop` + `dungeon/store`: 74 passed.\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on all touched files clean; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3225 rulings). No spec change, no new ruling.\n- **Decisions the issue did not settle**\n- - Nested the new `describe` inside the existing R711000 block so it inherits the locale reset, rather than a top-level block.\n- - Left `Marketplace.tsx` `{n} Credits` / `{left}` alone: keys outside the scan list and not listed in the issue.\n- - Grouped Barter's `gain` aria-label by hand though it is outside the scan list, since the screen's amounts should read alike.\n- - Rejected alternative: grouping inside `fill()` \u2014 it would also regroup mana, counts and pity counters that must stay bare.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6332 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6332/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6332,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T09:52:46Z",
         "from_run": "48509250141",
         "gates": [
           {
@@ -14647,7 +14652,14 @@
         "source": "build",
         "until": "2026-12-10T10:17:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-10T09:47:04Z",
+      "run_id": "pending:f23a2f15-1796896331",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T09:52:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -14788,9 +14800,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:51:56Z",
+    "at": "2026-12-10T09:52:46Z",
     "url": "",
-    "what": "review #6349 on claude-1"
+    "what": "review #6350 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-10T09:26:56Z",
