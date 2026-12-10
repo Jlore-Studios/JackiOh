@@ -445,11 +445,13 @@
     "cargo tests": {
       "recent": [
         true,
+        true,
         true
       ]
     },
     "catalog": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -472,11 +474,13 @@
         false,
         false,
         false,
+        false,
         false
       ]
     },
     "rulings": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -486,6 +490,11 @@
     "rustfmt": {
       "recent": [
         false,
+        false
+      ]
+    },
+    "web tests": {
+      "recent": [
         false
       ]
     }
