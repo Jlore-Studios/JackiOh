@@ -375,7 +375,8 @@ class Workflow(unittest.TestCase):
 
     def test_the_probe_job_runs_its_shard_at_the_daily_probes_flags(self):
         """#6114: each shard runs scripts/pool-probe.sh --shard, whose cards flags are the feature and
-        the opt-levels crates/tools/tests/pool_probe.rs's cards leg builds with."""
+        the opt-levels crates/tools/tests/pool_probe.rs's cards leg builds with (`PROBE_FLAGS` and, since
+        jackioh-cards isn't in `TEST_PROFILE_PACKAGES`, `CARDS_LIB_OPT_LEVELS`)."""
         job = self.job("rust-pool-probe")
         self.assertIn("    name: rust (pool probe, cards ${{ matrix.shard }}/${{ strategy.job-total }})\n", job)
         self.assertIn("        shard: ${{ fromJSON(needs.changes.outputs.probe_cards_shards) }}\n", job)
@@ -383,8 +384,12 @@ class Workflow(unittest.TestCase):
         script = (REPO_ROOT / "scripts" / "pool-probe.sh").read_text(encoding="utf-8")
         cards = re.search(r'^CARDS="([^"]+)"$', script, re.M).group(1).split()
         probe = (REPO_ROOT / "crates" / "tools" / "tests" / "pool_probe.rs").read_text(encoding="utf-8")
-        flags = re.search(r"const PROBE_FLAGS: &\[&str\] = &\[(.*?)\];", probe, re.S).group(1)
-        words = re.findall(r'"([^"]+)"', flags)
+        words = []
+        for name in ("PROBE_FLAGS", "CARDS_LIB_OPT_LEVELS"):
+            flags = re.search(rf"const {name}: &\[&str\] = &\[(.*?)\];", probe, re.S).group(1)
+            words += re.findall(r'"([^"]+)"', flags)
+        held_back = re.search(r"const TEST_PROFILE_PACKAGES: &\[&str\] = &\[(.*?)\];", probe, re.S).group(1)
+        self.assertNotIn('"jackioh-cards"', held_back)
         for flag in ("--features", "--config"):
             held = [words[i + 1] for i, word in enumerate(words) if word == flag]
             self.assertTrue(held, flag)
