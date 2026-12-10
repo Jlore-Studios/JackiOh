@@ -10856,7 +10856,7 @@
       "verdict_rounds": 2
     },
     "6291": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T02:02:41Z",
@@ -10890,25 +10890,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is confined to `crates/tools` plus docs and a ruling. It touches no engine rules, no AI decisions, no migration and well under 40 files. Next I'll read the code.\n- Grep: {\"pattern\": \"PairedDifference|fn paired_difference|fn render_compare|decided_of|SCREEN_MIN_DECIDED|r1284000_compare\", \"path\": \"/home/runner/work/_temp/work/item-6291/crates/tools/src\", \"output_mode\":\u2026\n- Bash: {\"command\": \"ls spec/pending | head; ls spec/rulings | grep '^R4291\\\\|^R629' | head; cat spec/rulings/R4319000.md; sed -n 40,56p training/improve.md; sed -n 46,50p crates/tools/README.md; cargo jacki\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6291/crates/tools/src/stats.rs\", \"offset\": 795, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6291/crates/tools/src/arena.rs\", \"offset\": 1325, \"limit\": 45}\n- Bash: {\"command\": \"ls spec/pending | head; ls spec/rulings | grep '^R629' | head; ls spec/rulings | grep -c .; head -20 spec/rulings/R4319000.md; sed -n 44,52p training/improve.md; grep -n \\\"stats compare\\\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6291/1ef7dca9-3c72-4d80-9091-cebf553fe452/tasks/bkbohyu43.output | tail -3; ls spec/rulings | grep '^R629'; git log --oneline --dif\u2026\n- Bash: {\"command\": \"grep -rn \\\"PairedDifference\\\\|\\\\.paired\\\\b\\\" crates --include=*.rs | grep -v \\\"^crates/tools/src/stats.rs\\\" | head; grep -rln \\\"R1284000\\\" spec docs training crates/tools/README.md | gre\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6291/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Reuse, don't restate.** `decided_of` and `SCREEN_MIN_DECIDED` are both `pub(crate)` in `arena.rs`.\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools/src/stats.rs plus docs and one ruling (about 7 files) change, with no engine rules, no crates/ai decisions, no cross-crate contract and no migration, so no hard line holds.\"} -->\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6291/1ef7dca9-3c72-4d80-9091-cebf553fe452/tasks/bkbohyu43.output | cut -c1-200\"}\n- said: `cargo jackioh spec next 6291` printed `R6291000`, which is the number the plan already uses. The plan in `.bot-plan.md` stands as written. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools/src/stats.rs plus docs and one ruling (about 7 files) change, with no engine rules, no crates/ai d\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-10T01:45:42Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-10T04:06:17Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T02:02:45Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-2",
       "queued_at": "2026-12-10T01:41:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48451048993",
+      "run_id": "pending:47b247b0-1796875535",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T01:45:42Z",
+      "started_at": "2026-12-10T04:06:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11857,9 +11856,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T03:57:42Z",
+    "at": "2026-12-10T04:06:17Z",
     "url": "",
-    "what": "revise #6289 on muse-4"
+    "what": "build #6291 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-10T03:56:01Z",
