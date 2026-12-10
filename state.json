@@ -12450,6 +12450,13 @@
     "6320": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T06:21:21Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard-item line holds (not engine rules, AI, cross-crate design, migration, or ~40 files): one e2e script, its comments, and one unit test."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
