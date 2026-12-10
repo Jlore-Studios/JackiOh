@@ -13054,7 +13054,8 @@
     "6339": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T08:25:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6340": {
       "owner": "muse-3",
@@ -37402,13 +37403,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T14:20:53Z",
-        "number": 5242,
-        "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T16:10:53Z",
         "number": 5309,
         "title": "Patch: the AI prices a GIGA Field Spell in its hand where the play would set it, so it plays Laser Drill and Airblast Drill",
@@ -38838,6 +38832,13 @@
         "at": "2026-12-10T08:25:40Z",
         "number": 6338,
         "title": "Patch: the shadow watch's ids are held to the catalog, as the ban's are",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:25:47Z",
+        "number": 6339,
+        "title": "Patch: the analysis pass-2 frame reads capped games and winning plays",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
