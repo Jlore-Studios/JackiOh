@@ -617,6 +617,7 @@ cargo jackioh stats --patch v0.2.5 --out v0.2.5-dev.jsonl                   # a 
 target/release/jackioh-server stats-import v0.2.5-dev.jsonl                 # loaded; refused whole unless every line is a dev record
 target/release/jackioh-server stats-import --totals-only v0.2.5-dev.jsonl   # the same file as counts alone: no row per game, the file claimed once (R1976000)
 target/release/jackioh-server stats-import --totals-only --batch-name gather-day:2026-11-29:v0.2.5 day.jsonl   # claimed by the name, not the file; a day a version (R5363000, R5335000)
+target/release/jackioh-server stats-import --totals-only --batch-name gather-day:2026-11-29:v0.2.5 --newest-major-only day.jsonl   # staging's: leaves out a version shipped before the newest major (R6008000)
 target/release/jackioh-server stats-cards --source=dev --patch=v0.2.5       # read beside the same patch's live games
 target/release/jackioh-server stats-export --out=live.jsonl                 # the records still held in full, a line each, in id order
 target/release/jackioh-server stats-export --claims --out=claims.jsonl      # how practice claims ended, per UTC day and outcome (#2884)
