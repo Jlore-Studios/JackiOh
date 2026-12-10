@@ -6578,8 +6578,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-4",
-      "owner_since": "2026-12-10T12:54:41Z",
-      "owner_why": "its approval shipped `1312dced45d5`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-10T14:51:25Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T07:46:01Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -14689,14 +14689,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6080,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-10T13:54:45Z",
+      "queued_at": "2026-12-10T14:51:25Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "48561849658",
@@ -14718,10 +14718,17 @@
         "provider": "claude-4",
         "run": "48551343703"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-10T13:56:07Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-10T14:51:25Z",
+        "until": "2026-12-10T15:21:25Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -14742,17 +14749,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6356
-        ],
-        "ends": "2026-12-10T16:14:16Z",
-        "from_run": "48561849658",
-        "head": "8cf27226d6c49770174458b67a118e229ecd3685",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-10T14:14:16Z"
       }
     },
     "6360": {
