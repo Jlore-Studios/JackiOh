@@ -15067,6 +15067,17 @@
         "tiers": {
           "muse": "medium"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          6361
+        ],
+        "ends": "2026-12-10T16:49:26Z",
+        "from_run": "48568230275",
+        "head": "124c79d83c0882425e0fa7f217b114b831556fe0",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-10T14:49:26Z"
       }
     },
     "6363": {
