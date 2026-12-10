@@ -2,11 +2,13 @@
 // routes (routes.ts) go to the site's Worker via the `SITE` binding, and every other path is a 404, so
 // admin.jackioh.com reaches nothing else of the server. Cloudflare Access guards the hostname, and the
 // server checks the token, `DEV_PROFILE_IDS` and (when strict) aal2 on every route. #6022: this Worker checks
-// Access's token for `AWAKE_PATH`, which never reaches the server (access.ts).
+// Access's token for `AWAKE_PATH`, which never reaches the server (access.ts). #6028: it answers `PIPELINE_PATH` itself,
+// with the same check, from GitHub and the data branch (pipeline.ts), and never calls `SITE`, so no container wakes.
 
 import { ACCESS_TOKEN_HEADER, accessVerified, fetchAccessCerts } from "./access.ts";
 import { SECURITY_HEADERS } from "./headers.ts";
-import { AWAKE_PATH, forwards, TRAFFIC_PATH } from "./routes.ts";
+import { pipelineAnswer } from "./pipeline.ts";
+import { AWAKE_PATH, PIPELINE_PATH, forwards, TRAFFIC_PATH } from "./routes.ts";
 import { trafficResponse } from "./traffic.ts";
 
 export { forwards } from "./routes.ts";
@@ -17,6 +19,8 @@ export interface Env {
   SITE: Fetcher;
   /** #6022: the Access application's AUD tag (a secret). */
   ACCESS_AUD?: string;
+  /** #6028: a fine-grained token, read-only (Contents, Actions and Issues) on this repository (a secret). */
+  GITHUB_READ_TOKEN?: string;
   /** #6025: Cloudflare's API token (Account Analytics: Read, Zone Analytics: Read), a secret. */
   CF_ANALYTICS_TOKEN?: string;
 }
@@ -44,9 +48,25 @@ async function accessRefused(request: Request, env: Env): Promise<Response | nul
   return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");
 }
 
+
+/** #6028: no method but GET, and Access's token as for the awake route; the answer is held by this Worker, not by a browser or a proxy. */
+async function pipeline(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET") {
+    return Response.json(
+      { error: { code: "method_not_allowed", message: "The pipeline is read with GET." } },
+      { status: 405, headers: { ...SECURITY_HEADERS, Allow: "GET" } },
+    );
+  }
+  const refusal = await accessRefused(request, env);
+  if (refusal !== null) return refusal;
+  return Response.json(await pipelineAnswer(env), { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    // Ahead of the `/api/admin/` prefix, which would forward it.
+    if (pathname === PIPELINE_PATH) return pipeline(request, env);
     if (!forwards(request.method, pathname)) return notFound();
     if (pathname === AWAKE_PATH) {
       return (await accessRefused(request, env)) ?? env.SITE.fetch(request);
