@@ -16,7 +16,7 @@ import { useReducedMotion } from "../economy/FillBar.tsx";
 import "../economy/spend.css";
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { buyPack, type BoughtPackResponse } from "../net/api.ts";
 import { messageOf } from "../net/errors.ts";
 import { navigate, paths } from "../net/navigate.ts";
@@ -225,11 +225,11 @@ export default function PackDetail({
           ))}
         </div>
         <p className="shop-detail__total" data-testid={shopTestid.total}>
-          {t("{price} Jlore", { price: total })}
+          {t("{price} Jlore", { price: formatNumber(total) })}
         </p>
         {short > 0 ? (
           <p className="notice" data-testid={shopTestid.shortfall(pack)}>
-            {t("Short by {shortfall} Jlore", { shortfall: short })}
+            {t("Short by {shortfall} Jlore", { shortfall: formatNumber(short) })}
           </p>
         ) : null}
         <div className="account-actions">
@@ -258,7 +258,7 @@ export default function PackDetail({
           title={t("Buy {count} × {pack} for {total} Jlore?", {
             count: qty,
             pack: packName(pack),
-            total,
+            total: formatNumber(total),
           })}
           onClose={cancel}
           sheet={sheet}

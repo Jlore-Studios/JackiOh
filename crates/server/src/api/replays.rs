@@ -33,8 +33,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::{Instant, timeout_at};
 
 use crate::actor::engine::{self, EngineState, Pinned};
-use crate::actor::match_actor::last_boards_of;
-use crate::actor::registry::dealt_for;
+use crate::actor::registry::stored_fold_args;
 use crate::api::collection::caller_profile;
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, create_rate_limiter, lock,
@@ -365,16 +364,7 @@ fn open_folded(replay: &ReplayRow, log: Vec<Action>, mode: Option<QueueMode>) ->
         Ok(pinned) => pinned,
         Err(reason) => return ReplayOpen::Refused { reason },
     };
-    let (last_boards, glitch_boards) = last_boards_of(row);
-    let args = engine::fold_args(
-        &row.seed,
-        &row.decks,
-        log,
-        last_boards,
-        glitch_boards,
-        dealt_for(mode),
-        row.win_rates.clone(),
-    );
+    let args = stored_fold_args(row, log, mode);
     pinned.run(|| {
         let final_hash = match &row.final_hash {
             Some(final_hash) => final_hash.clone(),

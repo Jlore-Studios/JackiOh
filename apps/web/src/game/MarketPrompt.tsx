@@ -4,7 +4,7 @@ import type { ActionBody, PendingOption, PendingView, PlayerView } from "@jackio
 
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../cards/index.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
 import { useCardInfo } from "./catalog.ts";
 import "./market.css";
@@ -30,7 +30,7 @@ function isLot(option: PendingOption): boolean {
 }
 
 function yuan(amount: number): string {
-  return `¥${String(amount)}`;
+  return `¥${formatNumber(amount)}`;
 }
 
 /**
@@ -56,7 +56,7 @@ function Lot(props: { option: PendingOption; onPick: () => void }) {
         type="button"
         className="market-deal"
         data-testid={testId}
-        aria-label={t("{name}, {price} yuan", { name: drawnInChinese(false) ? caption : props.option.label, price })}
+        aria-label={t("{name}, {price} yuan", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })}
         onClick={props.onPick}
         {...inspect.handlers}
       >
@@ -82,7 +82,7 @@ function Barter(props: { option: PendingOption; onPick: () => void }) {
         type="button"
         className="market-deal"
         data-testid={`prompt-option-${props.option.key}`}
-        aria-label={t("Barter {name} for {gain} yuan", { name, gain })}
+        aria-label={t("Barter {name} for {gain} yuan", { name, gain: formatNumber(gain) })}
         onClick={props.onPick}
       >
         <span className="market-caption">{name}</span>

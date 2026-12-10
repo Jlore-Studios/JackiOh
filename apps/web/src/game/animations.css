@@ -42,6 +42,17 @@
 @property --riffle-delay { syntax: "*"; inherits: false; }
 @property --deal-ms { syntax: "*"; inherits: false; }
 
+/* #6277: a Defense Position card's resting quarter turn, Card.tsx's inline `transform` restated. An
+   entry's keyframes write the card's whole `transform`, so each that plays on a unit appends this as
+   its innermost functions and the card stays sideways while it shakes, pulses or fades. The motion
+   stays ahead of it, in screen space: a shake still goes side to side. Every other target (an ATK
+   card, a hero, a hand card) has none and takes the fallback, an identity; positionSwitched's four
+   keyframes write both ends themselves and never read it. Its own registration, not the #3633 group's
+   (those are game/rootVars.ts's): it does not inherit, so the keyword icon that pops inside a turned
+   card is not turned twice, and its syntax is "*" so `--def-scale`'s container units stay tokens until
+   the card's own `transform` reads them, as the inline style does. */
+@property --def-turn { syntax: "*"; inherits: false; }
+
 :root {
   /* Sign of the attackDeclared lunge: -1 lunges up the board (the viewer's own attacker),
      1 lunges down. Whoever renders the attacker sets `--lunge-dir: 1` on an opponent's unit. */
@@ -56,6 +67,10 @@
   animation-timing-function: var(--ease-out);
   animation-fill-mode: both;
   will-change: transform, opacity;
+}
+
+.card[data-position="DEF"] {
+  --def-turn: rotate(90deg) scale(var(--def-scale, 1));
 }
 
 /* --- cardPlayed: card lifts from hand and lands in the zone (400 ms) --------------------- */
@@ -246,7 +261,7 @@
    its target (0deg for every other attacker). */
 @keyframes jk-lunge {
   0% {
-    transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
     animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
@@ -257,7 +272,7 @@
         calc(var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))) * -0.08)
       )
       scale(calc(1.14 + var(--fx-lunge-lift, 0)))
-      rotate(var(--fx-lunge-turn, 0deg));
+      rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.12);
     animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.7);
   }
@@ -265,7 +280,7 @@
     transform:
       translate(var(--fx-lunge-x, 0px), var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))))
       scale(calc(1.08 + var(--fx-lunge-lift, 0) * 0.5), 0.97)
-      rotate(var(--fx-lunge-turn, 0deg));
+      rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.45);
     animation-timing-function: linear;
   }
@@ -277,12 +292,12 @@
         calc(var(--fx-lunge-y, calc(var(--lunge-distance) * var(--lunge-dir))) * 0.96)
       )
       scale(1.03)
-      rotate(var(--fx-lunge-turn, 0deg));
+      rotate(var(--fx-lunge-turn, 0deg)) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.2);
     animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1);
   }
   100% {
-    transform: translate(0, 0) scale(1);
+    transform: translate(0, 0) scale(1) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
   }
 }
@@ -297,13 +312,13 @@
 
 @keyframes jk-snap-back {
   0% {
-    transform: translateY(calc(var(--lunge-distance) * var(--lunge-dir)));
+    transform: translateY(calc(var(--lunge-distance) * var(--lunge-dir))) var(--def-turn, rotate(0deg) scale(1));
   }
   60% {
-    transform: translateY(4px);
+    transform: translateY(4px) var(--def-turn, rotate(0deg) scale(1));
   }
   100% {
-    transform: translateY(0);
+    transform: translateY(0) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -324,23 +339,23 @@
   /* The shake plus a white-hot impact flash on the first beat, cooling back to normal. */
   0%,
   100% {
-    transform: translateX(0);
+    transform: translateX(0) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1);
   }
   15% {
-    transform: translateX(-5px) rotate(-1.5deg);
+    transform: translateX(-5px) rotate(-1.5deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.9) saturate(1.3);
   }
   35% {
-    transform: translateX(5px) rotate(1.5deg);
+    transform: translateX(5px) rotate(1.5deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.35) saturate(1.2);
   }
   55% {
-    transform: translateX(-3px);
+    transform: translateX(-3px) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.1) saturate(1);
   }
   75% {
-    transform: translateX(3px);
+    transform: translateX(3px) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1);
   }
 }
@@ -444,15 +459,15 @@
      shake, since nothing got through. */
   0%,
   100% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1);
   }
   20% {
-    transform: scale(0.97);
+    transform: scale(0.97) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.7) saturate(0.6);
   }
   55% {
-    transform: scale(1.01);
+    transform: scale(1.01) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.2) saturate(0.85);
   }
 }
@@ -469,15 +484,15 @@
      layer's ring, the beam to the target and the shield there say where the damage went. */
   0%,
   100% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1) hue-rotate(0deg);
   }
   35% {
-    transform: scale(1.06);
+    transform: scale(1.06) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.6) saturate(1.3) hue-rotate(-20deg);
   }
   70% {
-    transform: scale(0.99);
+    transform: scale(0.99) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.15) saturate(1.1) hue-rotate(-8deg);
   }
 }
@@ -493,15 +508,15 @@
   /* The bubble pops: a gold flare that bursts outward and is gone. */
   0% {
     filter: brightness(2.2);
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
   40% {
     filter: brightness(1.6);
-    transform: scale(1.08);
+    transform: scale(1.08) var(--def-turn, rotate(0deg) scale(1));
   }
   100% {
     filter: brightness(1);
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -517,30 +532,30 @@
      burns away (the fx layer draws the crack, the embers and the smoke over it). */
   0% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) sepia(0%) grayscale(0%);
   }
   12% {
     opacity: 1;
-    transform: scale(1.04) rotate(0.5deg);
+    transform: scale(1.04) rotate(0.5deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(2.4) sepia(40%) grayscale(0%);
   }
   /* Cracked but whole for a beat, so the crack reads on the card; then the burn climbs (the
      ::before below), slow at first and faster as it catches. */
   35% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1) rotate(0deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.3) sepia(60%) saturate(1.4) grayscale(10%);
     animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.7);
   }
   70% {
     opacity: 0.85;
-    transform: scale(0.97) rotate(-2deg);
+    transform: scale(0.97) rotate(-2deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) sepia(70%) saturate(1.6) grayscale(40%);
   }
   100% {
     opacity: 0;
-    transform: scale(0.9) rotate(-4deg);
+    transform: scale(0.9) rotate(-4deg) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(0.5) sepia(0%) grayscale(100%);
   }
 }
@@ -632,17 +647,17 @@
 @keyframes jk-exile-fade {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
   }
   35% {
     opacity: 0.85;
-    transform: scale(0.9);
+    transform: scale(0.9) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(0.6);
   }
   100% {
     opacity: 0;
-    transform: scale(0.55);
+    transform: scale(0.55) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(0);
   }
 }
@@ -656,11 +671,11 @@
 
 @keyframes jk-bounce-to-hand {
   0% {
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1) var(--def-turn, rotate(0deg) scale(1));
     opacity: 1;
   }
   100% {
-    transform: translateY(52px) scale(0.6);
+    transform: translateY(52px) scale(0.6) var(--def-turn, rotate(0deg) scale(1));
     opacity: 0;
   }
 }
@@ -1068,11 +1083,11 @@
   0%,
   100% {
     filter: none;
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
   50% {
     filter: brightness(1.7);
-    transform: scale(1.06);
+    transform: scale(1.06) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -1085,15 +1100,15 @@
 
 @keyframes jk-icon-pop {
   0% {
-    transform: scale(0.4);
+    transform: scale(0.4) var(--def-turn, rotate(0deg) scale(1));
     opacity: 0;
   }
   70% {
-    transform: scale(1.2);
+    transform: scale(1.2) var(--def-turn, rotate(0deg) scale(1));
     opacity: 1;
   }
   100% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     opacity: 1;
   }
 }
@@ -1109,15 +1124,15 @@
    as `positionSwitched` reads the card's own `data-position`. The duration is the grant's. */
 @keyframes jk-icon-pop-out {
   0% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     opacity: 1;
   }
   30% {
-    transform: scale(1.2);
+    transform: scale(1.2) var(--def-turn, rotate(0deg) scale(1));
     opacity: 1;
   }
   100% {
-    transform: scale(0.4);
+    transform: scale(0.4) var(--def-turn, rotate(0deg) scale(1));
     opacity: 0;
   }
 }
@@ -1132,10 +1147,10 @@
 @keyframes jk-badge-tick {
   0%,
   100% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
   50% {
-    transform: scale(1.3);
+    transform: scale(1.3) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -1159,11 +1174,11 @@
   0%,
   100% {
     filter: none;
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
   50% {
     filter: brightness(2);
-    transform: scale(1.22);
+    transform: scale(1.22) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -1196,15 +1211,15 @@
   /* The golden flare: the card flares hot and settles to the Radiant look; the fx layer's sheen,
      gold burst and rays draw the halo around it. */
   0% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1);
   }
   45% {
-    transform: scale(1.05);
+    transform: scale(1.05) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.7) saturate(1.4);
   }
   100% {
-    transform: scale(1);
+    transform: scale(1) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1) saturate(1);
   }
 }
@@ -1218,13 +1233,13 @@
 
 @keyframes jk-spin-face {
   0% {
-    transform: rotateY(0deg);
+    transform: rotateY(0deg) var(--def-turn, rotate(0deg) scale(1));
   }
   50% {
-    transform: rotateY(90deg);
+    transform: rotateY(90deg) var(--def-turn, rotate(0deg) scale(1));
   }
   100% {
-    transform: rotateY(0deg);
+    transform: rotateY(0deg) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 
@@ -1238,15 +1253,15 @@
 
 @keyframes jk-fuse-merge {
   0% {
-    transform: scale(1) translateX(0);
+    transform: scale(1) translateX(0) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
   }
   55% {
-    transform: scale(1.14) translateX(0);
+    transform: scale(1.14) translateX(0) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1.8);
   }
   100% {
-    transform: scale(1) translateX(0);
+    transform: scale(1) translateX(0) var(--def-turn, rotate(0deg) scale(1));
     filter: brightness(1);
   }
 }
@@ -1268,19 +1283,19 @@
 
 @keyframes jk-starship-launch {
   0% {
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
   20% {
-    transform: translateY(4%) scale(1.04, 0.94);
+    transform: translateY(4%) scale(1.04, 0.94) var(--def-turn, rotate(0deg) scale(1));
   }
   45% {
-    transform: translateY(-55%) scale(1.12);
+    transform: translateY(-55%) scale(1.12) var(--def-turn, rotate(0deg) scale(1));
   }
   80% {
-    transform: translateY(0) scale(1.02, 0.96);
+    transform: translateY(0) scale(1.02, 0.96) var(--def-turn, rotate(0deg) scale(1));
   }
   100% {
-    transform: translateY(0) scale(1);
+    transform: translateY(0) scale(1) var(--def-turn, rotate(0deg) scale(1));
   }
 }
 

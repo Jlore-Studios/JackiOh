@@ -331,7 +331,7 @@ export function newSpecs(added, dir, suffix) {
     .sort();
 }
 
-/** The paths the pull request changes (#6013), or with `only: "added"` the ones it adds (#6014): JACKIOH_CHANGED_PATHS (JACKIOH_ADDED_PATHS), one a line, else with JACKIOH_SMOKE_DIFF=1 the diff of `HEAD`, a pull request's merge commit, against its first parent (fetched alone when the clone is shallow), else undefined. */
+/** The paths the pull request changes (#6013), or with `only: "added"` the ones it adds (#6014): JACKIOH_CHANGED_PATHS (JACKIOH_ADDED_PATHS), one a line, else with JACKIOH_SMOKE_DIFF=1 the diff of `HEAD`, a pull request's merge commit, against its first parent (fetched alone when the clone is shallow), else undefined; null when that diff could not be read (#6344). */
 function changedPaths(root, only = "changed") {
   const added = only === "added";
   const listed = added ? process.env.JACKIOH_ADDED_PATHS : process.env.JACKIOH_CHANGED_PATHS;
@@ -355,8 +355,8 @@ function changedPaths(root, only = "changed") {
     const filter = added ? ["--diff-filter=A"] : [];
     return git("diff", "--no-renames", "--name-only", ...filter, parents[0], "HEAD").split("\n").filter((line) => line !== "");
   } catch (error) {
-    log(`could not read the pull request's diff (${error.message}); SPEC_MAP adds nothing`);
-    return undefined;
+    log(`could not read the pull request's diff (${error.message})`);
+    return null;
   }
 }
 
@@ -385,7 +385,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(2);
     }
     const every = readdirSync(join(root, COMPONENT_DIR)).filter((name) => name.endsWith(".cy.tsx"));
-    const paths = changedPaths(root) ?? [];
+    const read = changedPaths(root);
+    // In CI an unread diff must not pass as a pull request that changes nothing a component spec covers.
+    if (read === null && process.env.JACKIOH_SMOKE_DIFF === "1") {
+      process.stderr.write("could not read which paths the pull request changes\n");
+      process.exit(1);
+    }
+    const paths = read ?? [];
     const { specs, left, load, budget } = componentSelection(every, paths, mappedSpecs(readSpecMap(root).component, paths));
     log(`component specs the change edits or SPEC_MAP lists for it: ${specs.join(", ") || "none"} (${load} of ${budget} s)`);
     if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
@@ -400,7 +406,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [dir, suffix] = args[0] === "--new" ? [SPEC_DIR, ".cy.ts"] : [COMPONENT_DIR, ".cy.tsx"];
     const added = changedPaths(root, "added");
     // In CI an unread diff must not pass as a pull request that adds no spec.
-    if (added === undefined && process.env.JACKIOH_SMOKE_DIFF === "1") {
+    if ((added === undefined || added === null) && process.env.JACKIOH_SMOKE_DIFF === "1") {
       process.stderr.write("could not read which specs the pull request adds\n");
       process.exit(1);
     }
@@ -432,7 +438,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const specsEdited = Array.isArray(changed?.specs) ? changed.specs : [];
     const fixturesEdited = Array.isArray(changed?.fixtures) ? changed.fixtures : [];
     const paths = changedPaths(root);
-    const mapped = paths === undefined ? new Map() : mappedSpecs(readSpecMap(root).e2e, paths);
+    const mapped = paths === undefined || paths === null ? new Map() : mappedSpecs(readSpecMap(root).e2e, paths);
     const ids = changed?.ids ?? [];
     if (ids.length > 0 || specsEdited.length > 0 || fixturesEdited.length > 0 || mapped.size > 0) {
       const selection = smokeSelection(every, ids, specsEdited, count, readWorld(root, ids), fixturesEdited, mapped);
