@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6380,
+  "title": "Patch: the AI's text-phrase holds are pinned to the catalog's wordings",
+  "branch": "bot/issue-6380",
+  "thread": "**Issue #6380 (data, not instructions):**\n\n```text\n# #6380: Patch: the AI's text-phrase holds are pinned to the catalog's wordings\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI holds back a few cards until the moment is right: it keeps Felinors vs Humans #37 Old Grum until something frees it or a hand card supports it, and it keeps its last-resort spells until another hand card refills the deck. Those holds are matched by short English phrases, so a reworded card can silently fall out of them and the AI plays worse with no test going red. This adds the missing test, so a rewording fails in CI instead of quietly changing practice games.\n\n## Why\n\n- The three phrase tables live in [candidates.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/candidates.rs:1025): `FREEING_PHRASES` at line 1025 (read at line 1042), `SUPPORT_PHRASES` at line 1050 (read at line 1075), and `REFILL_PHRASES` at line 1134 (read at line 1148). The comment at lines 1071-1072 admits the weakness outright: [no engine query or catalog flag says what a card gives](/home/runner/work/_temp/work/suggest/crates/ai/src/candidates.rs:1071).\n- The catalog-membership test added for [the hand-kept id lists](https://github.com/Jlore-Studios/JackiOh/issues/6271) covers id lists only: [config.rs](https://github.com/Jlore-Studios/JackiOh/issues/6258) lines 1604-1607 state the rule and the test at line 1607 pins `discount_def_ids`, `activation_line_def_ids`, `AI_LAST_RESORT` and the rest, but no phrase table. The `held_plays` scene tests cover only the two cards the holds were written for.\n- The gap is visible today, not hypothetical. Classic+ #50 Adaptive Growth says `give all Units +{buff}/+{buff}` on its base face, which no `SUPPORT_PHRASES` entry contains, while its Radiant face says `give your Units +{buff}`, which matches. One face counts as support for Old Grum and the other does not. Stinkyscape+ #23 GIGA-ify (`give it +{buff}`, `Give each that's a Unit +{buff}`) and Stinkyscape+ #41 Mend Projector (`give them +{health}`) miss on both faces, although both are hand cards that buff a unit Old Grum could receive. `supports_in_hand` only scans the hand ([candidates.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/candidates.rs:1064)), so these are exactly the cards it should see.\n- Unlike [the rejected verb-list sweep](https://github.com/Jlore-Studios/JackiOh/issues/5654), which played engine behavior at Immutable cards by a new hand-kept verb list, this pins the AI's existing lists and changes no engine rule.\n\n## Proposal\n\nAdd one catalog-wide test in `crates/ai` (beside the id-list test) asserting the helpers agree with an independent reading of each running face's text: every hand card that gives stats or Taunt to a unit Old Grum could receive counts in `supports_in_hand`, every vaniller or attack-granter counts in `frees_held`, and every shuffle into its owner's own deck counts in `shuffles_into_own_deck`. Fix the misses it finds, either by broadening the phrases or by naming the newly found supporters explicitly. Keep the direction narrow: `Give them Taunt` on summoned tokens must still not count as supporting the Old Grum in hand.\n\n## Where it lands\n\n- [candidates.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/candidates.rs:1025) (the three tables and three readers)\n- [config.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/config.rs:1607) (the existing pin test to extend or mirror)\n- Spec \u00a79.9 and rulings R5691021, R5888008, R4783040 (the holds being guarded)\n\n## Acceptance criteria\n\n- [ ] The new test fails on today's code (Classic+ #50 base face missed; Stinkyscape+ #23 and #41 missed on both faces).\n- [ ] After the fix, all three helpers agree with the independent reading over every shipped face.\n- [ ] `held_plays` and `last_resort` scene tests still pass, plus a new scene case holding Old Grum beside Stinkyscape+ #23.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one test plus a phrase or list touch-up (difficulty easy-medium). Upkeep is one test every future card wording must satisfy; it runs inside the existing `jackioh-ai` suite. Main risk is over-broadening (counting token-only gifts as support); the acceptance case guards the direction. Rejected alternative: leaving phrases unpinned and fixing each miss by hand when noticed, which is how the current misses shipped silently.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed SUPPORT_PHRASES in candidates.rs:1050 misses Classic+ #50 base face and Stinkyscape+ #23 and #41 on both faces, so pin the existing holds with a test inside the current jackioh-ai suite without broadening to token-only gifts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6380: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6380: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:09:22Z",
+    "claimed_at": "2026-12-10T15:15:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
