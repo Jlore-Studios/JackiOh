@@ -14923,15 +14923,15 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
+          "provider": "muse-1",
           "tier": "medium"
         },
-        "at": "2026-12-10T17:42:10Z",
-        "built_by": "muse-4",
+        "at": "2026-12-10T21:41:22Z",
+        "built_by": "muse-1",
         "by": "`muse` (medium)",
-        "carried_from": "124c79d83c0882425e0fa7f217b114b831556fe0",
+        "carried_from": "9dc75bf3783c038257d3d1bf073bbb2cc501bea0",
         "resolved_by": "`muse` (medium)",
-        "sha": "9dc75bf3783c038257d3d1bf073bbb2cc501bea0"
+        "sha": "bbaeb36f2b26b32c0f7e24248212d00ccc22ec7b"
       },
       "died": 0,
       "difficulty": "medium",
@@ -14943,7 +14943,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "muse-4",
+      "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
