@@ -7,7 +7,9 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import type { RunContent, RunPackKind, RunPhase, RunState } from "@jackioh/run";
+import type { Tag } from "@jackioh/shared";
 
+import { readerTerms } from "../../cards/chinese.ts";
 import { useFxSettings } from "../../fx/settings.ts";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { t } from "../../i18n/i18n.ts";
@@ -101,13 +103,13 @@ function packLabel(kind: RunPackKind, boss: boolean): string {
     case "random":
       return t("Random");
     case "set":
-      return t("Set: {set}", { set: kind.set });
+      return t("Set: {set}", { set: t(kind.set) });
     case "cardType":
-      return t("Type: {type}", { type: kind.cardType });
+      return t("Type: {type}", { type: readerTerms()?.types[kind.cardType] ?? kind.cardType });
     case "tag":
-      return t("Tag: {tag}", { tag: kind.tag });
+      return t("Tag: {tag}", { tag: readerTerms()?.tags[kind.tag as Tag] ?? kind.tag });
     case "rarity":
-      return t("Rarity: {rarity}", { rarity: kind.rarity });
+      return t("Rarity: {rarity}", { rarity: readerTerms()?.rarities[kind.rarity] ?? kind.rarity });
   }
 }
 

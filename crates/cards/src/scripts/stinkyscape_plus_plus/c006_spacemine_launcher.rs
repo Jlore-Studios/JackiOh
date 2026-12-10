@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #6 Spacemine Launcher (R1852000, R384, R1751000, R64, R5682000, R688, R53, R5966000).
+//! SPEC §8.15 S++ #6 Spacemine Launcher (R1852000, R384, R1751000, R64, R5682000, R688, R53, R5966000, R767000).
 //! A Spacemine attacks an enemy Unit.
 
 use jackioh_engine::effects::{forced_attacks, summon};

@@ -1,6 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
+import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
@@ -41,6 +43,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   bindingFixtures.assaultDayDeck.mockClear();
   vi.useRealTimers();
+  resetLocaleForTests();
 });
 
 it("the ladder names every level, its enemy and its commander marks", () => {
@@ -81,6 +84,32 @@ it("the ladder marks every level beaten today with a Beaten badge", () => {
   const unbeaten = screen.getByTestId(assaultTestid.level(3));
   expect(within(unbeaten).queryByText("Beaten")).toBeNull();
   expect(unbeaten).not.toHaveAttribute("data-beaten");
+});
+
+it("R711000 a language switch redraws the picked deck's heading and keeps the pick and the start", async () => {
+  const first = PRACTICE_PRESETS[0];
+  if (first === undefined) throw new Error("a practice preset is missing");
+  const start = vi.fn(() => null);
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+  expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("人类先锋");
+  expect(screen.getByRole("list", { name: /人类先锋/ })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(start).toHaveBeenLastCalledWith({ date: DAY.date, deck: first.cards, source: "preset", startLevel: 2 });
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+  expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("Human Vanguard");
 });
 
 // #5005 (docs/implicit-states.md §16, H2): the store refuses a Start sent past UTC midnight and moves the

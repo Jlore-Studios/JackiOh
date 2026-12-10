@@ -45,6 +45,8 @@ enum Command {
     StatsFold(Rest),
     /// Write the game records `stats-cards` reads to a JSONL file.
     StatsExport(Rest),
+    /// Write one stored match as the file `cargo jackioh replay` folds, as the server folds it (README, "A match its log does not reproduce").
+    MatchExport(Rest),
     /// Watch for clusters of accounts sharing an IP hash (SPEC §9.8): an advisory report, nothing changed.
     InviteClusters(Rest),
     /// Ban, unban, revoke a code, pause redemption: the operator's abuse levers (SPEC §9.4).
@@ -84,6 +86,7 @@ async fn main() -> ExitCode {
         Command::StatsImport(rest) => cli::import_dev_records::run(rest.args).await,
         Command::StatsFold(rest) => cli::stats_fold::run(rest.args).await,
         Command::StatsExport(rest) => cli::export_records::run(rest.args).await,
+        Command::MatchExport(rest) => cli::match_export::run(rest.args).await,
         Command::InviteClusters(rest) => cli::invite_clusters::run(rest.args).await,
         Command::Moderate(rest) => cli::moderate::run(rest.args).await,
         Command::TimingBackfill(rest) => cli::timing_backfill::run(rest.args).await,

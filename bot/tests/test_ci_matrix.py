@@ -36,13 +36,12 @@ _spec.loader.exec_module(rust_tests)
 BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "server practice", "tools"]
 
 #: ci.yml's `rust (test <job>)` jobs since #6040, in order: the 26 jobs before it, each compiling its
-#: group again, ran these groups' parts; `server api` keeps its four shards and `tools, wasm` its
-#: eight (scripts/ci-shards.toml).
+#: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in four
+#: (scripts/ci-shards.toml, #6284).
 JOBS = [
     "engine rules, cards lib", "engine", "cards, ai", "server",
-    "server api 1/4", "server api 2/4", "server api 3/4", "server api 4/4", "server practice", "tools",
-    "tools, wasm 1/8", "tools, wasm 2/8", "tools, wasm 3/8", "tools, wasm 4/8", "tools, wasm 5/8",
-    "tools, wasm 6/8", "tools, wasm 7/8", "tools, wasm 8/8",
+    "server api 1/2", "server api 2/2", "server practice", "tools",
+    "tools, wasm 1/4", "tools, wasm 2/4", "tools, wasm 3/4", "tools, wasm 4/4",
 ]
 
 #: The `rust_<scope>` lines of scripts/ci-scope.sh, one per scope of .github/ci/rust-test.toml.
@@ -101,7 +100,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual([build["build"] for build in out["rust_test_build"]], BUILDS)
         self.assertEqual([job["group"] for job in out["rust_test"]], JOBS)
         self.assertEqual(out["web_unit_shards"], [1, 2, 3, 4, 5, 6, 7, 8])
-        self.assertEqual(out["e2e_smoke_shards"], [1, 2, 3, 4])
+        self.assertEqual(out["e2e_smoke_shards"], [1, 2, 3])
         self.assertEqual(out["fuzz_slice_shards"], [1, 2, 3, 4])
         parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
         self.assertEqual(sorted(parts), sorted(PARTS))
@@ -121,8 +120,8 @@ class MatrixTests(unittest.TestCase):
                 self.assertIn(part["name"], [p["name"] for p in build["parts"]])
                 ran.setdefault(part["name"], []).append((part["shard"], part["shards"]))
         self.assertEqual(sorted(ran), sorted(PARTS))
-        self.assertEqual(ran["server api"], [(k, 4) for k in range(1, 5)])
-        self.assertEqual(ran["tools, wasm"], [(k, 8) for k in range(1, 9)])
+        self.assertEqual(ran["server api"], [(k, 2) for k in range(1, 3)])
+        self.assertEqual(ran["tools, wasm"], [(k, 4) for k in range(1, 5)])
         self.assertEqual({tuple(v) for name, v in ran.items() if name not in ("server api", "tools, wasm")},
                          {((1, 1),)})
         self.assertEqual([build["artifact"] for build in out["rust_test_build"]],
@@ -302,7 +301,7 @@ class MatrixTests(unittest.TestCase):
 
     def test_the_web_e2e_and_fuzz_counts_come_from_the_file(self):
         self.repo.edit(matrix.COUNTS, "unit = 8", "unit = 5")
-        self.repo.edit(matrix.COUNTS, "smoke = 4", "smoke = 5")
+        self.repo.edit(matrix.COUNTS, "smoke = 3", "smoke = 5")
         self.repo.edit(matrix.COUNTS, "slice = 4", "slice = 2")
         out = self.repo.outputs()
         self.assertEqual((out["web_unit_shards"], out["e2e_smoke_shards"], out["fuzz_slice_shards"]),
@@ -318,7 +317,7 @@ class MatrixTests(unittest.TestCase):
             ('"cards" = 1', '"cards" = 1\n"card" = 2', "names no group"),
             ("unit = 8", "unit = 0", "from 1 to 8"),
             ("unit = 8", "units = 8", "holds only `unit`"),
-            ("[e2e]\nsmoke = 4", "[e2e]", "has no `smoke`"),
+            ("[e2e]\nsmoke = 3", "[e2e]", "has no `smoke`"),
             ("slice = 4", "slice = 9", "from 1 to 8"),
             ("[fuzz]\nslice = 4", "[fuzz]", "has no `slice`"),
             ("[web]", "[wbe]\nunit = 1\n[web]", "no job reads the table wbe"),
@@ -395,7 +394,7 @@ class ShardTests(unittest.TestCase):
                          ["rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
                           "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
         self.assertIn("rust (build tests engine)", run.stderr)
-        self.assertIn("rust (test tools, wasm 8/8)", run.stderr)
+        self.assertIn("rust (test tools, wasm 4/4)", run.stderr)
 
     def test_the_matrix_command_reads_the_scopes_lines(self):
         # #6084: as the `changes` job calls it, with the lines its scope step wrote.
@@ -410,7 +409,7 @@ class ShardTests(unittest.TestCase):
         self.assertNotIn("tools", [build["build"] for build in out["rust_test_build"]])
         self.assertEqual([entry["suite"] for entry in out["db_suites"]], ["store contract"])
         self.assertNotIn("rust (test tools", run.stderr)
-        self.assertIn("rust (test server api 4/4)", run.stderr)
+        self.assertIn("rust (test server api 2/2)", run.stderr)
 
 
 #: A stand-in for a libtest binary: it lists its tests (`--list --format terse`), or appends its
@@ -585,11 +584,11 @@ class JobsTests(unittest.TestCase):
 
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
-        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 18
+        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 12
         # test jobs, the base build and the classifier; wasm, wasm-c, the client; the web's check, 8
-        # units, promote, audio and fx; 4 e2e shards and the changed component specs; 2 db suites; the
+        # units, promote, audio and fx; 3 e2e shards and the changed component specs; 2 db suites; the
         # deploy rehearsal's 5.
-        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 3 + 1 + 8 + 1 + 2 + 4 + 1 + 2 + 5)
+        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 3 + 1 + 8 + 1 + 2 + 3 + 1 + 2 + 5)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
         # A push to main has no classifier and no diff to pick component specs from, but plays the
@@ -648,7 +647,7 @@ class JobsTests(unittest.TestCase):
                                  text=True, capture_output=True, check=True)
         full = matrix.expected_jobs(self.lines(), "pull_request")
         self.assertEqual(run.stdout, f"jobs={full}\n")
-        self.assertEqual(full - matrix.expected_jobs(scope, "pull_request"), len(BUILDS) + len(JOBS) + 8 + 4)
+        self.assertEqual(full - matrix.expected_jobs(scope, "pull_request"), len(BUILDS) + len(JOBS) + 8 + 3)
 
     def test_the_runner_gates_full_run_is_a_full_pull_requests_count(self):
         # cigate.FullJobs sizes a CI run whose `gate` job is not there to read yet: it is this count,

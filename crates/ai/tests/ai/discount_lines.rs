@@ -5,7 +5,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ids, register_cards, scenario};
+use super::support::{AI, act, ids, register_cards, scenario, trace};
 
 const OVERCLOCK: &str = "infiniteassault-072";
 const MENACE: &str = "core-019"; // (3) Unit 9/9 Taunt
@@ -458,5 +458,80 @@ mod a_miner_is_kept_for_its_use_r5679001 {
     fn r5679001_a_beam_one_line_wide_plays_a_resource_a_strip_miner_gained() {
         let (uses_its_pick, keys) = plays_on_from(STRIP);
         assert!(uses_its_pick, "{keys:?}");
+    }
+}
+
+/// R6340000: the beam keeps a Mineral Launcher's line (S++ #5) until its use is tried.
+mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
+    use super::*;
+
+    const LAUNCHER: &str = "stinkyscapeplusplus-005";
+
+    fn board(hand: Value, mana: i32) -> Scenario {
+        register_cards();
+        scenario(json!({
+            "seed": "r6340000", "active": AI, "turn": 9,
+            "p1": { "hand": hand, "mana": mana, "library": DECK, "units": [VANILLA, VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+        }))
+    }
+
+    /// A one-line beam's lines, and whether one plays the Launcher and then uses it.
+    fn plays_and_uses(hand: Value) -> (bool, Vec<Vec<String>>) {
+        let s = board(hand, 4);
+        let launcher = s.card(LAUNCHER).id.clone();
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            s.state(),
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == launcher)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == launcher),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses, keys)
+    }
+
+    #[test]
+    fn r6340000_the_ai_plays_a_mineral_launcher_and_uses_it_the_turn_it_lands() {
+        let s = board(json!([LAUNCHER, MENACE]), 2);
+        let launcher = s.card(LAUNCHER).id.clone();
+        for cursor in 0..4 {
+            let turn = play_ai_turn(
+                s.state(),
+                AI,
+                &mut AiOptions::with_budget(create_rng("r6340000", cursor), AI_BUDGET),
+            );
+            let did = |want_play: bool| {
+                turn.decisions.iter().any(|decision| match &decision.action {
+                    ActionBody::Play { instance_id, .. } => want_play && *instance_id == launcher,
+                    ActionBody::Activate { instance_id, .. } => !want_play && *instance_id == launcher,
+                    _ => false,
+                })
+            };
+            assert!(
+                did(true) && did(false),
+                "cursor {cursor}: the AI plays the Launcher and fires it: {}",
+                trace(&turn)
+            );
+        }
+    }
+
+    #[test]
+    fn r6340000_a_beam_one_line_wide_plays_a_mineral_launcher_and_uses_it() {
+        let (uses, keys) = plays_and_uses(json!([LAUNCHER, MENACE, VANILLA]));
+        assert!(uses, "{keys:?}");
     }
 }

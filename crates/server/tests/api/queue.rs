@@ -552,6 +552,28 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
         assert_eq!(ticket(&app, "t-polling").await["status"], "open");
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn r6313000_a_stale_ticket_on_the_old_epoch_stays_open_past_the_listening_window() {
+        let app = test_app().await;
+        seed_ticket(
+            &app,
+            SeedTicket { id: "t-fresh", profile_id: "fresh", rating: 1000, waited_ms: 0, mode: "bo1" },
+        )
+        .await;
+        let heard = now_ms();
+        app.queue_presence.touch("fresh", heard);
+        tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
+        // A newer server has booted: the players' requests reach it, so this one hears nothing.
+        fake_lock(&app).await.tables.seat_epoch += 1;
+
+        let report = try_pair(&app).await.expect("a sweep");
+
+        assert_eq!(report.made, 0);
+        assert!(report.failed.is_empty());
+        assert_eq!(ticket(&app, "t-fresh").await["status"], "open");
+        assert_eq!(app.queue_presence.last_heard("fresh"), Some(heard));
+    }
+
     /// Sweeps each `SERIES_POLL_SECONDS`, touching `heard` as a client would; yields the seconds waited when
     /// the two paired.
     async fn sweep_every_poll(app: &Arc<App>, heard: &[&str]) -> Option<i64> {

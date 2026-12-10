@@ -29,6 +29,12 @@ interface Sample {
   failed: boolean;
 }
 
+interface RunInfo {
+  id: string | number;
+  createdAt?: string;
+  created_at?: string;
+}
+
 interface Refresh {
   COMPONENT_LISTED_FROM_S: number;
   shardCount: (workflow: string, job: string) => number;
@@ -40,6 +46,8 @@ interface Refresh {
   componentEntries: (every: string[], measured: Map<string, number>) => [string, number][];
   renderTable: (name: string, entries: [string, number][]) => string;
   replaceTable: (source: string, name: string, table: string) => string;
+  renderProvenance: (runInfos: RunInfo[], branch: string) => string;
+  replaceProvenance: (source: string, name: string, provenance: string) => string;
   shardLoads: (
     every: string[],
     count: number,
@@ -261,6 +269,97 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     // Longest first, each to the lightest shard: a alone, then b and c together.
     expect(refresh.shardLoads(every, 2, weight, seconds, 60)).toEqual([365, 370]);
     expect(refresh.shardLoads(every, 3, weight, seconds, 60)).toEqual([365, 265, 165]);
+  });
+
+  it("#6320 the provenance render names the run range, the branch and the dates", () => {
+    // Out of order on purpose: the helper sorts oldest to newest itself.
+    const runs: RunInfo[] = [
+      { id: "48093893129", createdAt: "2026-12-08T15:50:00Z" },
+      { id: "46357766231", createdAt: "2026-11-30T09:12:00Z" },
+      { id: "47123456789", createdAt: "2026-12-04T12:00:00Z" },
+    ];
+    const line = refresh.renderProvenance(runs, "_staging");
+    expect(line).toBe(
+      "over the 3 super runs on `_staging` from 46357766231 (2026-11-30) to 48093893129 (2026-12-08)",
+    );
+    expect(line).toContain("46357766231");
+    expect(line).toContain("48093893129");
+    expect(line).toContain("_staging");
+    expect(line).toContain("2026-11-30");
+    expect(line).toContain("2026-12-08");
+    expect(line.indexOf("46357766231")).toBeLessThan(line.indexOf("48093893129"));
+    expect(() => refresh.renderProvenance([], "_staging")).toThrow(/no runs/);
+  });
+
+  it("#6320 --write updates both tables and both provenance blocks from canned runs, and re-applying is a no-op", () => {
+    const runs: RunInfo[] = [
+      { id: "48093893129", createdAt: "2026-12-08T15:50:00Z" },
+      { id: "46357766231", createdAt: "2026-11-30T09:12:00Z" },
+      { id: "47123456789", createdAt: "2026-12-04T12:00:00Z" },
+    ];
+    const provenance = refresh.renderProvenance(runs, "_staging");
+    const source = readFileSync(join(E2E, "scripts/shard-specs.mjs"), "utf8");
+    const weights = refresh.renderTable("WEIGHTS", [
+      ["01", 82],
+      ["02", 149],
+    ]);
+    const componentWeights = refresh.renderTable("COMPONENT_WEIGHTS", [
+      ["board-layout.cy.tsx", 38],
+      ["card-faces.cy.tsx", 721],
+    ]);
+    const apply = (text: string): string => {
+      const tables = refresh.replaceTable(refresh.replaceTable(text, "WEIGHTS", weights), "COMPONENT_WEIGHTS", componentWeights);
+      return refresh.replaceProvenance(refresh.replaceProvenance(tables, "WEIGHTS", provenance), "COMPONENT_WEIGHTS", provenance);
+    };
+    const once = apply(source);
+    expect(once).toContain(weights);
+    expect(once).toContain(componentWeights);
+    expect(once).toContain(` * ${provenance}`);
+    expect(once.match(/\[WEIGHTS provenance begin\]/g)).toHaveLength(1);
+    expect(once.match(/\[WEIGHTS provenance end\]/g)).toHaveLength(1);
+    expect(once.match(/\[COMPONENT_WEIGHTS provenance begin\]/g)).toHaveLength(1);
+    expect(once.match(/\[COMPONENT_WEIGHTS provenance end\]/g)).toHaveLength(1);
+    expect(apply(once)).toBe(once);
+  });
+
+  it("#6320 hand-written comment text outside the delimiters is byte-identical after --write", () => {
+    const runs: RunInfo[] = [
+      { id: "48100000000", createdAt: "2026-12-09T10:00:00Z" },
+      { id: "46357766231", createdAt: "2026-11-30T09:12:00Z" },
+    ];
+    const provenance = refresh.renderProvenance(runs, "_staging");
+    const source = readFileSync(join(E2E, "scripts/shard-specs.mjs"), "utf8");
+    const weights = refresh.renderTable("WEIGHTS", [
+      ["01", 82],
+      ["02", 149],
+    ]);
+    const componentWeights = refresh.renderTable("COMPONENT_WEIGHTS", [
+      ["board-layout.cy.tsx", 38],
+      ["card-faces.cy.tsx", 721],
+    ]);
+    const tables = refresh.replaceTable(refresh.replaceTable(source, "WEIGHTS", weights), "COMPONENT_WEIGHTS", componentWeights);
+    const after = refresh.replaceProvenance(refresh.replaceProvenance(tables, "WEIGHTS", provenance), "COMPONENT_WEIGHTS", provenance);
+    const outsideOf = (text: string): string => {
+      const kept: string[] = [];
+      let inside = false;
+      for (const line of text.split("\n")) {
+        if (line.includes("provenance begin")) {
+          inside = true;
+          kept.push(line);
+          continue;
+        }
+        if (line.includes("provenance end")) {
+          inside = false;
+          kept.push(line);
+          continue;
+        }
+        if (!inside) kept.push(line);
+      }
+      return kept.join("\n");
+    };
+    expect(outsideOf(after)).toBe(outsideOf(tables));
+    expect(outsideOf(after)).toContain("replace them with measured times (#79)");
+    expect(outsideOf(after)).toContain("card-faces ran from 536 to 1858 s across them");
   });
 
   it("the shard count it starts from is scripts/super-limits.toml's, which super.yml's component matrix reads and ci.yml's e2e-component matches", () => {

@@ -102,6 +102,39 @@ mod tests {
         );
     }
 
+    /// S+ #77 Black Hole (4) then this (6), on 10 mana; `hole` false plays this alone.
+    fn under_the_hole(hole: bool) -> Scenario {
+        const HOLE: &str = "stinkyscapeplus-077";
+        let mut s = scenario(json!({
+            "p1": { "hand": [HOLE, CORE, FILLER], "library": filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        if hole {
+            s.play(HOLE, json!({}));
+            assert!(s.state().black_hole.is_some(), "the hole is open");
+        }
+        s.play(CORE, json!({}));
+        s
+    }
+
+    #[test]
+    fn r6299000_drone_core_viii_under_the_black_hole_fills_around_it_and_feeds_it_nothing() {
+        let s = under_the_hole(true);
+        let drone = Some((INTERCEPTOR.to_string(), false));
+        let around = vec![drone.clone(), drone.clone(), None, drone.clone(), drone.clone()];
+        assert_eq!(fam::drone_unit_row(&s), around, "the unit row skips the hole (R4985000)");
+        assert_eq!(fam::drone_backrow_row(&s), around, "so does the backrow");
+        for player in [P1, P2] {
+            assert!(s.pile(player, "exile").is_empty(), "no card is exiled");
+        }
+        let hole = s.state().black_hole.expect("the hole stays open");
+        assert_eq!(hole.swallowed_count(), 0, "its closing does not come forward");
+
+        let s = under_the_hole(false);
+        assert_eq!(fam::drone_unit_row(&s), vec![drone.clone(); 5]);
+        assert_eq!(fam::drone_backrow_row(&s), vec![drone; 5], "no hole: all ten zones");
+    }
+
     #[test]
     fn radiant_fills_it_with_radiant_ones() {
         let s = cast(true, json!([]));

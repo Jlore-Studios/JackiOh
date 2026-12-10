@@ -31,7 +31,8 @@ SHARDS = {"fuzz": "fuzz_shards", "gate-shard": "gate_shards", "e2e": "e2e_shards
 MINUTES = ("rust-build", "wasm", "fuzz", "gate-shard", "gate", "coverage", "e2e", "component", "web-extra",
            "notebooks", "db")
 # `daily tests`'s legs, by their `key` in super.yml's matrix.
-DAILY_TESTS = ("crates", "tools", "pool-probe-cards", "pool-probe-ai", "pool-probe-server", "pool-probe-tools")
+DAILY_TESTS = ("crates", "tools", "pool-probe-cards", "pool-probe-ai", "pool-probe-server", "pool-probe-tools",
+               "pool-probe-shared")
 # The file's tables: its name, the names it holds, what a value is called and the most it may be.
 TABLES = (
     ("shards", tuple(SHARDS), "a count", MAX_SHARDS),

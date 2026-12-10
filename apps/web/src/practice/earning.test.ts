@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { LEAN_NEWEST } from "@jackioh/shared";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import { earningText, seedRequestOf } from "./earning.ts";
 import { PRACTICE_PRESETS } from "./decks.ts";
 import type { PracticeStartConfig } from "./protocol.ts";
@@ -67,6 +68,12 @@ describe("what the result dialog says of a claim", () => {
       "This game earned nothing (a_reason_from_a_newer_server).",
     );
     expect(earningText({ kind: "unreachable" })).toBe("The server could not check this game.");
+  });
+
+  it("R1303000 paid practice game groups Jlore and XP", () => {
+    expect(earningText({ kind: "paid", jlore: 2500, xp: 1234, jloreCapped: false })).toBe(
+      `+${formatNumber(2500)} Jlore, +${formatNumber(1234)} XP`,
+    );
   });
 
   it("R1483000 reports the daily cap without hiding the actual payout", () => {

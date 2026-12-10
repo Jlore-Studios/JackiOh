@@ -443,7 +443,7 @@ put that noise at five points. Play the card into one seat's deck in every game 
 commit (`scripts/worktree.sh`), `cargo jackioh stats --force <id> --games N --out before.jsonl`, and the same
 with `--out after.jsonl` on the branch; then `cargo jackioh stats compare --before before.jsonl --after
 after.jsonl --card <id>`. Quote both rates and the paired difference with their intervals, and the line about
-`SHADOW_BAN` or `SHADOW_WATCH` if it prints one. A forced run's file is never `stats-import`ed: it is not a
+`SHADOW_BAN` or `SHADOW_WATCH` if it prints one. Quote the decided count with them, and never quote an inconclusive comparison as a win. A forced run's file is never `stats-import`ed: it is not a
 sample of All Random. The base build needs the flag, so the first such comparison is the one after #1284 lands.
 
 ## Pull requests

@@ -489,4 +489,138 @@ describe("R711000 internationalisation and reader language", () => {
     expect(walked).toContain(join("i18n", "i18n.ts"));
     expect(walked.filter((path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join("wire", "generated")))).toEqual([]);
   });
+
+/** A `t()` params object holding an amount under one of the grouped names. */
+const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp"]);
+
+/** Whether a `t()` param's value groups its digits: a `formatNumber(…)` call, not a bare number or a `String(…)` of one. */
+function groupedAmount(value: ts.Expression | undefined): boolean {
+  return (
+    value !== undefined &&
+    ts.isCallExpression(value) &&
+    ts.isIdentifier(value.expression) &&
+    value.expression.text === "formatNumber"
+  );
+}
+
+/**
+ * Each `t()` amount the file prints bare, as `file:line`, whose params object holds a `jlore`,
+ * `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(…)` call
+ * (a shorthand `{ price }` included: it has no call to check). Every other parameter is left
+ * alone, so a card's mana `{cost}` or a `{count}` is not touched.
+ */
+function ungroupedAmounts(path: string, text: string): string[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
+      const params = node.arguments[1];
+      if (params !== undefined && ts.isObjectLiteralExpression(params)) {
+        for (const prop of params.properties) {
+          if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) continue;
+          const name = ts.isIdentifier(prop.name) ? prop.name.text : ts.isStringLiteral(prop.name) ? prop.name.text : null;
+          if (name === null || !AMOUNT_PARAMS.has(name)) continue;
+          const value = ts.isPropertyAssignment(prop) ? prop.initializer : undefined;
+          if (!groupedAmount(value)) {
+            const line = file.getLineAndCharacterOfPosition(prop.getStart(file)).line + 1;
+            out.push(`${relative(SRC, path)}:${String(line)} passes {${name}} without formatNumber`);
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+describe("R711000 grouped amounts", () => {
+  it("R711000 the amount-grouping scan fails naming file and line", () => {
+    const probe = join(SRC, "probe.tsx");
+    expect(
+      ungroupedAmounts(
+        probe,
+        [
+          'const a = t("{jlore} Jlore", { jlore: n });',
+          "const b = t(`{price} Jlore`, { price: formatNumber(price) });",
+          'const c = t("Short by {shortfall} Jlore", { shortfall: String(short) });',
+          'const d = t("{count} packs", { count: 5 });',
+        ].join("\n"),
+      ),
+    ).toEqual(["probe.tsx:1 passes {jlore} without formatNumber", "probe.tsx:3 passes {shortfall} without formatNumber"]);
+  });
+
+  it("R711000 every amount the client prints under a grouped name passes through formatNumber", () => {
+    // Amounts read grouped everywhere else (the Jlore pill's `{jlore} Jlore`, the run-over
+    // screen's `Score: {score}`), so a `t()` call that fills one under these names passes it
+    // through `formatNumber` first; a bare number would print ungrouped while the same amount
+    // groups on another screen. The name list above is fixed: an amount under a new name
+    // (`total`, `cost`, the MarketPrompt's `gain`) gets past this scan and is grouped by hand
+    // at its call site instead.
+    const files = sources(SRC);
+    const flagged = files.flatMap((path) => {
+      const text = readFileSync(path, "utf8");
+      return text.includes("t(") ? ungroupedAmounts(path, text) : [];
+    });
+    expect(flagged).toEqual([]);
+  });
+});
+
+  it("R711000 a useMemo that translates lists the locale in its deps", () => {
+    // A memo that reads the reader's language must rebuild on a language switch (#6312): without
+    // the locale in its deps it hands back the old language's words until the screen is left. This
+    // sees direct calls only: a memo that calls a helper which translates inside it (as
+    // `dayDeckChoice` did) passes, so a stored translated name must still go, and `useCallback`
+    // bodies run when they are called and are out of scope.
+    const TRANSLATING = new Set(["t", "readerName", "readerTerms", "chineseName", "drawnInChinese"]);
+    const translatingName = (node: ts.Node): string | null => {
+      if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
+      const name = node.expression.text;
+      return TRANSLATING.has(name) || name.startsWith("format") ? name : null;
+    };
+    const namesLocale = (deps: ts.Expression | undefined): boolean => {
+      if (deps === undefined || !ts.isArrayLiteralExpression(deps)) return false;
+      return deps.elements.some((element) => {
+        let found = false;
+        const visit = (node: ts.Node): void => {
+          if (ts.isIdentifier(node) && node.text === "locale") found = true;
+          ts.forEachChild(node, visit);
+        };
+        visit(element);
+        return found;
+      });
+    };
+    const flagged: string[] = [];
+    for (const path of sources(SRC)) {
+      const text = readFileSync(path, "utf8");
+      if (!text.includes("useMemo")) continue;
+      // The same calls as the literal scan above, parsed in less time.
+      const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+      const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const visit = (node: ts.Node): void => {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "useMemo") {
+          const [callback, deps] = node.arguments;
+          const calls = new Set<string>();
+          if (callback !== undefined && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+            const inner = (nested: ts.Node): void => {
+              const name = translatingName(nested);
+              if (name !== null) calls.add(name);
+              ts.forEachChild(nested, inner);
+            };
+            inner(callback);
+          }
+          if (calls.size > 0 && !namesLocale(deps)) {
+            const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+            flagged.push(`${relative(SRC, path)}:${String(line)} calls ${[...calls].sort().join(", ")}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+    }
+    expect(flagged).toEqual([]);
+  });
 });
