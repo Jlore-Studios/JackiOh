@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6378,
+  "title": "Patch: quests and Infinite Assault share one countdown helper",
+  "branch": "bot/issue-6378",
+  "thread": "**Issue #6378 (data, not instructions):**\n\n```text\n# #6378: Patch: quests and Infinite Assault share one countdown helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing the player sees changes. Two screens that count down in hours, minutes and seconds today carry their own copy of the same formatting logic; afterwards they call one shared helper, so the next fix to the format lands in one place.\n\n## Why\n`QuestsPanel` and the assault day screen each define a local `countdownWords` that formats whole seconds as `H:MM:SS` with identical arithmetic and identical output on every real input (both feed it integers from `useSecondsUntil`). The assault copy additionally skips the non-negative clamp and the floor that the quests copy applies, so a fractional or negative input would render differently (`1:02:05.5`-style rest) where the quests copy sanitises. This is the same duplication #6272/#6282 just removed for the dungeon fight timer versus the run stats, on the two screens that change left behind. Both call sites already import `useSecondsUntil` from `auth/cooldown.ts`, which is the natural home.\n\n## Proposal\nAdd `countdownWords` beside `useSecondsUntil` in `auth/cooldown.ts` (the quests version, with clamp and floor), delete both locals, and point both screens at it. Keep both existing unit tests green, pointed at the shared helper.\n\n## Where it lands\n- `apps/web/src/auth/cooldown.ts` (new shared helper)\n- `apps/web/src/routes/QuestsPanel.tsx` and `apps/web/src/assault/day/DayScreen.tsx` (use it, drop locals and digit constants)\n- `apps/web/src/routes/QuestsPanel.test.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx` (keep the `0:00:00`, `1:02:05`, `25:01:01`, `12:00:00` expectations against the shared helper)\n\n## Acceptance criteria\n- [ ] No file outside the helper defines its own `H:MM:SS` countdown\n- [ ] All existing countdown expectations pass unchanged against the shared helper\n- [ ] A negative and a fractional input render exactly as the quests copy renders them today\n- [ ] `pnpm --dir apps/web test src/routes/QuestsPanel.test.tsx src/assault/day/DayScreen.test.tsx` passes\n\n## Size and risks\nSmall: one ~10-line helper, two call sites, test re-pointing. No behaviour change on real inputs; the only output change is sanitised edge inputs that cannot occur from `useSecondsUntil` today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both countdownWords copies exist with identical output on real integer inputs (QuestsPanel.tsx:47 versus DayScreen.tsx:45 on the same 60/60/2 constants), differing only on unfired fractional or negative inputs the shared helper sanitises, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6378: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6378: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:08:12Z",
+    "claimed_at": "2026-12-10T15:13:30Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
