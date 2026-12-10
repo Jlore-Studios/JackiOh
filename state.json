@@ -17679,15 +17679,22 @@
     "what": "plan #6422 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-10T21:48:01Z",
+    "at": "2026-12-10T22:02:17Z",
     "notes": [
-      "started suggest on muse-1 (run 48655853132)",
-      "started suggest on muse-3 (run 48656059257)",
-      "started suggest on muse-4 (run 48656273028)",
-      "started suggest on claude-6 (run 48656478414)",
-      "started suggest on claude-7 (run 48656697441)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6402 behind #6389, #6400, #6407 and #6408 (`spec/09-architecture/9.9-practice-ai.md`, `crates/ai/src/config.rs`), until 16:02 at most",
-      "runner gate: started 0 of 19 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered suggest on muse-3 (run 48656059257): suggested",
+      "delivered suggest on muse-1 (run 48655853132): suggested",
+      "delivered build #6416 on muse-2 (run 48652405082): built",
+      "started review #6423 on muse-2 (run 48658836882)",
+      "started build #6402 on claude-4 (run 48659000326)",
+      "started plan #6420 on muse-3 (run 48659161692)",
+      "started plan #6421 on muse-1 (run 48659327853)",
+      "started plan #6422 on claude-1 (run 48659501185)",
+      "nothing more to start: nothing is queued",
+      "#6422: typed it Task",
+      "#6421: typed it Task",
+      "#6420: typed it Task",
+      "#6394: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 19 waiting run(s); 19 wait for room (84 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -18393,7 +18400,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T21:48:01Z",
+  "loop_tick": "2026-12-10T22:02:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
