@@ -10875,6 +10875,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6291": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35071,13 +35074,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T03:08:27Z",
-        "number": 5152,
-        "title": "Patch: a Chinese reader's Call to Chaos banner and fatigue-immunity badge read in Chinese, not half-translated by the deck builder's and the leaderboard's keys",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-27T03:09:50Z",
         "number": 5154,
         "title": "Patch: a failing fuzz seed's report prints the step that failed: its action, its seat and the events it emitted",
@@ -36513,6 +36509,13 @@
         "at": "2026-12-10T01:41:05Z",
         "number": 6290,
         "title": "Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T01:41:12Z",
+        "number": 6291,
+        "title": "Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
