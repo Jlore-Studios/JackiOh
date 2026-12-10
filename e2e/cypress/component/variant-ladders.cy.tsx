@@ -1,22 +1,17 @@
-// R3015007, R3015002 (#3015): one card's variants as ladders of levels, in a real browser. apps/web's vitest suite proves
-// the ladders' model and markup (collection/collection.test.tsx) and every level's attributes (cards/variantLevels.test.tsx,
-// cards/fullArtTiers.test.tsx); what only a layout and style engine can say is measured here, on The Mother Pancake, a
-// Legendary Unit offered eight variants (the Default, Full art, Alt art, the Sketch and Pixel, and R3017001 Night,
-// Stained-glass window and Tarot card, its side of each of part 6's pairs):
-//  - its faces at every level of every ladder, base and Radiant: a variant draws one picture at every level, a level
-//    adding only the full-art frame, its picture's motion and a signature (the signed level over its animated full
-//    art's own picture, R3015002), the variants' pictures apart; a foil layers on a level (Full art's signed one, worn by
-//    the other seat's copy); and a Radiant face keeps its gold frame at every level, which no level wears (R2725004);
-//  - its Collection view's ladders (R3015007): each variant's rungs in rank order, joined by a rule, the next one ringed
-//    in dashed teal with its picture half lit, a locked one past it dimmed, and the equipped one ringed as the strip's
-//    equipped item is.
-// R3343001: a Legendary's Default draws Extended art at both its levels, its picture past its window across the face, so
-// its two levels are held to one picture inside the face, and the Default's picture is held apart from each other
-// variant's, window to window, on Beam mk4, an Epic Unit offered the same art levels, whose Default draws the normal face.
+// R3015007, R3015002 (#3015): one card's variants as ladders of levels, in a real browser; vitest proves the model,
+// the markup and each level's attributes (collection.test.tsx, variantLevels.test.tsx, fullArtTiers.test.tsx). Here
+// the layout is measured on The Mother Pancake, a Legendary Unit offered eight variants (with R3017001's Night,
+// Stained-glass window and Tarot card):
+//  - its faces at every level, base and Radiant: a variant draws one picture at every level, a level adding only the
+//    full-art frame, motion and a signature (R3015002); a foil layers on a level; a Radiant face keeps its gold frame
+//    (R2725004);
+//  - its Collection ladders (R3015007): rungs in rank order joined by a rule, the next ringed in dashed teal, a locked
+//    one dimmed, the equipped one ringed.
+// R3343001: a Legendary's Default draws Extended art at both levels, so they are held to one picture, and the
+// Default's picture is held apart from the others' on Beam mk4, an Epic whose Default draws the normal face.
 //
-// Each face is the viewer's own copy (`worn`, below an `OwnCopy`) shown at a level by `FullArtShown`, as the Collection's
-// preview shows one, so the levels stand side by side with no pick written. No `FullArtOwned` is mounted over the faces,
-// so every level counts as owned where it is offered, as in practice.
+// Each face is the viewer's own copy shown at a level by `FullArtShown`, with no `FullArtOwned`, so every offered
+// level counts as owned, as in practice.
 
 import { CATALOG } from "@jackioh/cards";
 import "../../../apps/web/src/auth/tavern.css";
