@@ -17196,9 +17196,11 @@
         "by": "`muse` (medium)",
         "sha": "18ebd7b472bd8967e887109771986846fabc317f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T19:48:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T20:24:17Z",
         "family": "muse",
@@ -17208,6 +17210,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: code-guess rate limits refuse before the database lookup\"} -->\n- Changed `CodeGuesses::lookup` in [crates/server/src/api/guesses.rs](/home/runner/work/_temp/work/item-6401/crates/server/src/api/guesses.rs) so a guess arriving past either allowance is refused with `claim`'s 429 `rate_limited` before the database door is awaited, while counting nothing itself. The\u2026\n- How I proved it:\n- - 4 new unit tests beside `lookup` pass (`cargo test -p jackioh-server --lib api::guesses`): account-scope refusal with an unpolled door, address-scope refusal carrying that limiter's `retryAfterMs`, pass-through for an already-counted code (the lobby-poll case) and a malformed code, and post-door \u2026\n- - Existing suites unchanged and green: `api::guess_limits` 16/16 (covers the burst case, every door, and members reading their own), `api::lobbies` + `api::duos_rooms` 81/81, plus `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean.\n- Decisions the issue left open, and what I rejected:\n- - Peek condition is the conjunction the plan states (well-formed code, neither pair claimed this window, either allowance spent). I rejected refusing when one pair was already claimed: observably identical but it would overstate what the code promises, and the exact two-pairs-unclaimed shape keeps \u2026\n- - Scope order mirrors `claim` (account first, then address) so the early refusal names the same scope and retry delay; the address-scope test asserts the account limiter still has room to prove the scope.\n- - \"Door never running\" means the future is never awaited (not even polled once), which is safe because every caller passes a lazy future.\n- - The burst guarantee still comes from the atomic post-door `claim`; the peek never calls `allow`, so concurrent requests behave exactly as before.\n- Reviewer notes: the only file touched is `crates/server/src/api/guesses.rs` (+206 lines, implementation plus tests). `get_lobby` is deliberately untouched since membership is known only after its load.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6401 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6401/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6401,
       "kind": "review",
       "live": "reviewing",
