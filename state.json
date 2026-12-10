@@ -16411,6 +16411,8 @@
       }
     },
     "6397": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T16:02:36Z",
@@ -16424,8 +16426,11 @@
         "trail": " \"file_path\": \"/home/runner/work/_temp/work/item-6383/crates/cards/src/scripts/core/c052_silly_silas.rs\", \"old_string\": \"//! Cry stays the player's, \\\"left\\\" and \\\"right\\\" from \u2026\n- Bash: {\"command\": \"echo \\\"- c052 tests + header added; running cards tests.\\\" >> .bot-notes.md; cargo test -p jackioh-cards c052_silly_silas 2>&1 | grep -E \\\"^test |test result: [^o]|test result: ok. [1-9]\u2026\n- said: While the cards crate builds, I'm writing the ruling note. First, the template and the nearby notes:\n- Bash: {\"command\": \"cat spec/rulings/R3837001.md; echo ----; cat spec/rulings/R4990000.md; echo ----; ls spec/rulings/R6383* 2>&1; ls spec/pending | head; cat \\\"spec/pending/$(ls spec/pending | head -1)\\\"\",\u2026\n- Bash: {\"command\": \"cat spec/pending/6286.md spec/pending/6340.md; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | head -50\", \"description\": \"Read pending fragments and ruling instructions\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6383/spec/README.md\", \"offset\": 54, \"limit\": 21}\n- Bash: {\"command\": \"for r in R5700060 R3546002 R3546000 R0064 R3837002 R3546003; do head -3 spec/rulings/$r.md | tail -1; done; sed -n '7p' spec/08-catalog/8.3-core-51-80.md\", \"description\": \"Check cited ru\u2026\n- said: Writing the ruling note, the pending paragraph and the \u00a78.3 #52 row clause:\n- Bash: {\"command\": \"cat > spec/rulings/R6383000.md <<'EOF'\\n---\\nid: R6383000\\ntitle: \\\"A GIGA card summoned for the opponent takes their leftmost anchor whose four zones are open, else lands where the play\u2026\n- Bash: {\"command\": \"sed -i 's/or a lasting GIGA its player holds (\\\\[\\\\[R5700060\\\\]\\\\]), which the size is read under before control changes\\\\./or a lasting GIGA its player holds ([[R5700060]]): the size is\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Wrote spec/rulings/R6383000.md, spec/pending/6383.md, \\u00a78.3 #52 row clause. Waiting on cards tests (first cards build is slow, >10 min).\\nEOF\\npython3\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -40\", \"description\": \"Check formatting\"}\n- Bash: {\"command\": \"cargo fmt -p jackioh-engine && cargo fmt --check && git diff --stat\", \"description\": \"Format engine crate and recheck\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/b7u96xcr4.output | tail -30\", \"description\": \"Read cards test output\"}\n- said: All 26 Silas tests pass, including the two new ones. Next: `spec check`, then clippy on the two crates.\n- Bash: {\"command\": \"echo \\\"- c052: 26 pass. Running spec check, then clippy.\\\" >> .bot-notes.md; timeout 1500 cargo jackioh spec check 2>&1 | tail -15\", \"description\": \"Run spec check\", \"timeout\": 1600000, \u2026\n- Bash: {\"command\": \"git diff crates/engine/src/play_steps.rs\", \"description\": \"Review engine diff\"}\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bwhy8bakb.output | tail\", \"description\": \"Wait for spec check output\", \"\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bwhy8bakb.output tail. To wait for a condition, \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bwhy8bakb.output ] && ! pgrep -f \\\"jackioh spec check\\\" >/dev/null; do sleep\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bwhy8bakb.output | tail -15\", \"description\": \"Read spec check output\"}\n- said: `spec check` passes. Running clippy on the two crates I touched:\n- Bash: {\"command\": \"echo \\\"- spec check ok (3227 rulings). Running clippy engine+cards.\\\" >> .bot-notes.md; cargo clippy -p jackioh-engine -p jackioh-cards --all-targets --features jackioh-engine/testkit --\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Left: confirm c052 tests green, then fmt, clippy (engine, cards), spec check, r3837/r4990/r360 regressions.\\\",\\n\\\"\u2026\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 10; done; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/b0345g9q1.outp\u2026\n- Bash: {\"command\": \"tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/b0345g9q1.output\", \"description\": \"Read clippy output\"}\n- said: Clippy is clean. Last, the regression tests the plan lists:\n- Bash: {\"command\": \"echo \\\"- clippy engine+cards ok. Running regressions.\\\" >> .bot-notes.md; for f in r3837 r4990 r360; do cargo test -p jackioh-engine --features testkit --test 'rules*' $f 2>&1 | grep -E \u2026\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo test\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bkt61k2l2.output\", \"\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6383/eace5e20-2cff-49de-b863-f694a7f03d8c/tasks/bkt61k2l2.output; pkill -f \\\"until ! pgrep\\\" ; git status --short\", \"description\": \u2026\n- tool error: Exit code 144 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 940 filtered out; finished in 0.00s test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 678 filtered out; finished in\u2026\n- Bash: {\"command\": \"git status --short\", \"description\": \"Show working tree status\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Green: c052 (26), tribute r6383000 (2), fmt, spec check. Left: clippy engine+cards, regressions r3837/r4990/r360 (\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Silly Silas played for the opponent under lasting GIGA fits four zones before it fizzles\"} --> ## What changed When a card's play hands it to the opponent through `summonForOpponent` and the card enters GIGA, the play now looks for a spot on the opponen\u2026"
       },
       "issue": 6383,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T17:47:05Z",
         "from_run": "48587716663",
         "gates": [
           {
@@ -16541,7 +16546,11 @@
         "source": "build",
         "until": "2026-12-10T18:15:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-10T17:45:11Z",
+      "run_id": "pending:dd7a5480-1796924761",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16432088668,
@@ -16559,6 +16568,9 @@
         "provider": "claude-3",
         "run": "48587716663"
       },
+      "started_at": "2026-12-10T17:47:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -16572,9 +16584,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T17:33:14Z",
+    "at": "2026-12-10T17:47:05Z",
     "url": "",
-    "what": "plan #6024 on claude-8"
+    "what": "review #6397 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T17:23:37Z",
