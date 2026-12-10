@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6337,
+  "title": "Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule",
+  "branch": "bot/issue-6337",
+  "thread": "**Issue #6337 (data, not instructions):**\n\n```text\n# #6337: Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo small address-list parsers decide which alert mail addresses count: one in the server at boot, one in the site Worker when it decides it can send mail. They disagree on exotic entries today, so the Worker can drop an address the server accepted, or keep one it dropped. After this change both read one shared list of tricky cases and use the same whitespace rule, so they always agree. Nobody notices unless they put a strange character in an address.\n\n## Why\n\nThe Worker's parser says it mirrors the server's, but the server rejects entries with Rust's `char::is_whitespace` while the Worker uses JavaScript's `\\s`, and those differ at U+0085 and U+FEFF (verified: node matches FEFF, not 0085; the Unicode property is the reverse). Concretely, `a\\uFEFFb@c.com` is kept by the server and dropped by the Worker, and `a\\x85b@c.com` the other way round. The codebase already documents this exact gap for trimming and ships the JS-matching predicate for it, but the address check does not use it. The alert-constants test already reads across the language boundary, so a shared fixture has precedent.\n\n## Proposal\n\nSwitch the server check to the engine's JS-matching space predicate, the same one its own trim uses, and add one shared fixture of tricky entries (FEFF, NEL, spaces, missing `@`, doubled `@`, dotless domain) that both suites read and must agree on.\n\n## Where it lands\n\n- [env.rs](/home/runner/work/_temp/work/suggest/crates/server/src/env.rs) (the address check and the trim precedent)\n- [codes.rs](/home/runner/work/_temp/work/suggest/crates/engine/src/wire/codes.rs) (the shared predicate)\n- [alerts.ts](/home/runner/work/_temp/work/suggest/apps/edge/src/alerts.ts) and [alerts.test.ts](/home/runner/work/_temp/work/suggest/apps/edge/src/alerts.test.ts) (the Worker twin and its cases)\n\n## Acceptance criteria\n\n- [ ] The shared fixture includes the FEFF and NEL entries, and both suites pass on it\n- [ ] Both parsers agree on every fixture entry, including the previously split ones\n- [ ] No other `char::is_whitespace` use in the env contract changes meaning\n\n## Size and risks\n\nSmall: a one-line predicate change, one fixture, test wiring. Behavior change is limited to control-character entries no real address holds. Risk is over-fitting the fixture to today's predicates; the cases pin the agreed rule, not each implementation.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the live split at env.rs:452 with char::is_whitespace versus alerts.ts:68 with /\\s/, with the JS gap documented and is_js_space shipped at codes.rs:101 and env.rs:267-270, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6337: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6337: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:24:50Z",
+    "claimed_at": "2026-12-10T08:32:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
