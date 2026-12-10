@@ -35277,7 +35277,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6299": {
+        "at": "2026-12-10T02:58:57Z",
+        "why": "Confirmed: the unit pass skips the hole through fill_board_zones (zones.rs:1778), but a flier's backrow pass (summon.rs:1504-1507) calls summon_fresh_standing (summon.rs:534), which checks only reserved and empty, so Drone Core VIII puts an Interceptor in the hole's backrow zone."
+      }
+    },
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
