@@ -15236,6 +15236,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T15:17:05Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: hard. Rule 2 applies, because the fix changes the practice AI's hold decisions in `crates/ai/src/candidates.rs`, so a strong model plans it.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the fix broadens or names phrases in crates/ai/src/candidates.rs, which changes the AI's hold decisions.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-6",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: hard. Rule 2 applies, because the fix changes the practice AI's hold decisions in `crates/ai/src/candidates.rs`, so a strong model plans it. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the fix broadens or names phrases in crates/ai/src/candidates.rs, which changes the AI's hol\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
