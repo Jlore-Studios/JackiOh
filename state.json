@@ -5959,6 +5959,16 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "6025": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-10T01:22:43Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "6119": {
       "action": "review",
       "cleared": {
