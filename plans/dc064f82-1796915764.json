@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6381,
+  "title": "Patch: the frozen fixture pool's banned ids are held to the catalog",
+  "branch": "bot/issue-6381",
+  "thread": "**Issue #6381 (data, not instructions):**\n\n```text\n# #6381: Patch: the frozen fixture pool's banned ids are held to the catalog\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeeded fixtures (gate smoke games, practice-game specs) are dealt from a frozen pool that bans 19 Meditative cards so later sets never re-deal them. If one of those ids is ever renamed or removed, the ban silently stops matching and the fixtures drift, with no test pointing at the rename. This pins those 19 ids to the catalog, the same guard the other AI id lists already have.\n\n## Why\n\n- The list is [FIXTURE_BANNED_IDS](/home/runner/work/_temp/work/suggest/crates/ai/src/shadow_ban.rs:107): 19 `meditative-*` ids starting at line 107, used by the frozen fixture pool ([gate.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/gate.rs:205) lines 205-213, R5678004).\n- In [deck.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/deck.rs:597) the `banned` option is a silent filter: line 615 panics only when an `include` is banned, while an unknown banned id matches nothing at lines 634-638 and deals as if it were never listed. A rename would re-deal every fixture game that id used to be banned from.\n- The id-list pin test ([config.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/config.rs:1607)) covers the search, hold and probe lists but not this one, and the shadow-ban tests pin `SHADOW_BAN`, `SHADOW_WATCH` and `SHADOW_UNBANNED` to real cards while only using `FIXTURE_BANNED_IDS` as an input. So this is the one leftover list from [the #6271 hardening](https://github.com/Jlore-Studios/JackiOh/issues/6271), not the same suggestion again.\n\n## Proposal\n\nExtend the catalog-membership coverage (in the config pin test or the shadow-ban suite) to assert every `FIXTURE_BANNED_IDS` entry names a catalog card, the list stays sorted, and the entries stay out of the live shadow ban. No behavior change.\n\n## Where it lands\n\n- [shadow_ban.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/shadow_ban.rs:107) (the list)\n- [config.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/config.rs:1607) or `crates/ai/tests/ai/shadow_ban.rs` (the test)\n- Ruling R5678004 (fixture-pool stability)\n\n## Acceptance criteria\n\n- [ ] Removing or renaming one entry fails the new test with the id named.\n- [ ] All 19 entries resolve to catalog cards today.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nTiny (difficulty easy): one test, no behavior change, negligible upkeep. Rejected alternative: relying on fixture drift to surface a rename, which fails far from the cause.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the 17-entry FIXTURE_BANNED_IDS in shadow_ban.rs:107 has no catalog pin and deck.rs:634 silently drops unknown bans, so add only a membership check inside the existing suite, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6381: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6381: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:09:31Z",
+    "claimed_at": "2026-12-10T15:16:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
