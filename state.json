@@ -12908,21 +12908,14 @@
     "what": "build #6320 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-10T06:04:03Z",
+    "at": "2026-12-10T06:20:09Z",
     "notes": [
-      "#6320 needs a plan",
-      "delivered review #6318 on muse-3 (run 48483435355): approved",
-      "delivered revise #6309 on claude-4 (run 48478987455): built",
-      "delivered build #6313 on claude-3 (run 48478713456): built",
-      "delivered build #6312 on muse-4 (run 48478599271): built",
-      "started review #6309 on claude-4 (run 48485165337)",
-      "started review #6321 on claude-3 (run 48485294105)",
-      "started review #6322 on muse-4 (run 48485416111)",
-      "started plan #6320 on muse-2 (run 48485537791)",
+      "delivered plan #6320 on muse-2 (run 48485537791): planned",
+      "delivered revise #6306 on claude-7 (run 48480783111): built",
+      "started review #6306 on claude-7 (run 48487025891)",
+      "started build #6320 on muse-2 (run 48487160115)",
       "nothing more to start: nothing is queued",
-      "#6320: typed it Task",
-      "#6305: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (132 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (141 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13628,7 +13621,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T06:04:03Z",
+  "loop_tick": "2026-12-10T06:20:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
