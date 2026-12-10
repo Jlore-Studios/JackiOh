@@ -15473,15 +15473,8 @@
       "taken_asks": []
     },
     "6384": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48579108671",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-10T15:29:43Z",
-        "until": "2026-12-10T15:59:43Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T15:29:32Z",
         "difficulty": "medium",
@@ -15500,10 +15493,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating it hard, with no plan written, as the rule says for a hard item. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard fo\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-10T15:20:40Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -15516,9 +15508,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T15:10:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48579108671",
+      "run_id": "pending:a4c679ab-1796918572",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T15:20:40Z",
+      "started_at": "2026-12-10T16:03:56Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -15737,9 +15729,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T16:02:36Z",
+    "at": "2026-12-10T16:03:56Z",
     "url": "",
-    "what": "build #6383 on claude-3"
+    "what": "build #6384 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T15:28:14Z",
