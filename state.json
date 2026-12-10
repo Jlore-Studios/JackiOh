@@ -15020,15 +15020,6 @@
       "failures": 0,
       "feedback_since": "2026-12-10T13:36:26Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-10T14:17:00Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game\"} -->\n- CI's `comments_density_stays_under_each_ceiling` failed on `crates/tools` (339795 comment bytes, over the 127522 ppm ceiling). I reproduced it locally, then fixed the cause: the branch's new `crates/tools/src/fuzz.rs` comments pushed the crate over. I trimmed only added comments, no code or tests:\n- - Deleted the new doc comments on `widened_per_seed`, `resolved_and_never`, `Forcing::widened`, `undealt_ids`, `dealt_none_line`, and all 5 new tests (names already describe them).\n- - Shortened the two ceiling-constant docs to one line each and condensed the new `//! Changed cards` module-doc sentences.\n- No behavior changed; the rotation widening, dealt-none-of line, Radiant never-list fix, and tests are exactly as reviewed.\n- How I tested it:\n- - `cargo test -p jackioh-tools --test acceptance -- --exact comments_density_stays_under_each_ceiling`: pass (was failing before the trim).\n- - `cargo test -p jackioh-tools fuzz_changed_cards`: 20 passed.\n- - `cargo test -p jackioh-tools fuzz::`: 146 passed, 0 failed.\n- - `cargo fmt --check`: clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ok (3226 rulings, 7529 proofs).\n- Decisions: cut added comments rather than existing ones, and kept the module-doc/plan wording short instead of removing it, since the issue asks for the log behavior to be documented; ceiling untouched per the test's instruction.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6362 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6362/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 6343,
       "kind": "review",
