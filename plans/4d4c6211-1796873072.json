@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 6302,
+  "title": "Patch: a cast Unit that enters GIGA is announced in the zone it lands in",
+  "branch": "bot/issue-6302",
+  "thread": "**Issue #6302 (data, not instructions):**\n\n```text\n# #6302: Patch: a cast Unit that enters GIGA is announced in the zone it lands in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a card is cast rather than played from the hand (a Unit that casts itself when drawn, or a random cast), the engine first announces where it is going and then places it. For a GIGA Unit, which fills two lanes in both rows, the announcement names the leftmost single free zone, but the card lands at the leftmost spot with room for all four zones. For example, with an empty unit row and a Trap in backrow lane 1, the card is announced into lane 1 and lands across lanes 2 and 3. Nothing at the table reads the announced lane today, so no player sees the mismatch. The event stream and replays carry the wrong lane, though, against the event's own documented meaning, and any later card that reads it would misfire.\n\n## Why\n- `crates/engine/src/play_steps.rs:1225-1241` (`announced_zone`) returns `first_free_zone(..)` for a cast or replaced run, with no GIGA branch. Its comment says 'R64's now for a cast or replacement (step 4 rereads it)'. Step 4 lands the same runs at `play_steps.rs:1570-1584`, which takes `giga::first_anchor` when `enters_giga` ('R3546000: a GIGA takes the leftmost fit').\n- `crates/engine/src/wire/events.rs:778-781` documents `cardAnnounced` as a play or cast 'about to move', which shows its zone.\n- Reachable on shipping cards: R5966000 says that under FvH #100's lasting GIGA, a drawn Unit that casts itself is GIGA and cast into 'an open GIGA fit, the zone its cast takes'.\n- It is the same class as three recent fixes, each a pick that read one zone where a GIGA needs four and each found by reading code: #5926, #5977 (27396d183) and #6227 (f2d8074e5).\n- Today it is display data only. The client's `cardAnnounced` animation targets the hand (`apps/web/src/game/animations.ts:531-539`), the AI's `crates/ai/src/observe.rs:407` redacts the event but never reads its lane, and no card script reads it.\n\n## Proposal\nAdd one helper, for example `cast_zone(state, player, card) -> Option<ZoneSlot>`: no zone for a Spell, `giga::first_anchor` over `is_open` for a card that enters GIGA, else `first_free_zone`. Have both `announced_zone` and step 4's landing read it, so the two cannot drift apart again. Prove it with a rules test named after R5966000, and add that test's file to the note's `proven_in`.\n\n## Where it lands\n`crates/engine/src/play_steps.rs`; a rules test under `crates/engine/tests/rules/`; `spec/rulings/R5966000.md` (`proven_in` only); \u00a710.5, R448, R5966000\n\n## Acceptance criteria\n- [ ] A rules test `r5966000_\u2026`: a GIGA Unit cast with backrow lane 1 taken and the unit row empty emits a `cardAnnounced` whose row and lane equal its `summoned` event's (units, lane 2).\n- [ ] A non-GIGA cast Unit's announced zone is unchanged (lane 1 in the same board).\n- [ ] `announced_zone` and the step-4 landing call the same helper.\n- [ ] `cargo jackioh spec check`, fmt and clippy for `jackioh-engine` are green, and the golden fold is unchanged.\n\n## Size and risks\nTiny: about 25 lines and one test. The only change is to one event field, in a case no shipped game state reads. Check that replay hashes do not include event lanes; if they do, keep the old announce for older catalogs as R767000 asks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: announced_zone (play_steps.rs:1233) returns first_free_zone for a cast, but step 4 lands a GIGA at giga::first_anchor (play_steps.rs:1580-1581). Recent GIGA one-zone fixes are the same kind of bug. The plan should keep a non-GIGA announce unchanged, since the two read the type differently (def_of against card_type_of), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48462018162)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`).\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and the step-4 landing).\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`).\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and the step-4 landing).\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6302: its owner `claude-4` keeps it: one lane, one owner. its planner builds it on `claude-4` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-10T03:09:32Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`).\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and the step-4 landing).\"} -->",
+    "provider": "claude-4",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`). <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and th\u2026"
+  },
+  "journal": "# Journal of #6302\n\nEvery night-bot run on #6302, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 03:17 UTC \u00b7 plan #6302 \u00b7 `claude-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48462018162) on `claude-4` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0 model minutes.\nTokens: 2 in / 167 out / 22142 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6302 goes on from it.\nIts work ended at `fb708b53fced` on `bot/issue-6302`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 03:09 | start | from `origin/main` |  | at `fb708b53fced` |\n| 2 | 03:09 | plan (`sonnet`) | plan the item before anyone builds it | 0.0 min, 169 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`).\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and the step-4 landing).\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T02:59:43Z",
+    "claimed_at": "2026-12-10T03:25:16Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6298: now waits behind #6301 (being built now) and #6305, which edit the same files (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
