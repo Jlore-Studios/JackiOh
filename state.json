@@ -15698,17 +15698,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6387
+          6396,
+          6363,
+          6359
         ],
-        "building": [
-          6387
-        ],
+        "building": [],
         "ends": "2026-12-10T18:28:53Z",
         "paths": [
           "crates/server/src/db/store.rs",
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
-          "crates/server/tests/store/contract.rs"
+          "crates/server/tests/store/contract.rs",
+          "crates/server/README.md"
         ],
         "since": "2026-12-10T16:28:53Z"
       },
