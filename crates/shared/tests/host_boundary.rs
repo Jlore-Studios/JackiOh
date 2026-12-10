@@ -1,6 +1,6 @@
-//! The match host's JSON boundary (`src/host/boundary.rs`'s `HostCall` and `HostAnswer`, README.md's host
-//! contract): a host holds the `DuelHost` as JSON, hands it back on every call and carries out the outputs.
-//! Each call is held to the function it names.
+//! The match host's JSON boundary (`src/host/boundary.rs`'s `HostCall`, `HostAnswer`): a host holds the
+//! `DuelHost` as JSON, hands it back on every call and carries out the outputs; each call is held to its
+//! function.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::{DECK_SIZE, PerPlayer, PlayerId, Rng};
@@ -17,11 +17,7 @@ fn setup() -> DuelSetup {
         build_ai_deck(
             &mut Rng::new(&format!("boundary:{salt}"), 0),
             DECK_SIZE,
-            &AiDeckOptions {
-                banned: Some(vec![]),
-                gated_sets: Some(vec![]),
-                ..AiDeckOptions::default()
-            },
+            &AiDeckOptions { banned: Some(vec![]), gated_sets: Some(vec![]), ..AiDeckOptions::default() },
         )
     };
     let options = serde_json::from_value(json!({ "seed": "boundary", "decks": [deck("a"), deck("b")] }))
@@ -58,18 +54,8 @@ fn a_host_is_made_stepped_and_handed_back_as_json() {
         .iter()
         .filter(|output| output["output"] == "timer")
         .collect();
-    assert!(
-        timers
-            .iter()
-            .any(|output| output["command"]["key"]["kind"] == "ceiling"),
-        "{timers:?}"
-    );
-    assert!(
-        timers
-            .iter()
-            .any(|output| output["command"]["key"]["kind"] == "mulligan"),
-        "{timers:?}"
-    );
+    assert!(timers.iter().any(|output| output["command"]["key"]["kind"] == "ceiling"), "{timers:?}");
+    assert!(timers.iter().any(|output| output["command"]["key"]["kind"] == "mulligan"), "{timers:?}");
 
     let timer = timers
         .iter()
@@ -89,11 +75,7 @@ fn a_host_is_made_stepped_and_handed_back_as_json() {
         .iter()
         .filter(|output| output["output"] == "append")
         .collect();
-    assert_eq!(
-        appended.len(),
-        1,
-        "the first timeout is asked for, the second after its row"
-    );
+    assert_eq!(appended.len(), 1, "the first timeout is asked for, the second after its row");
     assert_eq!(appended[0]["action"]["nonce"], "srv-mulligan-1");
     assert_eq!(appended[0]["seq"], 1);
     let logged = call(json!({
@@ -128,9 +110,7 @@ fn a_host_the_json_carries_is_the_host_the_machine_made() {
     let (host, _) = DuelHost::new(setup(), NOW);
     let made = call(json!({ "call": "newDuel", "setup": setup(), "now": NOW }));
     let answer: HostAnswer = serde_json::from_value(made).expect("an answer");
-    let HostAnswer::Stepped { host: carried, .. } = answer else {
-        panic!("a host was made")
-    };
+    let HostAnswer::Stepped { host: carried, .. } = answer else { panic!("a host was made") };
     assert_eq!(*carried, host);
 }
 
@@ -156,10 +136,7 @@ fn the_rematch_calls_are_the_books_functions() {
         "call": "offer", "book": book, "matchId": "m1", "finishedAt": NOW, "seat": "p1", "stakes": 1,
         "lean": Value::Null, "now": NOW + 1, "newMatchId": "g1",
     }));
-    assert_eq!(
-        first["outcome"],
-        json!({ "outcome": "waiting", "answered": null })
-    );
+    assert_eq!(first["outcome"], json!({ "outcome": "waiting", "answered": null }));
     let second = call(json!({
         "call": "offer", "book": first["book"], "matchId": "m1", "finishedAt": NOW, "seat": "p2", "stakes": 1,
         "lean": "newest", "now": NOW + 2, "newMatchId": "g2",
@@ -210,11 +187,7 @@ fn r5296000_made_is_the_boundary_call_that_publishes_a_claimed_game() {
 
 #[test]
 fn a_call_that_does_not_parse_is_no_call() {
-    for broken in [
-        json!({}),
-        json!({ "call": "nope" }),
-        json!({ "call": "stepDuel" }),
-    ] {
+    for broken in [json!({}), json!({ "call": "nope" }), json!({ "call": "stepDuel" })] {
         assert!(serde_json::from_value::<HostCall>(broken).is_err());
     }
 }
@@ -226,11 +199,7 @@ fn a_duos_host_is_made_stepped_and_handed_back_as_json() {
         build_ai_deck(
             &mut Rng::new(&format!("duos-boundary:{salt}"), 0),
             DECK_SIZE,
-            &AiDeckOptions {
-                banned: Some(vec![]),
-                gated_sets: Some(vec![]),
-                ..AiDeckOptions::default()
-            },
+            &AiDeckOptions { banned: Some(vec![]), gated_sets: Some(vec![]), ..AiDeckOptions::default() },
         )
     };
     let options = serde_json::from_value(json!({
@@ -260,12 +229,7 @@ fn a_duos_host_is_made_stepped_and_handed_back_as_json() {
         .filter(|output| output["output"] == "timer")
         .collect();
     for kind in ["duosMulligan", "duosCeiling"] {
-        assert!(
-            timers
-                .iter()
-                .any(|output| output["command"]["key"]["kind"] == kind),
-            "{kind}: {timers:?}"
-        );
+        assert!(timers.iter().any(|output| output["command"]["key"]["kind"] == kind), "{kind}: {timers:?}");
     }
     let viewed =
         call(json!({ "call": "duosSeatView", "host": armed["host"], "seat": "a1", "now": NOW + 1000 }));
@@ -296,10 +260,7 @@ fn the_again_calls_are_the_books_functions() {
     let seen = call(
         json!({ "call": "againSeen", "book": made["book"], "matchId": "m1", "seat": "a1", "now": NOW + 3 }),
     );
-    assert_eq!(
-        seen["seen"],
-        json!({ "youOffered": true, "teammateOffered": true, "matchId": "g1" })
-    );
+    assert_eq!(seen["seen"], json!({ "youOffered": true, "teammateOffered": true, "matchId": "g1" }));
     let released =
         call(json!({ "call": "againRelease", "book": seen["book"], "matchId": "m1", "creating": creating }));
     assert_eq!(released["answer"], "againBook");

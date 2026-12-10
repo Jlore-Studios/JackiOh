@@ -1,6 +1,6 @@
-//! The Duos co-op match host's machine (#3101's second part; fullsend SPEC S4 to S6, B35 to B40, R268,
-//! R744, R776000, R1047000, R1253000), on the real catalog: a `Table` stands in for a host, answers the AI's
-//! searches with nothing (so the fallback plays) and nothing else decides.
+//! The Duos co-op match host's machine (#3101; SPEC S4 to S6, B35 to B40, R268, R744, R776000, R1047000,
+//! R1253000) on the real catalog: a `Table` stands in for a host and answers the AI's searches with nothing,
+//! so the fallback plays.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::duos::{DuosState, duos_begin, duos_create};
@@ -34,11 +34,7 @@ fn opening(seed: &str) -> DuosState {
         build_ai_deck(
             &mut Rng::new(&format!("{seed}:{seat}"), 0),
             DECK_SIZE,
-            &AiDeckOptions {
-                banned: Some(vec![]),
-                gated_sets: Some(vec![]),
-                ..AiDeckOptions::default()
-            },
+            &AiDeckOptions { banned: Some(vec![]), gated_sets: Some(vec![]), ..AiDeckOptions::default() },
         )
     };
     let options: DuosCreateOptions = serde_json::from_value(serde_json::json!({
@@ -126,8 +122,7 @@ impl Table {
                         self.timers.push((key, id, at));
                     }
                     TimerCommand::Cancel { key, id } => {
-                        self.timers
-                            .retain(|(held, held_id, _)| !(*held == key && *held_id == id));
+                        self.timers.retain(|(held, held_id, _)| !(*held == key && *held_id == id));
                     }
                 },
                 DuosHostOutput::Send { seat, message } => {
@@ -188,11 +183,7 @@ impl Table {
     }
 
     fn act(&mut self, seat: DuosSeat, nonce: &str, body: DuosActionBody) -> ActionAnswer {
-        self.feed(DuosHostEvent::Action {
-            seat,
-            nonce: nonce.to_string(),
-            body,
-        });
+        self.feed(DuosHostEvent::Action { seat, nonce: nonce.to_string(), body });
         self.answer(nonce)
     }
 
@@ -206,10 +197,7 @@ impl Table {
     }
 
     fn timer(&self, key: TimerKey) -> Option<i64> {
-        self.timers
-            .iter()
-            .find(|(held, _, _)| *held == key)
-            .map(|(_, _, at)| *at)
+        self.timers.iter().find(|(held, _, _)| *held == key).map(|(_, _, at)| *at)
     }
 
     fn nonces(&self) -> Vec<String> {
@@ -247,12 +235,7 @@ impl Table {
             assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
         }
         self.play_on(60 * SECOND, |table| table.round() >= 1);
-        assert!(
-            self.round() >= 1,
-            "round {} nonces {:?}",
-            self.round(),
-            self.nonces()
-        );
+        assert!(self.round() >= 1, "round {} nonces {:?}", self.round(), self.nonces());
     }
 }
 
@@ -265,35 +248,18 @@ mod the_clocks {
      {
         let mut table = Table::new(setup(opening("duos-open-1")));
         table.feed(DuosHostEvent::Arm);
-        assert_eq!(
-            table.timer(TimerKey::DuosMulligan),
-            Some(EPOCH + DUOS_MULLIGAN_CLOCK_MS)
-        );
+        assert_eq!(table.timer(TimerKey::DuosMulligan), Some(EPOCH + DUOS_MULLIGAN_CLOCK_MS));
         // B38: the round clock waits for round 1.
         assert!(
-            table
-                .host
-                .game()
-                .round_seats
-                .iter()
-                .any(|seat| *seat == A1 || *seat == A2),
+            table.host.game().round_seats.iter().any(|seat| *seat == A1 || *seat == A2),
             "PREMISE: {:?}",
             table.host.game().round_seats
         );
         assert_eq!(table.timer(TimerKey::DuosRound), None);
-        assert_eq!(
-            table.timer(TimerKey::DuosCeiling),
-            Some(EPOCH + MATCH_CEILING_MINUTES * MINUTE)
-        );
+        assert_eq!(table.timer(TimerKey::DuosCeiling), Some(EPOCH + MATCH_CEILING_MINUTES * MINUTE));
         // R744: a seat with no socket starts its grace, so one nobody opens goes to the AI.
-        assert_eq!(
-            table.timer(TimerKey::DuosGrace { seat: A1 }),
-            Some(EPOCH + grace_ms())
-        );
-        assert_eq!(
-            table.timer(TimerKey::DuosGrace { seat: A2 }),
-            Some(EPOCH + grace_ms())
-        );
+        assert_eq!(table.timer(TimerKey::DuosGrace { seat: A1 }), Some(EPOCH + grace_ms()));
+        assert_eq!(table.timer(TimerKey::DuosGrace { seat: A2 }), Some(EPOCH + grace_ms()));
         assert_eq!(table.pushed, 1);
         assert!(table.timer(TimerKey::DuosAi { seat: DuosSeat::B1 }).is_some());
         assert!(table.timer(TimerKey::DuosAi { seat: DuosSeat::B2 }).is_some());
@@ -312,10 +278,7 @@ mod the_clocks {
         let answer = table.act(A1, "m-0", keep);
         assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
         assert_eq!(table.round(), 0, "PREMISE: a2 still owes its mulligan");
-        assert_eq!(
-            table.timer(TimerKey::DuosMulligan),
-            Some(EPOCH + DUOS_MULLIGAN_CLOCK_MS)
-        );
+        assert_eq!(table.timer(TimerKey::DuosMulligan), Some(EPOCH + DUOS_MULLIGAN_CLOCK_MS));
     }
 
     #[test]
@@ -334,10 +297,7 @@ mod the_clocks {
         )));
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         assert!(
-            table
-                .decides
-                .iter()
-                .all(|request| request.seat != A1 && request.seat != A2),
+            table.decides.iter().all(|request| request.seat != A1 && request.seat != A2),
             "{:?}",
             table.decides
         );
@@ -347,12 +307,7 @@ mod the_clocks {
             .iter()
             .map(|(_, action)| action)
             .filter(|action| {
-                matches!(
-                    action.body,
-                    DuosActionBody::Duel {
-                        body: ActionBody::Mulligan { .. }
-                    }
-                )
+                matches!(action.body, DuosActionBody::Duel { body: ActionBody::Mulligan { .. } })
             })
             .collect();
         assert!(kept.iter().any(|action| action.seat == A1) && kept.iter().any(|action| action.seat == A2));
@@ -374,12 +329,7 @@ mod the_clocks {
         table.feed(DuosHostEvent::Arm);
         table.through_the_mulligans();
         let round = table.round();
-        let human_round_seats = table
-            .host
-            .game()
-            .round_seats
-            .iter()
-            .any(|seat| *seat == A1 || *seat == A2);
+        let human_round_seats = table.host.game().round_seats.iter().any(|seat| *seat == A1 || *seat == A2);
         if human_round_seats {
             assert!(table.timer(TimerKey::DuosRound).is_some(), "round {round}");
             let rows = table.log.len();
@@ -390,41 +340,22 @@ mod the_clocks {
             )));
             table.sleep(DUOS_AI_STEP_DELAY_MS);
             assert!(
-                table
-                    .decides
-                    .iter()
-                    .all(|request| request.seat != A1 && request.seat != A2),
+                table.decides.iter().all(|request| request.seat != A1 && request.seat != A2),
                 "{:?}",
                 table.decides
             );
             table.play_on(60 * SECOND, |table| table.round() != round);
             assert_ne!(table.round(), round, "{:?}", &table.nonces()[rows..]);
-            assert!(
-                table.nonces()[rows..]
-                    .iter()
-                    .any(|nonce| nonce.starts_with("srv-ai-"))
-            );
-            let person_acts = |table: &Table| {
-                [A1, A2]
-                    .into_iter()
-                    .any(|seat| acting_round_seat(table.host.game(), seat))
-            };
-            table.play_on(120 * SECOND, |table| {
-                table.round() > round + 1 && person_acts(table)
-            });
-            assert!(
-                person_acts(&table),
-                "round {} nonces {:?}",
-                table.round(),
-                table.nonces()
-            );
+            assert!(table.nonces()[rows..].iter().any(|nonce| nonce.starts_with("srv-ai-")));
+            let person_acts =
+                |table: &Table| [A1, A2].into_iter().any(|seat| acting_round_seat(table.host.game(), seat));
+            table.play_on(120 * SECOND, |table| table.round() > round + 1 && person_acts(table));
+            assert!(person_acts(&table), "round {} nonces {:?}", table.round(), table.nonces());
             let later = table.log.len();
             table.sleep(3 * DUOS_AI_STEP_DELAY_MS);
             table.answer_searches();
             assert!(
-                table.log[later..]
-                    .iter()
-                    .all(|(_, action)| action.seat != A1 && action.seat != A2),
+                table.log[later..].iter().all(|(_, action)| action.seat != A1 && action.seat != A2),
                 "{:?}",
                 &table.nonces()[later..]
             );
@@ -433,9 +364,8 @@ mod the_clocks {
         }
     }
 
-    /// B38, R79, B35: a round with a person runs one round clock, armed once: a later sync leaves its
-    /// deadline, every view counts down to it, no mulligan clock runs past the opening, and a seat saying
-    /// hello is sent its view, clock and teammate.
+    /// B38, R79, B35: a round with a person runs one round clock, armed once: every view counts down to it,
+    /// no mulligan clock runs past the opening, and a seat saying hello gets its view, clock and teammate.
     #[test]
     fn b38_the_round_clock_is_armed_once_a_round_and_every_seat_counts_down_to_it() {
         let mut table = Table::new(setup(opening("duos-round-2")));
@@ -443,28 +373,16 @@ mod the_clocks {
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
         table.through_the_mulligans();
-        let person_acts = |table: &Table| {
-            [A1, A2]
-                .into_iter()
-                .any(|seat| acting_round_seat(table.host.game(), seat))
-        };
+        let person_acts =
+            |table: &Table| [A1, A2].into_iter().any(|seat| acting_round_seat(table.host.game(), seat));
         table.play_on(120 * SECOND, person_acts);
-        assert!(
-            person_acts(&table),
-            "PREMISE: round {} {:?}",
-            table.round(),
-            table.nonces()
-        );
+        assert!(person_acts(&table), "PREMISE: round {} {:?}", table.round(), table.nonces());
         let round = table.round();
         let due = table.timer(TimerKey::DuosRound).expect("the round clock runs");
         assert_eq!(table.timer(TimerKey::DuosMulligan), None);
         for seat in [A1, A2] {
             let left = i32::try_from(due - table.now).expect("a round's countdown");
-            assert_eq!(
-                table.host.view_for(seat, table.now).own.clock_ms,
-                Some(left),
-                "{seat}"
-            );
+            assert_eq!(table.host.view_for(seat, table.now).own.clock_ms, Some(left), "{seat}");
         }
         table.sleep(SECOND);
         table.feed(DuosHostEvent::Arm);
@@ -473,12 +391,7 @@ mod the_clocks {
         let told = table.sent[0].len();
         table.feed(DuosHostEvent::Hello { seat: A1 });
         let hello = &table.sent[0][told..];
-        assert!(
-            hello
-                .iter()
-                .any(|message| matches!(message, DuosSeatMessage::View { .. })),
-            "{hello:?}"
-        );
+        assert!(hello.iter().any(|message| matches!(message, DuosSeatMessage::View { .. })), "{hello:?}");
         assert!(
             hello.iter().any(|message| matches!(
                 message,
@@ -489,10 +402,7 @@ mod the_clocks {
         assert!(
             hello.iter().any(|message| matches!(
                 message,
-                DuosSeatMessage::Teammate {
-                    connected: true,
-                    ai_playing: false
-                }
+                DuosSeatMessage::Teammate { connected: true, ai_playing: false }
             )),
             "{hello:?}"
         );
@@ -503,51 +413,28 @@ mod the_clocks {
         let mut table = Table::new(setup(opening("duos-grace-1")));
         table.connect(A1);
         table.feed(DuosHostEvent::Arm);
-        assert_eq!(
-            table.timer(TimerKey::DuosGrace { seat: A2 }),
-            Some(EPOCH + grace_ms())
-        );
+        assert_eq!(table.timer(TimerKey::DuosGrace { seat: A2 }), Some(EPOCH + grace_ms()));
         assert!(table.timer(TimerKey::DuosGrace { seat: A1 }).is_none());
         let told = table.sent[0].len();
         table.sleep(grace_ms());
         assert!(table.host.ai_playing(A2));
         assert!(
-            table
-                .notes
-                .iter()
-                .any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == A2))
+            table.notes.iter().any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == A2))
         );
         assert!(table.sent[0][told..].iter().any(|message| matches!(
             message,
-            DuosSeatMessage::Teammate {
-                connected: false,
-                ai_playing: true
-            }
+            DuosSeatMessage::Teammate { connected: false, ai_playing: true }
         )));
-        table.play_on(10 * SECOND, |table| {
-            table.log.iter().any(|(_, action)| action.seat == A2)
-        });
-        assert!(
-            table.log.iter().any(|(_, action)| action.seat == A2),
-            "{:?}",
-            table.nonces()
-        );
+        table.play_on(10 * SECOND, |table| table.log.iter().any(|(_, action)| action.seat == A2));
+        assert!(table.log.iter().any(|(_, action)| action.seat == A2), "{:?}", table.nonces());
         let told = table.sent[0].len();
         table.connect(A2);
         assert!(!table.host.ai_playing(A2));
         assert!(table.sent[0][told..].iter().any(|message| matches!(
             message,
-            DuosSeatMessage::Teammate {
-                connected: true,
-                ai_playing: false
-            }
+            DuosSeatMessage::Teammate { connected: true, ai_playing: false }
         )));
-        assert!(
-            table
-                .notes
-                .iter()
-                .any(|note| matches!(note, DuosNote::SeatBack { seat } if *seat == A2))
-        );
+        assert!(table.notes.iter().any(|note| matches!(note, DuosNote::SeatBack { seat } if *seat == A2)));
     }
 
     #[test]
@@ -564,18 +451,13 @@ mod the_clocks {
         assert_eq!(started, Some(table.now + grace_ms()));
         assert!(table.sent[1][told..].iter().any(|message| matches!(
             message,
-            DuosSeatMessage::Teammate {
-                connected: false,
-                ai_playing: false
-            }
+            DuosSeatMessage::Teammate { connected: false, ai_playing: false }
         )));
-        assert!(table.sent[1][told..].iter().any(|message| matches!(
-            message,
-            DuosSeatMessage::Clock {
-                grace_a1: Some(_),
-                ..
-            }
-        )));
+        assert!(
+            table.sent[1][told..]
+                .iter()
+                .any(|message| matches!(message, DuosSeatMessage::Clock { grace_a1: Some(_), .. }))
+        );
         table.sleep(10 * SECOND);
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         assert_eq!(table.timer(TimerKey::DuosGrace { seat: A1 }), started);
@@ -589,9 +471,8 @@ mod the_clocks {
         assert!(back.timer(TimerKey::DuosGrace { seat: A2 }).is_none());
     }
 
-    /// §13.8, B37, R744, R3767000: a socket that drops while being seated starts its seat's grace like any
-    /// other drop: the dead `Attached` finds the seat gone, the grace runs, the AI is left out until the
-    /// deadline, and past it the AI takes the seat.
+    /// §13.8, B37, R744, R3767000: a socket dropping while seated starts its seat's grace like any drop: the
+    /// AI is left out until the deadline, then takes the seat.
     #[test]
     fn b37_a_socket_dropped_while_being_seated_leaves_the_grace_for_the_ai() {
         let mut table = Table::new(setup(opening("duos-grace-3")));
@@ -609,20 +490,14 @@ mod the_clocks {
         assert!(!table.host.ai_playing(A1));
         assert_eq!(table.notes.len(), notes);
         assert!(
-            table
-                .notes
-                .iter()
-                .all(|note| !matches!(note, DuosNote::SeatBack { seat } if *seat == A1)),
+            table.notes.iter().all(|note| !matches!(note, DuosNote::SeatBack { seat } if *seat == A1)),
             "{:?}",
             table.notes
         );
         table.sleep(grace_ms());
         assert!(table.host.ai_playing(A1));
         assert!(
-            table
-                .notes
-                .iter()
-                .any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == A1))
+            table.notes.iter().any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == A1))
         );
     }
 
@@ -644,12 +519,7 @@ mod the_clocks {
         let mut table = Table::new(setup(opening("duos-ceiling-2")));
         table.feed(DuosHostEvent::Arm);
         table.sleep(MATCH_CEILING_MINUTES * MINUTE);
-        assert!(
-            table
-                .nonces()
-                .iter()
-                .any(|nonce| nonce.starts_with("srv-ceiling-"))
-        );
+        assert!(table.nonces().iter().any(|nonce| nonce.starts_with("srv-ceiling-")));
         assert_eq!(table.records.len(), 1);
     }
 
@@ -662,10 +532,7 @@ mod the_clocks {
         table.feed(DuosHostEvent::Arm);
         assert!(table.log.is_empty());
         assert!(table.notes.contains(&DuosNote::CeilingRetrying));
-        assert_eq!(
-            table.timer(TimerKey::DuosCeiling),
-            Some(table.now + MATCH_SERVER_ACTION_RETRY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::DuosCeiling), Some(table.now + MATCH_SERVER_ACTION_RETRY_MS));
         table.sleep(MATCH_SERVER_ACTION_RETRY_MS);
         assert_eq!(table.nonces(), vec!["srv-ceiling-1"]);
         assert_eq!(table.records.len(), 1);
@@ -706,14 +573,8 @@ mod the_clocks {
         table.holding_appends = true;
         table.feed(DuosHostEvent::Arm);
         table.feed(DuosHostEvent::Stop);
-        table.feed(DuosHostEvent::Logged {
-            outcome: LogOutcome::Failed,
-        });
-        assert!(
-            !table.notes.contains(&DuosNote::CeilingRetrying),
-            "{:?}",
-            table.notes
-        );
+        table.feed(DuosHostEvent::Logged { outcome: LogOutcome::Failed });
+        assert!(!table.notes.contains(&DuosNote::CeilingRetrying), "{:?}", table.notes);
         assert_eq!(table.timer(TimerKey::DuosCeiling), None);
     }
 }
@@ -733,9 +594,7 @@ mod actions {
         table.feed(DuosHostEvent::Arm);
         let body = keep(&table, A1);
         let first = table.act(A1, "mine", body.clone());
-        let ActionAnswer::Ack { seq } = first else {
-            panic!("{first:?}")
-        };
+        let ActionAnswer::Ack { seq } = first else { panic!("{first:?}") };
         let rows = table.log.len();
         assert_eq!(table.act(A1, "mine", body.clone()), ActionAnswer::Ack { seq });
         assert_eq!(table.log.len(), rows);
@@ -748,13 +607,7 @@ mod actions {
         table.connect(A1);
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
-        let answer = table.act(
-            A1,
-            "early",
-            DuosActionBody::Duel {
-                body: ActionBody::EndTurn,
-            },
-        );
+        let answer = table.act(A1, "early", DuosActionBody::Duel { body: ActionBody::EndTurn });
         assert!(matches!(answer, ActionAnswer::Illegal { .. }), "{answer:?}");
         assert_eq!(table.refused, vec![A1]);
         assert!(
@@ -763,19 +616,9 @@ mod actions {
                 .iter()
                 .any(|note| matches!(note, DuosNote::ActionRejected { seat, .. } if *seat == A1))
         );
-        let answer = table.act(
-            A1,
-            "srv-early",
-            DuosActionBody::Duel {
-                body: ActionBody::EndTurn,
-            },
-        );
+        let answer = table.act(A1, "srv-early", DuosActionBody::Duel { body: ActionBody::EndTurn });
         assert!(matches!(answer, ActionAnswer::Illegal { .. }), "{answer:?}");
-        assert_eq!(
-            table.refused,
-            vec![A1],
-            "a server nonce is never a person's refusal"
-        );
+        assert_eq!(table.refused, vec![A1], "a server nonce is never a person's refusal");
         assert!(table.log.is_empty());
     }
 
@@ -797,26 +640,16 @@ mod actions {
         diverged.connect(A1);
         diverged.feed(DuosHostEvent::Arm);
         let body = keep(&diverged, A1);
-        let _ = diverged.host.step(
-            DuosHostEvent::Action {
-                seat: A1,
-                nonce: "m".to_string(),
-                body,
-            },
-            diverged.now,
+        let _ = diverged
+            .host
+            .step(DuosHostEvent::Action { seat: A1, nonce: "m".to_string(), body }, diverged.now);
+        let outputs =
+            diverged.host.step(DuosHostEvent::Logged { outcome: LogOutcome::Diverged }, diverged.now);
+        assert!(
+            outputs
+                .iter()
+                .any(|output| matches!(output, DuosHostOutput::LetGo { reason: DuosLetGo::Diverged }))
         );
-        let outputs = diverged.host.step(
-            DuosHostEvent::Logged {
-                outcome: LogOutcome::Diverged,
-            },
-            diverged.now,
-        );
-        assert!(outputs.iter().any(|output| matches!(
-            output,
-            DuosHostOutput::LetGo {
-                reason: DuosLetGo::Diverged
-            }
-        )));
     }
 
     #[test]
@@ -826,14 +659,8 @@ mod actions {
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
         table.through_the_mulligans();
-        assert!(matches!(
-            table.act(A1, "gg-1", DuosActionBody::Concede),
-            ActionAnswer::Ack { .. }
-        ));
-        assert!(matches!(
-            table.act(A2, "gg-2", DuosActionBody::Concede),
-            ActionAnswer::Ack { .. }
-        ));
+        assert!(matches!(table.act(A1, "gg-1", DuosActionBody::Concede), ActionAnswer::Ack { .. }));
+        assert!(matches!(table.act(A2, "gg-2", DuosActionBody::Concede), ActionAnswer::Ack { .. }));
         assert_eq!(table.records.len(), 1, "{:?}", table.host.game().result);
         assert!(table.host.is_finished());
         assert_eq!(table.host.finished_at(), Some(table.now));
@@ -845,10 +672,7 @@ mod actions {
             "{:?}",
             table.timers
         );
-        assert_eq!(
-            table.act(A1, "late", DuosActionBody::Concede),
-            ActionAnswer::MatchOver
-        );
+        assert_eq!(table.act(A1, "late", DuosActionBody::Concede), ActionAnswer::MatchOver);
         let rows = table.log.len();
         table.sleep(5 * SECOND);
         assert_eq!(table.log.len(), rows);
@@ -874,20 +698,12 @@ mod the_ai {
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         assert_eq!(table.decides.len(), 2);
-        let body = table.host.legal(request.seat).into_iter().find(|body| {
-            matches!(
-                body,
-                DuosActionBody::Duel {
-                    body: ActionBody::Mulligan { .. }
-                }
-            )
-        });
-        table.feed(DuosHostEvent::Decided {
-            seat: request.seat,
-            body,
-            cursor: 9,
-            failed: false,
-        });
+        let body = table
+            .host
+            .legal(request.seat)
+            .into_iter()
+            .find(|body| matches!(body, DuosActionBody::Duel { body: ActionBody::Mulligan { .. } }));
+        table.feed(DuosHostEvent::Decided { seat: request.seat, body, cursor: 9, failed: false });
         assert_eq!(table.nonces(), vec![format!("srv-ai-{}", request.version)]);
         assert_eq!(table.log[0].1.seat, request.seat);
     }
@@ -901,25 +717,10 @@ mod the_ai {
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let found_nothing = table.decides[0].clone();
         let threw = table.decides[1].clone();
-        table.feed(DuosHostEvent::Decided {
-            seat: found_nothing.seat,
-            body: None,
-            cursor: 4,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: found_nothing.seat, body: None, cursor: 4, failed: false });
         assert_eq!(table.log.len(), 1, "the fallback played");
-        assert!(matches!(
-            table.log[0].1.body,
-            DuosActionBody::Duel {
-                body: ActionBody::Mulligan { .. }
-            }
-        ));
-        table.feed(DuosHostEvent::Decided {
-            seat: threw.seat,
-            body: None,
-            cursor: 0,
-            failed: true,
-        });
+        assert!(matches!(table.log[0].1.body, DuosActionBody::Duel { body: ActionBody::Mulligan { .. } }));
+        table.feed(DuosHostEvent::Decided { seat: threw.seat, body: None, cursor: 0, failed: true });
         assert_eq!(table.log.len(), 1, "a search that threw plays nothing");
     }
 
@@ -937,12 +738,7 @@ mod the_ai {
             cursor: 1,
             failed: false,
         });
-        assert!(
-            table
-                .log
-                .iter()
-                .all(|(_, action)| action.body != DuosActionBody::Concede)
-        );
+        assert!(table.log.iter().all(|(_, action)| action.body != DuosActionBody::Concede));
         assert_eq!(table.log.len(), 1);
     }
 
@@ -956,27 +752,17 @@ mod the_ai {
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let request = table.decides[0].clone();
         table.failing_appends = 1;
-        table.feed(DuosHostEvent::Decided {
-            seat: request.seat,
-            body: None,
-            cursor: 1,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: request.seat, body: None, cursor: 1, failed: false });
         assert!(table.log.is_empty());
         assert_eq!(table.row_checks, 1);
         table.feed(DuosHostEvent::RowChecked { exists: true });
-        assert_eq!(
-            table.timer(TimerKey::DuosAiRetry),
-            Some(table.now + BOT_WRITE_RETRY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::DuosAiRetry), Some(table.now + BOT_WRITE_RETRY_MS));
         table.feed(DuosHostEvent::RowChecked { exists: false });
         assert_eq!(table.let_go, vec![DuosLetGo::MatchGone]);
     }
 
     fn end_turn() -> DuosActionBody {
-        DuosActionBody::Duel {
-            body: ActionBody::EndTurn,
-        }
+        DuosActionBody::Duel { body: ActionBody::EndTurn }
     }
 
     fn asked(seed: &str) -> (Table, DuosDecide, DuosDecide) {
@@ -990,25 +776,15 @@ mod the_ai {
         (table, first, second)
     }
 
-    /// B36: a search that threw plays nothing and asks for nothing more on the same state; once another
-    /// seat's move changes it, the seat pauses again, counted from the change.
+    /// B36: a search that threw plays nothing and asks nothing more on that state; once another seat's move
+    /// changes it, the seat pauses again from the change.
     #[test]
     fn b36_a_search_that_threw_waits_for_a_newer_state_and_its_pause_runs_from_the_change() {
         let (mut table, threw, other) = asked("duos-ai-6");
-        table.feed(DuosHostEvent::Decided {
-            seat: threw.seat,
-            body: None,
-            cursor: 0,
-            failed: true,
-        });
+        table.feed(DuosHostEvent::Decided { seat: threw.seat, body: None, cursor: 0, failed: true });
         assert!(table.log.is_empty());
         assert_eq!(table.timer(TimerKey::DuosAi { seat: threw.seat }), None);
-        table.feed(DuosHostEvent::Decided {
-            seat: other.seat,
-            body: None,
-            cursor: 1,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: other.seat, body: None, cursor: 1, failed: false });
         assert_eq!(table.log.len(), 1);
         assert_eq!(
             table.timer(TimerKey::DuosAi { seat: threw.seat }),
@@ -1022,20 +798,11 @@ mod the_ai {
         let (mut table, request, _) = asked("duos-ai-4");
         table.decides.retain(|held| held.seat != request.seat);
         table.failing_appends = 1;
-        table.feed(DuosHostEvent::Decided {
-            seat: request.seat,
-            body: None,
-            cursor: 1,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: request.seat, body: None, cursor: 1, failed: false });
         table.feed(DuosHostEvent::RowChecked { exists: true });
         assert!(table.decides.iter().all(|held| held.seat != request.seat));
         table.sleep(BOT_WRITE_RETRY_MS + DUOS_AI_STEP_DELAY_MS);
-        assert!(
-            table.decides.iter().any(|again| again.seat == request.seat),
-            "{:?}",
-            table.decides
-        );
+        assert!(table.decides.iter().any(|again| again.seat == request.seat), "{:?}", table.decides);
     }
 
     /// R1452: a refused move decided on the current state is played once more without search, under its
@@ -1051,24 +818,14 @@ mod the_ai {
         });
         assert_eq!(table.nonces(), vec![format!("srv-ai-{}-r", request.version)]);
         assert_eq!(table.log[0].1.seat, request.seat);
-        assert!(matches!(
-            table.log[0].1.body,
-            DuosActionBody::Duel {
-                body: ActionBody::Mulligan { .. }
-            }
-        ));
+        assert!(matches!(table.log[0].1.body, DuosActionBody::Duel { body: ActionBody::Mulligan { .. } }));
     }
 
     /// R1452: a refused move decided on a stale state is not retried: the seat pauses and decides again.
     #[test]
     fn r1452_a_refused_move_on_a_state_since_moved_on_is_decided_again() {
         let (mut table, stale, other) = asked("duos-ai-8");
-        table.feed(DuosHostEvent::Decided {
-            seat: other.seat,
-            body: None,
-            cursor: 1,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: other.seat, body: None, cursor: 1, failed: false });
         assert_eq!(table.log.len(), 1);
         table.feed(DuosHostEvent::Decided {
             seat: stale.seat,
@@ -1110,12 +867,7 @@ mod the_ai {
     }
 
     fn is_play(body: &DuosActionBody) -> bool {
-        matches!(
-            body,
-            DuosActionBody::Duel {
-                body: ActionBody::Play { .. }
-            }
-        )
+        matches!(body, DuosActionBody::Duel { body: ActionBody::Play { .. } })
     }
 
     fn asked_in_team_bs_round(seed: &str) -> (Table, DuosDecide, DuosDecide) {
@@ -1139,16 +891,11 @@ mod the_ai {
     }
 
     fn decided(table: &mut Table, seat: DuosSeat, body: DuosActionBody, cursor: u32) {
-        table.feed(DuosHostEvent::Decided {
-            seat,
-            body: Some(body),
-            cursor,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat, body: Some(body), cursor, failed: false });
     }
 
-    /// R4813000: b1's pass, decided while b2 could still play the card, comes back after b2 ended its turn on
-    /// the same state: it is not played, and b1 pauses and is asked again, its AI stream moved on.
+    /// R4813000: b1's pass, decided while b2 could still play the card, returns after b2 ended its turn: not
+    /// played; b1 pauses and is asked again, its AI stream moved on.
     #[test]
     fn r4813000_a_pass_decided_before_its_teammate_ended_is_dropped_and_the_seat_decides_again() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1158,16 +905,8 @@ mod the_ai {
         assert_eq!(table.log.len(), rows + 1, "PREMISE: b2 ended");
         assert!(!acting_round_seat(table.host.game(), B2), "PREMISE: b2 ended");
         decided(&mut table, B1, pass, 7);
-        assert_eq!(
-            table.log.len(),
-            rows + 1,
-            "the stale pass was played: {:?}",
-            table.nonces()
-        );
-        assert_eq!(
-            table.timer(TimerKey::DuosAi { seat: B1 }),
-            Some(table.now + DUOS_AI_STEP_DELAY_MS)
-        );
+        assert_eq!(table.log.len(), rows + 1, "the stale pass was played: {:?}", table.nonces());
+        assert_eq!(table.timer(TimerKey::DuosAi { seat: B1 }), Some(table.now + DUOS_AI_STEP_DELAY_MS));
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let again = newest_ask(&table, B1);
         assert_eq!(again.version, b1.version + 1);
@@ -1175,8 +914,8 @@ mod the_ai {
         assert_eq!(again.cursor, 7, "the dropped search's stream moved on");
     }
 
-    /// R4813000: b2's end of turn, decided before b1's pass reached it, comes back after the pass: b2 does
-    /// not end with the passed card unplayed but pauses and is asked again, its AI stream moved on.
+    /// R4813000: b2's end of turn, decided before b1's pass reached it, returns after the pass: b2 pauses and
+    /// is asked again rather than end with the card unplayed.
     #[test]
     fn r4813000_an_end_turn_decided_before_a_pass_reached_the_seat_is_dropped_and_the_seat_decides_again() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1185,17 +924,9 @@ mod the_ai {
         decided(&mut table, B1, pass, b1.cursor + 1);
         assert_eq!(table.log.len(), rows + 1, "PREMISE: b1 passed");
         decided(&mut table, B2, end_turn(), 5);
-        assert_eq!(
-            table.log.len(),
-            rows + 1,
-            "the stale end of turn was played: {:?}",
-            table.nonces()
-        );
+        assert_eq!(table.log.len(), rows + 1, "the stale end of turn was played: {:?}", table.nonces());
         assert!(acting_round_seat(table.host.game(), B2));
-        assert_eq!(
-            table.timer(TimerKey::DuosAi { seat: B2 }),
-            Some(table.now + DUOS_AI_STEP_DELAY_MS)
-        );
+        assert_eq!(table.timer(TimerKey::DuosAi { seat: B2 }), Some(table.now + DUOS_AI_STEP_DELAY_MS));
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         let again = newest_ask(&table, B2);
         assert_eq!(again.version, b2.version + 1);
@@ -1218,8 +949,8 @@ mod the_ai {
         assert_eq!(action.nonce, format!("srv-ai-{}", b2.version + 1));
     }
 
-    /// R4813000: a play in the seat's own duel is played on the newer state even after its teammate passed
-    /// it a card: dropping every stale move would starve one seat while the other acts.
+    /// R4813000: a play in the seat's own duel goes in on the newer state after a teammate's pass: dropping
+    /// every stale move would starve one seat.
     #[test]
     fn r4813000_a_play_in_the_seats_own_duel_is_played_on_a_newer_state() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1240,12 +971,7 @@ mod the_ai {
     fn b36_a_search_answered_after_the_stop_plays_nothing() {
         let (mut table, request, _) = asked("duos-ai-9");
         table.feed(DuosHostEvent::Stop);
-        table.feed(DuosHostEvent::Decided {
-            seat: request.seat,
-            body: None,
-            cursor: 1,
-            failed: false,
-        });
+        table.feed(DuosHostEvent::Decided { seat: request.seat, body: None, cursor: 1, failed: false });
         assert!(table.log.is_empty(), "{:?}", table.nonces());
     }
 
@@ -1283,23 +1009,14 @@ mod the_checkpoint {
         let json = serde_json::to_string(&table.host).expect("the host serializes");
         let mut resumed: DuosHost = serde_json::from_str(&json).expect("the host reads back");
         assert_eq!(resumed, table.host);
-        let event = DuosHostEvent::Decided {
-            seat: DuosSeat::B1,
-            body: None,
-            cursor: 3,
-            failed: false,
-        };
+        let event = DuosHostEvent::Decided { seat: DuosSeat::B1, body: None, cursor: 3, failed: false };
         let theirs = resumed.step(event.clone(), table.now);
         let ours = table.host.step(event, table.now);
-        assert_eq!(
-            serde_json::to_value(&theirs).unwrap(),
-            serde_json::to_value(&ours).unwrap()
-        );
+        assert_eq!(serde_json::to_value(&theirs).unwrap(), serde_json::to_value(&ours).unwrap());
         assert_eq!(resumed, table.host);
     }
 
-    /// #4169: a co-op actor's checkpoint is keyed by the nonce of the log's newest row; a refused action logs
-    /// none and moves it not.
+    /// #4169: a co-op checkpoint is keyed by the newest row's nonce; a refused action leaves it.
     #[test]
     fn the_newest_logged_rows_nonce_keys_the_checkpoint() {
         use jackioh_shared::host::duos::DuosAck;
@@ -1308,16 +1025,8 @@ mod the_checkpoint {
             DuosSetup {
                 next_seq: 3,
                 acked: vec![
-                    DuosAck {
-                        nonce: "n-1".to_string(),
-                        seat: A1,
-                        seq: 1,
-                    },
-                    DuosAck {
-                        nonce: "n-2".to_string(),
-                        seat: DuosSeat::B1,
-                        seq: 2,
-                    },
+                    DuosAck { nonce: "n-1".to_string(), seat: A1, seq: 1 },
+                    DuosAck { nonce: "n-2".to_string(), seat: DuosSeat::B1, seq: 2 },
                 ],
                 ..setup(opening("duos-save-2"))
             },
@@ -1335,13 +1044,7 @@ mod the_checkpoint {
             jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(A1)).expect("a mulligan is legal");
         assert!(matches!(table.act(A1, "keep-a1", keep), ActionAnswer::Ack { .. }));
         assert_eq!(table.host.last_nonce(), Some("keep-a1"));
-        let early = table.act(
-            A2,
-            "early",
-            DuosActionBody::Duel {
-                body: ActionBody::EndTurn,
-            },
-        );
+        let early = table.act(A2, "early", DuosActionBody::Duel { body: ActionBody::EndTurn });
         assert!(matches!(early, ActionAnswer::Illegal { .. }), "{early:?}");
         assert_eq!(table.host.last_nonce(), Some("keep-a1"));
     }
@@ -1384,20 +1087,10 @@ mod stop {
         table.holding_appends = true;
         let keep =
             jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(A1)).expect("a mulligan is legal");
-        table.feed(DuosHostEvent::Action {
-            seat: A1,
-            nonce: "m-0".to_string(),
-            body: keep,
-        });
+        table.feed(DuosHostEvent::Action { seat: A1, nonce: "m-0".to_string(), body: keep });
         table.feed(DuosHostEvent::Stop);
-        assert_eq!(
-            table.timer(TimerKey::DuosMulligan),
-            None,
-            "PREMISE: the stop took it back"
-        );
-        table.feed(DuosHostEvent::Logged {
-            outcome: LogOutcome::Written,
-        });
+        assert_eq!(table.timer(TimerKey::DuosMulligan), None, "PREMISE: the stop took it back");
+        table.feed(DuosHostEvent::Logged { outcome: LogOutcome::Written });
         assert!(matches!(table.answer("m-0"), ActionAnswer::Ack { .. }));
         assert_eq!(table.round(), 0);
         assert!(
@@ -1417,10 +1110,7 @@ mod stop {
         table.feed(DuosHostEvent::Stop);
         table.connect(A1);
         assert!(
-            table
-                .timers
-                .iter()
-                .all(|(key, _, _)| !matches!(key, TimerKey::DuosAi { .. })),
+            table.timers.iter().all(|(key, _, _)| !matches!(key, TimerKey::DuosAi { .. })),
             "{:?}",
             table.timers
         );
@@ -1434,13 +1124,9 @@ mod the_forecast {
         legal
             .iter()
             .filter_map(|body| match body {
-                DuosActionBody::Duel {
-                    body:
-                        ActionBody::Attack {
-                            attacker_id,
-                            target_id,
-                        },
-                } => Some((attacker_id.clone(), target_id.clone())),
+                DuosActionBody::Duel { body: ActionBody::Attack { attacker_id, target_id } } => {
+                    Some((attacker_id.clone(), target_id.clone()))
+                }
                 _ => None,
             })
             .collect()
@@ -1491,9 +1177,7 @@ mod the_forecast {
                 let DuosSeatMessage::View { legal, forecast, .. } = message else {
                     continue;
                 };
-                let forecast = forecast
-                    .as_ref()
-                    .expect("R3477000: every seat's view holds a forecast");
+                let forecast = forecast.as_ref().expect("R3477000: every seat's view holds a forecast");
                 let forecast_ids: Vec<(String, String)> = forecast
                     .attacks
                     .iter()
@@ -1523,14 +1207,12 @@ mod owings {
         table
     }
 
-    /// B2, B4: at the opening every seat owes its mulligan, holds no prompt and none acts; once round 1
-    /// begins no person owes a mulligan, and a duel has at most one acting round seat.
+    /// B2, B4: at the opening every seat owes its mulligan, holds no prompt and none acts; from round 1 no
+    /// person owes one, and a duel has at most one acting seat.
     #[test]
     fn b2_b4_the_opening_owes_mulligans_and_a_round_has_one_acting_seat_a_duel() {
         let game = opening("owings-1");
-        let prompt = DuosAiMode::AnswerPrompt {
-            choice: "x".to_string(),
-        };
+        let prompt = DuosAiMode::AnswerPrompt { choice: "x".to_string() };
         for seat in SEATS {
             assert_eq!(held_prompt(&game, seat), None);
             assert!(owes_mulligan(&game, seat) && owes_answer(&game, seat));
@@ -1544,21 +1226,15 @@ mod owings {
             assert!(!owes_mulligan(&state, seat));
             assert!(!owes(&state, seat, &DuosAiMode::KeepHand));
         }
-        let acting: Vec<DuosSeat> = SEATS
-            .into_iter()
-            .filter(|seat| acting_round_seat(&state, *seat))
-            .collect();
+        let acting: Vec<DuosSeat> =
+            SEATS.into_iter().filter(|seat| acting_round_seat(&state, *seat)).collect();
         for seat in &acting {
-            assert_eq!(
-                acting.iter().filter(|other| other.duel() == seat.duel()).count(),
-                1,
-                "{acting:?}"
-            );
+            assert_eq!(acting.iter().filter(|other| other.duel() == seat.duel()).count(), 1, "{acting:?}");
         }
     }
 
-    /// R268, B38: without its search the AI keeps a whole hand in KeepHand mode, and in FinishRound answers
-    /// what it owes first.
+    /// R268, B38: without its search the AI keeps its hand in KeepHand, and in FinishRound answers what it
+    /// owes.
     #[test]
     fn r268_without_search_the_ai_keeps_a_whole_hand_and_answers_first() {
         let table = playing("owings-2");
@@ -1567,10 +1243,7 @@ mod owings {
         let keep = keep_whole_hand(&legal);
         assert!(keep.is_some());
         assert_eq!(without_search(&DuosAiMode::KeepHand, &game, A1, &legal), keep);
-        assert_eq!(
-            without_search(&DuosAiMode::FinishRound, &game, A1, &legal),
-            fallback(&legal)
-        );
+        assert_eq!(without_search(&DuosAiMode::FinishRound, &game, A1, &legal), fallback(&legal));
         assert!(fallback(&legal).is_some());
     }
 
@@ -1581,35 +1254,19 @@ mod owings {
         table.through_the_mulligans();
         let state = table.host.game().clone();
         assert!(!owes_answer(&state, A1), "PREMISE");
-        let end = DuosActionBody::Duel {
-            body: ActionBody::EndTurn,
-        };
-        let pass = DuosActionBody::Pass {
-            instance_id: "c1".to_string(),
-        };
+        let end = DuosActionBody::Duel { body: ActionBody::EndTurn };
+        let pass = DuosActionBody::Pass { instance_id: "c1".to_string() };
         let finish = DuosAiMode::FinishRound;
-        assert_eq!(
-            without_search(&finish, &state, A1, &[pass.clone(), end.clone()]),
-            Some(end)
-        );
-        assert_eq!(
-            without_search(&finish, &state, A1, std::slice::from_ref(&pass)),
-            None
-        );
+        assert_eq!(without_search(&finish, &state, A1, &[pass.clone(), end.clone()]), Some(end));
+        assert_eq!(without_search(&finish, &state, A1, std::slice::from_ref(&pass)), None);
         assert_eq!(fallback(std::slice::from_ref(&pass)), Some(pass), "PREMISE");
     }
 
     #[test]
     fn the_ai_falls_back_to_its_end_of_turn_then_an_answer_then_anything_allowed() {
-        let end = DuosActionBody::Duel {
-            body: ActionBody::EndTurn,
-        };
-        let answer = DuosActionBody::Duel {
-            body: ActionBody::Mulligan { keep: Vec::new() },
-        };
-        let pass = DuosActionBody::Pass {
-            instance_id: "c1".to_string(),
-        };
+        let end = DuosActionBody::Duel { body: ActionBody::EndTurn };
+        let answer = DuosActionBody::Duel { body: ActionBody::Mulligan { keep: Vec::new() } };
+        let pass = DuosActionBody::Pass { instance_id: "c1".to_string() };
         assert_eq!(fallback(&[pass.clone(), answer.clone(), end.clone()]), Some(end));
         assert_eq!(fallback(&[pass.clone(), answer.clone()]), Some(answer));
         assert_eq!(fallback(std::slice::from_ref(&pass)), Some(pass));
@@ -1625,9 +1282,8 @@ mod owings {
     }
 }
 
-/// Scripted cards on the real catalog, as the server's tests install them
-/// (`crates/server/tests/support/engine.rs`): a prompt its caster's opponent answers, one its caster
-/// answers, a play that panics (R1253000), each a 0-cost Quickdraw Spell.
+/// Scripted 0-cost Quickdraw Spells on the real catalog (as `crates/server/tests/support/engine.rs`): a
+/// prompt its caster's opponent answers, one its caster answers, a play that panics (R1253000).
 mod scripted {
     use super::*;
     use indexmap::IndexMap;
@@ -1663,10 +1319,7 @@ mod scripted {
     }
 
     fn quickdraw() -> Option<StaticFlags> {
-        Some(StaticFlags {
-            quickdraw: Some(true),
-            ..StaticFlags::default()
-        })
+        Some(StaticFlags { quickdraw: Some(true), ..StaticFlags::default() })
     }
 
     /// A "choose one" prompt (§6.3), answered by `by`.
@@ -1694,22 +1347,12 @@ mod scripted {
         let mut scripts = jackioh_cards::scripts_of();
         let panics = Script {
             static_flags: quickdraw(),
-            cry: Some(hook(|_ctx| {
-                panic!("test-panics: a server action's reduce panicked")
-            })),
+            cry: Some(hook(|_ctx| panic!("test-panics: a server action's reduce panicked"))),
             ..Script::default()
         };
         let mut cards = vec![
-            (
-                PROMPT_SELF.to_string(),
-                "Quickdraw. Choose one: keep or pass.",
-                prompt("self"),
-            ),
-            (
-                PROMPT_ENEMY.to_string(),
-                "Quickdraw. Your opponent chooses: keep or pass.",
-                prompt("enemy"),
-            ),
+            (PROMPT_SELF.to_string(), "Quickdraw. Choose one: keep or pass.", prompt("self")),
+            (PROMPT_ENEMY.to_string(), "Quickdraw. Your opponent chooses: keep or pass.", prompt("enemy")),
             (PANICS.to_string(), "Quickdraw. Panics.", panics),
         ];
         for n in 0..DECK_SIZE {
@@ -1717,13 +1360,7 @@ mod scripted {
         }
         for (index, (id, text, script)) in (FIRST_INDEX..).zip(cards) {
             defs.insert(id.clone(), def(&id, index, text));
-            scripts.insert(
-                id,
-                CardScripts {
-                    base: script.clone(),
-                    radiant: script,
-                },
-            );
+            scripts.insert(id, CardScripts { base: script.clone(), radiant: script });
         }
         register_catalog(defs);
         register_scripts(scripts);
@@ -1768,9 +1405,7 @@ mod scripted {
     }
 
     fn end_turn() -> DuosActionBody {
-        DuosActionBody::Duel {
-            body: ActionBody::EndTurn,
-        }
+        DuosActionBody::Duel { body: ActionBody::EndTurn }
     }
 
     fn play_of(table: &Table, seat: DuosSeat, card: &str) -> Option<DuosActionBody> {
@@ -1787,11 +1422,7 @@ mod scripted {
 
     fn until_it_can_play(table: &mut Table, seat: DuosSeat, card: &str) -> DuosActionBody {
         let ready = |table: &Table| {
-            if acting_round_seat(table.host.game(), seat) {
-                play_of(table, seat, card)
-            } else {
-                None
-            }
+            if acting_round_seat(table.host.game(), seat) { play_of(table, seat, card) } else { None }
         };
         for step in 0..400 {
             if let Some(play) = ready(&*table) {
@@ -1815,11 +1446,7 @@ mod scripted {
             }
             table.answer_searches();
         }
-        panic!(
-            "{seat} never could play {card}: round {}, {:?}",
-            table.round(),
-            table.nonces()
-        );
+        panic!("{seat} never could play {card}: round {}, {:?}", table.round(), table.nonces());
     }
 
     fn search_of(table: &mut Table, seat: DuosSeat) -> DuosDecide {
@@ -1834,8 +1461,8 @@ mod scripted {
         table.decides.remove(at)
     }
 
-    /// B38, R79, R5710000: a prompt a card opens for a person outside their own round is not put to them:
-    /// their duel's engine draws its answer at random, so nothing waits and no prompt clock is armed.
+    /// B38, R79, R5710000: a prompt opened for a person outside their round is answered at random by their
+    /// duel's engine: nothing waits and no prompt clock is armed.
     #[test]
     fn b38_r5710000_a_prompt_opened_outside_the_persons_round_is_drawn_at_once_with_no_clock() {
         let mut table = scripted_table("duos-prompt-enemy", None, Some(PROMPT_ENEMY));
@@ -1848,10 +1475,7 @@ mod scripted {
             cursor: request.cursor + 1,
             failed: false,
         });
-        assert!(
-            !acting_round_seat(table.host.game(), A1),
-            "PREMISE: outside a1's round"
-        );
+        assert!(!acting_round_seat(table.host.game(), A1), "PREMISE: outside a1's round");
         assert!(
             table.log[rows..].iter().any(|(_, action)| action.seat == B1),
             "PREMISE: b1 played its card: {:?}",
@@ -1872,30 +1496,19 @@ mod scripted {
         let play = until_it_can_play(&mut table, A1, PROMPT_SELF);
         let answer = table.act(A1, "play-self", play);
         assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
-        assert!(
-            held_prompt(table.host.game(), A1).is_some(),
-            "PREMISE: a1 holds its own prompt"
-        );
+        assert!(held_prompt(table.host.game(), A1).is_some(), "PREMISE: a1 holds its own prompt");
         assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), None);
         let due = table.timer(TimerKey::DuosRound).expect("the round clock runs");
         let rows = table.log.len();
         table.sleep(due - table.now);
         let ended = |table: &Table| {
-            table.log[rows..]
-                .iter()
-                .any(|(_, action)| action.seat == A1 && action.body == end_turn())
+            table.log[rows..].iter().any(|(_, action)| action.seat == A1 && action.body == end_turn())
         };
         table.play_on(10 * SECOND, ended);
         assert!(ended(&table), "{:?}", &table.nonces()[rows..]);
-        let played: Vec<&DuosAction> = table.log[rows..]
-            .iter()
-            .map(|(_, action)| action)
-            .filter(|action| action.seat == A1)
-            .collect();
-        assert!(
-            played.iter().all(|action| action.nonce.starts_with("srv-ai-")),
-            "{played:?}"
-        );
+        let played: Vec<&DuosAction> =
+            table.log[rows..].iter().map(|(_, action)| action).filter(|action| action.seat == A1).collect();
+        assert!(played.iter().all(|action| action.nonce.starts_with("srv-ai-")), "{played:?}");
         assert_ne!(played[0].body, end_turn(), "the answer comes first: {played:?}");
     }
 
@@ -1910,9 +1523,7 @@ mod scripted {
         table.sleep(grace_ms());
         assert!(table.host.ai_playing(A1), "PREMISE: the AI plays a1's seat");
         let request = search_of(&mut table, A1);
-        let due = table
-            .timer(TimerKey::DuosRound)
-            .expect("PREMISE: a1's round clock runs");
+        let due = table.timer(TimerKey::DuosRound).expect("PREMISE: a1's round clock runs");
         assert!(due > table.now, "PREMISE: inside a1's round");
         table.feed(DuosHostEvent::Decided {
             seat: A1,
@@ -1922,31 +1533,19 @@ mod scripted {
         });
         assert_eq!(table.ceiling_draws, 1);
         assert!(table.host.is_finished());
-        assert_eq!(
-            table.timer(TimerKey::DuosRound),
-            Some(due),
-            "PREMISE: the draw left it"
-        );
+        assert_eq!(table.timer(TimerKey::DuosRound), Some(due), "PREMISE: the draw left it");
         table.connect(A1);
         assert_eq!(table.host.view_for(A1, table.now).own.clock_ms, None);
-        let last_clock = table.sent[0]
-            .iter()
-            .rev()
-            .find(|message| matches!(message, DuosSeatMessage::Clock { .. }));
+        let last_clock =
+            table.sent[0].iter().rev().find(|message| matches!(message, DuosSeatMessage::Clock { .. }));
         assert!(
-            matches!(
-                last_clock,
-                Some(DuosSeatMessage::Clock {
-                    round_deadline: None,
-                    ..
-                })
-            ),
+            matches!(last_clock, Some(DuosSeatMessage::Clock { round_deadline: None, .. })),
             "{last_clock:?}"
         );
     }
 
-    /// R1253000, R1047001, B40: an AI move whose `reduce` panics ends the match as a ceiling draw; no clock
-    /// runs anything out after it.
+    /// R1253000, R1047001, B40: a panicking AI move ends the match as a ceiling draw; no clock runs out
+    /// after.
     #[test]
     fn r1253000_an_ai_move_whose_reduce_panics_ends_the_match_as_a_ceiling_draw_and_nothing_runs_out_after() {
         let mut table = scripted_table("duos-panics", None, Some(PANICS));
@@ -1963,17 +1562,13 @@ mod scripted {
         });
         assert_eq!(table.ceiling_draws, 1);
         assert!(table.host.is_finished());
-        assert_eq!(
-            table.act(A1, "after-the-draw", end_turn()),
-            ActionAnswer::MatchOver
-        );
+        assert_eq!(table.act(A1, "after-the-draw", end_turn()), ActionAnswer::MatchOver);
         let notes = table.notes.len();
         table.sleep(MATCH_CEILING_MINUTES * MINUTE);
         assert!(
-            table.notes[notes..].iter().all(|note| !matches!(
-                note,
-                DuosNote::ClockExpired { .. } | DuosNote::SeatAiPlaying { .. }
-            )),
+            table.notes[notes..]
+                .iter()
+                .all(|note| !matches!(note, DuosNote::ClockExpired { .. } | DuosNote::SeatAiPlaying { .. })),
             "{:?}",
             &table.notes[notes..]
         );
@@ -1990,10 +1585,7 @@ mod two_v_two {
     const PEOPLE: [DuosSeat; 4] = [A1, A2, B1, B2];
 
     fn versus(seed: &str) -> DuosSetup {
-        DuosSetup {
-            team_b: DuosTeamB::People,
-            ..setup(opening(seed))
-        }
+        DuosSetup { team_b: DuosTeamB::People, ..setup(opening(seed)) }
     }
 
     fn end_turn(table: &Table, seat: DuosSeat) -> DuosActionBody {
@@ -2001,14 +1593,7 @@ mod two_v_two {
             .host
             .legal(seat)
             .into_iter()
-            .find(|body| {
-                matches!(
-                    body,
-                    DuosActionBody::Duel {
-                        body: ActionBody::EndTurn
-                    }
-                )
-            })
+            .find(|body| matches!(body, DuosActionBody::Duel { body: ActionBody::EndTurn }))
             .unwrap_or_else(|| panic!("{seat} may end its turn"))
     }
 
@@ -2069,10 +1654,7 @@ mod two_v_two {
         }
         table.feed(DuosHostEvent::Arm);
         // b2 never came: its grace runs from the arm, as a team A person's would (R744).
-        assert_eq!(
-            table.timer(TimerKey::DuosGrace { seat: B2 }),
-            Some(EPOCH + grace_ms())
-        );
+        assert_eq!(table.timer(TimerKey::DuosGrace { seat: B2 }), Some(EPOCH + grace_ms()));
         assert!(table.timer(TimerKey::DuosGrace { seat: B1 }).is_none());
         for (n, seat) in [A1, A2, B1].into_iter().enumerate() {
             let keep = jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(seat))
@@ -2084,17 +1666,11 @@ mod two_v_two {
         assert!(table.host.ai_playing(B2));
         assert!(!table.host.ai_playing(B1));
         assert!(
-            table
-                .notes
-                .iter()
-                .any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == B2))
+            table.notes.iter().any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == B2))
         );
         assert!(table.sent[slot(B1)][told..].iter().any(|message| matches!(
             message,
-            DuosSeatMessage::Teammate {
-                connected: false,
-                ai_playing: true
-            }
+            DuosSeatMessage::Teammate { connected: false, ai_playing: true }
         )));
         assert_eq!(table.round(), 1);
         for (n, seat) in [A1, A2].into_iter().enumerate() {
@@ -2103,14 +1679,8 @@ mod two_v_two {
         }
         assert_eq!(table.round(), 2);
         let rows = table.log.len();
-        table.play_on(10 * SECOND, |table| {
-            table.log[rows..].iter().any(|(_, action)| action.seat == B2)
-        });
-        assert!(
-            table.log[rows..].iter().any(|(_, action)| action.seat == B2),
-            "{:?}",
-            table.nonces()
-        );
+        table.play_on(10 * SECOND, |table| table.log[rows..].iter().any(|(_, action)| action.seat == B2));
+        assert!(table.log[rows..].iter().any(|(_, action)| action.seat == B2), "{:?}", table.nonces());
         let ai_seats: Vec<DuosSeat> = table
             .log
             .iter()
@@ -2123,17 +1693,9 @@ mod two_v_two {
         assert!(!table.host.ai_playing(B2));
         assert!(table.sent[slot(B1)][told..].iter().any(|message| matches!(
             message,
-            DuosSeatMessage::Teammate {
-                connected: true,
-                ai_playing: false
-            }
+            DuosSeatMessage::Teammate { connected: true, ai_playing: false }
         )));
-        assert!(
-            table
-                .notes
-                .iter()
-                .any(|note| matches!(note, DuosNote::SeatBack { seat } if *seat == B2))
-        );
+        assert!(table.notes.iter().any(|note| matches!(note, DuosNote::SeatBack { seat } if *seat == B2)));
     }
 
     #[test]
@@ -2156,19 +1718,9 @@ mod two_v_two {
         coop.feed(DuosHostEvent::Arm);
         keep(&mut coop, A1);
         let clock = last_clock(&coop.sent[0]);
-        assert!(matches!(
-            clock,
-            DuosSeatMessage::Clock {
-                grace_b1: None,
-                grace_b2: None,
-                ..
-            }
-        ));
+        assert!(matches!(clock, DuosSeatMessage::Clock { grace_b1: None, grace_b2: None, .. }));
         let json = serde_json::to_value(&clock).expect("json");
-        assert!(
-            json.get("graceB1").is_none() && json.get("graceB2").is_none(),
-            "{json}"
-        );
+        assert!(json.get("graceB1").is_none() && json.get("graceB2").is_none(), "{json}");
         assert!(json.get("graceA1").is_some(), "{json}");
         let mut table = Table::new(versus("duos-2v2-3"));
         for seat in [A1, A2, B1] {
@@ -2190,10 +1742,7 @@ mod two_v_two {
                 "{seat} {clock:?}"
             );
             let json = serde_json::to_value(&clock).expect("json");
-            assert!(
-                json.get("graceB1").is_none() && json.get("graceB2").is_some(),
-                "{json}"
-            );
+            assert!(json.get("graceB1").is_none() && json.get("graceB2").is_some(), "{json}");
         }
     }
 }
@@ -2215,10 +1764,8 @@ mod the_pushed_views {
         let views = table.pushed_views.last().expect("a change was pushed");
         assert_eq!(views.len(), 2);
         for seat in [A1, A2] {
-            let (_, pushed) = views
-                .iter()
-                .find(|(held, _)| *held == seat)
-                .expect("a connected person is pushed its view");
+            let (_, pushed) =
+                views.iter().find(|(held, _)| *held == seat).expect("a connected person is pushed its view");
             let sent = table.sent[slot(seat)]
                 .iter()
                 .rev()

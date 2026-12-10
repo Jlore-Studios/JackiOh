@@ -1,5 +1,5 @@
-//! Rematch offers (SPEC §9.5, R672, R2685000, R1638000), pure: the book a host keeps beside the machine.
-//! The HTTP round trip is `crates/server/tests/api/rematch.rs`'s; these hold the rules themselves.
+//! Rematch offers (SPEC §9.5, R672, R2685000, R1638000), pure: the host's book beside the machine; the HTTP
+//! round trip is `crates/server/tests/api/rematch.rs`'s.
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::{LeanPick, SetName};
@@ -66,80 +66,35 @@ fn r672_r1638000_an_offer_is_refused_before_it_is_recorded_in_the_order_stakes_s
         series_game: true,
         catalog_current: false,
     };
-    assert_eq!(
-        check_offer(&nothing_holds),
-        Err(RematchRefusal::DoubleRequiresRanked)
-    );
-    let ranked_double = OfferFacts {
-        ranked: Some(true),
-        ..nothing_holds.clone()
-    };
+    assert_eq!(check_offer(&nothing_holds), Err(RematchRefusal::DoubleRequiresRanked));
+    let ranked_double = OfferFacts { ranked: Some(true), ..nothing_holds.clone() };
     assert_eq!(check_offer(&ranked_double), Err(RematchRefusal::MatchNotFinished));
-    let finished = OfferFacts {
-        finished: true,
-        ..ranked_double
-    };
+    let finished = OfferFacts { finished: true, ..ranked_double };
     assert_eq!(check_offer(&finished), Err(RematchRefusal::SeriesGame));
-    let not_series = OfferFacts {
-        series_game: false,
-        ..finished
-    };
+    let not_series = OfferFacts { series_game: false, ..finished };
     assert_eq!(check_offer(&not_series), Err(RematchRefusal::UpdateRequired));
 }
 
 #[test]
 fn r672_two_equal_offers_make_exactly_one_game_with_the_leans_of_both_seats() {
     let mut book = RematchBook::default();
-    let first = book.offer(
-        "m1",
-        Some(END),
-        P1,
-        STAKE_NORMAL,
-        Some(LeanPick::Newest),
-        END + 1,
-        "g1",
-    );
+    let first = book.offer("m1", Some(END), P1, STAKE_NORMAL, Some(LeanPick::Newest), END + 1, "g1");
     assert_eq!(first, OfferOutcome::Waiting { answered: None });
-    let second = book.offer(
-        "m1",
-        Some(END),
-        P2,
-        STAKE_NORMAL,
-        Some(LeanPick::Set(SetName::Core)),
-        END + 2,
-        "g2",
-    );
-    let OfferOutcome::Claimed {
-        match_id,
-        generation,
-        leans,
-    } = second
-    else {
-        panic!("{second:?}")
-    };
+    let second =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, Some(LeanPick::Set(SetName::Core)), END + 2, "g2");
+    let OfferOutcome::Claimed { match_id, generation, leans } = second else { panic!("{second:?}") };
     assert_eq!(match_id, "g2");
-    assert_eq!(
-        leans,
-        (Some(LeanPick::Newest), Some(LeanPick::Set(SetName::Core)))
-    );
+    assert_eq!(leans, (Some(LeanPick::Newest), Some(LeanPick::Set(SetName::Core))));
     // R5296000: while the create runs, a third offer waits with no id and claims nothing.
     let midway = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 3, "g3");
     assert_eq!(midway, OfferOutcome::Waiting { answered: None });
     assert_eq!(book.seen("m1", P1, END + 3).match_id, None);
     book.made("m1", generation, "g2");
     let third = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 4, "g4");
-    assert_eq!(
-        third,
-        OfferOutcome::Waiting {
-            answered: Some("g2".to_string())
-        }
-    );
+    assert_eq!(third, OfferOutcome::Waiting { answered: Some("g2".to_string()) });
     let seen = book.seen("m1", P1, END + 4);
     assert_eq!(seen.match_id.as_deref(), Some("g2"));
-    assert_eq!(
-        (seen.you_offered, seen.opponent_offer),
-        (Some(STAKE_NORMAL), Some(STAKE_NORMAL))
-    );
+    assert_eq!((seen.you_offered, seen.opponent_offer), (Some(STAKE_NORMAL), Some(STAKE_NORMAL)));
 }
 
 #[test]
@@ -148,10 +103,7 @@ fn r672_unequal_stakes_wait_and_a_changed_mind_meets_the_other_offer() {
     let mismatch = book.offer("m1", Some(END), P2, STAKE_DOUBLE, None, END + 2, "g2");
     assert_eq!(mismatch, OfferOutcome::Waiting { answered: None });
     let seen = book.seen("m1", P2, END + 2);
-    assert_eq!(
-        (seen.you_offered, seen.opponent_offer),
-        (Some(STAKE_DOUBLE), Some(STAKE_NORMAL))
-    );
+    assert_eq!((seen.you_offered, seen.opponent_offer), (Some(STAKE_DOUBLE), Some(STAKE_NORMAL)));
     assert_eq!(seen.match_id, None);
     let agreed = book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 3, "g3");
     assert!(matches!(agreed, OfferOutcome::Claimed { .. }), "{agreed:?}");
@@ -186,9 +138,7 @@ fn r2685000_an_old_offer_cannot_meet_a_new_one_but_a_game_made_inside_the_window
     let mut made = made_book(END + 1);
     assert_eq!(
         made.offer("m1", Some(END), P1, STAKE_NORMAL, None, late, "g9"),
-        OfferOutcome::Lapsed {
-            answered: Some("g1".to_string())
-        }
+        OfferOutcome::Lapsed { answered: Some("g1".to_string()) }
     );
     assert_eq!(made.len(), 1);
 }
@@ -238,14 +188,11 @@ fn r5296000_a_pair_publishes_no_id_until_made_for_that_generation() {
     book.release("m1", generation);
     assert_eq!(
         book.offer("m1", Some(END), P2, STAKE_NORMAL, None, END + 4, "g4"),
-        OfferOutcome::Waiting {
-            answered: Some("g2".to_string())
-        }
+        OfferOutcome::Waiting { answered: Some("g2".to_string()) }
     );
 }
 
-/// R5296000: an offer landing while a create is in flight records its stakes, answers no id and claims
-/// nothing; once the claim is given back, the seats meet again.
+/// R5296000: an offer during a create records its stakes, answers no id and claims nothing until released.
 #[test]
 fn r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
@@ -268,8 +215,7 @@ fn r5296000_an_offer_landing_mid_create_waits_with_no_id_and_claims_nothing() {
     assert!(matches!(again, OfferOutcome::Claimed { .. }), "{again:?}");
 }
 
-/// R5296000: the sweep keeps an entry whose create is in flight, past the TTL and the window, until `made` or
-/// `release` names it.
+/// R5296000: the sweep keeps an entry whose create is in flight until `made` or `release` names it.
 #[test]
 fn r5296000_an_entry_whose_create_is_in_flight_outlives_the_sweep_a_read_and_a_late_offer() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
@@ -307,8 +253,7 @@ fn an_entry_whose_latest_offer_is_stale_is_dropped_when_read_but_one_with_a_game
     assert_eq!(made.len(), 1);
 }
 
-/// R2685000: the window runs from the finished match's end to the TTL inclusive: an offer is still read at
-/// its last moment, and a read past it drops the unmet entry.
+/// R2685000: the window is the match's end to the TTL inclusive; a read past it drops the unmet entry.
 #[test]
 fn r2685000_an_offer_at_the_windows_end_is_still_read_and_dropped_after() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END);
@@ -336,68 +281,39 @@ fn the_sweep_drops_old_entries_with_no_live_host_and_keeps_the_rest() {
 #[test]
 fn the_book_reads_back_from_json() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 1);
-    book.offer(
-        "m2",
-        Some(END),
-        P2,
-        STAKE_DOUBLE,
-        Some(LeanPick::Newest),
-        END + 1,
-        "g1",
-    );
+    book.offer("m2", Some(END), P2, STAKE_DOUBLE, Some(LeanPick::Newest), END + 1, "g1");
     let json = serde_json::to_string(&book).expect("the book serializes");
     let back: RematchBook = serde_json::from_str(&json).expect("the book reads back");
     assert_eq!(back, book);
 }
 
-/// R672, R1372: a seat that offers again is held to its latest offer, lean included; the pair's game is made
-/// from the leans of the offers that met (#4550, docs/implicit-states.md §14 O6).
+/// R672, R1372: a seat offering again is held to its latest offer, lean included; the game is made from the
+/// leans of the offers that met (implicit-states §14 O6).
 #[test]
 fn a_seat_that_offers_again_is_held_to_its_latest_lean() {
     let mut book = RematchBook::default();
-    book.offer(
-        "m1",
-        Some(END),
-        P1,
-        STAKE_NORMAL,
-        Some(LeanPick::Newest),
-        END + 1,
-        "g1",
-    );
+    book.offer("m1", Some(END), P1, STAKE_NORMAL, Some(LeanPick::Newest), END + 1, "g1");
     let again = book.offer("m1", Some(END), P1, STAKE_NORMAL, None, END + 2, "g2");
     assert_eq!(again, OfferOutcome::Waiting { answered: None });
-    let met = book.offer(
-        "m1",
-        Some(END),
-        P2,
-        STAKE_NORMAL,
-        Some(LeanPick::Set(SetName::Core)),
-        END + 3,
-        "g3",
-    );
-    let OfferOutcome::Claimed { match_id, leans, .. } = met else {
-        panic!("{met:?}")
-    };
+    let met =
+        book.offer("m1", Some(END), P2, STAKE_NORMAL, Some(LeanPick::Set(SetName::Core)), END + 3, "g3");
+    let OfferOutcome::Claimed { match_id, leans, .. } = met else { panic!("{met:?}") };
     assert_eq!(match_id, "g3");
     assert_eq!(leans, (None, Some(LeanPick::Set(SetName::Core))));
 }
 
-/// R2685000: a read past the window drops an unmet entry, so no unmeetable offer is shown (#4686,
-/// docs/implicit-states.md §14 O10).
+/// R2685000: a read past the window drops an unmet entry (implicit-states §14 O10).
 #[test]
 fn r2685000_a_read_past_the_window_drops_an_unmet_offer() {
     let mut book = book_with(&[(P1, STAKE_NORMAL)], END + 5);
     let past = END + REMATCH_OFFER_TTL_MS + 1;
     let seen = book.seen("m1", P2, past);
-    assert_eq!(
-        (seen.you_offered, seen.opponent_offer, seen.match_id),
-        (None, None, None)
-    );
+    assert_eq!((seen.you_offered, seen.opponent_offer, seen.match_id), (None, None, None));
     assert!(book.is_empty());
 }
 
-/// R3694000: a game made in the window's last moment survives the sweep as it ends, so the result screen's
-/// one status read after its socket closes finds it (#4550, docs/implicit-states.md §14 O14).
+/// R3694000: a game made in the window's last moment survives the sweep, so the result screen's last status
+/// read finds it (implicit-states §14 O14).
 #[test]
 fn r3694000_a_game_claimed_at_the_windows_last_moment_survives_the_sweep_at_its_end() {
     let last = END + REMATCH_OFFER_TTL_MS;
@@ -415,10 +331,7 @@ fn finished() -> FinishedSeats {
     };
     FinishedSeats {
         players: ("alice".to_string(), "bob".to_string()),
-        decks: (
-            vec!["a1".to_string(), "a2".to_string()],
-            vec!["b1".to_string(), "b2".to_string()],
-        ),
+        decks: (vec!["a1".to_string(), "a2".to_string()], vec!["b1".to_string(), "b2".to_string()]),
         portraits: Some(("vanilla".to_string(), "nightowl".to_string())),
         slots: Some((slots("alice"), slots("bob"))),
     }
@@ -433,30 +346,12 @@ fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait
     assert_eq!(second.deck, vec!["a1", "a2"]);
     assert_eq!(first.portrait.as_deref(), Some("nightowl"));
     assert_eq!(second.portrait.as_deref(), Some("vanilla"));
-    assert_eq!(
-        first.deck_slots.as_ref().and_then(|slots| slots.table.as_deref()),
-        Some("table-bob")
-    );
-    assert_eq!(
-        second
-            .deck_slots
-            .as_ref()
-            .and_then(|slots| slots.card_back.as_deref()),
-        Some("back-alice")
-    );
-    let bare = FinishedSeats {
-        portraits: None,
-        slots: None,
-        ..finished()
-    };
+    assert_eq!(first.deck_slots.as_ref().and_then(|slots| slots.table.as_deref()), Some("table-bob"));
+    assert_eq!(second.deck_slots.as_ref().and_then(|slots| slots.card_back.as_deref()), Some("back-alice"));
+    let bare = FinishedSeats { portraits: None, slots: None, ..finished() };
     let (first, second) = next_seats(&bare, false, "seed", (None, None));
     assert_eq!(
-        (
-            first.portrait,
-            first.deck_slots,
-            second.portrait,
-            second.deck_slots
-        ),
+        (first.portrait, first.deck_slots, second.portrait, second.deck_slots),
         (None, None, None, None)
     );
 }
@@ -465,25 +360,14 @@ fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait
 fn r1372_r924000_an_all_random_rematch_deals_fresh_decks_and_portraits_and_wears_no_frozen_slots() {
     jackioh_cards::register_all();
     let (first, second) = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None));
-    assert_eq!(
-        (first.profile_id.as_str(), second.profile_id.as_str()),
-        ("bob", "alice")
-    );
+    assert_eq!((first.profile_id.as_str(), second.profile_id.as_str()), ("bob", "alice"));
     assert_eq!(first.deck.len(), jackioh_engine::DECK_SIZE as usize);
     assert_eq!(second.deck.len(), jackioh_engine::DECK_SIZE as usize);
     assert_ne!(first.deck, vec!["b1", "b2"]);
     assert!(first.portrait.is_some() && second.portrait.is_some());
     assert_eq!((first.deck_slots, second.deck_slots), (None, None));
     let again = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None));
-    assert_eq!(
-        (first.deck.clone(), second.deck.clone()),
-        (again.0.deck, again.1.deck)
-    );
-    let other = next_seats(
-        &finished(),
-        true,
-        "seed",
-        (None, Some(LeanPick::Set(SetName::Core))),
-    );
+    assert_eq!((first.deck.clone(), second.deck.clone()), (again.0.deck, again.1.deck));
+    let other = next_seats(&finished(), true, "seed", (None, Some(LeanPick::Set(SetName::Core))));
     assert_ne!(other.0.deck, first.deck);
 }
