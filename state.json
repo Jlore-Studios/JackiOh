@@ -10803,13 +10803,6 @@
     "6291": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48451048993",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-10T02:02:53Z",
-        "until": "2026-12-10T02:32:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T02:02:41Z",
         "difficulty": "medium",
@@ -10818,6 +10811,19 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6286
+        ],
+        "building": [
+          6286
+        ],
+        "ends": "2026-12-10T04:04:00Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-10T02:04:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T01:52:33Z",
