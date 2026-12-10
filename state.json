@@ -13439,15 +13439,8 @@
       "taken_asks": []
     },
     "6341": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48510658757",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-10T09:12:58Z",
-        "until": "2026-12-10T09:42:58Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T09:12:49Z",
         "difficulty": "medium",
@@ -13466,10 +13459,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: this changes engine rules in `crates/engine/src/zones.rs`, which is line 1 of the rule, so it is hard. Per the instructions, I'm writing no plan. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: it changes the engine's rules (crates/engine/src/zones.rs accepts_stack_card) plus a new fuzz in\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-10T09:03:38Z",
       "owner_why": "it plans it",
@@ -13482,9 +13474,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-10T08:52:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48510658757",
+      "run_id": "pending:e77001cb-1796894266",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T09:03:38Z",
+      "started_at": "2026-12-10T09:18:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13875,9 +13867,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:17:32Z",
+    "at": "2026-12-10T09:18:22Z",
     "url": "",
-    "what": "review #6345 on claude-7"
+    "what": "build #6341 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T08:42:57Z",
