@@ -14043,6 +14043,8 @@
       }
     },
     "6347": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:58:34Z",
@@ -14056,8 +14058,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; grep -n \\\"b24\\\\|^use\\\\|^mod \\\\|fn ids_of\\\\|SHADOW_WATCH\\\" crates/ai/tests/ai/shadow_ban.rs | head -50\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6338/crates/ai/tests/ai/shadow_ban.rs\", \"offset\": 1, \"limit\": 95}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/shadow_ban.rs'\\ns=open(p).read()\\nanchor=''' #[test]\\n fn r186_b24_shadow_ban_ids_is_exactly_the_tables_keys_sorted() {'''\\nnew=''' #[test]\\n fn \u2026\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-ai --test ai shadow_ban 2>&1 | tail -15\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai r186_b24 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"shadow_ban\\\\|cfg\\\" crates/ai/tests/ai.rs crates/ai/tests/ai/mod.rs 2>/dev/null | head; grep -n \\\"features\\\\|testkit\\\" crates/ai/Cargo.toml\"}\n- said: The shadow_ban module lives in a different test binary (`ai_slow`).\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai_slow shadow_ban 2>&1 | tail -15\", \"timeout\": 900000}\n- said: Green on `main`. Now plant a bad id, run only my test.\n- Bash: {\"command\": \"grep -n \\\"SHADOW_WATCH\\\" crates/ai/src/shadow_ban.rs | head -3; sed -n 153,156p crates/ai/src/shadow_ban.rs\"}\n- Bash: {\"command\": \"sed -i '155s/\\\"classic-006\\\"/\\\"classic-006x\\\"/' crates/ai/src/shadow_ban.rs && cargo test -p jackioh-ai --test ai_slow r186_b24_every_shadow_watch 2>&1 | grep -E \\\"panicked|not a|not bef\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo run --release -p jackioh-tools -- spec check 2>&1 | tail -3\", \"timeout\": 1200000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shadow watch's ids are held to the catalog, as the ban's are\"} --> I added a test that fails when a `SHADOW_WATCH` id stops naming a real card. It sits in the B24 module of `crates/ai/tests/ai/shadow_ban.rs`, right after the ban-list test. Nothing u\u2026"
       },
       "issue": 6338,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T09:50:14Z",
         "from_run": "48509796204",
         "gates": [
           {
@@ -14163,7 +14168,11 @@
         "source": "build",
         "until": "2026-12-10T10:14:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-10T09:44:03Z",
+      "run_id": "pending:0b9c2be0-1796896177",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16387434938,
@@ -14181,6 +14190,9 @@
         "provider": "claude-7",
         "run": "48509796204"
       },
+      "started_at": "2026-12-10T09:50:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -14752,9 +14764,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:49:24Z",
+    "at": "2026-12-10T09:50:14Z",
     "url": "",
-    "what": "review #6306 on claude-4"
+    "what": "review #6347 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T09:26:56Z",
