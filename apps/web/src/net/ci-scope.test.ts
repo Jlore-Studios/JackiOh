@@ -37,6 +37,7 @@ const NAMES = [
   "daily_tests_ai",
   "daily_tests_tools",
   "daily_tests_others",
+  "pool_probe",
   "fuzz_full",
   "web",
   "web_promote",
@@ -213,8 +214,8 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(ENGINE, ...READ_WORKFLOWS)).toEqual(answerFor(ENGINE));
   });
 
-  it("skips the heavy jobs for a diff of only the mutation-testing tooling or the pool probe", () => {
-    for (const file of [".cargo/mutants.toml", "scripts/mutants.sh", "scripts/mutants-runner.sh", "scripts/pool-probe.sh"]) {
+  it("skips the heavy jobs for a diff of only the mutation-testing tooling", () => {
+    for (const file of [".cargo/mutants.toml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
       expect(onFor(file), file).toEqual([]);
       expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual([]);
     }
@@ -776,7 +777,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(changeFilesAnswer({ "crates/tools/src/gate.rs": '#[test]\n#[ignore = "flaky"]\nfn quick() {}\n' }).daily_tests).toBe(false);
     // A daily test elsewhere in the crate is not the diff's: only a changed file's own count.
     expect(editFor({ "crates/tools/src/gate.rs": DAILY_TEST }, { "crates/tools/src/stats.rs": "fn stats() {}\n" }).daily_tests).toBe(false);
-    // The pool probe has no row until it can shard.
+    // The pool probe's daily tests rebuild whole suites: its cards leg runs on pool_probe instead.
     expect(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }).daily_tests).toBe(false);
     expect(changeFilesAnswer({ "apps/web/src/gate.rs": DAILY_TEST, "crates/tools/README.md": DAILY_TEST }).daily_tests).toBe(false);
     // A source the diff removes holds nothing at the head.
@@ -799,8 +800,41 @@ describe("scripts/ci-scope.sh", () => {
     // A part whose files hold no daily test stays off beside one that does.
     const one = changeFilesAnswer({ "crates/ai/tests/ai/lethal.rs": DAILY_TEST, "crates/tools/src/gate.rs": "fn gate() {}\n" });
     expect(parts(one)).toEqual(["daily_tests_ai"]);
-    // The pool probe has no row, so no part either.
+    // Nor a part for the pool probe's.
     expect(parts(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }))).toEqual([]);
+  });
+
+  it("#6114 runs the pool probe's cards leg for a change to the cards or the probe, and nothing else", () => {
+    for (const file of [
+      "crates/cards/src/scripts/classic/c014_shadowstep.rs",
+      "crates/cards/catalog.json",
+      "crates/cards/tests/cards.rs",
+      "crates/engine/src/testkit/pool_probe.rs",
+      "crates/tools/tests/pool_probe.rs",
+      "scripts/pool-probe.sh",
+      "scripts/ci-shards.toml",
+    ]) {
+      expect(answerFor(file).pool_probe, file).toBe(true);
+    }
+    for (const file of ["crates/cards/README.md", "crates/engine/src/combat.rs", "crates/ai/src/lib.rs", "apps/web/src/main.tsx"]) {
+      expect(answerFor(file).pool_probe, file).toBe(false);
+    }
+    expect(onFor("scripts/pool-probe.sh")).toEqual(["full", "rust_tools_wasm", "pool_probe"]);
+  });
+
+  it("#6114 runs the pool probe on #5116's diff, whose change to the cards' scripts failed the next day's probe", () => {
+    const files = [
+      "apps/web/src/cards/rules.test.ts",
+      "crates/cards/patches/pending/immutable-stops-stat-buffs-debuffs-keyword-grants-and-auras.json",
+      "crates/cards/src/scripts/classic/c014_shadowstep.rs",
+      "crates/cards/src/scripts/core/c046_suppressive_aura.rs",
+      "crates/engine/src/effects/buff.rs",
+      "crates/engine/src/layers.rs",
+      "crates/engine/tests/rules/immutable.rs",
+      "spec/rulings/R5113000.md",
+    ];
+    expect(answerFor(...files).pool_probe).toBe(true);
+    expect(answerFor(...files.filter((file) => !file.startsWith("crates/cards/"))).pool_probe).toBe(false);
   });
 
   const FUZZ = "crates/tools/src/fuzz.rs";

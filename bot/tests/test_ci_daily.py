@@ -332,7 +332,8 @@ class Workflow(unittest.TestCase):
         return found.group(1)
 
     def test_each_job_runs_on_its_line_and_never_in_the_merge_queue(self):
-        for name, line in (("rust-fuzz-full", "fuzz_full"), ("rust-daily", "daily_tests"), ("e2e-new", "e2e_new")):
+        for name, line in (("rust-fuzz-full", "fuzz_full"), ("rust-daily", "daily_tests"), ("e2e-new", "e2e_new"),
+                           ("rust-pool-probe", "pool_probe")):
             condition = re.search(r"^    if: (.*)$", self.job(name), re.M).group(1)
             self.assertIn(f"needs.changes.outputs.{line} == 'true'", condition, name)
             self.assertIn("github.event_name == 'pull_request'", condition, name)
@@ -364,6 +365,31 @@ class Workflow(unittest.TestCase):
         own = job.index('sh scripts/ci-scope.sh "$BASE" "$HEAD"')
         self.assertLess(base, own)
         self.assertIn("grep -qw fuzz_full", job[base:own])
+
+    def test_the_base_scopes_the_probe_once_it_declares_the_line(self):
+        job = self.job("rust-pool-probe")
+        base = job.index('git show "$BASE:scripts/ci-scope.sh"')
+        own = job.index('sh scripts/ci-scope.sh "$BASE" "$HEAD"')
+        self.assertLess(base, own)
+        self.assertIn("grep -qw pool_probe", job[base:own])
+
+    def test_the_probe_job_runs_its_shard_at_the_daily_probes_flags(self):
+        """#6114: each shard runs scripts/pool-probe.sh --shard, whose cards flags are the feature and
+        the opt-levels crates/tools/tests/pool_probe.rs's cards leg builds with."""
+        job = self.job("rust-pool-probe")
+        self.assertIn("    name: rust (pool probe, cards ${{ matrix.shard }}/${{ strategy.job-total }})\n", job)
+        self.assertIn("        shard: ${{ fromJSON(needs.changes.outputs.probe_cards_shards) }}\n", job)
+        self.assertIn('sh scripts/pool-probe.sh --shard "$SHARD"', job)
+        script = (REPO_ROOT / "scripts" / "pool-probe.sh").read_text(encoding="utf-8")
+        cards = re.search(r'^CARDS="([^"]+)"$', script, re.M).group(1).split()
+        probe = (REPO_ROOT / "crates" / "tools" / "tests" / "pool_probe.rs").read_text(encoding="utf-8")
+        flags = re.search(r"const PROBE_FLAGS: &\[&str\] = &\[(.*?)\];", probe, re.S).group(1)
+        words = re.findall(r'"([^"]+)"', flags)
+        for flag in ("--features", "--config"):
+            held = [words[i + 1] for i, word in enumerate(words) if word == flag]
+            self.assertTrue(held, flag)
+            self.assertEqual(held, [cards[i + 1] for i, word in enumerate(cards) if word == flag], flag)
+        self.assertEqual(cards[:2], ["-p", "jackioh-cards"])
 
     def test_the_daily_tests_job_runs_the_script_on_the_pull_requests_diff(self):
         job = self.job("rust-daily")
@@ -400,6 +426,9 @@ class Workflow(unittest.TestCase):
         self.assertIn('if [ "$FUZZ_FULL_SCOPE" = false ]; then test "$FUZZ_FULL" = skipped; '
                       'else test "$FUZZ_FULL" = success; fi', rust)
         self.assertIn('if [ "$DAILY_SCOPE" = false ]; then test "$DAILY" = skipped; else test "$DAILY" = success; fi',
+                      rust)
+        self.assertRegex(rust, r"needs: \[.*rust-daily, rust-pool-probe.*\]")
+        self.assertIn('if [ "$PROBE_SCOPE" = false ]; then test "$PROBE" = skipped; else test "$PROBE" = success; fi',
                       rust)
         e2e = self.job("e2e-smoke")
         self.assertRegex(e2e, r"needs: \[.*e2e-new\]")

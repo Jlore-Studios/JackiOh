@@ -25,7 +25,8 @@
 #              its daily size for a change to an invariant, a seam or the fuzz monitor (`rust (fuzz,
 #              daily size k/4)`), and the tests marked `#[ignore = "daily: …"]` in the Rust sources
 #              it changes, in a job for each part they sit in (`rust (daily tests, ai)`, `tools` and
-#              `others`, #6182).
+#              `others`, #6182), within a budget of their measured times (#6114); and the pool
+#              probe's cards leg in shards, for a change to the cards (`rust (pool probe, cards k/K)`).
 #   web        the two WASM modules, side by side: the browser's, restored from the cache when no
 #              Rust it is built from changed (#6032), and the C module (crates/wasm/c),
 #              the one a Roblox port translates (#2898), built for wasm32-unknown-unknown with its
@@ -227,6 +228,7 @@ jobs:
       jackioh_build: ${{ steps.scope.outputs.jackioh_build }}
       jackioh_checks: ${{ steps.scope.outputs.jackioh_checks }}
       daily_tests: ${{ steps.scope.outputs.daily_tests }}
+      pool_probe: ${{ steps.scope.outputs.pool_probe }}
       fuzz_full: ${{ steps.scope.outputs.fuzz_full }}
       web: ${{ steps.scope.outputs.web }}
       web_promote: ${{ steps.scope.outputs.web_promote }}
@@ -247,6 +249,7 @@ jobs:
       web_unit_shards: ${{ steps.matrix.outputs.web_unit_shards }}
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
+      probe_cards_shards: ${{ steps.matrix.outputs.probe_cards_shards }}
     steps:
       # Every commit and tree, for the diffs below, but no old file contents: the full history (about
       # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
@@ -959,6 +962,61 @@ jobs:
           job: rust (daily tests, ${{ matrix.part }})
           args: --ignored
 
+  # A pull request's run of the pool probe's cards leg (#6114): the cards' tests with every random
+  # pool rotated, so the change that adds a card to a pool, or a test that pins where a roll lands,
+  # fails here rather than in the next day's probe (#5166). Only on `pool_probe` (scripts/ci-scope.sh:
+  # the cards or the probe changed), on the pull request and never in the merge queue; `rust` reads it
+  # on a pull request alone. Each shard compiles the cards' tests under the feature itself and runs
+  # its share of their names (scripts/pool-probe.sh --shard, scripts/ci-shards.toml's [probe] cards).
+  # super.yml still runs every leg of the probe once a day.
+  rust-pool-probe:
+    name: rust (pool probe, cards ${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.pool_probe == 'true' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.probe_cards_shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: scope
+        name: the line is the base's verdict, or the pull request's own
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git show "$BASE:scripts/ci-scope.sh" 2>/dev/null | sed -n 's/^LINES="\([a-z0-9_ ]*\)"$/\1/p' | head -n 1 | grep -qw pool_probe; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          elif sh scripts/ci-scope.sh "$BASE" "$HEAD" | grep -qx 'pool_probe=true'; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "the base's scripts/ci-scope.sh has no pool_probe line yet and this diff changes neither the cards nor the probe: nothing to run"
+          fi
+      - if: ${{ steps.scope.outputs.on == 'true' }}
+        uses: ./.github/actions/setup
+        with:
+          node: "false"
+          cache-key: pool-probe-cards
+      - name: this shard of the cards' tests with every random pool rotated
+        if: ${{ steps.scope.outputs.on == 'true' }}
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          sh scripts/pool-probe.sh --shard "$SHARD" 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (pool probe, cards ${{ matrix.shard }}/${{ strategy.job-total }})
+
   # The base's jackioh, for the classifier's stage 2 (below), beside rust-build so the two builds run
   # at once: main's own run cached it per commit (`rust-build`), or, when that run has not finished
   # or never ran (main's runs queue behind each other), it is built here. Only a pull request that
@@ -1151,7 +1209,7 @@ jobs:
 
   rust:
     name: rust
-    needs: [changes, rust-lint, rust-test-build, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-fuzz-full, rust-daily, rust-classify]
+    needs: [changes, rust-lint, rust-test-build, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-fuzz-full, rust-daily, rust-pool-probe, rust-classify]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1174,12 +1232,14 @@ jobs:
           FUZZ_FULL_SCOPE: ${{ needs.changes.outputs.fuzz_full }}
           DAILY: ${{ needs.rust-daily.result }}
           DAILY_SCOPE: ${{ needs.changes.outputs.daily_tests }}
+          PROBE: ${{ needs.rust-pool-probe.result }}
+          PROBE_SCOPE: ${{ needs.changes.outputs.pool_probe }}
           TOOLS: ${{ needs.changes.outputs.rust_tools_wasm }}
           CLASSIFY: ${{ needs.rust-classify.result }}
           EVENT: ${{ github.event_name }}
           PULL: ${{ github.event_name == 'pull_request' && github.base_ref != '_production' }}
         run: |
-          echo "full=$FULL clippy=$CLIPPY lint=$LINT test_build=$TEST_BUILD test=$TEST build=$BUILD jackioh_checks=$CHECKS_SCOPE infra=$INFRA checks=$CHECKS slice=$SLICE fuzz_full=$FUZZ_FULL_SCOPE/$FUZZ_FULL daily_tests=$DAILY_SCOPE/$DAILY classify=$CLASSIFY"
+          echo "full=$FULL clippy=$CLIPPY lint=$LINT test_build=$TEST_BUILD test=$TEST build=$BUILD jackioh_checks=$CHECKS_SCOPE infra=$INFRA checks=$CHECKS slice=$SLICE fuzz_full=$FUZZ_FULL_SCOPE/$FUZZ_FULL daily_tests=$DAILY_SCOPE/$DAILY pool_probe=$PROBE_SCOPE/$PROBE classify=$CLASSIFY"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
@@ -1222,11 +1282,13 @@ jobs:
           else
             test "$SLICE" = success
           fi
-          # The daily fuzz and the changed daily tests run on a pull request alone, each on its line
-          # (#6013, #6014): there a skip passes only for a line that is exactly `false`.
+          # The daily fuzz, the changed daily tests and the pool probe's cards leg run on a pull request
+          # alone, each on its line (#6013, #6014, #6114): there a skip passes only for a line that is
+          # exactly `false`.
           if [ "$EVENT" = pull_request ]; then
             if [ "$FUZZ_FULL_SCOPE" = false ]; then test "$FUZZ_FULL" = skipped; else test "$FUZZ_FULL" = success; fi
             if [ "$DAILY_SCOPE" = false ]; then test "$DAILY" = skipped; else test "$DAILY" = success; fi
+            if [ "$PROBE_SCOPE" = false ]; then test "$PROBE" = skipped; else test "$PROBE" = success; fi
           fi
           if [ "$PULL" = true ]; then
             test "$CLASSIFY" = success
