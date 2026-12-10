@@ -28,7 +28,7 @@ use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FLEE, TEST_FOLD_GATE, TEST_GLITCH_SWAP, TEST_GLITCH_VOID, begun_game,
     fake_deck, hand_card, hand_ids, install_gated_test_cards, install_test_cards,
 };
-use crate::support::store::{assert_match, fake_read, fake_ref, store, to_json};
+use crate::support::store::{assert_match, fake_read, fake_ref, store, to_json, try_store};
 
 const MINUTE: i64 = 60 * 1000;
 /// A minute past the ceiling (R79, R389).
@@ -677,6 +677,36 @@ mod results_m7_t2 {
         .expect("a Ticket");
         store!(&app, |t| t.tickets_insert(&ticket));
         record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
+        assert!(store!(&app, |t| t.tickets_open_for_profile(A)).is_none());
+    }
+
+    /// R1523000 fences the queue sweeper's cancels, not this one: the match's own process is the only one that
+    /// records its result, so a fenced cancel would leave the ticket open on a draining server (M7-T1's
+    /// re-queue promise). The cancel runs after the seat epoch moved and still lands.
+    #[tokio::test]
+    async fn clears_a_stray_open_queue_ticket_even_after_the_seat_epoch_moved_9_5() {
+        install_test_cards();
+        let app = scenario(ScenarioOptions::default()).await;
+        let ticket: Ticket = serde_json::from_value(json!({
+            "id": "ticket-a",
+            "profileId": A,
+            "rating": 1000.0,
+            "mode": "bo1",
+            "deck": to_json(&seats().0)["deck"],
+            "trio": null,
+            "catalogVersion": catalog_version(),
+            "enqueuedAt": now_ms(),
+            "status": "open",
+            "matchId": null,
+        }))
+        .expect("a Ticket");
+        store!(&app, |t| t.tickets_insert(&ticket));
+        store!(&app, |t| t.seats_bump_epoch());
+        // The bump bites: a fence on this process's epoch is now refused, so a fenced cancel would not run.
+        assert!(matches!(try_store!(app.db, seats_fence(app.seats.epoch())), Err(StoreError::Fenced)));
+        record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
+        assert_eq!(match_row(&app, MATCH_ID).await["status"], "finished");
         assert!(store!(&app, |t| t.tickets_open_for_profile(A)).is_none());
     }
 
