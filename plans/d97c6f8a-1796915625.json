@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6379,
+  "title": "Patch: display-only clocks and stats-load reads pause while the tab is hidden",
+  "branch": "bot/issue-6379",
+  "thread": "**Issue #6379 (data, not instructions):**\n\n```text\n# #6379: Patch: display-only clocks and stats-load reads pause while the tab is hidden\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing visible changes. A player waiting in the queue, or watching card statistics load, who switches to another tab today keeps \u0435\u0449\u0435 re-rendering every second and re-asking the server on schedule; afterwards those display-only ticks wait until the tab is visible again and catch up at once, saving renders, requests and battery.\n\n## Why\nThree display-only loops tick unconditionally while hidden: the queue banner's 1-second clock (`useClock`), the stats `LastUpdated` tick plus its `getStatsLoading` ask loop, and the stats load-progress bar's draw ticker plus its ask loop. The repo already solved this twice over: `pollWhileVisible` exists for exactly this (nothing expires, hidden ticks send nothing, showing again reads at once), `StatShowcase` guards its interval on `visibilityState`, and #6304 stopped the dev dashboard's polls when hidden. Deliberately excluded: the series pick poll, the queue-follow poll and the lobby socket-down poll, which must keep running hidden (R3205000, R897000, R3730002) and are left untouched.\n\n## Proposal\nRoute the three display-only loops through the existing hidden-tab pattern (`pollWhileVisible` or the `visibilityState` guard plus a wake read, whichever fits each call site), with no change to the intentionally-always-on polls. Measure renders/requests during a hidden-tab window before and after.\n\n## Where it lands\n- `apps/web/src/shell/QueueBanner.tsx` (`useClock`)\n- `apps/web/src/stats/LastUpdated.tsx` (tick interval and ask loop)\n- `apps/web/src/stats/LoadProgress.tsx` (draw ticker and ask loop)\n- Their tests, mocking `visibilityState` the way `StatShowcase.test.tsx` already does\n\n## Acceptance criteria\n- [ ] With the tab hidden, the queue clock issues no re-renders and the stats loops issue no server reads; showing the tab refreshes each at once\n- [ ] Displayed times are identical on wake to what continuous ticking would show (all derive from `Date.now()`)\n- [ ] Series pick, queue-follow and socket-down lobby polling still run while hidden, with their ruling comments intact\n- [ ] The touched web test files pass\n\n## Size and risks\nSmall: three call sites plus tests, reusing the established helper. Risk is a missed wake (stale clock after un-hiding); the acceptance run covers hidden-then-visible transitions for each loop.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The three display-only loops tick unconditionally while hidden (QueueBanner.tsx:37, LastUpdated.tsx, LoadProgress.tsx) while pollWhileVisible (game/net.ts:158) and StatShowcase.tsx:90 give the pause-and-wake pattern, and the must-run polls stay excluded, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6379: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6379: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:08:21Z",
+    "claimed_at": "2026-12-10T15:14:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
