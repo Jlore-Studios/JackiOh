@@ -69,7 +69,7 @@ function view(): PlayerView {
 }
 
 function facesOwnedBy(owner: string): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(`.card[data-owner="${owner}"] > .cf`)];
+  return [...document.querySelectorAll<HTMLElement>(`.card[data-owner="${owner}"] > .card-face-turn > .cf`)];
 }
 
 beforeEach(() => {
@@ -243,7 +243,7 @@ describe("R1655000 the board's cards and the picks of each card", () => {
   }
 
   function frameOf(root: ParentNode, defId: string): string | null {
-    return root.querySelector<HTMLElement>(`.card[data-def-id="${defId}"] > .cf`)?.getAttribute("data-frame") ?? null;
+    return root.querySelector<HTMLElement>(`.card[data-def-id="${defId}"] > .card-face-turn > .cf`)?.getAttribute("data-frame") ?? null;
   }
 
   afterEach(() => {
@@ -384,7 +384,9 @@ describe("R1956001 the board's Created cards and their generator's picks", () =>
     writeCardPick(CREATED, "border", CREATED_BORDER);
     render(<Board view={createdView()} wearCosmetics />);
 
-    const hand = screen.getByTestId("hand-you").querySelector<HTMLElement>(`.card[data-def-id="${CREATED}"] > .cf`);
+    const hand = screen.getByTestId("hand-you").querySelector<HTMLElement>(
+      `.card[data-def-id="${CREATED}"] > .card-face-turn > .cf`,
+    );
     expect(hand?.getAttribute("data-frame")).toBe(GENERATOR_BORDER);
     const yours = facesOwnedBy("p1");
     expect(yours).toHaveLength(1);
@@ -433,7 +435,7 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
   }
 
   function faceOf(owner: string, defId: string): HTMLElement | null {
-    return document.querySelector<HTMLElement>(`.card[data-owner="${owner}"][data-def-id="${defId}"] > .cf`);
+    return document.querySelector<HTMLElement>(`.card[data-owner="${owner}"][data-def-id="${defId}"] > .card-face-turn > .cf`);
   }
 
   beforeEach(() => {
@@ -487,8 +489,8 @@ describe("R1834004 the other seat wears its frozen loadout", () => {
     render(<Board view={view()} wearCosmetics loadouts={loadouts} />);
 
     // Their unit on the viewer's side wears their border; the viewer's on theirs, the device's.
-    expect(document.querySelector('.zone[data-side="you"] .card[data-owner="p2"] > .cf')?.getAttribute("data-frame")).toBe(THEIR_BORDER);
-    expect(document.querySelector('.zone[data-side="opponent"] .card[data-owner="p1"] > .cf')?.getAttribute("data-frame")).toBe(BORDER);
+    expect(document.querySelector('.zone[data-side="you"] .card[data-owner="p2"] > .card-face-turn > .cf')?.getAttribute("data-frame")).toBe(THEIR_BORDER);
+    expect(document.querySelector('.zone[data-side="opponent"] .card[data-owner="p1"] > .card-face-turn > .cf')?.getAttribute("data-frame")).toBe(BORDER);
     expect(facesOwnedBy("p2")).toHaveLength(3);
     for (const face of facesOwnedBy("p2")) expect(face.getAttribute("data-frame")).toBe(THEIR_BORDER);
     for (const face of facesOwnedBy("p1")) expect(face.getAttribute("data-frame")).toBe(BORDER);

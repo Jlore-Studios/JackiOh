@@ -66,7 +66,7 @@ function handRoot(defId: string): HTMLElement {
 }
 
 function handFace(defId: string): HTMLElement {
-  const face = handRoot(defId).querySelector<HTMLElement>(":scope > .cf");
+  const face = handRoot(defId).querySelector<HTMLElement>(":scope > .card-face-turn > .cf");
   if (face === null) throw new Error(`no face for ${defId} in hand`);
   return face;
 }

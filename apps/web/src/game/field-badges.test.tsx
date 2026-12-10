@@ -112,7 +112,11 @@ describe("#2932 a phone's field unit stands its Activate control and keyword mar
     restore = stubPhonePortrait(true);
     renderGame("DEF");
     const card = el("card-b1");
-    expect(card.style.transform).toBe("rotate(90deg) scale(var(--def-scale, 1))");
+    // #6277: the resting turn lives on the face wrapper, never the root.
+    expect(card.style.transform).toBe("");
+    expect(card.querySelector<HTMLElement>(":scope > .card-face-turn")?.style.transform).toBe(
+      "rotate(90deg) scale(var(--def-scale, 1))",
+    );
     const badges = card.parentElement?.querySelector<HTMLElement>(":scope > .field-badges");
     expect(badges, "the stack is there in DEF").not.toBeNull();
     expect(badges?.style.transform ?? "").toBe("");

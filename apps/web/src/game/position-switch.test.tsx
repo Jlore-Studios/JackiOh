@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import Game from "./Game.tsx";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
+import { renderBoard } from "../test/board.tsx";
+import { testid, type AnimatingMap } from "./contract.ts";
 
 const css = readSheet("src/game/animations.css");
 const board = readSheet("src/game/board.css");
@@ -47,26 +49,58 @@ function renderUnit(position: "ATK" | "DEF"): HTMLElement {
   return screen.getByTestId("card-u1");
 }
 
+// #6277: the resting turn lives on the face wrapper, never the card root, so no entry's
+// `transform` keyframes can override it mid-play.
+function faceTurn(card: HTMLElement): HTMLElement {
+  const turn = card.querySelector<HTMLElement>(":scope > .card-face-turn");
+  if (turn === null) throw new Error("no .card-face-turn in the card");
+  return turn;
+}
+
 describe("#37 positionSwitched turns the card between its two resting transforms", () => {
-  it("a unit at rest in ATK has no transform, and in DEF is turned and scaled", () => {
-    expect(renderUnit("ATK").style.transform).toBe("");
+  it("a unit at rest in ATK has no transform, and in DEF is turned and scaled on its face wrapper", () => {
+    const atk = renderUnit("ATK");
+    expect(atk.style.transform).toBe("");
+    expect(faceTurn(atk).style.transform).toBe("");
     cleanup();
-    expect(renderUnit("DEF").style.transform).toBe("rotate(90deg) scale(var(--def-scale, 1))");
+    const def = renderUnit("DEF");
+    expect(def.style.transform).toBe("");
+    expect(faceTurn(def).style.transform).toBe("rotate(90deg) scale(var(--def-scale, 1))");
   });
 
   it("jk-rotate-def (ATK to DEF) starts upright and ends on the DEF transform the new view rests on", () => {
     expect(stop("jk-rotate-def", "0%")).toBe("rotate(0deg) scale(1)");
-    expect(stop("jk-rotate-def", "100%")).toBe(renderUnit("DEF").style.transform);
+    expect(stop("jk-rotate-def", "100%")).toBe(faceTurn(renderUnit("DEF")).style.transform);
   });
 
   it("jk-rotate-atk (DEF to ATK) starts on the DEF transform and ends upright", () => {
-    expect(stop("jk-rotate-atk", "0%")).toBe(renderUnit("DEF").style.transform);
+    expect(stop("jk-rotate-atk", "0%")).toBe(faceTurn(renderUnit("DEF")).style.transform);
     expect(stop("jk-rotate-atk", "100%")).toBe("rotate(0deg) scale(1)");
   });
 
   it("the card still showing DEF turns back to ATK; any other turns into DEF", () => {
-    expect(animationNameFor('[data-animating="positionSwitched"]')).toBe("jk-rotate-def");
-    expect(animationNameFor('[data-animating="positionSwitched"][data-position="DEF"]')).toBe("jk-rotate-atk");
+    expect(animationNameFor('[data-animating="positionSwitched"] .card-face-turn')).toBe("jk-rotate-def");
+    expect(animationNameFor('[data-animating="positionSwitched"][data-position="DEF"] .card-face-turn')).toBe(
+      "jk-rotate-atk",
+    );
+  });
+
+  it("#6277 a DEF card under the damage entry keeps its sideways turn on the wrapper", () => {
+    const view = baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "u1", position: "DEF" }), null, null, null, null] }),
+      opponent: emptySide("p2", { hand: { count: 0 } }),
+    });
+    const animating: AnimatingMap = new Map([[testid.card("u1"), "damage"]]);
+    renderBoard(view, { animating });
+    const card = screen.getByTestId("card-u1");
+    expect(card).toHaveAttribute("data-animating", "damage");
+    // The shake owns the root's transform now, so the resting turn must be nowhere on the root.
+    expect(card.style.transform).toBe("");
+    expect(faceTurn(card).style.transform).toBe("rotate(90deg) scale(var(--def-scale, 1))");
+    // And the shake itself carries no quarter turn, so it never stands the card up mid-play.
+    const shake = /@keyframes jk-damage-shake\s*\{([\s\S]*?)\n\}/.exec(css)?.[1];
+    expect(shake, "jk-damage-shake exists").toBeDefined();
+    expect(shake).not.toContain("rotate(90deg)");
   });
 });
 
@@ -230,7 +264,7 @@ describe("#2932 a phone held upright draws field cards in a card shape that grow
 
 describe("#2330 a DEF card is scaled only as far as its zone needs", () => {
   it("the inline scale is the lane's --def-scale: on a phone worked out from its zone (#2556), 1 on a desktop or a tablet", () => {
-    expect(renderUnit("DEF").style.transform).toContain("scale(var(--def-scale, 1))");
+    expect(faceTurn(renderUnit("DEF")).style.transform).toContain("scale(var(--def-scale, 1))");
     const phone = laneRule(0);
     expect(phone).toContain("container-type: inline-size;");
     expect(phone).toMatch(/--def-scale: min\(1, tan\(atan2\(/);

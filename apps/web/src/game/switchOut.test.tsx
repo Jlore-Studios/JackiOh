@@ -44,9 +44,11 @@ describe("#258 the switch sits outside its card", () => {
       expect(button.getAttribute("aria-label")).toBe("Switch position");
       expect(button.querySelector(".switch-glyph")?.textContent).toBe("⟳");
     }
-    // A DEF card is turned sideways by its own inline style; its switch is not.
+    // A DEF card is turned sideways by its face wrapper's inline style; its switch is not.
     const def = mine(3);
-    expect(screen.getByTestId(testid.card(def.instanceId)).style.transform).toContain("rotate(90deg)");
+    const defCard = screen.getByTestId(testid.card(def.instanceId));
+    expect(defCard.style.transform).toBe("");
+    expect(defCard.querySelector(":scope > .card-face-turn")?.getAttribute("style")).toContain("rotate(90deg)");
     expect(screen.getByTestId(testid.switchPosition(def.instanceId)).getAttribute("style")).toBeNull();
   });
 

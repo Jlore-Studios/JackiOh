@@ -416,14 +416,14 @@ describe("R3046000 the real board", () => {
       );
       cy.get(`${BOARD} .field .card`).should("have.length", 20);
       cy.document().should((doc) => {
-        const units = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .card[data-face="minion"] > .cf[data-full-art="true"]`)];
+        const units = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .card[data-face="minion"] > .card-face-turn > .cf[data-full-art="true"]`)];
         // Gary and Tempo Timmy on your side, Mr. Vanilla and Jlockeed Shredder-10 on the other's.
         expect(units.length, "the board's full-art Units").to.be.at.least(4);
         // Jlockeed Shredder-10 stands in DEF, turned sideways: it is measured upright, in its own frame.
-        expect(units.some((cf) => cf.parentElement?.getAttribute("data-position") === "DEF"), "a full-art Unit in DEF").to.eq(true);
+        expect(units.some((cf) => cf.closest(".card")?.getAttribute("data-position") === "DEF"), "a full-art Unit in DEF").to.eq(true);
         for (const cf of units) {
-          const turned = cf.parentElement?.getAttribute("data-position") === "DEF";
-          const where = `${cf.parentElement?.getAttribute("data-def-id") ?? "?"}${turned ? " in DEF" : ""} at ${viewport.label}`;
+          const turned = cf.closest(".card")?.getAttribute("data-position") === "DEF";
+          const where = `${cf.closest(".card")?.getAttribute("data-def-id") ?? "?"}${turned ? " in DEF" : ""} at ${viewport.label}`;
           const artBox = cf.querySelector<HTMLElement>(".cf-portrait")?.getBoundingClientRect();
           const nameBox = cf.querySelector<HTMLElement>(".card-name")?.getBoundingClientRect();
           const panelBox = cf.querySelector<HTMLElement>(".cf-scale")?.getBoundingClientRect();
@@ -438,7 +438,7 @@ describe("R3046000 the real board", () => {
             expect(upright(stat.getBoundingClientRect(), turned).bottom, `${where}: a stat is clear of the name`).to.be.at.most(name.top + EDGE_TOLERANCE_PX);
           }
         }
-        const backrow = doc.querySelector<HTMLElement>(`${BOARD} .field .card[data-face="compact"] > .cf[data-full-art="true"]`);
+        const backrow = doc.querySelector<HTMLElement>(`${BOARD} .field .card[data-face="compact"] > .card-face-turn > .cf[data-full-art="true"]`);
         expect(backrow, `the full-art backrow card at ${viewport.label}`).to.not.eq(null);
         if (backrow !== null) {
           const frame = rectOf(backrow, ".cf-art-frame");
@@ -447,7 +447,7 @@ describe("R3046000 the real board", () => {
           expect(name.bottom, "the band lies at the foot").to.be.closeTo(rectOf(backrow, ".cf-scale").bottom, EDGE_TOLERANCE_PX);
         }
         // The cards that print none draw their art up to the frame (#3341).
-        const plain = doc.querySelectorAll(`${BOARD} .field .card[data-face="minion"] > .cf:not([data-full-art]) .cf-art--frame`);
+        const plain = doc.querySelectorAll(`${BOARD} .field .card[data-face="minion"] > .card-face-turn > .cf:not([data-full-art]) .cf-art--frame`);
         expect(plain.length, "plain Units draw their art up to the frame").to.be.at.least(1);
       });
     });
@@ -680,8 +680,8 @@ describe("R3339000 art-first cards on the real board", () => {
         );
         cy.get(`${BOARD} .field .card`).should("have.length", 20);
         cy.document().should((doc) => {
-          const faces = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .card[data-face="minion"] > .cf, ${BOARD} .field .card[data-face="compact"] > .cf`)];
-          const where = (cf: HTMLElement): string => `${cf.parentElement?.getAttribute("data-def-id") ?? "?"} at ${viewport.label}, ${setting}`;
+          const faces = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .card[data-face="minion"] > .card-face-turn > .cf, ${BOARD} .field .card[data-face="compact"] > .card-face-turn > .cf`)];
+          const where = (cf: HTMLElement): string => `${cf.closest(".card")?.getAttribute("data-def-id") ?? "?"} at ${viewport.label}, ${setting}`;
           const drawnArtFirst = faces.filter((cf) => cf.getAttribute("data-art-first") === "true");
           const artFirstUnits = drawnArtFirst.filter((cf) => cf.getAttribute("data-layout") === "minion");
 
@@ -690,7 +690,7 @@ describe("R3339000 art-first cards on the real board", () => {
           } else {
             // Gary and Tempo Timmy on your side, Mr. Vanilla and Jlockeed Shredder-10 on the other's: both seats.
             expect(artFirstUnits.length, "art-first units on the board").to.be.at.least(4);
-            const seats = new Set(artFirstUnits.map((cf) => cf.parentElement?.getAttribute("data-owner")));
+            const seats = new Set(artFirstUnits.map((cf) => cf.closest(".card")?.getAttribute("data-owner")));
             expect(seats.size, "art-first units of both seats").to.be.at.least(2);
           }
 

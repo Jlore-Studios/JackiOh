@@ -336,7 +336,7 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     expect(cardRoot(trap.instanceId).hasAttribute("data-controller")).toBe(true);
   });
 
-  it("B17 a DEF card's root carries exactly the rotation as its inline style, and no other root has a style", () => {
+  it("B17 a DEF card's face wrapper carries exactly the rotation as its inline style, and no root has a style", () => {
     const view = fullBoardView();
     const container = renderBoard(view);
     const defIds = new Set(allUnits(view).filter((u) => u.position === "DEF").map((u) => testid.card(u.instanceId)));
@@ -344,11 +344,16 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
 
     for (const root of faceUpRoots(container)) {
       const id = root.getAttribute("data-testid") ?? "";
+      // #6277: the resting turn lives on the wrapper, never the root, so entries that animate the
+      // root's transform (the damage shake among them) cannot override it mid-play.
+      expect(root.getAttribute("style"), id).toBeNull();
+      const turn = root.querySelector<HTMLElement>(":scope > .card-face-turn");
+      expect(turn, `${id} wraps its face for the turn`).not.toBeNull();
       if (defIds.has(id)) {
-        expect(root.style.length, id).toBe(1);
-        expect(root.style.transform, id).toBe("rotate(90deg) scale(var(--def-scale, 1))");
+        expect(turn?.style.length, id).toBe(1);
+        expect(turn?.style.transform, id).toBe("rotate(90deg) scale(var(--def-scale, 1))");
       } else {
-        expect(root.getAttribute("style"), id).toBeNull();
+        expect(turn?.getAttribute("style"), id).toBeNull();
       }
     }
     for (const back of backs(container)) expect(back.getAttribute("style")).toBeNull();

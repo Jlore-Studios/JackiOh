@@ -232,7 +232,9 @@ describe("R1313000 the full-art faces are owned cosmetics", () => {
       </CatalogContext.Provider>
     );
     const handFace = (id: string): HTMLElement => {
-      const face = screen.getByTestId("hand-you").querySelector<HTMLElement>(`.card[data-def-id="${id}"] > .cf`);
+      const face = screen.getByTestId("hand-you").querySelector<HTMLElement>(
+        `.card[data-def-id="${id}"] > .card-face-turn > .cf`,
+      );
       if (face === null) throw new Error(`no ${id} in hand`);
       return face;
     };

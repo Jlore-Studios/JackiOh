@@ -661,7 +661,9 @@ describe("R1834004 the watched board wears both seats' loadouts", () => {
     // none its kind's default, never the seat's border (R1953001).
     expect(screen.getByTestId("hand-card-h-1").querySelector(".cf")?.getAttribute("data-frame")).toBe(cardBorder);
     expect(screen.getByTestId("hand-card-h-2").querySelector(".cf")?.hasAttribute("data-frame")).toBe(false);
-    expect(document.querySelector('.card[data-owner="p2"] > .cf')?.getAttribute("data-frame")).toBe(theirBorder);
+    expect(document.querySelector('.card[data-owner="p2"] > .card-face-turn > .cf')?.getAttribute("data-frame")).toBe(
+      theirBorder,
+    );
     expect(document.querySelector(".field")?.getAttribute("data-their-table")).toBe(table);
   });
 });

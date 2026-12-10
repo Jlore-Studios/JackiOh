@@ -388,7 +388,9 @@ describe("Board", () => {
     const def = view.you.units[2];
     expect(def?.position).toBe("DEF");
     const defCard = screen.getByTestId(testid.card(def?.instanceId ?? ""));
-    expect(defCard.getAttribute("style")).toContain("rotate(90deg)");
+    // #6277: the resting turn lives on the face wrapper, never the root.
+    expect(defCard.getAttribute("style")).toBeNull();
+    expect(defCard.querySelector(":scope > .card-face-turn")?.getAttribute("style")).toContain("rotate(90deg)");
     expect(defCard.getAttribute("data-position")).toBe("DEF");
 
     const atk = view.you.units[0];

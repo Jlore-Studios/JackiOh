@@ -1292,11 +1292,12 @@
 
 /* --- positionSwitched: rotate 90 deg / back (250 ms) --------------------------------- */
 
-/* Both ends are the card's resting transforms (Card.tsx: ATK has none, DEF is
-   `rotate(90deg) scale(var(--def-scale, 1))`, the lane's scale from board.css), so the view that
-   swaps in when the entry ends shows exactly the last frame and nothing moves again. The board
-   shows the view from before the switch while this plays, so the card's own `data-position` is
-   where it starts from: ATK turns into DEF, DEF back to ATK. */
+/* Both ends are the card's resting transforms (Card.tsx's `.card-face-turn`: ATK has none, DEF
+   is `rotate(90deg) scale(var(--def-scale, 1))`, the lane's scale from board.css), so the view
+   that swaps in when the entry ends shows exactly the last frame and nothing moves again. The
+   board shows the view from before the switch while this plays, so the card's own
+   `data-position` is where it starts from: ATK turns into DEF, DEF back to ATK. The turn plays
+   on the wrapper (#6277), never the root, so the switch never double-turns the resting style. */
 @keyframes jk-rotate-def {
   0% {
     transform: rotate(0deg) scale(1);
@@ -1315,13 +1316,13 @@
   }
 }
 
-[data-animating="positionSwitched"] {
+[data-animating="positionSwitched"] .card-face-turn {
   animation-name: jk-rotate-def;
   animation-duration: calc(250ms * var(--anim-scale) * var(--anim-squeeze, 1));
   animation-timing-function: var(--ease-out);
 }
 
-[data-animating="positionSwitched"][data-position="DEF"] {
+[data-animating="positionSwitched"][data-position="DEF"] .card-face-turn {
   animation-name: jk-rotate-atk;
 }
 
@@ -1349,14 +1350,14 @@
   }
 }
 
-.zone[data-giga="anchor"] > [data-animating="positionSwitched"] {
+.zone[data-giga="anchor"] > [data-animating="positionSwitched"] .card-face-turn {
   --giga-across: tan(atan2(calc(200cqh + var(--gap)), calc(200cqw + var(--gap))));
   --giga-turn-x: var(--giga-across);
   --giga-turn-y: calc(1 / var(--giga-across));
   animation-name: jk-rotate-def-giga;
 }
 
-.zone[data-giga="anchor"] > [data-animating="positionSwitched"][data-position="DEF"] {
+.zone[data-giga="anchor"] > [data-animating="positionSwitched"][data-position="DEF"] .card-face-turn {
   --giga-turn-x: calc(1 / var(--giga-across));
   --giga-turn-y: var(--giga-across);
   animation-name: jk-rotate-atk-giga;

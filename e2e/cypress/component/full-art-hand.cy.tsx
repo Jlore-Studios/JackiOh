@@ -62,7 +62,7 @@ function clean(): void {
 
 /** The face of a hand card, by its instance id. */
 function faceOf(hand: Element, instanceId: string): HTMLElement {
-  return must(hand.querySelector<HTMLElement>(`[data-testid="hand-card-${instanceId}"] > .cf`), `face of ${instanceId}`);
+  return must(hand.querySelector<HTMLElement>(`[data-testid="hand-card-${instanceId}"] > .card-face-turn > .cf`), `face of ${instanceId}`);
 }
 
 /** `part` has a box with an area, whole inside `face`. */

@@ -34,7 +34,7 @@
   animation-play-state: var(--loop-play, running);
 }
 
-.card-unit[data-spent="true"] > .cf {
+.card-unit[data-spent="true"] > .card-face-turn > .cf {
   filter: saturate(0.35) brightness(0.72);
 }
 

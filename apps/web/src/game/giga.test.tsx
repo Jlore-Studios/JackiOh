@@ -196,8 +196,11 @@ describe("R5053000 a GIGA unit in Defense Position lies on its side across its f
   });
 
   it("R5053000 the switch turns a GIGA from one resting box onto the other, ending inside its four zones", () => {
-    const turning = declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"]');
-    const back = new Map([...turning, ...declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"][data-position="DEF"]')]);
+    const turning = declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"] .card-face-turn');
+    const back = new Map([
+      ...turning,
+      ...declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"][data-position="DEF"] .card-face-turn'),
+    ]);
     expect(turning.get("animation-name")).toBe("jk-rotate-def-giga");
     expect(back.get("animation-name")).toBe("jk-rotate-atk-giga");
     // Each starts on its card's resting transform: ATK has none, DEF is a quarter turn at `--def-scale: 1`.

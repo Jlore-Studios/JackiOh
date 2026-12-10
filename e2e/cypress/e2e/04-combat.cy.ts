@@ -91,7 +91,7 @@ describe("BUILD M8 04 — Taunt, Defense Position, First Strike and Divine Shiel
           cy.switchPosition(defender);
 
           cy.get(ts(cardId(defender))).should("have.attr", "data-position", "DEF");
-          cy.get(ts(cardId(defender))).should("have.attr", "style").and("contain", "rotate(90deg)");
+          cy.get(ts(cardId(defender))).find(".card-face-turn").should("have.attr", "style").and("contain", "rotate(90deg)");
           cy.get(ts(cardId(defender))).find(keywordIs("Taunt")).should("exist");
           cy.get(ts(cardId(defender))).find(armorIs(1)).should("exist");
 

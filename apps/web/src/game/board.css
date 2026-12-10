@@ -1493,6 +1493,19 @@ button.modifier-badge[data-open="true"] {
     box-shadow calc(var(--motion-fast) * var(--anim-scale)) var(--ease-standard);
 }
 
+/* #6277: the face's own turn. A resting DEF card lies sideways on this wrapper, never the root,
+   because an entry's `transform` keyframes override the inline style while they play (the damage
+   shake's stops hold no quarter turn). The wrapper is the face's flex item, as `.cf` was — it
+   fills the root, so the face lays out exactly as before — and the turn lands here through the
+   switch entries (animations.css). Only the face sits inside, so the root's badges, counters,
+   the position tag and overlays never turn with it. */
+.card-face-turn {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  height: 100%;
+}
+
 /* Spells, traps and field cards are violet, units steel blue: the type reads before the text. */
 .card-spell {
   border-color: var(--pal-slate-700);

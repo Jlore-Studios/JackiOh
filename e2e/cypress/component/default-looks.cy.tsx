@@ -149,7 +149,7 @@ describe("R3343001 R3343002 the default looks in hand, on the board and in the C
       cy.mount(<Table view={handView()} />);
       cy.get('[data-testid="hand-you"]', { timeout: SETTLE_TIMEOUT_MS }).should(($hand) => {
         const hand = must($hand.get(0), "hand");
-        const face = (instanceId: string): HTMLElement => must(hand.querySelector<HTMLElement>(`[data-testid="hand-card-${instanceId}"] > .cf`), `face of ${instanceId}`);
+        const face = (instanceId: string): HTMLElement => must(hand.querySelector<HTMLElement>(`[data-testid="hand-card-${instanceId}"] > .card-face-turn > .cf`), `face of ${instanceId}`);
 
         const mythic = face("mythic");
         expect(mythic.getAttribute("data-full-art"), "the Mythic").to.eq("true");
@@ -181,7 +181,7 @@ describe("R3343001 R3343002 the default looks in hand, on the board and in the C
       cy.get(`${BOARD} .field .card[data-face="minion"]`, { timeout: SETTLE_TIMEOUT_MS }).should("have.length", 3);
       cy.document().should((doc) => {
         const minion = (id: string): HTMLElement =>
-          must(doc.querySelector<HTMLElement>(`${BOARD} .field .card[data-face="minion"][data-def-id="${id}"] > .cf`), `the minion of ${id}`);
+          must(doc.querySelector<HTMLElement>(`${BOARD} .field .card[data-face="minion"][data-def-id="${id}"] > .card-face-turn > .cf`), `the minion of ${id}`);
         for (const [id, version] of [
           [MYTHIC, VERSION_FULL_ART_ID],
           [PRISMATIC, VERSION_PRISMATIC_ID],

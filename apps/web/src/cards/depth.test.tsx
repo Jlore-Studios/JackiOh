@@ -739,8 +739,9 @@ describe("R3344000 Legendary and Mythic faces in hand and inspect may break the 
 describe("R3344000 the depth stylesheet's perspective, planes and spring", () => {
   it("R3344000 depth.css gives the face's parent the perspective, the tilting face preserve-3d, and the face's springs", () => {
     const css = sheet("depth.css");
-    // The perspective on the parent of a face with depth is the constant's.
-    const perspective = /:has\(> \.cf\[data-depth\]\)\s*\{[^}]*perspective: (\d+)px/.exec(css)?.[1];
+    // The perspective on the parent of a face with depth is the constant's: a bare face is its
+    // parent's child, while a card's face sits in its turn wrapper (#6277).
+    const perspective = /:has\(> \.cf\[data-depth\](, > \.card-face-turn > \.cf\[data-depth\])?\)\s*\{[^}]*perspective: (\d+)px/.exec(css)?.[2];
     expect(Number(perspective)).toBe(CARD_PERSPECTIVE_PX);
     // The face declares preserve-3d as it tilts, in the gate, and not at rest.
     expect(/\.cf\[data-depth\]\[data-tilt="on"\]\s*\{[^}]*transform-style: preserve-3d/.test(css)).toBe(true);

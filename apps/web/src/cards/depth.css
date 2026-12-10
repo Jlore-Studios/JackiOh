@@ -19,7 +19,7 @@
  */
 
 /* The perspective, on the face's parent: CARD_PERSPECTIVE_PX (constants.ts). Only a parent of a face with depth. */
-:has(> .cf[data-depth]) {
+:has(> .cf[data-depth], > .card-face-turn > .cf[data-depth]) {
   perspective: 900px;
 }
 
