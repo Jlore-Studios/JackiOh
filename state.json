@@ -10576,15 +10576,8 @@
       "taken_asks": []
     },
     "6288": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48448878468",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T01:37:17Z",
-        "until": "2026-12-10T02:07:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T01:37:08Z",
         "difficulty": "medium",
@@ -10603,10 +10596,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It adds one e2e spec and a spec-map entry. It touches no engine, AI or migration code and changes few files. Now I'll read the relevant code.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6288/e2e/cypress/e2e/59-assault.cy.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6288/apps/web/src/dungeon/config.ts\"}\n- Bash: {\"command\": \"grep -n \\\"59\\\\|99\\\" e2e/scripts/spec-map.json | head -20; ls e2e/scripts; ls apps/web/src/dungeon; cat apps/web/src/dungeon/testids.ts\"}\n- Bash: {\"command\": \"sed -n 600,640p e2e/scripts/spec-map.json; grep -n \\\"held\\\\|Held\\\\|HELD\\\" apps/web/src/dungeon/store.ts apps/web/src/dungeon/DungeonPage.tsx | head -40; cat apps/web/src/dungeon/seed.ts \u2026\n- Bash: {\"command\": \"cd apps/web/src/dungeon; sed -n 240,285p store.ts; sed -n 370,460p store.ts; sed -n 735,765p store.ts; cat map/testids.ts fight/testids.ts\"}\n- Bash: {\"command\": \"cd apps/web/src/dungeon; sed -n 1,80p test/fixtures.ts; grep -n \\\"seedInput\\\\|seedTyped\\\\|startRun\\\" start/StartScreen.tsx | head -20; grep -n \\\"dungeon\\\" ../net/navigate.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/apps/web/src/dungeon; sed -n 300,420p start/StartScreen.tsx; grep -n \\\"onClick\\\\|enter\\\\|choose\\\\|disabled\\\" map/MapScreen.tsx | head -30; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; grep -n \\\"paths\\\\.\\\\|dungeon\\\\|Dungeon\\\" e2e/cypress/support/*.ts e2e/support/*.ts 2>/dev/null | head; grep -rn \\\"dungeon\\\" e2e/cypress/compone\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; sed -n 120,200p apps/web/src/net/e2e-smoke-selection.test.ts; grep -n \\\"onClick\\\\|disabled\\\\|reachable\\\\|data-\\\" apps/web/src/dungeon/map/MapSc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; sed -n 1,140p apps/web/src/dungeon/map/MapScreen.tsx | sed -n 20,140p; sed -n 440,520p apps/web/src/dungeon/start/StartScreen.tsx; grep -n \\\"co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; grep -n \\\"fightOver\\\" -r apps/web/src/wire/generated/*.ts apps/web/src/dungeon/fight/FightScreen.tsx | head; grep -n \\\"RunAction\\\" -A25 apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; grep -n \\\"FightOver\\\" crates/run/src/lib.rs | head; grep -n \\\"FightOver\\\" -A40 crates/run/src/fight.rs | head -100; grep -n \\\"first row\\\\|row 0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; sed -n 1795,1900p crates/run/src/lib.rs; grep -n \\\"\\\\\\\"hp\\\\\\\"\\\\|hp:\\\" apps/web/src/dungeon/store.test.ts | head -5; grep -n \\\"RUN_DAILY\\\\|daily\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; grep -n \\\"SEED\\\" crates/run/src/config.rs | head; grep -n \\\"seed\\\" -i apps/web/src/dungeon/store.test.ts | head -5; sed -n 85,100p apps/web/src\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6288/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Start the run through the UI, then hold the report beside it; do not hand-write a stored run.** `D\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Adds one Cypress spec and a spec-map entry. It changes no engine, AI or migration code, touches about 2 files, and needs no cross-crate agreement, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T01:29:55Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -10619,9 +10611,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T01:25:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48448878468",
+      "run_id": "pending:5d092cdc-1796867050",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T01:29:55Z",
+      "started_at": "2026-12-10T01:44:31Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10790,9 +10782,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-10T01:43:57Z",
+    "at": "2026-12-10T01:44:31Z",
     "url": "",
-    "what": "build #6286 on claude-3"
+    "what": "build #6288 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T01:23:05Z",
