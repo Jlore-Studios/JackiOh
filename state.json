@@ -13777,11 +13777,6 @@
         "provider": "claude-1",
         "sha": "cf438ee442c9080a86787f6e173c29f792023164"
       },
-      "paused": {
-        "at": "2026-12-10T14:48:37Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
