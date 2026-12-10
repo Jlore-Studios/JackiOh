@@ -497,7 +497,7 @@
     "cargo tests": {
       "issue": 6310,
       "recent": [
-        false,
+        true,
         true,
         true,
         true,
