@@ -1,7 +1,9 @@
 //! M #58 Permanent Underclassman (SPEC §8.8 row 58, R1445, R1420).
 //! ME-GRANT (docs/meditative-set.md M5, MD-D13): the summoned Unit is granted `meditative-058#bookDeath`
 //! as data naming the hook this file registers; `grants::death_hook_of` runs it after the Unit's own
-//! Death, for the controller at the death. Both faces carry the grant, so the view prints it.
+//! Death, for the controller at the death. Both faces carry the grant, so the view prints it. The grant is
+//! data naming a hook (R1107); its book count reads through `param`, which R386's Upgrade and Degrade move;
+//! a doubled Death reruns it (R823); an Immutable Unit is passed by (R5653000).
 
 use jackioh_engine::prelude::*;
 
@@ -125,6 +127,24 @@ mod tests {
         (s, unit)
     }
 
+    /// Whether `unit` prints no line of its own that could keep it from dying or its Book from landing
+    /// (Death, Dormant, Immune, Immutable), so a change to the (1) pool moves no assertion (R380).
+    fn plain(unit: &CardInstance) -> bool {
+        let text = &crate::card_def(&unit.def_id).base.text;
+        !["Death", "Dormant", "Immune", "Immutable"]
+            .iter()
+            .any(|word| text.contains(word))
+    }
+
+    /// The first seed of `prefix`'s whose played Underclassman (Radiant or not) summons a `plain` Unit.
+    fn plain_seed(prefix: &str, radiant: bool) -> String {
+        seed_where(prefix, |seed| {
+            let mut s = casting(seed, radiant);
+            s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
+            s.unit("p1", 2).is_some_and(|unit| plain(&unit))
+        })
+    }
+
     fn granted_lines(s: &Scenario, lane: usize) -> Vec<String> {
         let view: Value = js(&view_for(s.state(), PlayerId::P1));
         view["you"]["units"][lane - 1]["grants"]
@@ -171,7 +191,7 @@ mod tests {
         #[test]
         fn summons_a_1_cost_unit_and_grants_the_death_shown_on_the_unit() {
             crate::register_all();
-            let mut s = casting("underclassman", false);
+            let mut s = casting(&plain_seed("underclassman", false), false);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             // The Underclassman stands in lane 1, so the summon takes the leftmost open zone (R64).
             assert_eq!(
@@ -195,7 +215,7 @@ mod tests {
         #[test]
         fn the_radiant_face_summons_radiant_and_grants_radiant_books() {
             crate::register_all();
-            let mut s = casting("underclassman-radiant", true);
+            let mut s = casting(&plain_seed("underclassman-radiant", true), true);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
             assert_eq!(crate::card_def(&summoned.def_id).cost, CardCost::Fixed(1));
@@ -231,8 +251,7 @@ mod tests {
 
         #[test]
         fn a_cast_underclassman_runs_its_cry_too() {
-            // The first seed whose summoned (1) prints no line of its own that could keep it from dying or its Book
-            // from landing (Death, Dormant, Immune, Immutable), so a change to the (1) pool moves no assertion.
+            // The first seed whose summoned (1) is `plain`.
             let cast = |n: usize| {
                 let mut s = scenario(json!({
                     "seed": format!("underclassman-cast:{n}"),
@@ -250,18 +269,10 @@ mod tests {
                 );
                 s
             };
-            let plain = |s: &Scenario| {
-                s.unit("p1", 2).is_some_and(|unit| {
-                    let text = &crate::card_def(&unit.def_id).base.text;
-                    !["Death", "Dormant", "Immune", "Immutable"]
-                        .iter()
-                        .any(|word| text.contains(word))
-                })
-            };
             const SEEDS: usize = 64;
             let mut s = (0..SEEDS)
                 .map(cast)
-                .find(plain)
+                .find(|s| s.unit("p1", 2).is_some_and(|unit| plain(&unit)))
                 .expect("a seed whose summoned (1) is plain");
             assert_eq!(
                 s.unit("p1", 1).map(|unit| unit.def_id),
