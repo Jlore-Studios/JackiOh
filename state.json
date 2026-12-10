@@ -12951,15 +12951,8 @@
       }
     },
     "6331": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48504794374",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-10T08:51:17Z",
-        "until": "2026-12-10T09:21:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:51:07Z",
         "difficulty": "medium",
@@ -12978,10 +12971,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: one client condition plus a test and a ruling sentence, not engine, AI, cross-crate, migration, or big\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6331 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6331/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-10T08:27:31Z",
       "owner_why": "it plans it",
@@ -12994,9 +12986,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-10T08:23:21Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48504794374",
+      "run_id": "pending:e53989f6-1796892820",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:27:31Z",
+      "started_at": "2026-12-10T08:54:24Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13507,9 +13499,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:35:39Z",
+    "at": "2026-12-10T08:54:24Z",
     "url": "",
-    "what": "plan #6340 on claude-8"
+    "what": "build #6331 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
