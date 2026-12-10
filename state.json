@@ -16545,13 +16545,13 @@
     "what": "build #6381 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T17:55:31Z",
+    "at": "2026-12-10T18:06:23Z",
     "notes": [
-      "#6173: approved and green, so its strikes are cleared",
-      "delivered plan #6024 on claude-8 (run 48605585090): planned",
-      "delivered review #6396 on claude-4 (run 48604789937): approved",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6024 behind #6359, #6363 and #6368 (being built now) (`crates/server/src/api/admin.rs`, `crates/server/src/app.rs`, `crates/server/src/config.rs` and 12 more), until 13:59 at most; #6381 behind #6389 (`crates/ai/src/config.rs`), until 12:03 at most; #6382 behind #6361, #6362, #6368 (being built now) and #6389 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `crates/tools/README.md`), until 12:02 at most; #6385 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6386 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6388 behind #6359, #6363 and #6396 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 2 more), until 12:28 at most",
-      "runner gate: started 1 of 14 waiting run(s) (run 48583070658 on bot/issue-5868, 35 job(s)); 13 wait for room (75 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "started build #6382 on claude-7 (run 48612699960)",
+      "started build #6381 on claude-8 (run 48612935384)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6024 behind #6359, #6363 and #6368 (being built now) (`crates/server/src/api/admin.rs`, `crates/server/src/app.rs`, `crates/server/src/config.rs` and 12 more), until 13:59 at most; #6385 behind #6361, #6362 and #6382 (being built now) (`crates/tools/README.md`), until 12:27 at most; #6386 behind #6361, #6362 and #6382 (being built now) (`crates/tools/README.md`), until 12:27 at most; #6388 behind #6359, #6363 and #6396 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 2 more), until 12:28 at most",
+      "#6173: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 14 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -17257,7 +17257,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T17:55:31Z",
+  "loop_tick": "2026-12-10T18:06:23Z",
   "machine_disk": {
     "issue": null,
     "reading": {
