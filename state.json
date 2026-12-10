@@ -39617,6 +39617,10 @@
       "6383": {
         "at": "2026-12-10T15:10:12Z",
         "why": "Confirmed on main: play_steps.rs:812-813 hands Silas a single zone while the sibling Golem branch at 825-830 takes the GIGA fit, reproducing the graveyard ending R3837001:9-11 rejects under lasting GIGA (R5700060); no test covers a GIGA Silas."
+      },
+      "6384": {
+        "at": "2026-12-10T15:10:17Z",
+        "why": "Confirmed on main: testkit/invariants.rs has no settled hole-lane check (hole only swallowed at :1517) while R3554000:9-11 exiles anything standing there; two same-class fixes just shipped outside the monitor and open #6341 judges only offered plays."
       }
     },
     "auto_approved": [
