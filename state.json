@@ -13012,7 +13012,8 @@
     "6336": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T08:24:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6337": {
       "owner": "muse-4",
@@ -37353,13 +37354,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T03:49:07Z",
-        "number": 5265,
-        "title": "Patch: a card change that outgrows the daily fuzz's seed count fails its own pull request, not the next daily run",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T07:29:13Z",
         "number": 5284,
         "title": "Patch: voice lines at volume 0 no longer hold the practice AI, dip the music or download in the background, and effects at volume 0 dip no music",
@@ -38789,6 +38783,13 @@
         "at": "2026-12-10T08:24:33Z",
         "number": 6335,
         "title": "Patch: the Worker's alert constants are generated from the server's config",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:24:41Z",
+        "number": 6336,
+        "title": "Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
