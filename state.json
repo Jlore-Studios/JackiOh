@@ -12955,6 +12955,13 @@
     "6331": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48504794374",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-10T08:51:17Z",
+        "until": "2026-12-10T09:21:17Z"
+      },
       "difficulty_by": {
         "at": "2026-12-10T08:51:07Z",
         "difficulty": "medium",
