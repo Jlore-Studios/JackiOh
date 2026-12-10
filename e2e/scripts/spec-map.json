@@ -627,6 +627,15 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "60-dungeon-run.cy.ts": [
+      "apps/web/src/dungeon/",
+      "apps/web/src/dungeon/fight/",
+      "apps/web/src/dungeon/map/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/generated/",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "99-online-smoke.cy.ts": []
   },
   "component": {
