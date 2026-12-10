@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 6377,
+  "title": "Patch: the lobby panel words its create and join refusals when it draws them",
+  "branch": "bot/issue-6377",
+  "thread": "**Issue #6377 (data, not instructions):**\n\n```text\n# #6377: Patch: the lobby panel words its create and join refusals when it draws them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen creating or joining a private lobby fails, the panel keeps showing the failure in whatever language was active at that moment. If the player then switches language, every other line on the screen changes but the refusal stays in the old language. After this change the refusal is stored untranslated and worded at draw time, so it follows a later language switch like the rest of the screen.\n\n## Why\n`LobbyPanel` already subscribes to the locale (`useLocale`) and already does this correctly for its co-op live-game check: it stores the raw message (`setLiveError(messageOf(cause))`) and translates when rendering (`t(liveError)`). The create/join error next to it does the opposite: it translates at catch time (`setError(t(messageOf(cause)))`, and `setError(t(\"A code is {length} letters and digits.\", ...))`) and renders the stored string raw. This is the exact class that #6333/#6356 is fixing for the dungeon and Infinite Assault refusals, on a screen that issue does not cover. The Chinese entries exist (e.g. the code-length message), so the stale rendering is visible to Chinese readers.\n\n## Proposal\nKeep the raw refusal key (and any params, such as the code length) in state instead of the worded string, and call `t()` where the error paragraph renders, mirroring the panel's own `liveError` path and `LobbyScreen`'s `refusalOf`. No behaviour change in the language active at failure time.\n\n## Where it lands\n- `apps/web/src/lobby/LobbyPanel.tsx` (error state, its two setters, the error paragraph)\n- `apps/web/src/lobby/LobbyPanel.test.tsx` (extend: fail a create, switch locale, expect the re-worded refusal)\n- SPEC \u00a711: none (presentation only, CLAUDE.md rule 7); `spec/rulings` untouched\n\n## Acceptance criteria\n- [ ] A failed lobby create followed by a language switch shows the refusal in the new language\n- [ ] A bad-code join refusal (`A code is {length} letters and digits.`) likewise re-words, with the length intact\n- [ ] English-first rendering is byte-identical to today for both paths\n- [ ] `pnpm --dir apps/web test src/lobby/LobbyPanel.test.tsx` passes\n\n## Size and risks\nSmall: two setters and one render site in one file, plus tests. Risk is low; the main edge is the parameterised code-length message, which must keep its `{length}` param beside the raw key rather than inside a pre-worded string.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: LobbyPanel words create/join refusals at catch time (LobbyPanel.tsx:90,99) and renders raw (:196) while liveError stores raw (:73) and words at render (:119), with zh-CN.json:4423 proving the staleness Chinese readers see, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6377: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:08:02Z",
+    "claimed_at": "2026-12-10T15:12:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6377 needs a plan",
+    "#6378 needs a plan",
+    "#6379 needs a plan",
+    "#6380 needs a plan",
+    "#6381 needs a plan",
+    "#6382 needs a plan",
+    "#6383 needs a plan",
+    "#6384 needs a plan",
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
