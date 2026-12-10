@@ -409,10 +409,12 @@ PASS2_COLUMNS = {
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
+    "capped_games": "int64",
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
     "losing_plays": "int64",
+    "winning_plays": "int64",
     "flags": "object",
     "half_flags": "object",
     "status": "str",
@@ -431,13 +433,16 @@ PASS2_NUMBERS = {
     "errors": "errors",
     "timeouts": "timeouts",
     "raw_timeouts": "rawTimeouts",
+    "capped_games": "cappedGames",
     "eval_delta_sum": "evalDeltaSum",
     "eval_delta_count": "evalDeltaCount",
     "losing_plays": "losingPlays",
+    "winning_plays": "winningPlays",
 }
 
-# An older slice has no playableTurns, losingPlays or rawTimeouts: read as 0, as the Rust's serde default does.
-PASS2_OPTIONAL = ("playable_turns", "losing_plays", "raw_timeouts")
+# An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays: read as 0, as the
+# Rust's serde default does.
+PASS2_OPTIONAL = ("playable_turns", "losing_plays", "raw_timeouts", "capped_games", "winning_plays")
 
 
 def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
@@ -506,11 +511,17 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     (a filler-only row is in the frame and was judged by no line of its own). `raw_timeouts` sums the slow
     decisions before the re-timer (R977000) beside the re-timed `timeouts`; only `timeouts` raises the
     `timeout` flag, and, like `timeouts`, it counts only the games the card was forced in, so a filler-only
-    row reads 0.
+    row reads 0. `capped_games` is the games still running at the move cap (R5248000), which are also counted
+    in `timeouts` and `raw_timeouts`, so it is a subset of them, not an addition: the Rust verdict prints
+    `timeouts - capped_games` as slow decisions beside `capped_games` as capped games, and this frame lets a
+    reader derive the same split. It too counts only the games the card was forced in (a filler-only row reads
+    0), and no flag reads it. `winning_plays` sums, over every game the card was dealt in, the plays on which
+    the AI went on to win the game, beside `losing_plays`; no flag reads it either. A slice that predates
+    either field reads 0 for it.
 
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
-    playable_turns, plays, errors, timeouts, raw_timeouts, eval_delta_sum, eval_delta_count, eval_delta_mean
-    (NaN with no plays), losing_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
+    playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
+    eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
