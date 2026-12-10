@@ -11155,6 +11155,13 @@
     "6299": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T03:19:46Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Engine rules: the fix changes the resolution loop in crates/engine/src/ (summon.rs fill_board and zones.rs)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
