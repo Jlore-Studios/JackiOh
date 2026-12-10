@@ -408,6 +408,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
 - **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
   writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS` (the routes under `/api/` and `/ws/` alone), and fails when the
   committed file differs, so the Worker never wakes the server for a path it does not route.
+- **The site Worker's alert constants are generated**: `crates/server/tests/export_alerts.rs` writes `apps/edge/src/alertConstants.ts`
+  from `config.rs`'s `BUG_REPORT_REPO_DEFAULT` (`ALERT_REPO`), `BUG_REPORT_API_URL` (`GITHUB_API_URL`), `ALERT_ISSUE_LABELS`,
+  `ALERT_EMAIL_API_URL`, `ALERT_EMAIL_FROM`, `ALERT_WINDOW_MS` and `ALERT_TIMEOUT_MS`, and fails when the committed file differs.
 
 ### 5.2 The state hash
 
