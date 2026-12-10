@@ -6343,7 +6343,7 @@
       "started_at": "2026-12-10T20:02:41Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "6025": {
       "action": "build",
