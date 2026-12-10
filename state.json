@@ -11151,6 +11151,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6298": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -35354,14 +35357,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:22Z",
-        "number": 5158,
-        "reason": "confirmed. A rules bug on a shipped card. `c224_rollback_point.rs:57` passes the card's own face as each summon's `radiant`, so a Radiant Rollback Point brings its three Units back Radiant, with doubled stats and stronger text. Its text, its header comment, \u00a78.13 row 224 and R4594005 all say \"a fresh copy on its printed face \u2026 with Rush on the Radiant face\". A Fine-Tuned level-10 Commander reaches it, and the fix keeps the old script for replays.",
-        "title": "Patch: Radiant Rollback Point brings its Units back on their printed face, with Rush, not Radiant",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-27T20:35:38Z",
         "number": 5168,
         "reason": "the bug is real (a Defense Position card's turn is an inline `transform`, `Card.tsx:524`, which the damage shake and other event keyframes overwrite), but the fix as written moves it rather than fixing it. `board.css` animates the individual `rotate` property on board cards during big hits and summon slams (`impact-card-wobble`, `slam-wobble-hard`, `rotate: 0deg` at each end), so a turn held in `rotate: 90deg` would stand up during those instead. A fix needs the turn on an element neither family",
@@ -36796,6 +36791,13 @@
         "at": "2026-12-10T02:30:05Z",
         "number": 6295,
         "title": "Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T02:45:48Z",
+        "number": 6298,
+        "title": "Patch: the repository's shell scripts pass shellcheck, held by a test, so the fuzz slice's Duos seed guard runs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
