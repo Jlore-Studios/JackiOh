@@ -15720,7 +15720,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T15:36:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:b71ac13c-1796927656",
+      "run_id": "48617975287",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T18:35:20Z",
       "stop_requested": false,
