@@ -12254,6 +12254,8 @@
       }
     },
     "6318": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T05:17:47Z",
@@ -12267,8 +12269,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: dungeon pack labels name their kind in the reader's language; run-over numbers group as the stats page does\"} -->\n- ## What changed\n- - [RewardScreens.tsx](/home/runner/work/_temp/work/item-6311/apps/web/src/dungeon/map/RewardScreens.tsx): `packLabel` now translates each value before it enters its frame, mirroring `detailMetaLine` in [CardDetail.tsx](/home/runner/work/_temp/work/item-6311/apps/web/src/cards/inspect/CardDetail.tsx\u2026\n- - [RunOverScreen.tsx](/home/runner/work/_temp/work/item-6311/apps/web/src/dungeon/map/RunOverScreen.tsx): the score, the `Turns:` line, Embers and all 27 stat rows now print through `formatNumber`, the same function [DungeonStats.tsx](/home/runner/work/_temp/work/item-6311/apps/web/src/dungeon/stat\u2026\n- - [RunScreen.test.tsx](/home/runner/work/_temp/work/item-6311/apps/web/src/dungeon/map/RunScreen.test.tsx): added `it(\"R711000 the four packs label their kind in Chinese for a Chinese reader\")` (packs `Core`/`Unit`/`Human`/`Rare`, expecting `\u7cfb\u5217\uff1a\u6838\u5fc3`, `\u7c7b\u578b\uff1a\u5355\u4f4d`, `\u6807\u7b7e\uff1a\u4eba\u7c7b`, `\u7a00\u6709\u5ea6\uff1a\u7a00\u6709`) and `it(\"B31 the run-\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/dungeon/map/RunScreen.test.tsx`: 55/55 pass (53 existing, including the English B28 pack test, plus the 2 new ones).\n- - `pnpm --dir apps/web test src/dungeon`: 183/183 pass across 11 files.\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint` on the three touched files: clean.\n- - `cargo jackioh spec check`: ok (3220 rulings, 7522 proofs). `cargo fmt --check`: clean. No Rust files changed, so no clippy/cargo-test scope beyond these.\n- - `git status` shows only the three intended files modified; no extra worktrees were created.\n- ## Decisions the issue did not settle\n- - The tag lookup casts (`kind.tag as Tag`) because `RunPackKind.tag` is typed `string` while the terms table is keyed by `Tag`. Rejected alternative: widening the lookup type or the generated `RunPackKind`, since both come from the engine/wire contract and the cast keeps the change presentation-onl\u2026\n- - The grouped-digits test also sets `turns: 1234` (in addition to the plan's score/embers/one-stat) so the `Turns:` line, the one number shown twice, is proved grouped too. Rejected: leaving turns at 17, which would leave that line's `formatNumber` path unexercised.\n- - No new zh-CN entries, no spec change: this follows R711000, and the frames already had dictionary entries.\n- A reviewer should look twice at the `as Tag` cast and at the fact that the zh-CN test relies on the real catalog tag `Human`; an invented tag would only prove the English fallback, not the translation.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6311 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6311/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6311,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T05:56:54Z",
         "from_run": "48478457857",
         "gates": [
           {
@@ -12369,7 +12374,14 @@
         "source": "build",
         "until": "2026-12-10T06:25:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T05:55:31Z",
+      "run_id": "pending:93dd7c82-1796882176",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T05:56:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -12383,9 +12395,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T05:48:33Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/48482210222",
-    "what": "suggestions (tests) on muse-2"
+    "at": "2026-12-10T05:56:54Z",
+    "url": "",
+    "what": "review #6318 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T05:44:11Z",
