@@ -7,9 +7,9 @@
 use std::cell::Cell;
 
 use jackioh_ai::{
-    AI_EVAL, AI_GATE_BUDGET, AiOptions, DUOS_PASS_MAX_FOLLOWUPS, NextSwing, Prices, SearchBudget, decide,
-    duos_decide, duos_decision, duos_greedy_action, duos_passes, duos_pool_loss, evaluate_priced,
-    face_threat, greedy_action, starting_life,
+    AI_EVAL, AI_GATE_BUDGET, AiOptions, DUOS_PASS_MAX_FOLLOWUPS, DecisionReason, NextSwing, Prices,
+    SearchBudget, decide, duos_decide, duos_decision, duos_greedy_action, duos_passes, duos_pool_loss,
+    evaluate_priced, face_threat, greedy_action, starting_life,
 };
 use jackioh_engine::config::{
     DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_COST, DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, HAND_CAP,
@@ -940,6 +940,32 @@ fn duos_decision_marks_a_starved_search_as_a_fallback_and_its_own_moves_as_none(
         let got = duos_decision(&mulligan, seat, &mut options)
             .unwrap_or_else(|| panic!("{seat} owes its mulligan"));
         assert!(!got.fallback, "{seat}: {got:?}");
+    }
+}
+
+#[test]
+fn r6382000_duos_decision_carries_the_1v1_decision_it_read() {
+    let seed = "r6382000-decision";
+    let state = choice_state(seed);
+    let starved = SearchBudget {
+        nodes: 0,
+        lethal_nodes: 0,
+        ..AI_GATE_BUDGET
+    };
+    let mut options = AiOptions::with_budget(create_rng(seed, 0), starved);
+    let got = duos_decision(&state, A1, &mut options).expect("A1 owes an action");
+    let read = got.decision.expect("decide answered");
+    assert_eq!(read.reason, DecisionReason::Fallback, "{read:?}");
+    assert!(got.fallback);
+
+    let mut options = AiOptions::with_budget(create_rng(seed, 0), AI_GATE_BUDGET);
+    let got = duos_decision(&state, A1, &mut options).expect("A1 owes an action");
+    let read = got.decision.clone().expect("decide answered");
+    assert!(read.stats.nodes > 0, "{read:?}");
+    assert_eq!(got.sim_panics, read.stats.sim_panics);
+    match (&read.action, &got.body) {
+        (ActionBody::EndTurn, DuosActionBody::Pass { .. }) => {}
+        (action, body) => assert_eq!(body, &duel(action.clone()), "{read:?}"),
     }
 }
 

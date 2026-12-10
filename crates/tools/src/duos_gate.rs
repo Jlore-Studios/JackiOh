@@ -5,7 +5,9 @@
 //! a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. Games are pure
 //! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
 //! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback or
-//! caught search panic (#1429); else the gate exits 1, one message per failed matchup.
+//! caught search panic (#1429); else the gate exits 1, one message per failed matchup. Each game prints as
+//! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
+//! R6382000), and each matchup's report after its games.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -139,6 +141,8 @@ mod tests {
             fallbacks: 0,
             sim_panics: 0,
             first_sim_panic: None,
+            decisions: Vec::new(),
+            decisions_cut: 0,
         }
     }
 
