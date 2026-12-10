@@ -190,6 +190,56 @@ mod r3554000_black_hole {
         assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
     }
 
+    /// R3554000: a Stack card, though it may enter an occupied zone (§6.1), is offered no zone in the hole
+    /// (`zones::accepts_stack_card`), and `reduce` refuses a play naming one.
+    #[test]
+    fn r3554000_a_stack_card_is_offered_no_zone_in_the_hole() {
+        let mut s = board("r3554000-stack", json!({ "hand": [HOLE, PLAIN] }), json!({}));
+        s.play(HOLE, json!({}));
+        assert_eq!(s.state().black_hole.map(|hole| hole.lane), Some(3));
+        let stacker = s
+            .hand(P1)
+            .iter()
+            .find(|card| card.def_id == PLAIN)
+            .expect("a plain in hand")
+            .id
+            .clone();
+        find_instance_mut(s.state_mut(), &stacker)
+            .expect("in hand")
+            .granted_keywords = vec![Keyword::Stack];
+        let zones = play_zones(&s, &stacker);
+        assert!(!zones.is_empty(), "the Stack card has zones to enter");
+        assert!(
+            zones.iter().all(|(_, lane)| *lane != 3),
+            "no Stack play enters the hole: {zones:?}"
+        );
+        let refused = reduce(
+            s.state(),
+            &Action::new(
+                ActionBody::Play {
+                    instance_id: stacker.clone(),
+                    zone: Some(ZoneChoice {
+                        row: Row::Units,
+                        lane: 3,
+                        player: None,
+                    }),
+                    x: None,
+                    embiggen: None,
+                    equip: None,
+                    tributes: None,
+                    targets: None,
+                    modes: None,
+                    plague: None,
+                    face_down: None,
+                },
+                P1,
+                "srv-t",
+            ),
+        );
+        assert!(refused.error.is_some(), "a play into the hole is refused");
+        assert_eq!(where_is(&refused.state, &stacker), "hand");
+    }
+
     #[test]
     fn r3554000_closes_at_capacity() {
         let mut s = board(
