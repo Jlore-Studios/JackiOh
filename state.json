@@ -14344,6 +14344,18 @@
     "6355": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-10T11:07:04Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "6ca1a9aa82a62005ed32a20e9b3477c147563b70"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T09:18:22Z",
@@ -14359,6 +14371,7 @@
       "issue": 6341,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-10T10:28:35Z",
