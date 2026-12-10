@@ -1628,9 +1628,8 @@ fn slumber_worth(
 
 /// R3575402: one turn start's fuse (`yard_probe`) by `prices` while the shipyard lies Dormant as a Starship.
 /// `turn_hook_price` never counts it (no hook, no granted End of turn, R5436000); it fuses while asleep, so
-/// `slumber_worth` adds it outside the share. R5868000: `yard_fuses` times; a hull whose fused piece holds a
-/// turn hook reads its next fuse as that hook's price (`priced_entry` through its hull, R5156000) inside the
-/// share, so it counts one fewer here. 0 with no entry or a zero `turn_hook` weight.
+/// `slumber_worth` adds it outside the share, `yard_fuses` times, one fewer for a hooked hull, whose hook
+/// prices the next (R5868000). 0 with no entry or a zero `turn_hook` weight.
 fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     if w.turn_hook == 0.0 || !yard_fires(state, unit) {
         return 0.0;
@@ -1640,9 +1639,7 @@ fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &
     priced_entry(state, &prices.turn_hooks, unit).map_or(0.0, |entry| fuses * entry.price)
 }
 
-/// R5868000: how many fuses `slumber_worth` counts a Dormant shipyard's one-fuse price (`yard_price`) for:
-/// those still to come before the launch `yard_launch_pieces` expects, one fewer for each piece it holds,
-/// never fewer than R3575402's one, its next turn start's.
+/// R5868000: the fuses still to come before `yard_launch_pieces`, at least one.
 fn yard_fuses(unit: &CardInstance, w: &EvalWeights) -> f64 {
     let held = starship_pieces_of(unit).len() as f64;
     (w.yard_launch_pieces - held).max(1.0)
@@ -3443,10 +3440,8 @@ fn yard_fires(state: &GameState, card: &CardInstance) -> bool {
 
 /// R3575402, R3539004: one turn start's fuse of a random Starship Piece into `owner`'s shipyard `instance_id`
 /// on sandbox `before` (R923000): `owner`'s evaluation's rise over the engine's yard step
-/// (`yard_at_turn_start`), shared among its shipyards. R5868000: the mean over `AI_YARD_PROBES` such fuses,
-/// each on the random stream where the last left off (one, when the step drew nothing), of those that
-/// settle. A node each; `None`: counter refused the first; `Some(None)`: no firing shipyard, or none settled
-/// (a panic, a prompt or the game's end).
+/// (`yard_at_turn_start`), shared among its shipyards; R5868000: the mean of `AI_YARD_PROBES` chained
+/// fuses that settle. A node each; `None`: counter refused the first; `Some(None)`: none.
 fn yard_probe(
     before: &GameState,
     owner: PlayerId,
@@ -3559,7 +3554,6 @@ pub fn turn_hook_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCou
         return Vec::new();
     }
     let sandbox = sandbox_copy(world);
-    // R5868000: a node more for each fuse past a shipyard's first.
     let yards = candidates
         .iter()
         .filter(|(_, _, card, _)| is_shipyard(world, card))
@@ -3664,10 +3658,7 @@ fn price_uses(
     true
 }
 
-/// R5868000: `price_uses` at the seat's own turn start, its shipyards left out (marked tried): the walk would
-/// price each under the one piece its turn start fused in, so `rekeyed_activation_prices` prices them over
-/// `AI_YARD_PROBES` pieces, an entry every fused hull reads through its hull (`priced_entry`, R5156000). At
-/// one piece the walk prices them as before.
+/// R5868000: `price_uses` with the seat's shipyards marked tried, left to `yard_uses_on`'s mean.
 fn price_own_uses(
     turn: &GameState,
     controller: PlayerId,
@@ -3767,8 +3758,7 @@ fn root_prices<P>(
     probe_turns(&start, seat, own, &probes, price, price)
 }
 
-/// `root_prices`' gate: the held copy its walk starts on and whether the seat has a card to price, or `None`
-/// when nothing is to be priced.
+/// `root_prices`' gate: its start and whether the seat has a card to price.
 fn root_walk(
     world: &GameState,
     seat: PlayerId,
@@ -3794,7 +3784,6 @@ pub fn activation_prices(
     seat: PlayerId,
     counter: &dyn NodeCounter,
 ) -> Vec<ActivationPrice> {
-    // As `root_prices`, the seat's own turn start priced by `price_own_uses` (R5868000).
     let mut priced = match root_walk(world, seat, AI_EVAL.activation, has_activate_card) {
         Some((start, own)) => {
             let probes = create_sub_counter(counter, AI_ACTIVATION_PROBE_NODES);
@@ -3840,7 +3829,6 @@ fn rekeyed_activation_prices(
     }
     let sandbox = sandbox_copy(world);
     let hidden = hidden_card_ids(world, seat);
-    // R5868000: `AI_YARD_LAUNCH_PROBE_NODES` more for each launch probe past a shipyard's first.
     let yards = cards.iter().filter(|card| is_shipyard(world, card)).count();
     let probes = create_sub_counter(
         counter,
@@ -3859,7 +3847,7 @@ fn rekeyed_activation_prices(
         let Some((placed, unit)) = spawned else {
             continue;
         };
-        // Only the spawned card is tried; a shipyard's launch over several pieces (R5868000).
+        // Only the spawned card is tried.
         let probed = if is_shipyard(world, card) {
             yard_uses_on(&placed, seat, &unit.id, &hidden, &probes)
         } else {
@@ -3910,11 +3898,8 @@ fn uses_two_turns_on(
     Some((fresh.into_iter().map(|entry| entry.price).reduce(f64::max), cut))
 }
 
-/// R5868000: `uses_two_turns_on` for shipyard `id`, whose turn start fuses a random Starship Piece into it
-/// (R3539004): once for each of `AI_YARD_PROBES` pieces, each probe's two turns on the random stream where
-/// the last one's left off (one, when they drew nothing), and the mean of their best prices, a probe that
-/// reached the seat's turn and priced no use counting 0. `None` when the probes ran out before the first
-/// reached it; once they run out after it, the mean of the probes done, and the cut.
+/// R5868000: `uses_two_turns_on` for a shipyard over `AI_YARD_PROBES` chained probes, the mean of their best
+/// prices (none counting 0); a later probe cut short is left out.
 fn yard_uses_on(
     from: &GameState,
     seat: PlayerId,
@@ -3944,7 +3929,6 @@ fn yard_uses_on(
             .collect();
         let mut fresh: Vec<ActivationPrice> = Vec::new();
         let cut = !price_uses(&own_turn, seat, hidden, probes, &mut tried, &mut fresh);
-        // A later probe cut short prices only part of its uses, so it is left out of the mean.
         if cut && probe > 0 {
             return Some((mean(total, reached, priced), true));
         }

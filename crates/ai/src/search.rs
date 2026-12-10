@@ -109,7 +109,7 @@ fn clear_played(before: &GameState, action: Option<&ActionBody>) -> bool {
         .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&card.def_id.as_str()))
 }
 
-/// R5868000: whether `action` played a shipyard (`StaticFlags.starship_yard`, S+ #157) from `before`.
+/// R5868000: whether `action` played a shipyard from `before`.
 fn yard_played(before: &GameState, action: Option<&ActionBody>) -> bool {
     let Some(ActionBody::Play { instance_id, .. }) = action else {
         return false;
@@ -382,7 +382,7 @@ pub fn beam_search(
             .into_iter()
             .partition(|line| line.cleared && !line.discounted);
         next_frontier.extend(cleared.into_iter().take(clear_room));
-        // R5868000: so is a line that played a shipyard, whose fuses and launch come after the reply.
+        // R5868000: and a shipyard's.
         let kept_yards = next_frontier.iter().filter(|line| line.yarded).count();
         let yard_room = (AI_SEARCH.yard_lines.max(0) as usize).saturating_sub(kept_yards);
         let (yarded, rest): (Vec<OpenLine>, Vec<OpenLine>) =

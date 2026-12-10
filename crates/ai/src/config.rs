@@ -204,10 +204,7 @@ pub struct AiSearch {
     /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
     /// Test-pinned: Spells.
     pub clear_def_ids: &'static [&'static str],
-    /// R5868000: how many lines one of whose steps played a shipyard (`StaticFlags.starship_yard`, S+ #157)
-    /// the beam keeps past its width per depth, best first, beside R5858000's clears: a just-played shipyard
-    /// is a 0/0 hull whose fuses and launch come turns after the reply, so it reads poorly a step in. At 0
-    /// the beam keeps what it kept before.
+    /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
     pub yard_lines: i32,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
@@ -346,8 +343,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // r5858000_ tests settle it.
     clear_lines: 1,
     clear_def_ids: &["felinorsvshumans-104"],
-    // R5868000: screened with `AI_EVAL.yard_launch_pieces` and `AI_YARD_PROBES` (its comment); starship_equip.rs's
-    // r5868000_ beam test settles it.
+    // R5868000: screened with `yard_launch_pieces` (its comment).
     yard_lines: 1,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
@@ -745,10 +741,8 @@ pub struct EvalWeights {
     /// for each time its controller's turn runs them) that `material` adds for each backrow card the seat
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
-    /// R5868000: the pieces a Dormant shipyard (`StaticFlags.starship_yard`, S+ #157, R3539004) is expected to
-    /// hold when it is launched. `slumber_worth` counts its one-fuse price (`evaluate::yard_price`, R3575402)
-    /// once for each piece still to come before then: this less the pieces it holds, never fewer than one,
-    /// its next turn start's. At 1 it counts one, as before R5868000.
+    /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
+    /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
     pub yard_launch_pieces: f64,
     /// R2564000: the share of what one use of a unit's Activate gives its controller
     /// (`evaluate::activation_price`) that `unit_worth` adds, inside the Brittle share, the seat's units
@@ -999,12 +993,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R5868000: #5868's one fallback arm. At 4 (R5419000's turn share summed over every coming turn start,
-    // 1 / (1 - 0.75)) Hard played the shipyard on at most 4 of the 6 seeds of any open-board scene, behind a
-    // (3) 3/3 by under 0.3 on the others; at 6, on all six beside a (4) 3/3. A hull holding five pieces counts
-    // R3575402's one fuse, so it launches as before. Screened with `AI_SEARCH.yard_lines` and `AI_YARD_PROBES`:
-    // 400 games on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control
-    // 4e8e2fcc6: inconclusive (R4319000), since few dev deals reach a shipyard; the r5868000_ scene settles it.
+    // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
+    // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
+    // inconclusive (R4319000); the r5868000_ scene settles it.
     yard_launch_pieces: 6.0,
     // R2564000: an untuned start, as R2477000's; #4448's screen at 1.0 was reverted.
     activation: 0.5,
@@ -1206,18 +1197,10 @@ pub const AI_ACTIVATION_PROBE_NODES: usize = 20;
 /// own beside `AI_ACTIVATION_PROBE_NODES`, so a hand full of Activates cannot starve the board's prices.
 pub const AI_HAND_ACTIVATION_PROBE_NODES: usize = 16;
 
-/// R5868000: how many random Starship Pieces a decision's root probes fuse into a shipyard
-/// (`StaticFlags.starship_yard`, S+ #157, R3539004) to price its turn-start fuse (`evaluate::turn_hook_prices`)
-/// and its launch (`evaluate::activation_prices`), each on the random stream where the last left off; the
-/// price is their mean. One piece's price swung from 0.5 to 6.5 (the fuse) and from 1.5 to 10.0 (the launch)
-/// over 20 seeds of one scene. At 1 one piece, as before R5868000.
+/// R5868000: the random pieces whose mean prices a shipyard's fuse and launch at the root. At 1, one.
 pub const AI_YARD_PROBES: usize = 4;
 
-/// R5868000: the nodes each launch probe past a shipyard's first takes (`AI_YARD_PROBES`): two turn ends and
-/// the launch, and one of room. The re-keyed Activate probes' slice (`AI_HAND_ACTIVATION_PROBE_NODES`)
-/// grows by this for each such probe, and the turn-hook probes' (`AI_TURN_HOOK_PROBE_NODES`) by one for each
-/// extra fuse, so a shipyard's extra pieces never starve the cards priced beside it, and a decision with no
-/// shipyard spends what it spent before.
+/// R5868000: the nodes the Activate probes' slice grows by per launch probe past a shipyard's first.
 pub const AI_YARD_LAUNCH_PROBE_NODES: usize = 4;
 
 /// R4197000: the most nodes a decision's prompt-pick probe (`evaluate::prompt_activation_prices`) spends
@@ -1351,7 +1334,6 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     slumber_waiting_share: 0.0,
     death: 0.0,
     turn_hook: 0.0,
-    // R5868000: its `turn_hook` of 0 reads no fuse.
     yard_launch_pieces: 0.0,
     activation: 0.0,
     attack_hook: 0.0,

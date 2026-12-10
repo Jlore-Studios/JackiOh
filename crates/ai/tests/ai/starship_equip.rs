@@ -7,8 +7,7 @@
 //! - R3575404: a Dormant card's awakening Activate is priced, the launch among them (R1839002); for that use
 //!   alone the card need not be the instance left standing (R3539004).
 //! - R4799003: a Dormant Starship whose one ability is the engine's launch counts it in full too.
-//! - R5868000: a Dormant shipyard counts its fuse once for each piece still to come before its launch, its
-//!   fuse and launch are priced over several random pieces, and the beam keeps a line that plays one.
+//! - R5868000: a shipyard's coming fuses, its mean prices, and the beam's keep.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -410,11 +409,10 @@ fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
     }
 }
 
-/// Stinkyscape #98 Hull Booster and #122 Vamp Rounds: (1) Starship Pieces that print only keywords, no hook.
+/// Keyword-only Starship Pieces.
 const HULL_BOOSTER: &str = "stinkyscape-098";
 const VAMP_ROUNDS: &str = "stinkyscape-122";
 
-/// R5868000: the AI's Dormant shipyard on `state`, whatever it has fused in.
 fn dormant_yard(state: &GameState) -> CardInstance {
     units_on_field_of(state, AI)
         .into_iter()
@@ -460,7 +458,6 @@ fn r5868000_a_shipyard_counts_one_fuse_fewer_for_each_piece_it_holds() {
             "{held} pieces held: {gained} against {fuses} fuses of {fuse}"
         );
         if held < 3 {
-            // Hit Job destroys the next piece, whose Death fuses it into the AI's Starship (R3539004).
             s.state_mut().players[AI].mana.current = 10;
             let targets = pick::unit_at(&s, AI, held + 2);
             s.play(HIT_JOB, json!({ "targets": targets }));
@@ -468,7 +465,7 @@ fn r5868000_a_shipyard_counts_one_fuse_fewer_for_each_piece_it_holds() {
     }
 }
 
-/// Stinkyscape #107 RR-5000: a Starship Piece with "Start of turn: +N Attack", a turn hook its hull takes.
+/// A Starship Piece with a Start of turn hook.
 const RR_5000: &str = "stinkyscape-107";
 
 #[test]
@@ -502,8 +499,6 @@ fn r5868000_a_hull_whose_piece_holds_a_turn_hook_still_counts_its_coming_fuses()
         (&e.def_id, e.controller, e.price)
     });
     assert!(fuse != 0.0, "its fuse is priced");
-    // Against one counted fuse, its hook's price standing for the next (R3575402), it counts the others
-    // too: five to come before a launch at six pieces, less the one its hook stands for.
     let one_fuse = EvalWeights {
         yard_launch_pieces: 1.0,
         ..AI_EVAL
@@ -517,8 +512,7 @@ fn r5868000_a_hull_whose_piece_holds_a_turn_hook_still_counts_its_coming_fuses()
     );
 }
 
-/// R5868000: what one turn start's fuse gives the AI on a copy of `state` whose random stream stands at
-/// `cursor`, as the root probes step it (a held sandbox copy, R923000), and where the stream stands after it.
+/// One fuse's gain from `cursor`, stepped as the root's probe, and the cursor after it.
 fn one_fuse(state: &GameState, cursor: u32) -> (f64, u32) {
     let mut before = state.clone();
     for player in PLAYER_IDS {
@@ -595,8 +589,7 @@ fn r5868000_a_shipyards_fuse_is_the_mean_of_several_pieces_and_its_launch_probed
 #[test]
 fn r5868000_a_beam_one_line_wide_keeps_a_line_that_plays_a_shipyard() {
     register_cards();
-    // The 3/3 outranks the shipyard a step in and spends the 4 crystals, and the 1/1's attack leaves the
-    // shipyard's line open, so without the keep the beam cuts it there and never plays the shipyard.
+    // The 1/1's attack keeps the shipyard's line open, so without the keep the beam cuts it.
     let s = scenario(json!({
         "seed": "ai-r5868000-beam", "active": AI, "turn": 9,
         "p1": {
@@ -632,7 +625,6 @@ fn r5868000_a_beam_one_line_wide_keeps_a_line_that_plays_a_shipyard() {
     );
 }
 
-/// R5868000: the AI to act on turn 9 with 4 mana, both fields empty, the shipyard and `beside` in hand.
 fn open_board(beside: &[&str]) -> Scenario {
     register_cards();
     let mut hand = vec![SHIPYARD];
@@ -644,7 +636,6 @@ fn open_board(beside: &[&str]) -> Scenario {
     }))
 }
 
-/// R5868000: whether the AI's turn on `s` at `budget`, its decisions drawn from `seed`, plays the shipyard.
 fn plays_shipyard(s: &Scenario, seed: &str, budget: SearchBudget) -> bool {
     let yard = s.card(SHIPYARD).id.clone();
     let turn = play_ai_turn(s.state(), AI, &mut ai_options(seed, budget));
@@ -665,10 +656,6 @@ const OPEN_SEEDS: [&str; 6] = [
 
 #[test]
 fn r5868000_the_ai_plays_a_shipyard_on_an_open_board() {
-    // 4 mana, both fields empty, and beside the shipyard a (4) 3/3: the shipyard's fuses and launch come
-    // after the reply, the 3/3's body before it. With every coming fuse counted on every world, the hull
-    // fused with any piece, it is the better use of the turn on every seed; with one fuse counted, the 3/3
-    // wins on every one.
     let s = open_board(&["stand-in (4) 3/3"]);
     for budget in [AI_GATE_BUDGET, AI_BUDGET] {
         for seed in OPEN_SEEDS {
