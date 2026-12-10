@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6424,
+  "title": "Patch: a changed card plays the e2e specs that load its fixture deck by path or through a support helper, as an edited deck already does",
+  "branch": "bot/issue-6424",
+  "thread": "**Issue #6424 (data, not instructions):**\n\n```text\n# #6424: Patch: a changed card plays the e2e specs that load its fixture deck by path or through a support helper, as an edited deck already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes how a card plays, CI also runs the browser tests whose games use that card. Right now it only spots that a test uses a card when the test file itself spells out the deck's name. Two tests load their decks another way. The deck builder test opens its two decks by file path, and the busy-board test gets its two decks from a shared helper file. So a change to any of the 92 cards in those four decks runs neither test before merging, and a break shows up in the next day's full run instead. Once this is built, those two tests run on such a pull request, as they already do when someone edits one of the deck files.\n\n## Why\n\n- `e2e/scripts/shard-specs.mjs:150`: the deals case in `reachedSpecs` is `quotes(text, deck)`, run on the spec's own source only. The names case (`:149`) also reads only that source.\n- `fixtureSpecs` (`:158`, #5924, #6151) already finds a deck in three ways: a quoted key, a `decks/<key>.json` path (`namesDeck`, `:129`), and a `support/` file the spec imports directly (`importedSupport`, `:134`). #6151 (32a23e500, 2026-12-09) taught the edited-deck path the last two ways and left the changed-card path as it was.\n- I measured this on main with the script's own exports: `readWorld` over the tree, then `reachedSpecs` on each card of every deck that `fixtureSpecs` ties to a spec. Every pair is fully reached except these four, where no card is reached:\n  - `09-deckbuilder.cy.ts` from `09-deckbuilder-b` (25 of 25 cards) and `09-deckbuilder-c` (25 of 25). The spec loads them as `decks/09-deckbuilder-b.json` and `decks/09-deckbuilder-c.json` (`cypress/e2e/09-deckbuilder.cy.ts:130-131`).\n  - `50-busy-board-frames.cy.ts` from `50-busy-a` (21 of 21) and `50-busy-b` (21 of 21). Only `support/busyBoard.ts:21-22` names these decks.\n- Both specs fit the extra budget. WEIGHTS has 09 at 32 s and 50 at 90 s, against `SMOKE_EXTRA_BUDGET_S` of 120 s a shard over 3 smoke shards (`scripts/ci-shards.toml`, `[e2e] smoke = 3`).\n- `e2e/README.md:67-68` describes the deals case as a spec that 'quotes the id' of a deck. The fixture paragraph (`:76-77`) already lists all three ways.\n\n## Proposal\n\n- `reachedSpecs` reads the spec's source plus the `support/` sources it imports directly, for both the names and the deals cases. This uses `importedSupport` and is not transitive, as in `fixtureSpecs`.\n- The deals case tests a deck with `namesDeck` in place of `quotes`.\n- The ranking (edited, mapped, names, deals), the budget and the rule that 46 and 47 never join stay as they are.\n- The README's #5099 paragraph says a deck counts when the spec quotes it, names its path or imports a helper that names it.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs` (`reachedSpecs` and its doc comment)\n- `apps/web/src/net/e2e-smoke-selection.test.ts`\n- `e2e/README.md`\n- No SPEC section and no ruling: this is CI tooling only.\n\n## Acceptance criteria\n\n- [ ] On the tree's `readWorld`, a changed card of `09-deckbuilder-b` reaches `09-deckbuilder.cy.ts` as deals.\n- [ ] On the same world, a changed card of `50-busy-a` reaches `50-busy-board-frames.cy.ts`.\n- [ ] In a synthetic world, a spec that imports a support file quoting the deck is reached.\n- [ ] In the same world, a spec that reaches the deck only through a support file imported by another support file is not reached.\n- [ ] A spec that names `decks/<key>.json` is reached as deals.\n- [ ] 46 and 47 still never join.\n- [ ] The existing #5099, #5562, #5924 and #6151 tests pass unchanged.\n- [ ] `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` is green.\n\n## Size and risks\n\nSmall: about ten lines in one function, two or three tests, and a README sentence. A pull request that changes one of those 92 cards gains at most 122 s of smoke time, inside the existing budget per shard. The lightest-first order and the cap are unchanged, so no shard grows past its limit. The selection still only adds specs and never drops one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: reachedSpecs' deals check is quotes(text, deck) on the spec's own source (shard-specs.mjs:150). 09-deckbuilder loads decks b and c by path (:130-131), and only support/busyBoard.ts:21-22 names 50-busy-a/b. The plan should check how many more specs the names case reaches through support files, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6424: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:21:44Z",
+    "claimed_at": "2026-12-10T22:31:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
