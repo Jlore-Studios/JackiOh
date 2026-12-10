@@ -54,6 +54,8 @@
 //!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
 //!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
 //!    build issue's item (`fn b5_…`).
+//!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
+//!    refuses an empty Duos seed count.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -4955,5 +4957,78 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
     assert_eq!(
         password_leak_sites(root),
         [format!("{PASSWORD_SCAN_ROOT}/planted.rs:3")]
+    );
+}
+
+/// The bots' and the workflows' own.
+const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
+/// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
+const SHELLCHECK_SKIPPED: &[&str] = &[
+    "scripts/mutants.sh",
+    "scripts/mutants-runner.sh",
+    "scripts/pool-probe.sh",
+];
+
+#[test]
+fn shell_scripts_pass_shellcheck() {
+    let listed = Command::new("git")
+        .args(["ls-files", "*.sh"])
+        .current_dir(repo())
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let scripts: Vec<String> = String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .filter(|path| !SHELLCHECK_SKIPPED_DIRS.iter().any(|dir| path.starts_with(dir)))
+        .filter(|path| !SHELLCHECK_SKIPPED.contains(path))
+        .map(str::to_string)
+        .collect();
+    assert!(
+        scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
+        "git ls-files listed no scripts/fuzz-slice.sh: {scripts:?}"
+    );
+    let out = Command::new("shellcheck")
+        .args(["--severity=warning", "--format=gcc"])
+        .args(&scripts)
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
+    assert!(
+        out.status.success(),
+        "shellcheck --severity=warning:\n{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_an_empty_duos_seed_count() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-fuzz-slice-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let _ = fs::remove_dir_all(&scratch.0);
+    let out_dir = scratch.0.join("out");
+    let out = Command::new("bash")
+        .arg(repo().join("scripts/fuzz-slice.sh"))
+        .args(["play", "1", "1"])
+        .env("SEEDS", "1")
+        .env("DUOS_SEEDS", "")
+        .env("JACKIOH", scratch.0.join("no-such-jackioh"))
+        .env("OUT", &out_dir)
+        .output()
+        .expect("bash runs");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "an empty DUOS_SEEDS passed: {stderr}");
+    assert!(stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
     );
 }
