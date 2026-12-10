@@ -13024,6 +13024,13 @@
     "6334": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:48:52Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: two-file web refactor (FxLayer ref write + suppression prune), not engine, AI, cross-crate, migration, or 40+ files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
