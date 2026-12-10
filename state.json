@@ -36086,16 +36086,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6311": {
-        "at": "2026-12-10T04:52:44Z",
-        "why": "Confirmed: packLabel (RewardScreens.tsx:104-110) puts the raw set, type, tag and rarity into frames that zh-CN translates (zh-CN.json:4139-4147, Core at :992), and RunOverScreen.tsx:74,82,85,121 prints String(n) where DungeonStats.tsx:198,202,226 uses formatNumber."
-      },
-      "6312": {
-        "at": "2026-12-10T04:52:47Z",
-        "why": "Confirmed: Briefing.tsx:30-36 and DeckPreview (DeckPicker.tsx:118-131) memo readerName over [commander]/[choice] without the locale, and dayDeckChoice (:29-31) stores t(\"Today's Assault deck\"). Keep the AST scan small and say in its doc comment that it only sees direct calls."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
@@ -36144,7 +36135,9 @@
       "2026-12-10T02:59:08Z",
       "2026-12-10T02:59:08Z",
       "2026-12-10T02:59:08Z",
-      "2026-12-10T02:59:08Z"
+      "2026-12-10T02:59:08Z",
+      "2026-12-10T04:52:49Z",
+      "2026-12-10T04:52:49Z"
     ],
     "decided": [
       {
