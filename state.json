@@ -15688,10 +15688,13 @@
           6382
         ],
         "ends": "2026-12-10T18:27:38Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T18:33:42Z",
         "paths": [
           "crates/tools/README.md"
         ],
-        "since": "2026-12-10T16:27:38Z"
+        "since": "2026-12-10T16:27:38Z",
+        "why": "it waited 120 minutes behind #6361, #6362 and #6382, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
