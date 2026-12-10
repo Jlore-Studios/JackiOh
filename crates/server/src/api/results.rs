@@ -14,7 +14,7 @@ use jackioh_engine::{ActionBody, GameOverReason, PerPlayer, PlayerId, Winner};
 use jackioh_shared::economy::fleet::fleet_play;
 
 use crate::actor::contracts::{RecordResultInput, TerminalOutcome, VoidMatchInput};
-use crate::actor::{engine, match_actor, registry};
+use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
 use crate::api::queue::json_list;
@@ -677,15 +677,10 @@ async fn fold_terminal_input(app: &Arc<App>, match_row: &MatchRow, now: i64) -> 
         }
     };
 
-    let (last_boards, glitch_boards) = match_actor::last_boards_of(match_row);
-    let args = engine::fold_args(
-        &match_row.seed,
-        &match_row.decks,
+    let args = registry::stored_fold_args(
+        match_row,
         log.iter().map(|row| row.action.clone()).collect(),
-        last_boards,
-        glitch_boards,
-        registry::dealt_for(mode),
-        match_row.win_rates.clone(),
+        mode,
     );
     // Off the runtime, as a rebuild folds, under the catalog the match started on (R388, R767000).
     let pinned = registry::pinned_for(match_row);

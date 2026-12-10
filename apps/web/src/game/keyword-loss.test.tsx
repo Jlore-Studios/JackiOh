@@ -28,6 +28,14 @@ function stop(name: string, at: "0%" | "100%"): string {
   return found.trim();
 }
 
+/** #6277: a stop's motion, ahead of the Defense Position turn every stop of a unit's entry ends on. */
+function motion(name: string, at: "0%" | "100%"): string {
+  const turn = " var(--def-turn, rotate(0deg) scale(1))";
+  const whole = stop(name, at);
+  expect(whole.endsWith(turn), `${name} ${at} ends on the DEF turn`).toBe(true);
+  return whole.slice(0, -turn.length);
+}
+
 function animationNameFor(selector: string): string | undefined {
   const escaped = selector.replace(/[[\]"=.]/g, "\\$&");
   return new RegExp(`${escaped}\\s*\\{[^}]*?animation-name:\\s*([\\w-]+);`).exec(css)?.[1];
@@ -159,8 +167,8 @@ describe("#1598 the pop-out keyframes", () => {
 
   it("#1598 jk-icon-pop-out is jk-icon-pop played backwards", () => {
     expect(stop("jk-icon-pop-out", "0%")).toBe(stop("jk-icon-pop", "100%"));
-    expect(stop("jk-icon-pop", "100%")).toBe("scale(1)");
+    expect(motion("jk-icon-pop", "100%")).toBe("scale(1)");
     expect(stop("jk-icon-pop-out", "100%")).toBe(stop("jk-icon-pop", "0%"));
-    expect(stop("jk-icon-pop", "0%")).toBe("scale(0.4)");
+    expect(motion("jk-icon-pop", "0%")).toBe("scale(0.4)");
   });
 });
