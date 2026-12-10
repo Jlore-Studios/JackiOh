@@ -15090,6 +15090,8 @@
     "6363": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "415c5f371532ecb451d291f816a9846c68563536",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T10:06:47Z",
