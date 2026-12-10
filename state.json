@@ -15488,6 +15488,13 @@
     "6426": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:47:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: single 15-line config edit to .cargo/mutants.toml, not engine rules, AI, cross-crate, migration, or 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
