@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6335,
+  "title": "Patch: the Worker's alert constants are generated from the server's config",
+  "branch": "bot/issue-6335",
+  "thread": "**Issue #6335 (data, not instructions):**\n\n```text\n# #6335: Patch: the Worker's alert constants are generated from the server's config\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe site Worker keeps its own copies of seven server numbers and strings for its unreachable-server alert, with a test that scrapes the server source to hold them equal. After this change there is one copy: a generated module, and the hand copies and the scraping test are gone. Nobody notices except the maintainer, who never fixes drift between the two again.\n\n## Why\n\n`apps/edge/src/alerts.ts` restates seven of `crates/server/src/config.rs`'s constants (repo, API URLs, mail sender, labels, window, timeout), and `apps/edge/src/alerts.test.ts` parses `config.rs` with a regular expression to hold them equal. The repository already fixed this same restatement three times in the web and e2e suites by reading generated modules instead (#6198, #6204, #6232), and it already generates TypeScript from the server twice: the route table and the server constants. The equality test only fails after drift is committed; generation removes the second copy. The Worker needs these values baked in because it uses them exactly when the server cannot be reached, so a runtime read is not an option.\n\n## Proposal\n\nAdd a Rust export test beside the route and config exporters that renders the seven values into a generated `apps/edge/src/alertConstants.ts`, following the route table's pattern (including the renamed keys, as the config exporter maps key spellings). Delete the seven copies from `alerts.ts`, import the generated module, and replace the scraping test with the generator's own fail-and-rewrite check. Leave `ALERT_USER_AGENT` where it is: it has no server twin.\n\n## Where it lands\n\n- [alerts.ts](/home/runner/work/_temp/work/suggest/apps/edge/src/alerts.ts) (the seven copies and their comment)\n- [alerts.test.ts](/home/runner/work/_temp/work/suggest/apps/edge/src/alerts.test.ts) (the scraping test)\n- [config.rs](/home/runner/work/_temp/work/suggest/crates/server/src/config.rs) (the seven sources)\n- [export_routes.rs](/home/runner/work/_temp/work/suggest/crates/server/tests/export_routes.rs) and [export_config.rs](/home/runner/work/_temp/work/suggest/crates/server/tests/export_config.rs) (the pattern to follow)\n\n## Acceptance criteria\n\n- [ ] A generated module carries all seven values with the test's current mapping, and `alerts.ts` holds none of them\n- [ ] Changing one constant in `config.rs` fails the export test and rewrites the module, as the route export does\n- [ ] `apps/edge`'s unit suite passes; no behavior change at alert time\n\n## Size and risks\n\nSmall: one export test, one generated file, deletions. Risk is churn in the alert path, contained by the existing alert tests, which keep passing unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed seven hand copies in alerts.ts:15-30 held equal by a regex scrape of config.rs in alerts.test.ts:78-102, with route and config generators already shipping server values to TS, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6335: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6335: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:24:36Z",
+    "claimed_at": "2026-12-10T08:30:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
