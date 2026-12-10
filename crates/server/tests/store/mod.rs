@@ -1,6 +1,8 @@
 //! Store contract, migrations and CLI tests.
 //! Written once by part 1 (SURFACE §1).
 
+pub mod admin_daily;
+pub mod admin_daily_plans;
 pub mod balance_watch;
 pub mod card_stats;
 pub mod contract;

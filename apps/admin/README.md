@@ -64,6 +64,12 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   and the last starts and stops, newest first (`GET /api/admin/awake`, above). The other tabs' reads wake
   the server, so Overview reads awake alone; the e2e server has no such route (the Worker answers it), so
   there it shows the 404's message.
+- **Statistics** (`src/tabs/stats.tsx`, order 10; `src/Stats.tsx`, R6026000): how the game is doing by UTC
+  day over the last 7, 30 or 90 days (`ADMIN_DAILY_RANGES_DAYS`, `GET /api/admin/stats/daily?days=`): per
+  group (games, players, times, practice, runs, the economy) a chart of two of its figures and a table of
+  all of them by day, each as the server stored it (a cohort as "played of created", a figure a row lacks
+  as "—", an open day marked), then Rebuild of one typed day (`POST /api/admin/stats/daily/rebuild`). The
+  rows change hourly, so it reads on mount, on a range and after a request, never through `usePoll`.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
   `scope=local`); then **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore
@@ -168,6 +174,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
+- `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
+  sent as typed and a refusal shown word for word (R6026000).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
@@ -201,8 +209,10 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
-`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
-and `admin-audit-older`.
+`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
+`admin-audit-older`, and the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
+`admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-day` and
+`admin-stats-rebuild`.
 
 ## Left to a person
 

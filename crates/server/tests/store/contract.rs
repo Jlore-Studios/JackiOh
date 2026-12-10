@@ -412,7 +412,7 @@ pub const TRUNCATE: &str = "truncate
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
-  public.practice_claim_counts, public.daily_email_days,
+  public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,

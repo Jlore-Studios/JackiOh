@@ -7,6 +7,7 @@ import type {
   AwakeReport,
   Bar,
   ClearPart,
+  DailyRow,
   Ladder,
   LeaderboardResponse,
   NewsPost,
@@ -14,6 +15,7 @@ import type {
   QuestView,
   QuestsResponse,
   RatingResponse,
+  StatsDailyResponse,
   WalletResponse,
 } from "./types.ts";
 import { API_REQUEST_TIMEOUT_SECONDS, MS_PER_SECOND, type SetName } from "./wire.ts";
@@ -134,6 +136,12 @@ export function adminApi(token: TokenSource) {
       const text = params.toString();
       return call<AuditResponse>(text === "" ? "/api/admin/audit" : `/api/admin/audit?${text}`);
     },
+    // R6026000.
+    statsDaily: (days?: number) =>
+      call<StatsDailyResponse>(
+        days === undefined ? "/api/admin/stats/daily" : `/api/admin/stats/daily?days=${String(days)}`,
+      ),
+    rebuildDay: (day: string) => call<{ row: DailyRow }>("/api/admin/stats/daily/rebuild", "POST", { day }),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

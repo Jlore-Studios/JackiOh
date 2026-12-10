@@ -21,11 +21,10 @@ use std::sync::Arc;
 use jackioh_run::config::{ASSAULT_LEVELS, RUN_MAP_ROWS};
 use serde::Serialize;
 use serde_json::Value;
-use time::OffsetDateTime;
 
+use crate::admin::daily::day_of;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of};
 use crate::app::{App, now_ms};
-use crate::config::NANOS_PER_MS;
 use crate::db::store::{StoreResult, Tx};
 use crate::social::no_content;
 
@@ -88,13 +87,6 @@ pub struct RunDailyCount {
 pub struct RunTables {
     /// One per (day, mode, floor, won, catalog).
     pub daily: Vec<RunDailyCount>,
-}
-
-fn day_of(at: i64) -> String {
-    OffsetDateTime::from_unix_timestamp_nanos(i128::from(at) * NANOS_PER_MS)
-        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
-        .date()
-        .to_string()
 }
 
 /// The body's run, or why it is refused; `catalog` is the server's own version.

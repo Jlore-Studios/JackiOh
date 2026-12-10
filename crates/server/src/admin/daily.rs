@@ -1,0 +1,931 @@
+//! R6026000: the dev dashboard's figures by UTC day (#6026, migration 0111), one row a day in
+//! `public.admin_daily`.
+//!
+//! ```text
+//!   GET  /api/admin/stats/daily?days=<1..ADMIN_DAILY_DAYS_MAX>  -> { rows: [{ day, figures, builtAt, final }] }
+//!   POST /api/admin/stats/daily/rebuild  <- { day }            -> { row }
+//! ```
+//!
+//! A build reads a day's rows from the tables that already hold them, each read seeking its time column
+//! (`*_SQL`, planned by `tests/store/admin_daily_plans.rs`), and [`figures_of`] counts them, the same code
+//! for both stores. The loop ([`run_builds`]) rebuilds today's and yesterday's rows at boot and then
+//! hourly; no pass names an older day, so an older row is final. A build merges its groups into the
+//! stored object, so a group it does not build (#6081's peaks) is kept. No figure names a player.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use indexmap::{IndexMap, IndexSet};
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use time::format_description::well_known::Iso8601;
+use time::{Date, OffsetDateTime};
+
+use crate::api::http::log_warn;
+use crate::app::{App, now_ms};
+use crate::config::{
+    ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS, ADMIN_DAILY_HIGH_PERCENT,
+    ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS,
+};
+use crate::db::store::{StoreResult, Tx};
+use crate::loops::FailingStreak;
+
+const PERCENT: i64 = 100;
+
+/// The modes a day's games are split by, `daily` and `other` after the queue's three.
+pub const GAME_MODES: [&str; 5] = ["bo1", "bo3", "random", "daily", "other"];
+
+/// The UTC day (`YYYY-MM-DD`) of `at`, epoch milliseconds.
+pub fn day_of(at: i64) -> String {
+    OffsetDateTime::from_unix_timestamp_nanos(i128::from(at) * NANOS_PER_MS)
+        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+        .date()
+        .to_string()
+}
+
+/// The first millisecond of the UTC day of `at`.
+pub fn day_start(at: i64) -> i64 {
+    at.div_euclid(MS_PER_DAY) * MS_PER_DAY
+}
+
+/// The first millisecond of `text`, a UTC day written `YYYY-MM-DD` and nothing else.
+pub fn parse_day(text: &str) -> Option<i64> {
+    let date = Date::parse(text, &Iso8601::DATE).ok()?;
+    (date.to_string() == text).then(|| date.midnight().assume_utc().unix_timestamp() * MS_PER_SECOND)
+}
+
+/// Whether the day starting at `start` is final at `now`: older than every day a pass rebuilds.
+pub fn is_final(start: i64, now: i64) -> bool {
+    start < day_start(now) - (ADMIN_DAILY_OPEN_DAYS - 1) * MS_PER_DAY
+}
+
+/// One row of `public.admin_daily`.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminDailyRow {
+    pub day: String,
+    pub figures: Value,
+    pub built_at: i64,
+}
+
+/// A day a build reads: its text and its bounds, `[start, end)` in epoch milliseconds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayBounds {
+    pub day: String,
+    pub start: i64,
+    pub end: i64,
+}
+
+impl DayBounds {
+    pub fn starting(start: i64) -> DayBounds {
+        DayBounds {
+            day: day_of(start),
+            start,
+            end: start + MS_PER_DAY,
+        }
+    }
+}
+
+/// A seat of a finished game: the account, and whether it is a ladder bot. A deleted account's seat is
+/// `None`, a person's (bots are retired, never deleted).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DaySeat {
+    pub profile_id: String,
+    pub bot: bool,
+}
+
+/// One game that ended on the day (`results`), with what its match says of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayGame {
+    pub seats: [Option<DaySeat>; 2],
+    pub ranked: bool,
+    pub daily: bool,
+    /// `matches_mode_of`'s answer, `None` when nothing names one.
+    pub mode: Option<String>,
+    pub reason: String,
+    pub turns: i64,
+    pub length_ms: i64,
+}
+
+/// The accounts created on one day and how many of them played on the day built.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayCohort {
+    pub created: i64,
+    pub played: i64,
+}
+
+/// Jlore granted and spent with one reason.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DayJlore {
+    pub reason: String,
+    pub granted: i64,
+    pub spent: i64,
+}
+
+/// What a build reads of a day, in both stores alike.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DayRows {
+    pub games: Vec<DayGame>,
+    /// Each person's queue wait claimed that day, ms.
+    pub waits_ms: Vec<i64>,
+    /// Each person's turn in a game over that day, ms thought in it.
+    pub turns_ms: Vec<i64>,
+    /// The accounts created on the day itself, then one per `ADMIN_DAILY_COHORT_DAYS`.
+    pub cohorts: Vec<DayCohort>,
+    pub practice: Vec<(String, i64)>,
+    /// (mode, won, count).
+    pub runs: Vec<(String, bool, i64)>,
+    pub jlore: Vec<DayJlore>,
+    pub packs_opened: i64,
+    pub cosmetics_granted: i64,
+}
+
+/// The days before the built one whose accounts a build counts, the day itself first.
+pub fn cohort_offsets() -> Vec<i64> {
+    std::iter::once(0).chain(ADMIN_DAILY_COHORT_DAYS).collect()
+}
+
+fn nearest_rank(sorted: &[i64], percent: i64) -> Option<i64> {
+    let n = i64::try_from(sorted.len()).ok().filter(|n| *n > 0)?;
+    let rank = (percent * n + PERCENT - 1) / PERCENT;
+    sorted.get(usize::try_from(rank.clamp(1, n) - 1).ok()?).copied()
+}
+
+fn spread(mut values: Vec<i64>, unit: i64) -> Value {
+    values.sort_unstable();
+    let at = |percent| nearest_rank(&values, percent).map(|value| value / unit);
+    json!({
+        "count": values.len(),
+        "median": at(ADMIN_DAILY_MEDIAN_PERCENT),
+        "high": at(ADMIN_DAILY_HIGH_PERCENT),
+    })
+}
+
+fn counts<'a>(pairs: impl Iterator<Item = (&'a str, i64)>) -> Value {
+    let mut map = Map::new();
+    for (key, count) in pairs {
+        let held = map.get(key).and_then(Value::as_i64).unwrap_or(0);
+        map.insert(key.to_string(), json!(held + count));
+    }
+    Value::Object(map)
+}
+
+/// R6026000: a day's figures, every group a build writes, from what it read.
+pub fn figures_of(rows: &DayRows) -> Value {
+    let games = &rows.games;
+    let mut by_mode: IndexMap<&str, i64> = GAME_MODES.iter().map(|mode| (*mode, 0)).collect();
+    let mut by_seats = [0_i64; 3];
+    let mut active: IndexSet<&str> = IndexSet::new();
+    let mut lengths = Vec::new();
+    let mut game_turns = Vec::new();
+    for game in games {
+        let mode = if game.daily {
+            "daily"
+        } else {
+            game.mode
+                .as_deref()
+                .filter(|mode| GAME_MODES.contains(mode))
+                .unwrap_or("other")
+        };
+        *by_mode.entry(mode).or_default() += 1;
+        let bots = game.seats.iter().flatten().filter(|seat| seat.bot).count();
+        by_seats[bots.min(2)] += 1;
+        for seat in game.seats.iter().flatten().filter(|seat| !seat.bot) {
+            active.insert(&seat.profile_id);
+        }
+        if bots < 2 && !game.daily {
+            lengths.push(game.length_ms);
+            game_turns.push(game.turns);
+        }
+    }
+    let disconnects = |daily: bool| {
+        games
+            .iter()
+            .filter(|game| game.daily == daily && game.reason == "disconnect")
+            .count()
+    };
+    let created = |at: usize| rows.cohorts.get(at).map_or(0, |cohort| cohort.created);
+    let cohorts: Vec<Value> = ADMIN_DAILY_COHORT_DAYS
+        .iter()
+        .enumerate()
+        .map(|(at, days)| {
+            let cohort = rows.cohorts.get(at + 1);
+            json!({
+                "days": days,
+                "created": cohort.map_or(0, |cohort| cohort.created),
+                "played": cohort.map_or(0, |cohort| cohort.played),
+            })
+        })
+        .collect();
+    let run_count = |mode: &str, won: Option<bool>| -> i64 {
+        rows.runs
+            .iter()
+            .filter(|(m, w, _)| m == mode && won.is_none_or(|won| *w == won))
+            .map(|(_, _, count)| count)
+            .sum()
+    };
+    let runs: Map<String, Value> = ["dungeon", "assault"]
+        .iter()
+        .map(|mode| {
+            let figures = json!({ "finished": run_count(mode, None), "won": run_count(mode, Some(true)) });
+            (mode.to_string(), figures)
+        })
+        .collect();
+    json!({
+        "games": {
+            "total": games.len(),
+            "ranked": games.iter().filter(|game| game.ranked).count(),
+            "byMode": by_mode,
+            "bySeats": {
+                "personVsPerson": by_seats[0],
+                "personVsAi": by_seats[1],
+                "botVsBot": by_seats[2],
+            },
+            "abandoned": disconnects(false),
+            "lostOnTime": disconnects(true),
+        },
+        "players": {
+            "active": active.len(),
+            "new": created(0),
+            "cohorts": cohorts,
+        },
+        "times": {
+            "percents": { "median": ADMIN_DAILY_MEDIAN_PERCENT, "high": ADMIN_DAILY_HIGH_PERCENT },
+            "gameSeconds": spread(lengths, MS_PER_SECOND),
+            "gameTurns": spread(game_turns, 1),
+            "queueWaitSeconds": spread(rows.waits_ms.clone(), MS_PER_SECOND),
+            "turnSeconds": spread(rows.turns_ms.clone(), MS_PER_SECOND),
+        },
+        "practice": {
+            "claims": rows.practice.iter().map(|(_, count)| count).sum::<i64>(),
+            "byOutcome": counts(rows.practice.iter().map(|(outcome, count)| (outcome.as_str(), *count))),
+        },
+        "runs": runs,
+        "economy": {
+            "jloreGranted": rows.jlore.iter().map(|row| row.granted).sum::<i64>(),
+            "jloreSpent": rows.jlore.iter().map(|row| row.spent).sum::<i64>(),
+            "jloreGrantedByReason": counts(
+                rows.jlore.iter().filter(|row| row.granted > 0).map(|row| (row.reason.as_str(), row.granted))
+            ),
+            "packsOpened": rows.packs_opened,
+            "cosmeticsGranted": rows.cosmetics_granted,
+        },
+    })
+}
+
+/// R6026000: rebuilds the day starting at `start` in `tx`, at `at`: what was stored before (`None` for a
+/// day never built) and the row as it is now.
+pub async fn build_day(
+    tx: &mut Tx<'_>,
+    start: i64,
+    at: i64,
+) -> StoreResult<(Option<AdminDailyRow>, AdminDailyRow)> {
+    let bounds = DayBounds::starting(start);
+    let rows = tx.admin_daily_read(&bounds).await?;
+    let before = tx.admin_daily_get(&bounds.day).await?;
+    let after = tx.admin_daily_put(&bounds.day, &figures_of(&rows), at).await?;
+    Ok((before, after))
+}
+
+/// R6026000: one pass at `now`: today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`), each in a
+/// transaction of its own. Answers the days built, newest first.
+pub async fn build_pass(app: &App, now: i64) -> StoreResult<Vec<String>> {
+    let mut built = Vec::new();
+    for back in 0..ADMIN_DAILY_OPEN_DAYS {
+        let start = day_start(now) - back * MS_PER_DAY;
+        let mut tx = app.db.begin(None).await?;
+        let (_, row) = build_day(&mut tx, start, now).await?;
+        tx.commit().await?;
+        built.push(row.day);
+    }
+    Ok(built)
+}
+
+/// The build's loop: a pass at once, since the server sleeps when idle and a boot is what finishes
+/// yesterday on a quiet day, then one every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`.
+pub async fn run_builds(app: Arc<App>) {
+    let mut building = FailingStreak::new("admin.daily");
+    loop {
+        if let Err(error) = building.track(build_pass(&app, now_ms()).await) {
+            log_warn(
+                "admin.daily.build_failed",
+                json!({ "message": error.to_string() }),
+            );
+        }
+        tokio::time::sleep(Duration::from_secs(
+            ADMIN_DAILY_BUILD_INTERVAL_SECONDS.unsigned_abs(),
+        ))
+        .await;
+    }
+}
+
+macro_rules! daily_dispatch {
+    ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
+        match $self {
+            Tx::Pg(t) => pg::$name(t, $($arg),*).await,
+            Tx::Fake(f) => fake::$name(f, $($arg),*),
+        }
+    };
+}
+
+impl Tx<'_> {
+    /// R6026000: what a build reads of the day `bounds` names.
+    pub async fn admin_daily_read(&mut self, bounds: &DayBounds) -> StoreResult<DayRows> {
+        daily_dispatch!(self, read(bounds))
+    }
+
+    pub async fn admin_daily_get(&mut self, day: &str) -> StoreResult<Option<AdminDailyRow>> {
+        daily_dispatch!(self, get(day))
+    }
+
+    /// R6026000: stores the day's figures, merged into what it held (each group replaced whole, the
+    /// others kept), and answers the row.
+    pub async fn admin_daily_put(
+        &mut self,
+        day: &str,
+        figures: &Value,
+        at: i64,
+    ) -> StoreResult<AdminDailyRow> {
+        daily_dispatch!(self, put(day, figures, at))
+    }
+
+    /// The rows of the days `from` to `to`, inclusive, oldest first.
+    pub async fn admin_daily_range(&mut self, from: &str, to: &str) -> StoreResult<Vec<AdminDailyRow>> {
+        daily_dispatch!(self, range(from, to))
+    }
+}
+
+/// `$1` and `$2` are a day's bounds in epoch milliseconds.
+macro_rules! ms {
+    ($param:literal) => {
+        concat!("to_timestamp(", $param, "::double precision / 1000.0)")
+    };
+}
+
+/// R6026000: the games that ended on the day, each with its seats and its mode, the precedence of
+/// `matches_mode_of` (a series' game, the match's own mode, a room's, the first ticket's). Each lookup is
+/// a scalar subquery, never a join or an `exists`, so the planner seeks each row's key rather than hash a
+/// whole table or scan one for its first match (`tests/store/admin_daily_plans.rs`).
+pub const GAMES_SQL: &str = concat!(
+    "select r.p1_profile_id::text as p1, r.p2_profile_id::text as p2,
+            (select a.kind from public.profiles a where a.id = r.p1_profile_id) as p1_kind,
+            (select b.kind from public.profiles b where b.id = r.p2_profile_id) as p2_kind,
+            m.ranked, r.reason, r.turns::bigint as turns, r.ended_at,
+            coalesce(m.started_at, m.created_at) as started_at,
+            (select count(*) from public.daily_games d where d.match_id = r.match_id) > 0 as daily,
+            case
+              when (select count(*) from public.series s
+                     where s.state -> 'games' @> jsonb_build_array(jsonb_build_object('matchId', r.match_id::text))) > 0
+                then 'bo3'
+              when m.mode is not null then m.mode
+              when m.room_code is not null then coalesce(m.room_mode, 'bo1')
+              else (select t.mode from public.tickets t where t.match_id = r.match_id
+                     order by t.enqueued_at, t.id limit 1)
+            end as mode
+       from public.results r
+       join public.matches m on m.id = r.match_id
+      where r.ended_at >= ",
+    ms!("$1"),
+    " and r.ended_at < ",
+    ms!("$2")
+);
+
+/// R6026000: people's queue tickets claimed on the day.
+pub const WAITS_SQL: &str = concat!(
+    "select t.enqueued_at, t.claimed_at
+       from public.tickets t
+      where t.status = 'claimed'
+        and (select p.kind from public.profiles p where p.id = t.profile_id) = 'human'
+        and t.claimed_at >= ",
+    ms!("$1"),
+    " and t.claimed_at < ",
+    ms!("$2")
+);
+
+/// R6026000: each person's turn in a game over on the day, daily games left out, as the ms thought in it.
+pub const TURNS_SQL: &str = concat!(
+    "select sum(a.think_ms)::bigint as think_ms
+       from public.matches m
+       join public.action_timings a on a.match_id = m.id
+      where m.status = 'over' and a.pilot = 'human'
+        and (select count(*) from public.daily_games d where d.match_id = m.id) = 0
+        and m.ended_at >= ",
+    ms!("$1"),
+    " and m.ended_at < ",
+    ms!("$2"),
+    " group by a.match_id, a.seat, a.turn"
+);
+
+/// R6026000: the people whose accounts were created in `[$3, $4)`, and how many played in `[$1, $2)`, one
+/// arm a seat so each seeks its own index.
+pub const COHORT_SQL: &str = concat!(
+    "select count(*) as created,
+            count(*) filter (where exists (select 1 from public.results r
+                                            where r.p1_profile_id = p.id and r.ended_at >= ",
+    ms!("$1"),
+    " and r.ended_at < ",
+    ms!("$2"),
+    ")
+                                 or exists (select 1 from public.results r
+                                            where r.p2_profile_id = p.id and r.ended_at >= ",
+    ms!("$1"),
+    " and r.ended_at < ",
+    ms!("$2"),
+    ")) as played
+       from public.profiles p
+      where p.kind = 'human' and p.created_at >= ",
+    ms!("$3"),
+    " and p.created_at < ",
+    ms!("$4")
+);
+
+/// R6026000: the day's practice claims by outcome; `$1` is the day.
+pub const PRACTICE_SQL: &str = "select outcome, count from public.practice_claim_counts where day = $1::date order by outcome collate \"C\"";
+
+/// R6026000: the day's finished runs by mode and outcome; `$1` is the day.
+pub const RUNS_SQL: &str = "select mode, won, sum(count)::bigint as count
+       from public.run_daily where day = $1::date
+      group by mode, won order by mode collate \"C\", won";
+
+/// R6026000: the day's Jlore granted and spent by reason, dev rows (§14.11) left out.
+pub const JLORE_SQL: &str = concat!(
+    "select reason,
+            coalesce(sum(delta) filter (where delta > 0), 0)::bigint as granted,
+            coalesce(sum(-delta) filter (where delta < 0), 0)::bigint as spent
+       from public.jlore_grants
+      where not dev and at >= ",
+    ms!("$1"),
+    " and at < ",
+    ms!("$2"),
+    " group by reason order by reason collate \"C\""
+);
+
+/// R6026000: the packs opened on the day, each a held pack's `pack_open` spend, dev rows left out.
+pub const PACKS_SQL: &str = concat!(
+    "select coalesce(sum(-delta), 0)::bigint
+       from public.inventory_grants
+      where reason = 'pack_open' and delta < 0 and not dev and at >= ",
+    ms!("$1"),
+    " and at < ",
+    ms!("$2")
+);
+
+/// R6026000: the cosmetics granted on the day, dev rows left out.
+pub const COSMETICS_SQL: &str = concat!(
+    "select count(*)
+       from public.cosmetic_grants
+      where delta = 1 and not dev and at >= ",
+    ms!("$1"),
+    " and at < ",
+    ms!("$2")
+);
+
+mod pg {
+    use serde_json::Value;
+    use sqlx::Row;
+    use sqlx::postgres::PgRow;
+    use sqlx::types::Json;
+    use time::OffsetDateTime;
+
+    use super::{
+        AdminDailyRow, COHORT_SQL, COSMETICS_SQL, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat,
+        GAMES_SQL, JLORE_SQL, PACKS_SQL, PRACTICE_SQL, RUNS_SQL, TURNS_SQL, WAITS_SQL, cohort_offsets,
+    };
+    use crate::config::MS_PER_DAY;
+    use crate::db::pg::{PgTx, ms_of, run_as};
+    use crate::db::store::StoreError;
+
+    fn seat(row: &PgRow, id: &str, kind: &str) -> Result<Option<DaySeat>, StoreError> {
+        let profile_id: Option<String> = row.try_get(id)?;
+        let kind: Option<String> = row.try_get(kind)?;
+        Ok(profile_id.zip(kind).map(|(profile_id, kind)| DaySeat {
+            profile_id,
+            bot: kind == "bot",
+        }))
+    }
+
+    fn game(row: &PgRow) -> Result<DayGame, StoreError> {
+        let ended: OffsetDateTime = row.try_get("ended_at")?;
+        let started: OffsetDateTime = row.try_get("started_at")?;
+        Ok(DayGame {
+            seats: [seat(row, "p1", "p1_kind")?, seat(row, "p2", "p2_kind")?],
+            ranked: row.try_get("ranked")?,
+            daily: row.try_get("daily")?,
+            mode: row.try_get("mode")?,
+            reason: row.try_get("reason")?,
+            turns: row.try_get("turns")?,
+            length_ms: ms_of(ended) - ms_of(started),
+        })
+    }
+
+    pub async fn read(t: &mut PgTx<'_>, bounds: &DayBounds) -> Result<DayRows, StoreError> {
+        run_as(t, None).await?;
+        let (start, end) = (bounds.start, bounds.end);
+        let games = sqlx::query(GAMES_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_all(&mut **t)
+            .await?;
+        let waits = sqlx::query(WAITS_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_all(&mut **t)
+            .await?;
+        let turns_ms: Vec<i64> = sqlx::query_scalar(TURNS_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_all(&mut **t)
+            .await?;
+        let mut cohorts = Vec::new();
+        for back in cohort_offsets() {
+            let created_from = start - back * MS_PER_DAY;
+            let row = sqlx::query(COHORT_SQL)
+                .bind(start)
+                .bind(end)
+                .bind(created_from)
+                .bind(created_from + MS_PER_DAY)
+                .fetch_one(&mut **t)
+                .await?;
+            cohorts.push(DayCohort {
+                created: row.try_get("created")?,
+                played: row.try_get("played")?,
+            });
+        }
+        let practice = sqlx::query(PRACTICE_SQL)
+            .bind(&bounds.day)
+            .fetch_all(&mut **t)
+            .await?;
+        let runs = sqlx::query(RUNS_SQL)
+            .bind(&bounds.day)
+            .fetch_all(&mut **t)
+            .await?;
+        let jlore = sqlx::query(JLORE_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_all(&mut **t)
+            .await?;
+        let packs_opened: i64 = sqlx::query_scalar(PACKS_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_one(&mut **t)
+            .await?;
+        let cosmetics_granted: i64 = sqlx::query_scalar(COSMETICS_SQL)
+            .bind(start)
+            .bind(end)
+            .fetch_one(&mut **t)
+            .await?;
+        Ok(DayRows {
+            games: games.iter().map(game).collect::<Result<_, _>>()?,
+            waits_ms: waits
+                .iter()
+                .map(|row| -> Result<i64, StoreError> {
+                    let enqueued: OffsetDateTime = row.try_get("enqueued_at")?;
+                    let claimed: OffsetDateTime = row.try_get("claimed_at")?;
+                    Ok(ms_of(claimed) - ms_of(enqueued))
+                })
+                .collect::<Result<_, _>>()?,
+            turns_ms,
+            cohorts,
+            practice: practice
+                .iter()
+                .map(|row| Ok((row.try_get("outcome")?, row.try_get("count")?)))
+                .collect::<Result<_, StoreError>>()?,
+            runs: runs
+                .iter()
+                .map(|row| Ok((row.try_get("mode")?, row.try_get("won")?, row.try_get("count")?)))
+                .collect::<Result<_, StoreError>>()?,
+            jlore: jlore
+                .iter()
+                .map(|row| {
+                    Ok(DayJlore {
+                        reason: row.try_get("reason")?,
+                        granted: row.try_get("granted")?,
+                        spent: row.try_get("spent")?,
+                    })
+                })
+                .collect::<Result<_, StoreError>>()?,
+            packs_opened,
+            cosmetics_granted,
+        })
+    }
+
+    fn row_of(row: &PgRow) -> Result<AdminDailyRow, StoreError> {
+        Ok(AdminDailyRow {
+            day: row.try_get("day")?,
+            figures: row.try_get::<Json<Value>, _>("figures")?.0,
+            built_at: ms_of(row.try_get("built_at")?),
+        })
+    }
+
+    /// The day reads back through `to_char`, since `date::text` follows the session's DateStyle.
+    macro_rules! columns {
+        () => {
+            "to_char(day, 'YYYY-MM-DD') as day, figures, built_at"
+        };
+    }
+
+    pub async fn get(t: &mut PgTx<'_>, day: &str) -> Result<Option<AdminDailyRow>, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(concat!(
+            "select ",
+            columns!(),
+            " from public.admin_daily where day = $1::date"
+        ))
+        .bind(day)
+        .fetch_optional(&mut **t)
+        .await?;
+        row.as_ref().map(row_of).transpose()
+    }
+
+    pub async fn put(
+        t: &mut PgTx<'_>,
+        day: &str,
+        figures: &Value,
+        at: i64,
+    ) -> Result<AdminDailyRow, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(concat!(
+            "insert into public.admin_daily as kept (day, figures, built_at)
+             values ($1::date, $2::jsonb, to_timestamp($3::double precision / 1000.0))
+             on conflict (day) do update
+               set figures = kept.figures || excluded.figures, built_at = excluded.built_at
+             returning ",
+            columns!()
+        ))
+        .bind(day)
+        .bind(Json(figures))
+        .bind(at)
+        .fetch_one(&mut **t)
+        .await?;
+        row_of(&row)
+    }
+
+    pub async fn range(t: &mut PgTx<'_>, from: &str, to: &str) -> Result<Vec<AdminDailyRow>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(concat!(
+            "select ",
+            columns!(),
+            " from public.admin_daily where day >= $1::date and day <= $2::date order by day"
+        ))
+        .bind(from)
+        .bind(to)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(row_of).collect()
+    }
+}
+
+mod fake {
+    use indexmap::IndexMap;
+    use serde_json::Value;
+
+    use super::{AdminDailyRow, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat, cohort_offsets};
+    use crate::config::MS_PER_DAY;
+    use crate::db::fake::{FakeTables, FakeTx, match_mode_in};
+    use crate::db::store::{MatchStatus, ProfileKind, StoreError, TicketStatus};
+    use crate::economy::store::EconomyReason;
+
+    fn seat(tables: &FakeTables, profile_id: &str) -> Option<DaySeat> {
+        let profile = tables.profiles.iter().find(|profile| profile.id == profile_id)?;
+        Some(DaySeat {
+            profile_id: profile.id.clone(),
+            bot: profile.kind == ProfileKind::Bot,
+        })
+    }
+
+    fn is_daily(tables: &FakeTables, match_id: &str) -> bool {
+        tables.daily.games.iter().any(|game| game.match_id == match_id)
+    }
+
+    fn text<T: serde::Serialize>(value: &T) -> String {
+        serde_json::to_value(value)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_default()
+    }
+
+    pub fn read(f: &mut FakeTx<'_>, bounds: &DayBounds) -> Result<DayRows, StoreError> {
+        crate::db::fake::call(f, "admin.daily.read")?;
+        let tables: &FakeTables = f.tables();
+        let within = |at: i64| (bounds.start..bounds.end).contains(&at);
+        let games = tables
+            .results
+            .iter()
+            .filter(|result| within(result.ended_at))
+            .filter_map(|result| {
+                let row = tables.matches.iter().find(|row| row.id == result.match_id)?;
+                Some(DayGame {
+                    seats: [seat(tables, &result.players.0), seat(tables, &result.players.1)],
+                    ranked: row.ranked.unwrap_or(false),
+                    daily: is_daily(tables, &row.id),
+                    mode: match_mode_in(tables, &row.id).map(|mode| mode.as_str().to_string()),
+                    reason: text(&result.reason),
+                    turns: result.turns,
+                    length_ms: result.ended_at - row.created_at,
+                })
+            })
+            .collect();
+        let human = |profile_id: &str| {
+            tables
+                .profiles
+                .iter()
+                .any(|profile| profile.id == profile_id && profile.kind == ProfileKind::Human)
+        };
+        let waits_ms = tables
+            .tickets
+            .iter()
+            .filter(|ticket| ticket.status == TicketStatus::Matched && human(&ticket.profile_id))
+            .filter_map(|ticket| {
+                let claimed = *tables.ticket_claims.get(&ticket.id)?;
+                within(claimed).then_some(claimed - ticket.enqueued_at)
+            })
+            .collect();
+        let mut turns: IndexMap<(String, String, i32), i64> = IndexMap::new();
+        for timing in &tables.action_timings {
+            let over = tables.matches.iter().any(|row| {
+                row.id == timing.match_id
+                    && row.status == MatchStatus::Finished
+                    && row.finished_at.is_some_and(within)
+            });
+            if over && text(&timing.pilot) == "human" && !is_daily(tables, &timing.match_id) {
+                let key = (timing.match_id.clone(), text(&timing.seat), timing.turn);
+                *turns.entry(key).or_default() += timing.think_ms;
+            }
+        }
+        let played = |profile_id: &str| {
+            tables.results.iter().any(|result| {
+                within(result.ended_at) && (result.players.0 == profile_id || result.players.1 == profile_id)
+            })
+        };
+        let cohorts = cohort_offsets()
+            .into_iter()
+            .map(|back| {
+                let from = bounds.start - back * MS_PER_DAY;
+                let made: Vec<&str> = tables
+                    .profiles
+                    .iter()
+                    .filter(|profile| {
+                        profile.kind == ProfileKind::Human
+                            && (from..from + MS_PER_DAY).contains(&profile.created_at)
+                    })
+                    .map(|profile| profile.id.as_str())
+                    .collect();
+                DayCohort {
+                    created: made.len() as i64,
+                    played: made.iter().filter(|id| played(id)).count() as i64,
+                }
+            })
+            .collect();
+        let economy = &tables.economy;
+        let mut jlore: IndexMap<String, (i64, i64)> = IndexMap::new();
+        for grant in economy
+            .jlore_grants
+            .iter()
+            .filter(|grant| !grant.dev && within(grant.at))
+        {
+            let held = jlore.entry(text(&grant.reason)).or_default();
+            if grant.delta > 0 {
+                held.0 += grant.delta;
+            } else {
+                held.1 -= grant.delta;
+            }
+        }
+        jlore.sort_keys();
+        let mut practice: Vec<(String, i64)> = economy
+            .practice_claim_counts
+            .iter()
+            .filter(|row| row.day == bounds.day)
+            .map(|row| (row.outcome.clone(), row.count))
+            .collect();
+        practice.sort();
+        let mut runs: IndexMap<(String, bool), i64> = IndexMap::new();
+        for row in tables.runs.daily.iter().filter(|row| row.day == bounds.day) {
+            *runs.entry((row.mode.clone(), row.won)).or_default() += row.count;
+        }
+        runs.sort_keys();
+        Ok(DayRows {
+            games,
+            waits_ms,
+            turns_ms: turns.into_values().collect(),
+            cohorts,
+            practice,
+            runs: runs
+                .into_iter()
+                .map(|((mode, won), count)| (mode, won, count))
+                .collect(),
+            jlore: jlore
+                .into_iter()
+                .map(|(reason, (granted, spent))| DayJlore {
+                    reason,
+                    granted,
+                    spent,
+                })
+                .collect(),
+            packs_opened: economy
+                .inventory_grants
+                .iter()
+                .filter(|grant| {
+                    grant.reason == EconomyReason::PackOpen
+                        && grant.delta < 0
+                        && !grant.dev
+                        && within(grant.at)
+                })
+                .map(|grant| -grant.delta)
+                .sum(),
+            cosmetics_granted: economy
+                .cosmetic_grants
+                .iter()
+                .filter(|grant| grant.delta == 1 && !grant.dev && within(grant.at))
+                .count() as i64,
+        })
+    }
+
+    fn rows<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut Vec<AdminDailyRow>, StoreError> {
+        crate::db::fake::call(f, method)?;
+        Ok(&mut f.tables().admin.daily)
+    }
+
+    pub fn get(f: &mut FakeTx<'_>, day: &str) -> Result<Option<AdminDailyRow>, StoreError> {
+        Ok(rows(f, "admin.daily.get")?
+            .iter()
+            .find(|row| row.day == day)
+            .cloned())
+    }
+
+    /// Postgres's `kept.figures || excluded.figures`: each top-level key replaced, the others kept.
+    pub fn put(f: &mut FakeTx<'_>, day: &str, figures: &Value, at: i64) -> Result<AdminDailyRow, StoreError> {
+        let rows = rows(f, "admin.daily.put")?;
+        let Some(at_row) = rows.iter().position(|row| row.day == day) else {
+            let row = AdminDailyRow {
+                day: day.to_string(),
+                figures: figures.clone(),
+                built_at: at,
+            };
+            rows.push(row.clone());
+            return Ok(row);
+        };
+        let row = &mut rows[at_row];
+        if let (Value::Object(kept), Value::Object(new)) = (&mut row.figures, figures) {
+            for (key, value) in new {
+                kept.insert(key.clone(), value.clone());
+            }
+        } else {
+            row.figures = figures.clone();
+        }
+        row.built_at = at;
+        Ok(row.clone())
+    }
+
+    pub fn range(f: &mut FakeTx<'_>, from: &str, to: &str) -> Result<Vec<AdminDailyRow>, StoreError> {
+        let mut kept: Vec<AdminDailyRow> = rows(f, "admin.daily.range")?
+            .iter()
+            .filter(|row| row.day.as_str() >= from && row.day.as_str() <= to)
+            .cloned()
+            .collect();
+        kept.sort_by(|a, b| a.day.cmp(&b.day));
+        Ok(kept)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r6026000_a_percentile_is_the_nearest_rank_and_none_of_nothing() {
+        assert_eq!(nearest_rank(&[], 50), None);
+        assert_eq!(nearest_rank(&[7], 90), Some(7));
+        assert_eq!(nearest_rank(&[1, 2, 3, 4], 50), Some(2));
+        assert_eq!(nearest_rank(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 90), Some(9));
+        assert_eq!(nearest_rank(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 90), Some(10));
+    }
+
+    #[test]
+    fn r6026000_a_day_is_its_utc_text_and_only_that_text_parses() {
+        let start = parse_day("2026-12-08").expect("a day");
+        assert_eq!(day_of(start), "2026-12-08");
+        assert_eq!(day_start(start + MS_PER_DAY - 1), start);
+        for bad in [
+            "2026-12-8",
+            "20261208",
+            "2026-12-08T00:00:00Z",
+            "2026-02-30",
+            " 2026-12-08",
+            "",
+        ] {
+            assert_eq!(parse_day(bad), None, "{bad:?}");
+        }
+        let now = start + MS_PER_DAY / 2;
+        assert!(!is_final(start, now), "today is open");
+        assert!(!is_final(start - MS_PER_DAY, now), "yesterday is open");
+        assert!(is_final(start - 2 * MS_PER_DAY, now), "the day before is final");
+    }
+
+    #[test]
+    fn r6026000_the_ranges_end_at_the_most_days_a_read_answers() {
+        use crate::config::{ADMIN_DAILY_DAYS_MAX, ADMIN_DAILY_RANGES_DAYS};
+        assert_eq!(ADMIN_DAILY_RANGES_DAYS.last(), Some(&ADMIN_DAILY_DAYS_MAX));
+        assert!(ADMIN_DAILY_RANGES_DAYS.windows(2).all(|pair| pair[0] < pair[1]));
+        const { assert!(ADMIN_DAILY_OPEN_DAYS >= 1 && ADMIN_DAILY_OPEN_DAYS <= ADMIN_DAILY_DAYS_MAX) };
+    }
+}

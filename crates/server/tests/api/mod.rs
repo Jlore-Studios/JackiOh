@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod admin;
+pub mod admin_daily;
 pub mod auth;
 pub mod bots;
 pub mod card_picks;
