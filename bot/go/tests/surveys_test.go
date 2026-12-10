@@ -1,6 +1,6 @@
 // #4026: a suggestion survey runs on a spare lane, on a subscription inside its
 // `start_headroom`, a strong seat's first; and several run at once, one an area of
-// `suggestions.areas`, sharing the room under `suggestions.max_open` among them.
+// `suggestions.areas`, each asking for what its window holds (#PRNUM).
 package tests
 
 import (
@@ -50,11 +50,11 @@ func TestSurveys_ASurveyRunsOnASpareSubscriptionWithRoom(t *testing.T) {
 	assertNotIn(t, "claude-7", strings.Join(spareOf(ctx, pyjson.New()), "; "))
 	state := ctx.Store.Load()
 	lanes := waiting.LanesOf(ctx, state, pyjson.New())
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", nil).ID, "claude-3")
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", nil, false).ID, "claude-3")
 	idleNow(ctx)
 	planned := surveyClaim(ctx, "101")
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "claude-8"})
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil) == nil, "no survey")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", nil, false) == nil, "no survey")
 }
 
 // A strong seat's spare lane takes the survey, whatever the pool's order, and a medium one's
@@ -66,10 +66,10 @@ func TestSurveys_AStrongSeatsSpareLaneGoesFirst(t *testing.T) {
 	pool := ctx.Cfg.Pool
 	spare := []plan.SpareLanes{{Provider: pool.Get("gpt"), Lanes: 1},
 		{Provider: pool.Get("claude-2"), Lanes: 1, Hard: true}}
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare).ID, "claude-2")
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1]) == nil, "a medium seat surveys")
-	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(ctx, state, pool.Get("gpt")))
-	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1]).ID, "gpt")
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare, false).ID, "claude-2")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare[:1], false) == nil, "a medium seat surveys")
+	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(ctx, state, pool.Get("gpt"), false))
+	assertEqual(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare[:1], false).ID, "gpt")
 }
 
 func idleNow(ctx *hctx.Context) {
@@ -78,8 +78,8 @@ func idleNow(ctx *hctx.Context) {
 	}, "seed")
 }
 
-// Every account's 15 lanes spare: a survey starts in each of the five areas, in turn, the ten
-// suggestions' room shared out (2 each), each holding a lane of its own, spread over the
+// Every account's 15 lanes spare: a survey starts in each of the five areas, in turn, each asking for
+// `suggestions.per_survey` (4), each holding a lane of its own, spread over the
 // accounts by the load balancer; a sixth waits for an area. The status says which area each
 // surveys.
 func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
@@ -108,27 +108,27 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
-// The room the running surveys claimed is theirs: with all but 4 of `suggestions.max_open` open, 4
-// surveys claim 1 each, and then no more start.
-func TestSurveys_TheClaimsNeverPassMaxOpen(t *testing.T) {
+// #PRNUM: `suggestions.max_open` pauses surveys only while that many suggestions await a verdict; it
+// shares nothing out. With 16 awaiting, four surveys each ask for 4, though they may open 16 more between
+// them; with 20 awaiting no more start; an approved one (its label gone) or a closed one counts for nothing.
+func TestSurveys_MaxOpenPausesSurveysOnlyWhileVerdictsWait(t *testing.T) {
 	ctx := spareNight(20, 6)
+	gh := ctx.GH.(*fakes.FakeGitHub)
 	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen-4; n++ {
-		ctx.GH.(*fakes.FakeGitHub).AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
+		gh.AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
 	}
+	gh.AddIssue(90, fakes.Issue{Labels: []string{config.LabelBuild, "priority:low", config.LabelHuman}}) // approved, held
 	idleNow(ctx)
 	counts := []any{}
 	for i := range 4 {
-		planned := surveyClaim(ctx, strconv.Itoa(201+i))
-		counts = append(counts, planned.Get("count"))
+		counts = append(counts, surveyClaim(ctx, strconv.Itoa(201+i)).Get("count"))
 	}
-	assertEqual(t, counts, []any{1, 1, 1, 1})
+	assertEqual(t, counts, []any{4, 4, 4, 4})
+	for n := 36; n < 40; n++ {
+		gh.AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
+	}
 	assertEqual(t, surveyClaim(ctx, "205").Get("action"), "none")
 	assertEqual(t, plan.SuggestionsDue(ctx, ctx.Store.Load(), false, 1), 0)
-	flowUpdate(ctx, func(s *pyjson.Object) {
-		s.Obj("suggest").Set("running", pyjson.New("1", pyjson.New("provider", "claude-3", "run_id", "201",
-			"area", "rules", "count", 1)))
-	}, "seed")
-	assertEqual(t, plan.SuggestionsDue(ctx, ctx.Store.Load(), false, 1), 3)
 }
 
 // A survey whose run ended gives back its slot, its area and its share, and the asks it held

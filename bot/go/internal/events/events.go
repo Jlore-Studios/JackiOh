@@ -545,8 +545,8 @@ func OpenSuggestion(ctx *hctx.Context, number int) bool {
 }
 
 // AnswerVote is a person's vote on one of my suggestions (#760): `approve` queues it to build (and
-// takes `bot:suggestion` off); `reject` closes it as not planned, which frees its place under
-// `suggestions.max_open`, and logs it as come to nothing (`declined`, #797). The rest of the
+// takes `bot:suggestion` off); `reject` closes it as not planned, which takes it off the count of those
+// awaiting a verdict (`suggestions.max_open`), and logs it as come to nothing (`declined`, #797). The rest of the
 // comment is kept as the decision's reason, which the judge reads. A rejected one keeps its label,
 // so reopened it can be approved.
 func AnswerVote(ctx *hctx.Context, vote string, number int, by string, ask *asks.Ask /* = None */, reason string) string {
