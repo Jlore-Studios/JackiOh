@@ -13657,9 +13657,11 @@
         "by": "`claude` (strong)",
         "sha": "e9dbab9c18b6c76da9c9b3b40eb754dc8642cdc7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:59:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T09:09:00Z",
         "family": "claude",
@@ -13669,6 +13671,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"PASS2\\\\|raw_timeouts\\\\|losing_plays\\\" analysis/jackioh_records/__init__.py\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/analysis/jackioh_records/__init__.py\", \"offset\": 395, \"limit\": 210}\n- Grep: {\"pattern\": \"load_sweep_pass2\", \"path\": \"/home/runner/work/_temp/work/item-6339/analysis/README.md\", \"output_mode\": \"content\", \"-n\": true, \"-A\": 12}\n- Bash: {\"command\": \"sed -n 965,985p crates/ai/src/sweep.rs; grep -n \\\"capped_games\\\\|winning_plays\\\" crates/ai/src/sweep.rs | head -30\"}\n- said: Confirmed. Now edit the loader.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ndef rep(a,b,count=1):\\n global s\\n assert s.count(a)==count,(a,s.count(a))\\n s=s.replace(a,b)\\n# columns: o\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/analysis/tests/test_card_stats.py\", \"offset\": 500, \"limit\": 215}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/tests/test_card_stats.py'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep('''\\\"errors\\\", \\\"timeouts\\\", \\\"raw_t\u2026\n- Bash: {\"command\": \"cd analysis && (python3 -m pytest tests 2>&1 | tail -15); ls ~/.local/bin 2>/dev/null | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6339; ls analysis; which pip pip3 pipx; python3 -c \\\"import pandas\\\" 2>&1; python3 --version\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6339; cat analysis/pyproject.toml | head -30; python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q pandas pytest nbformat nbclient ipykernel 2>&\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6339/analysis; /tmp/venv/bin/pip install -q matplotlib nbconvert 2>&1 | tail -2; /tmp/venv/bin/python -m pytest tests -q 2>&1 | tail -15\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6339; git status --short; (timeout 550 cargo jackioh spec check 2>&1 | tail -8)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6339; printf '\\\\n## State\\\\nDone: loader, README, tests edited; pytest analysis/tests 74 passed (venv, py3.14); spec check ok. Nothing left.\\\\n' >> .\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis pass-2 frame reads capped games and winning plays\"} --> The pass-2 frame from `load_sweep_pass2` now has `capped_games` and `winning_plays` columns, both `int64`. Slices that predate either field, like the committed fixture, read 0 for them\u2026"
       },
+      "interruptions": 0,
       "issue": 6339,
       "kind": "review",
       "live": "reviewing",
