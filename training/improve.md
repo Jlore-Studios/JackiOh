@@ -45,7 +45,7 @@ A change that acts in one game in ten is buried under the other nine on the deal
 cleanly on the fork screen; a change that acts only in positions the control never reaches is
 invisible to the fork screen and wants the deal screen.
 
-When a change touches how one card plays and the dev-set screen reads few or no decided deals involving it, screen it with forced pairs instead of hundreds of random games the card may never appear in: `cargo jackioh stats --force <id>` on the branch and on the control over the same seeds, then `cargo jackioh stats compare`. Keep on the same edge rule as the deal screen, and never `stats-import` a forced run's file: it is not a sample of random deals.
+When a change touches how one card plays and the dev-set screen reads few or no decided deals involving it, screen it with forced pairs instead of hundreds of random games the card may never appear in: `cargo jackioh stats --force <id>` on the branch and on the control over the same seeds, then `cargo jackioh stats compare`. Keep on the same edge rule as the deal screen, and never `stats-import` a forced run's file: it is not a sample of random deals. An inconclusive forced comparison neither keeps nor drops the change: play more games (`--games`) or let the card's scene tests settle it.
 
 ### A screen
 
