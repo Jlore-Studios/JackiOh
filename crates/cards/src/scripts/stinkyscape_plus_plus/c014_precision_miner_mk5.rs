@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #14 Precision Miner mk5 (R1751000, R1852000, R1840002, R5680002, R5681001).
+//! SPEC §8.15 S++ #14 Precision Miner mk5 (R1751000, R1852000, R1840002, R5680002, R5681001, R5680001).
 //! Discover a Resource, gained into the hand.
 
 use jackioh_engine::effects::{
