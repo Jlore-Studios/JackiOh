@@ -1,7 +1,7 @@
 //! #5717, R5717000: a game's seed and checkpoints sealed at rest with AES-256-GCM, as `key id ‖ nonce ‖
 //! ciphertext ‖ tag` for one column of one match (the associated data). Empty stays empty.
 //!
-//! maxi-tail: random nonces are safe to about 2^32 writes per key (SP 800-38D); a rotation resets it.
+//! Not covered: random nonces stay safe only to about 2^32 writes per key (SP 800-38D); rotate before.
 
 use ring::aead::{AES_256_GCM, Aad, LessSafeKey, NONCE_LEN, Nonce, UnboundKey};
 use ring::rand::{SecureRandom, SystemRandom};
