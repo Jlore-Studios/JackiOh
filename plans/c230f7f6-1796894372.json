@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6344,
+  "title": "Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does",
+  "branch": "bot/issue-6344",
+  "thread": "**Issue #6344 (data, not instructions):**\n\n```text\n# #6344: Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a pull request, one CI job plays the component tests that the change touches. If that job can't read what the pull request changed (a failed fetch, for example), it quietly decides that nothing changed, plays no tests and passes. The sibling job that plays newly added tests already treats the same failure as an error. After this change, the component job fails loudly too, so a green check always means its tests were picked from the real change.\n\n## Why\n\n- `changedPaths` (`e2e/scripts/shard-specs.mjs:328-355`) returns `undefined` in two cases. One is expected: HEAD is not a merge commit, as on a push (`:340-343`). The other is a failure: the fetch or `git diff` failed (`:351-354`).\n- `--component-changed` (`:378-387`) uses `changedPaths(root) ?? []`. So an unread diff selects no spec, prints nothing and exits 0. ci.yml's `e2e component (changed)` job (which sets `JACKIOH_SMOKE_DIFF: \"1\"`) then skips Cypress entirely and passes.\n- `--new` and `--component-new` (`:391-400`) refuse exactly this case: \"In CI an unread diff must not pass as a pull request that adds no spec.\"\n\n## Proposal\n\n- Have `changedPaths` tell the two cases apart, for example `null` for a diff it failed to read and `undefined` for no diff to read.\n- Have `--component-changed` exit 1 with a \"could not read which paths the pull request changes\" message when `JACKIOH_SMOKE_DIFF=1` and the read failed, as `--new` does.\n- A push, whose HEAD has one parent, still selects nothing and exits 0.\n- `--new` and `--component-new` keep refusing both cases, as they do today.\n- `--smoke` keeps reading both cases as no mapped specs, as it does today.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs`\n- `apps/web/src/net/e2e-smoke-selection.test.ts`\n\n## Acceptance criteria\n\n- [ ] A test runs `--component-changed` with `JACKIOH_SMOKE_DIFF=1` and a git that cannot read (`GIT_DIR` set to an empty temporary directory). It exits 1, with the message on stderr and nothing on stdout.\n- [ ] With `JACKIOH_SMOKE_DIFF` unset and `JACKIOH_CHANGED_PATHS` empty, it still prints nothing and exits 0: the #6013 test at `e2e-smoke-selection.test.ts:206` stays green.\n- [ ] `--new`, `--component-new` and `--smoke` behave as their current tests pin.\n- [ ] `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` and `pnpm exec eslint apps/web e2e` pass.\n\n## Size and risks\n\nSmall: about 20 lines and a test. The trade is the one `--new` already made: a fetch that fails on the runner now turns this job red instead of green, and a rerun clears it. No workflow changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: changedPaths returns undefined on a failed fetch or diff (shard-specs.mjs:351-354), and --component-changed's `?? []` (:384) then selects nothing and exits 0, so ci.yml's e2e component (changed) skips Cypress green; --new already refuses this case (:395-398), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6344: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:52:28Z",
+    "claimed_at": "2026-12-10T09:20:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
