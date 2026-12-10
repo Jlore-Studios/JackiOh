@@ -10668,12 +10668,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T00:14:53Z",
       "stop_requested": false,
-      "strike_log": [
-        "CI still failed after 1 fix(es)",
-        "CI still failed after 2 fix(es)",
-        "CI still failed after 3 fix(es)"
-      ],
-      "strikes": 3,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
