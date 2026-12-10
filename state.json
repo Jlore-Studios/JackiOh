@@ -12245,6 +12245,13 @@
           "claude": "strong"
         }
       }
+    },
+    "6318": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T05:17:47Z",
+      "issue": 6311,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
