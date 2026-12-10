@@ -36,8 +36,10 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         role="img"
         aria-label="Bar and line chart"
         onPointerMove={(event) => {
-          // Nearest row to the pointer; bars and points set their own row directly, this covers the gaps.
-          if (event.target !== event.currentTarget) return;
+          // Nearest row to the pointer. Bars and points set their own row directly, so events bubbling
+          // from them are left alone; this covers the gaps, the line and the labels.
+          const tag = (event.target as Element | null)?.tagName?.toLowerCase();
+          if (tag === "rect" || tag === "circle") return;
           const target = event.currentTarget as unknown as { getBoundingClientRect?: () => { left: number } };
           const left = target.getBoundingClientRect?.().left ?? 0;
           const x = event.clientX - left;

@@ -32,6 +32,16 @@ describe("Chart", () => {
     expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Tue: bar 7, line 3");
   });
 
+  it("follows the pointer along the line itself", () => {
+    render(<Chart rows={ROWS} />);
+    const figure = screen.getByTestId(testids.chart);
+    fireEvent.pointerMove(figure.querySelectorAll("rect")[0] as SVGRectElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Mon: bar 4, line 10");
+    // The line's own events bubble to the figure: moving along it must not freeze the readout.
+    fireEvent.pointerMove(figure.querySelector("polyline") as SVGPolylineElement, { clientX: 250 });
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Wed: bar 2, line 8");
+  });
+
   it("shows the same rows as a table", () => {
     render(<Chart rows={ROWS} />);
     const figure = screen.getByTestId(testids.chart);

@@ -175,8 +175,10 @@ export function usePoll(read: () => Promise<unknown> | unknown, everyMs: number)
         return;
       }
       // Visible re-reads once and the pace starts over, whether it went quiet or only glanced away.
+      // Looking at the tab counts as using it (the site's `game/idle.ts`), so the idle clock restarts too.
       doRead();
       startPoll();
+      armIdle();
       if (wasHidden) showPaused();
     };
 

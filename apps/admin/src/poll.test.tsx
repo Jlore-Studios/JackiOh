@@ -169,6 +169,30 @@ describe("usePoll", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it("counts looking at the tab as using it for the idle clock", async () => {
+    const read = vi.fn(async () => undefined);
+    render(<Harness read={read} />);
+    await advance(2 * EVERY_MS);
+    // Almost idle, then a quick glance away and back (never hidden long enough to go quiet).
+    await advance(IDLE_QUIET_MS - 10_000);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    act(() => {
+      visibility = "hidden";
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await advance(EVERY_MS);
+    await show();
+    // The stale mount-time deadline would pause here; the re-armed clock keeps reading.
+    await advance(20_000);
+    expect(screen.queryByTestId(testids.paused)).toBeNull();
+    const before = read.mock.calls.length;
+    await advance(5 * EVERY_MS);
+    expect(read.mock.calls.length).toBeGreaterThan(before);
+    // But the full idle wait after looking still pauses.
+    await advance(IDLE_QUIET_MS);
+    expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
+  });
+
   it("keeps the socket across a glance away inside the idle wait", async () => {
     const read = vi.fn(async () => undefined);
     render(<Harness read={read} />);
