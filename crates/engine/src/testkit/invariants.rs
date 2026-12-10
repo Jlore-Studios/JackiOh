@@ -74,9 +74,7 @@
 //!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
-//!   I25 while a Black Hole is open, no listed play names a zone in its lane, on either side (R3554000,
-//!      `hole_play_findings`); read off `state.black_hole` and the listing alone. I13's listing; each Duos duel
-//!      runs it.
+//!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -2942,9 +2940,8 @@ pub fn hidden_information_violations(
     found
 }
 
-/// I25 for one seat and state (R3554000): while a Black Hole is open, no `play` in `legal` names a zone in its
-/// lane, on either side (a move or rotation there is no play, and lands to be swallowed). One finding per card
-/// and zone. Reads `state.black_hole` and the listing, no zone or geometry helper.
+/// I25 (R3554000): no `play` in `legal` names a zone in an open Black Hole's lane, either side; one finding per
+/// card and zone. Reads `state.black_hole` and the listing only.
 pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let Some(hole) = state.black_hole else {
         return Vec::new();
@@ -5357,7 +5354,6 @@ impl InvariantMonitor {
                 let mut violations = hidden_information_violations(state, viewer, &view, &legal);
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
-                // I25: and no play the listing offers enters an open Black Hole (R3554000).
                 violations.extend(hole_play_findings(state, viewer, &legal));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));

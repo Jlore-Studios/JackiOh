@@ -190,8 +190,7 @@ mod r3554000_black_hole {
         assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
     }
 
-    /// R3554000: a Stack card, though it may enter an occupied zone (§6.1), is offered no zone in the hole
-    /// (`zones::accepts_stack_card`), and `reduce` refuses a play naming one.
+    /// R3554000: a Stack card is offered no zone in the hole, and `reduce` refuses one.
     #[test]
     fn r3554000_a_stack_card_is_offered_no_zone_in_the_hole() {
         let mut s = board("r3554000-stack", json!({ "hand": [HOLE, PLAIN] }), json!({}));

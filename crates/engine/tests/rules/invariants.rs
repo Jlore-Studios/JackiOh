@@ -7456,8 +7456,7 @@ mod i23 {
     }
 }
 
-/// I25 (R3554000): while a Black Hole is open, a listed play into its lane is a finding naming the card and the
-/// lane; with no hole, or a play into another lane, none.
+/// I25 (R3554000): a listed play into an open hole's lane is a finding.
 mod i25_hole_plays {
     use super::*;
     use jackioh_engine::geometry::BlackHole;
@@ -7497,7 +7496,6 @@ mod i25_hole_plays {
         let found = hole_play_findings(&state, P1, &listing);
         only(&found, &card.id, &["I25", "lane 3", "R3554000", &card.def_id]);
         assert!(!found[0].contains("lane 2"), "{}", found[0]);
-        // The real listing of an honest engine offers the hole nothing.
         assert!(invariant("I25", create_invariant_monitor(&state).hidden(&state)).is_empty());
     }
 }
