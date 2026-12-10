@@ -15622,15 +15622,8 @@
       "taken_asks": []
     },
     "6387": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48589350140",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-10T16:21:53Z",
-        "until": "2026-12-10T16:51:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T16:21:40Z",
         "difficulty": "medium",
@@ -15649,10 +15642,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"blocks_between\", \"path\": \"crates/server\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/social/watch.rs\", \"offset\": 150, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/social/recent.rs\", \"offset\": 25, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/pg.rs\", \"offset\": 8120, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/fake.rs\", \"offset\": 4400, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/tests/store/contract.rs\", \"offset\": 7885, \"limit\": 45}\n- Grep: {\"pattern\": \"RECENT_OPPONENTS_SCAN|RECENT_OPPONENTS_MAX\", \"path\": \"crates/server/src/config.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"blocks\\\\.between|blocks_between|fn joins\", \"path\": \"/home/runner/work/_temp/work/item-6387\", \"glob\": \"!target/**\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/pg.rs\", \"offset\": 10135, \"limit\": 25}\n- Grep: {\"pattern\": \"presence_last_seen|profiles_get_many\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/store.rs\", \"output_mode\": \"content\", \"-A\": 3}\n- Grep: {\"pattern\": \"fn profiles_get_many|fn presence_last_seen\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/pg.rs\", \"output_mode\": \"content\", \"-A\": 25}\n- Grep: {\"pattern\": \"fn joins\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db\", \"output_mode\": \"content\", \"-A\": 6}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/src/db/store.rs\", \"offset\": 2840, \"limit\": 20}\n- Grep: {\"pattern\": \"blocks[._]between\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates\", \"glob\": \"**/tests/**\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"R2990003|spectator_emote\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/tests\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/crates/server/tests/api/friends.rs\", \"offset\": 790, \"limit\": 60}\n- Grep: {\"pattern\": \"r2990003|R2990003|blocks\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/tests/actor/watch.rs\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"recent\", \"path\": \"/home/runner/work/_temp/work/item-6387/crates/server/tests\", \"output_mode\": \"files_with_matches\", \"-i\": true}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6387/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Signature and semantics.** `Tx::blocks_with(&mut self, blocker: &str, candidates: &[String]) -> St\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One crate (crates/server): a store helper on two backends plus two call sites and tests; no engine, AI, migration, cross-crate contract, or ~40 files, so none of the hard lines hold.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-10T16:10:17Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -15665,9 +15657,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T15:37:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48589350140",
+      "run_id": "pending:a19fc291-1796920001",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T16:10:17Z",
+      "started_at": "2026-12-10T16:27:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16033,9 +16025,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T16:26:25Z",
+    "at": "2026-12-10T16:27:47Z",
     "url": "",
-    "what": "review #6391 on muse-4"
+    "what": "build #6387 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T15:56:40Z",
