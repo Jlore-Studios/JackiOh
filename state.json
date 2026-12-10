@@ -15543,6 +15543,8 @@
       "suggestion": true
     },
     "6389": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T12:43:56Z",
@@ -15556,8 +15558,11 @@
         "trail": "2, $13, $14}' | head -6\", \"description\": \"Check what is running\"}\n- Bash: {\"command\": \"pkill -f 'deps/jackioh-9393645151f79451 r4583000'; sleep 2; ps aux | grep -c '[d]eps/jackioh-9393645151f79451'\", \"description\": \"Stop auto-backgrounded band test\"}\n- tool error: Exit code 144\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; cargo test -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts r4583000 > /tmp/bands.out 2>&1; echo EXIT $?; grep -E '^test |t\u2026\n- said: Status: the deal screen and the Assault band tests (`r4583000`) are both running in the background. Meanwhile, checking whether `classify` can run locally.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; git rev-parse --short origin/main 2>&1; git merge-base HEAD origin/main 2>&1 | cut -c1-9\", \"description\": \"Check origin/main availability\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; timeout 1200 ${CARGO_TARGET_DIR:-target}/release/jackioh classify --base origin/main --claims --parent-bin /tmp/control-jackioh 2>&1 | tail -30\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; ${CARGO_TARGET_DIR:-target}/release/jackioh classify --base origin/main --claims --parent-bin /tmp/control-jackioh >/dev/null 2>&1; echo EXIT $\u2026\n- said: `classify`, `patches check` and `catalog check` are clean. Waiting on the band tests.\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/bchjr4jaw.output 2>/dev/null; do sleep 10; done; cat /tmp/claude-\u2026\n- Bash: {\"command\": \"ps aux | grep -E 'deps/|branch-jackioh|control-jackioh' | grep -v grep | awk '{print $3, $10, $11, $12, $13}' | head; cat /tmp/bands.out | grep -E '^test |running' | head\", \"description\"\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/bchjr4jaw.output; cd /home/runner/work/_temp/work/item-5868; git status --porcelain\u2026\n- said: Assault bands pass, 7 of 7, and the generated wire files are unchanged. Next: the WASM build and the tutorial and practice web tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; echo \\\"- bands r4583000 7/7 ok; run tests 156 ok; classify/patches/catalog/spec check ok. running build-wasm + web tests\\\" >> .bot-notes.md; (s\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/bupnal0e1.output 2>/dev/null; do sleep 10; done; cat /tmp/claude-\u2026\n- Bash: {\"command\": \"tail -5 /tmp/wasm.out; tail -5 /tmp/web.out 2>/dev/null; ps aux | grep -E 'vitest|wasm|rustc|arena' | grep -v grep | awk '{print $3, $10, $11, $12, $13}' | head\", \"description\": \"Check w\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/bupnal0e1.output 2>/dev/null; do sleep 10; done; cat /tmp/claude-\u2026\n- Bash: {\"command\": \"grep -E 'Test Files|Tests |FAIL' /tmp/web.out | head\", \"description\": \"Web test summary\"}\n- said: Web tests: 47 files and 620 tests passed. Only the screen is left.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; echo \\\"- web tutorial/practice: 47 files 620 tests ok. waiting for screen\\\" >> .bot-notes.md; wc -c /tmp/screen.out /tmp/screen.err\", \"descript\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/byln3cxmf.output 2>/dev/null; do sleep 15; done; cat /tmp/claude-\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/byln3cxmf.output 2>/dev/null; do sleep 15; done; tail -30 /tmp/cl\u2026\n- Bash: {\"command\": \"ps aux | grep -E 'arena|agent' | grep -v grep | awk '{print $3, $10, $11, $12}' | head -3; uptime\", \"description\": \"Check arena is alive\"}\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/byln3cxmf.output 2>/dev/null; do sleep 15; done; tail -30 /tmp/cl\u2026\n- Bash: {\"command\": \"until grep -q '^EXIT' /tmp/claude-1001/-home-runner-work--temp-work-item-5868/483ae28c-513e-4cb8-bd6f-b04eef80d3a7/tasks/byln3cxmf.output 2>/dev/null; do sleep 15; done; tail -30 /tmp/cl\u2026\n- Bash: {\"command\": \"tail -c 3000 /tmp/screen.out | tail -5 | cut -c1-1500; grep -c '' /tmp/screen.out; tail -5 /tmp/screen.err | cut -c1-500\", \"description\": \"Read screen tally\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; python3 - <<'EOF'\\ndef edit(p, pairs):\\n s=open(p).read()\\n for old,new in pairs:\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n ope\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; cargo fmt && cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | grep -E '^(error|warning)' -A6 | \u2026\n- said: All green. One more check: whether `crates/tools`' acceptance scans cover AI config constants.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; grep -n 'ai/src/config.rs\\\\|AI_TURN_HOOK_PROBE_NODES\\\\|PROBE_NODES' crates/tools/tests/*.rs crates/tools/src/*.rs 2>/dev/null | head; grep -rn \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; git status --short; git diff --stat; grep -n 'TMPDBG\\\\|probe_one\\\\|probe_open_board_grid\\\\|DBG' -r crates/ai | head; git worktree list | head\",\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5868; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Goal')\\ns=s[:i]+'''## State\\n\\n- Run 3: DONE, repo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Hard's search scores a just-played Phantom Shipyard below the plays beside it, so it still never plays the card\"} --> Hard now plays Phantom Shipyard (S+ #157) on both faces, and R5156000's price fix is kept. **This was built on the default answer, opti\u2026"
       },
       "issue": 5868,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T15:41:23Z",
         "from_run": "48548647176",
         "gates": [
           {
@@ -15663,7 +15668,11 @@
         "source": "build",
         "until": "2026-12-10T16:09:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-10T15:39:34Z",
+      "run_id": "pending:ce31661c-1796917222",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16419254540,
@@ -15681,6 +15690,9 @@
         "provider": "claude-8",
         "run": "48548647176"
       },
+      "started_at": "2026-12-10T15:41:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -15694,9 +15706,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T15:20:40Z",
+    "at": "2026-12-10T15:41:23Z",
     "url": "",
-    "what": "plan #6384 on claude-7"
+    "what": "review #6389 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T15:06:17Z",
