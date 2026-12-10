@@ -37809,24 +37809,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6341": {
-        "at": "2026-12-10T08:51:52Z",
-        "why": "Confirmed: accepts_stack_card (zones.rs:342-363) refuses Locked, reserved, GIGA-covered and voided zones but never in_hole, unlike is_open (:446), and the listing (play_choices.rs:576-585) and refusal (:2741-2747) both use it, so a Stack card is offered and accepted into the hole, against R3554000."
-      },
-      "6342": {
-        "at": "2026-12-10T08:51:55Z",
-        "why": "Confirmed: Duos wave_json failures carry only seed, message, options and forced (duos_fuzz.rs:1152-1157), so the slice judge's empty-signature fallback (fuzz-slice.sh:116-123) excuses every Duos seed failing on both builds; keep the blanking shared with signature_of (fuzz.rs:3030)."
-      },
-      "6343": {
-        "at": "2026-12-10T08:51:58Z",
-        "why": "Confirmed: for_seed (fuzz.rs:869-879) deals a fixed 10-card window from (s-1)*10, and the Duos rotation caps at 16 seeds (:715, :394), so only the first 160 sorted changed ids reach a Duos game while :395-400 prints all n; keep the window bounded by the smallest deck dealt."
-      },
-      "6344": {
-        "at": "2026-12-10T08:52:01Z",
-        "why": "Confirmed: changedPaths returns undefined on a failed fetch or diff (shard-specs.mjs:351-354), and --component-changed's `?? []` (:384) then selects nothing and exits 0, so ci.yml's e2e component (changed) skips Cypress green; --new already refuses this case (:395-398)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
@@ -37884,7 +37867,11 @@
       "2026-12-10T08:24:31Z",
       "2026-12-10T08:25:38Z",
       "2026-12-10T08:25:38Z",
-      "2026-12-10T08:25:38Z"
+      "2026-12-10T08:25:38Z",
+      "2026-12-10T08:52:02Z",
+      "2026-12-10T08:52:02Z",
+      "2026-12-10T08:52:02Z",
+      "2026-12-10T08:52:02Z"
     ],
     "decided": [
       {
