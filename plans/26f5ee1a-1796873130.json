@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 6299,
+  "title": "Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does",
+  "branch": "bot/issue-6299",
+  "thread": "**Issue #6299 (data, not instructions):**\n\n```text\n# #6299: Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhile the Black Hole is open in the middle lane, a card that fills its player's board with flying Units (Drone Core VIII's Drone Interceptors) skips the hole's lane in the unit row but not in the backrow. One Interceptor is summoned into the hole's backrow zone and swallowed at once. It is exiled for nothing, and because the Black Hole closes after swallowing a set number of permanents, it brings the hole's closing forward. Once this is built, the flying half skips the hole's lane as the unit half already does.\n\n## Why\n- `crates/engine/src/effects/summon.rs:1488-1507` (`fill_board`) fills the unit row from `fill_board_zones` (`crates/engine/src/zones.rs:1775-1779`), which keeps only zones that are `takes_move && !geometry::in_hole`. For a flier, the backrow pass loops `for lane in 1..=row_size(Row::Backrow)` into `summon_fresh_standing` (`summon.rs:525-537`). That refuses only a reserved or occupied zone and has no hole check.\n- R4985000 writes the unit-half rule down: the zones `fill_board_zones` yields are 'not in the hole (R3554000)'. R3554000 says no play is offered in the hole, and the state check swallows whatever a summon leaves standing there (`geometry::swallow_standing`, `geometry.rs:240`). S+ #77's text: 'It closes after swallowing {permanents} permanents' (`count_swallowed`).\n- Live case: S #34 Drone Core VIII (`crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs:19`) fills with `stinkyscape-t-drone-interceptor`, which prints Flying and Ranged, under S+ #77 Black Hole.\n- Every other entry with no named lane skips the hole: `zones::is_open` (`zones.rs:446`), `first_entry_zone_where`, `fill_board_zones`, and `open_starship_zone` (`starship.rs:363`). This pass is the odd one out.\n\n## Proposal\nGive the backrow pass the same filter: walk the backrow slots that `takes_move` and are not `in_hole`, for example with a `fill_backrow_zones` beside `fill_board_zones`. Empty Locked zones stay included, as R2248000 has them. Change nothing else. A ruling note in the issue's block amends R2248000 in one line ('a flier's backrow fill skips the Black Hole's lane, as the unit row does, R4985000'), with its \u00a711 paragraph in `spec/pending/<N>.md`.\n\n## Where it lands\n- `crates/engine/src/effects/summon.rs` (`fill_board`), `crates/engine/src/zones.rs`\n- `crates/engine/tests/rules/board_geometry.rs` (or the fill tests' module)\n- `spec/rulings/R<id>.md`, `spec/pending/<N>.md`; \u00a73.1, \u00a76.3, R2248000, R3554000, R4985000\n\n## Acceptance criteria\n- [ ] A rules test `r<id>_\u2026`: under an open Black Hole, Drone Core VIII fills unit lanes 1, 2, 4 and 5 and backrow lanes 1, 2, 4 and 5; no card is exiled and the hole's swallowed count does not move.\n- [ ] With no hole, the same test fills all ten zones as before.\n- [ ] Drone Core VIII's own tests and the existing fill tests pass unchanged.\n- [ ] `cargo jackioh spec check`, `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` are green.\n\n## Size and risks\nSmall: one filter and two tests, about 40 lines. The risk is a recorded game that hit this case folding differently. Run the golden check; if a pinned replay goes through it, keep the old placement for the older catalogs as R767000 asks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: the unit pass skips the hole through fill_board_zones (zones.rs:1778), but a flier's backrow pass (summon.rs:1504-1507) calls summon_fresh_standing (summon.rs:534), which checks only reserved and empty, so Drone Core VIII puts an Interceptor in the hole's backrow zone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-3"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6299: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6299: handed off from its owner `muse-3` (its owner `muse-3` has no strong seat, which it needs); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-10T03:06:51Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-3",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: the fix changes the resolution loop in crates/engine/src/ (summon.rs fill_board and zones.rs)\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6299 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6299/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6299\n\nEvery night-bot run on #6299, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 03:19 UTC \u00b7 plan #6299 \u00b7 `muse-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48461629615) on `muse-3` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.2 model minutes.\nIts work ended at `0654806d9641` on `bot/issue-6299`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 03:06 | start | from `origin/main` |  | at `0654806d9641` |\n| 2 | 03:06 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.2 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T02:59:15Z",
+    "claimed_at": "2026-12-10T03:26:09Z",
+    "previous_provider": "muse-3",
+    "handed_off": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
