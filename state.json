@@ -487,8 +487,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -526,6 +526,7 @@
     },
     "clippy": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -602,6 +603,7 @@
     },
     "rustfmt": {
       "recent": [
+        false,
         false,
         false,
         false,
