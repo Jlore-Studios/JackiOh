@@ -11677,6 +11677,15 @@
       "failures": 0,
       "feedback_since": "2026-12-10T05:36:01Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T06:06:32Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "- CI fix: after merging main, Db::Pg has 2 fields; match_export.rs test now matches `Db::Pg(..)`. fmt, clippy -p server, match_export tests pass.\n",
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"grep -rn \\\"Db::Pg(\\\" crates/server/tests/store/match_export.rs; grep -rn \\\"Db::Pg(\\\" crates/server/tests | head\"}\n- Bash: {\"command\": \"sed -i '33s/Db::Pg(_)/Db::Pg(..)/' crates/server/tests/store/match_export.rs && cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3 && cargo t\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- CI fix: after merging main, Db::Pg has 2 fields; match_export.rs test now matches `Db::Pg(..)`. fmt, clippy -p server, match_export tests pass.\\nEOF\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them\"} --> ## What changed and why When the server finds an online\u2026"
+      },
       "interruptions": 0,
       "issue": 6295,
       "kind": "revise",
