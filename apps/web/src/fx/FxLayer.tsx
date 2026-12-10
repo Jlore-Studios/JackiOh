@@ -181,7 +181,11 @@ export function FxLayer({ queue, view, latest, paused = false, seams }: FxLayerP
   const bigMoments = settings.bigMoments;
   // Stryker disable next-line ObjectLiteral,LogicalOperator: the next line overwrites this first value in the same render, before anything reads it
   const live = useRef({ enabled, still, intensity, lookup, seams, view, latest: latest ?? view, bigMoments });
-  live.current = { enabled, still, intensity, lookup, seams, view, latest: latest ?? view, bigMoments };
+  // What the runner's listener reads (planEnv, markMana) is synced after commit, before the
+  // director and subscription effects below, so a render React discards never leaves values behind.
+  useLayoutEffect(() => {
+    live.current = { enabled, still, intensity, lookup, seams, view, latest: latest ?? view, bigMoments };
+  });
 
   const planEnv = (): FxPlanEnv => {
     const current = live.current;

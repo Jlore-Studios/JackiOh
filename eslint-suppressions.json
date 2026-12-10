@@ -1,9 +1,4 @@
 {
-  "apps/web/src/fx/FxLayer.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
   "apps/web/src/game/deckbuilder/DeckWorkshop.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
