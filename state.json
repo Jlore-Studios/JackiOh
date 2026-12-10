@@ -15318,16 +15318,12 @@
     "what": "revise #6361 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T13:12:45Z",
+    "at": "2026-12-10T13:25:21Z",
     "notes": [
-      "#6361: `rust (test tools, wasm 3/4)` red in CI run 48542682756; stopped the rest of it; queued a CI fix",
-      "#6346: green and waiting for a person to merge it, so `claude-1` gives up its claim on it",
-      "delivered revise #6355 on claude-3 (run 48545421749): built",
-      "delivered review #6360 on muse-3 (run 48540846564): approved",
-      "started review #6355 on claude-3 (run 48554559259)",
-      "started revise #6361 on claude-8 (run 48554746822)",
-      "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (36 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6363: `db (store contract)` red in CI run 48544750395; its other early jobs have until 2026-12-10T13:26:39Z to report",
+      "#6362: `rust (test tools, wasm 3/4)` red in CI run 48544583258; its other early jobs have until 2026-12-10T13:26:58Z to report",
+      "delivered review #6358 on muse-1 (run 48553120886): approved",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (60 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -16033,7 +16029,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T13:12:45Z",
+  "loop_tick": "2026-12-10T13:25:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
