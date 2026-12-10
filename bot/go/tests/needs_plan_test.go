@@ -258,18 +258,6 @@ func TestNeedsPlan_AnUncappedAccountPlansAsManyItemsAtOnceAsItsLanes(t *testing.
 	assertEqual(t, difficultySeatAt(t, third, "plan"), difficultySeat{"claude-3", "sonnet", "medium"})
 }
 
-// A fullsend part waits on its plan for a medium subscription (Muse) to build it, so the lane
-// plans it before an older, harder item that is no part.
-func TestNeedsPlan_TheLanePlansFullsendPartsBeforeTheRest(t *testing.T) {
-	gh := fakes.NewFakeGitHub()
-	ctx := needsPlanLaneCtx(gh, needsPlanLane{Machine: []string{}, Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_3")})
-	difficultyQueue(gh, ctx, 3, false, "difficulty:hard")
-	difficultyQueue(gh, ctx, 4, false)
-	flowUpdateItem(ctx, 4, pyjson.New("onto", "bot/issue-9", "part_of", 9))
-	planned := flowMake(ctx)
-	needsPlanIs(t, planned, []string{"action", "number"}, "plan", 4)
-}
-
 // A capped subscription counts its plans against its own lanes (#695), and has as many as its
 // 5-hour cap in force allows (`lanes_by_cap`, #2748). claude-1 has two in its hours (its 100%
 // cap): while it builds one item it plans another, and holding both it takes nothing more.

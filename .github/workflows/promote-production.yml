@@ -610,7 +610,8 @@ jobs:
           SITE_NAME: production
           BRANCH: _production
           PRIORITY: "true"
-          ASSIGNEES: jgoetzmann,MaxGoetzmann
+          # Who it is assigned to as it opens (#6078, #6164, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ACTION: ${{ steps.verdict.outputs.action }}
           WHY: ${{ steps.verdict.outputs.why }}

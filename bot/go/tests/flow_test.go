@@ -339,25 +339,33 @@ func TestFlow_EitherQueueLabelOnEitherKindOfThread(t *testing.T) {
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number")}, []any{"revise", 9})
 }
 
-func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
+// Surveys go on while lanes stand spare, each asking for `suggestions.per_survey` (4) where the window
+// holds them, until `suggestions.max_open` (20) suggestions await a verdict (#6293): with 19 awaiting, one
+// more survey still asks for 4; with 20, none starts unless forced.
+func TestFlow_SuggestionsWhenIdleUntilTheJudgeFallsBehind(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig(testsupport.Config{Env: crossAll})})
-	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen-1; n++ { // room for one more
+	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen-1; n++ { // one short of the pause
 		gh.AddIssue(n, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	}
 	assertEqual(t, flowMake(ctx).Get("action"), "none") // no tick has seen the lanes spare yet
 	testsupport.IdleFor(ctx)
 	planned := flowMake(ctx)
-	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 1})
+	assertEqual(t, []any{planned.Get("action"), planned.Get("count")}, []any{"suggest", 4})
 	assertEqual(t, dig(t, ctx.Store.Load(), "suggest", "idle_since"), clock.ISO(ctx.Now()))
 	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "in_progress"))
-	assertEqual(t, flowMake(ctx).Get("action"), "none")
-	// Once it has ended, with the lanes spare still and the cap not full, the next is due at once
+	// While it runs, the next area's survey starts beside it: nothing shares out a room between them.
+	second := flowMake(ctx)
+	assertEqual(t, []any{second.Get("action"), second.Get("count")}, []any{"suggest", 4})
+	assertTrue(t, second.Get("area") != planned.Get("area"), "another area")
+	// Once it has ended, with the lanes spare still and the judge keeping up, the next is due at once
 	// (`suggestions.idle_minutes` is 0, #3659).
 	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "completed"))
 	assertEqual(t, flowMake(ctx).Get("action"), "suggest")
-	gh.AddIssue(20+ctx.Cfg.SuggestionsMaxOpen-1, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)}) // the last
-	assertTrue(t, plan.SuggestionPlan(ctx, &plan.Lanes{Limit: 3}, true, "") == nil, "suggestion_plan is None")
+	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "completed"))
+	gh.AddIssue(20+ctx.Cfg.SuggestionsMaxOpen-1, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)}) // the 20th
+	assertEqual(t, plan.SuggestionsDue(ctx, ctx.Store.Load(), false, 1), 0)
+	assertEqual(t, plan.SuggestionsDue(ctx, ctx.Store.Load(), true, 1), 4) // a person's `/harness suggest` still runs
 }
 
 // An item's own run's approval ships it (#2748): claude-1 builds it, its own reviewer approves,
@@ -719,9 +727,11 @@ func TestFlow_ARevisionTheReviewerRejectsGoesToItsFinal(t *testing.T) {
 	assertEqual(t, h.gh.AutoMerge, map[string]string{})
 }
 
-func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
+// A survey opens what it asked for (`suggestions.per_survey`, 10 here), however many already await a
+// verdict (#6293): with 19 open and 11 ideas found, it opens 10.
+func TestFlow_SuggestionsOpenWhatTheSurveyAskedFor(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
-	for n := 20; n < 20+h.ctx.Cfg.SuggestionsMaxOpen-9; n++ { // room for nine more
+	for n := 20; n < 20+h.ctx.Cfg.SuggestionsMaxOpen-1; n++ {
 		h.gh.AddIssue(n, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	}
 	ideas := []string{}
@@ -731,15 +741,15 @@ func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
 	text := "<!-- suggestions: [" + strings.Join(ideas, ",") + "] -->"
 	testsupport.IdleFor(h.ctx)
 	planned, result := h.night(workFake(map[string]any{"suggest": workReviewer(text)}))
-	assertEqual(t, planned.Get("count"), 9)
-	assertEqual(t, len(result.List("suggestions")), 9)
+	assertEqual(t, planned.Get("count"), 10)
+	assertEqual(t, len(result.List("suggestions")), 10)
 	made := []*pyjson.Object{}
 	for _, thread := range h.gh.Threads.Values() {
 		if flowThreadLabels(thread)[config.LabelSuggestion] && pyjson.Equal(thread.Get("user"), fakes.Bot) {
 			made = append(made, thread)
 		}
 	}
-	assertEqual(t, len(made), 9)
+	assertEqual(t, len(made), 10)
 	assertIn(t, "The judge decides it as it opens", made[0].Str("body"))
 	assertNotIn(t, "Comment `approve`", made[0].Str("body"))
 }

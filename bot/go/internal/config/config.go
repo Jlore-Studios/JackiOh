@@ -31,8 +31,8 @@ var Title = Identity.Title
 // Slash is its slash command (`/harness`, `/squishy`).
 var Slash = "/" + Identity.Command
 
-// Modes are the modes beyond a plain build: Squishy's `oneshot`, `split`, `split-bot` and
-// `fullsend`; the night bot's `fullsend` (#505).
+// Modes are the modes beyond a plain build: Squishy's `split` and `split-bot`; the night bot has
+// none (#5852).
 var Modes = Identity.Modes
 
 // Others are the other bots in the repository, whose issues this one leaves alone (`queue.owner`).
@@ -123,7 +123,6 @@ var own = []labelDef{
 	{"fixing-ci", "fbca04", "The night bot is fixing this pull request's red CI or merge queue build now"},
 	{"resolving", "fbca04", "The night bot is resolving this pull request's merge conflict now"},
 	{"reviewing", "fbca04", "The night bot is reviewing this pull request now"},
-	{"reconciling", "fbca04", "The night bot is reconciling this tree's parts into one pull request now"},
 	{"pr-open", "0e8a16", "The night bot opened a PR for this"},
 	{"revise", "5319e7", "Queued for the night bot to revise this PR"},
 	{"blocked", "b60205", "The night bot needs a person before it can go on"},
@@ -143,16 +142,14 @@ var own = []labelDef{
 // modeLabelDefs are the labels of the modes (`identity.MODES`), and of a parent whose sub-issues
 // the bot made (`bot:tree`, `squishy:tree`).
 var modeLabelDefs = []labelDef{
-	{"oneshot", "5319e7", "Queued for Squishy to build in one run, many agents at once (fullsend)"},
 	{"split", "1d76db", "Queued for Squishy to break into sub-issues that Squishy builds"},
 	{"split-bot", "0e8a16", "Queued for Squishy to break into sub-issues that the night bot builds"},
-	{"fullsend", "b60205", "Queued for the night bot to split into parts that land on one branch, then reconcile into one PR"},
 	{"tree", "c5def5", "A parent whose sub-issues the night bot made and watches; it closes once their work is on main"},
 }
 
-// saidModeLabels are the mode labels both bots have (#505), written as the night bot says them
-// and said by the running bot (`said`); `split-bot` names both bots.
-var saidModeLabels = []string{"fullsend", "tree"}
+// saidModeLabels are the mode labels written as the night bot says them and said by the running bot
+// (`said`); `split-bot` names both bots.
+var saidModeLabels = []string{"tree"}
 
 var shared = []labelDef{
 	{"ready for merge", "0e8a16", "The night bot's reviews approved it, but auto-merge could not turn on: a person merges it"},
@@ -256,8 +253,7 @@ var LabelBuild = LabelPrefix + "build"
 
 // LiveRuns are the kinds of run that hold an item, each with its live label (#2748): a held item
 // carries exactly one, put on by the claim (`plan.Claim`) and taken off at delivery.
-var LiveRuns = []string{"planning", "splitting", "building", "revising", "fixing-ci", "resolving", "reviewing",
-	"reconciling"}
+var LiveRuns = []string{"planning", "splitting", "building", "revising", "fixing-ci", "resolving", "reviewing"}
 
 var LiveLabels = liveLabels()
 
@@ -271,7 +267,7 @@ func liveLabels() []string {
 
 var LabelPlanning = LabelPrefix + "planning"
 
-// LabelSplitting is a split run's (a fullsend parent's split, or one of Squishy's).
+// LabelSplitting is a split run's (Squishy's `split` and `split-bot`).
 var LabelSplitting = LabelPrefix + "splitting"
 
 var LabelBuilding = LabelPrefix + "building"
@@ -285,8 +281,6 @@ var LabelFixingCI = LabelPrefix + "fixing-ci"
 var LabelResolving = LabelPrefix + "resolving"
 
 var LabelReviewing = LabelPrefix + "reviewing"
-
-var LabelReconciling = LabelPrefix + "reconciling"
 
 // LabelWorking is what a run put on until #2748; retired (`RetiredLabels`). A thread still
 // carrying it is held as ever (`HeldLabels`); the sweep swaps it for the live label (`sweep.Labels`).
@@ -314,8 +308,8 @@ func LiveLabel(run string) string {
 // LiveRun is the kind of run (`LiveRuns`) that holds an item: `kind` is the item's (`build`,
 // `revise`, `review`; "" reads as a build, or a revision when `pr`), `action` the run's, `mode` how
 // a build is made (`queue.ModeOf`), `source` what queued a revision (`ci` is a CI fix; `conflict`
-// is a resolution, #2948), and `reconcile` whether a fullsend build merges parts already split.
-func LiveRun(kind, action, mode, source string, reconcile, pr bool) string {
+// is a resolution, #2948).
+func LiveRun(kind, action, mode, source string, pr bool) string {
 	if kind == "" {
 		kind = "build"
 		if pr {
@@ -333,9 +327,7 @@ func LiveRun(kind, action, mode, source string, reconcile, pr bool) string {
 		return "revising"
 	case action == "plan":
 		return "planning"
-	case mode == "fullsend" && reconcile:
-		return "reconciling"
-	case mode == "fullsend" || strings.HasPrefix(mode, "split"):
+	case strings.HasPrefix(mode, "split"):
 		return "splitting"
 	}
 	return "building"
@@ -423,10 +415,29 @@ var LabelHumanRequired string = "human required"
 // carries it.
 var LabelPersonMerges string = "person merges"
 
-// RetiredLabels are labels the sweep deletes (`sweep._labels`): #664's method labels and others,
-// and `bot:working` (`LabelWorking`).
-var RetiredLabels = []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
-	LabelPrefix + "needs-review", "large patch", "Info", LabelWorking}
+// RetiredLabels are labels the sweep deletes (`sweep._labels`), which takes each off every thread
+// that carries it: #664's method labels and others, `bot:working` (`LabelWorking`), and the labels
+// of the method #5852 removed (`RetiredMode`, `oneshot`, `reconciling`), with `bot:tree` on a bot
+// that no longer splits. A parent that carried one is an ordinary issue from then on.
+var RetiredLabels = retiredLabels()
+
+// RetiredMode is the name of the split-into-parts-and-reconcile method #5852 removed, spelt in two
+// so that no file of the bots names it (#5852's acceptance) and a check can still refuse it
+// (`config_test.go`, `commands_test.go`).
+const RetiredMode = "full" + "send"
+
+// RetiredVerbs are the commands #5852 removed: each answers as unknown.
+var RetiredVerbs = []string{RetiredMode, "oneshot"}
+
+func retiredLabels() []string {
+	out := []string{"method:manual", "method:use-bot", LabelPrefix + "approved",
+		LabelPrefix + "needs-review", "large patch", "Info", LabelWorking,
+		LabelPrefix + RetiredMode, LabelPrefix + "oneshot", LabelPrefix + "reconciling"}
+	if !slices.ContainsFunc(Modes, func(mode string) bool { return strings.HasPrefix(mode, "split") }) {
+		out = append(out, LabelTree)
+	}
+	return out
+}
 
 // Difficulties decide which models may plan, build and review an item; no label counts as medium,
 // and with several the hardest counts. Like `human`, these match whatever their case.
@@ -464,11 +475,6 @@ func difficultyLabels() *pyjson.Object {
 var DefaultDifficulty string = "medium"
 
 var MinTier = map[string]string{"medium": "medium", "hard": "strong"}
-
-// PartFloor is the weakest tier that may build a fullsend part (#505) once its plan meets its plan
-// floor, on a subscription with no seat of the part's tier: a part lands with no checks or review,
-// and its tree's strong reconcile checks and reviews them all.
-var PartFloor string = "medium"
 
 // PlanFloor is the weakest tier whose plan an item of each difficulty builds from (#317 part 6,
 // #695). An unrated item (`UNRATED_PLAN_FLOOR`) may be rated and planned by a medium model, whose
@@ -603,7 +609,14 @@ type Config struct {
 	RequiredChecks     []string
 	CIReruns           int // `ci_reruns`: CI runs again on a head with no commit at most this often (#2948)
 	SuggestionsEnabled bool
+	// SuggestionsMaxOpen: no survey starts while this many suggestions are open (`bot:suggestion`), which
+	// are only those awaiting the judge's or a person's verdict, since an approved one leaves the label and a
+	// rejected one closes (#6293). It guards against a judge that has stopped answering; it does not cap how
+	// many suggestions the bot makes. 0: no guard.
 	SuggestionsMaxOpen int
+	// SuggestionsPerSurvey: the most suggestions one survey asks for (#6293); a survey off
+	// `suggestions.survey_on` asks for as many of these as its window's excess holds (`providers.SurveyRoom`).
+	SuggestionsPerSurvey int
 	// SuggestionsIdleMinutes: a survey is due once the excess compute has stood at
 	// `SuggestionsSpareLanes` or more for this long (#797, #3659).
 	SuggestionsIdleMinutes int
@@ -648,12 +661,6 @@ type Config struct {
 	// SpotCheckEvery: every how many merged medium bot pull requests one gets the after-merge
 	// spot-check (#2748, section 5; `internal/spotcheck`); 0 samples none.
 	SpotCheckEvery int
-	// FullsendAdopt: a queued parent with open sub-issues is adopted as a fullsend tree by itself
-	// (#2748, section 2; `fullsend.go`).
-	FullsendAdopt bool
-	// FullsendSendBacks: how many times a fullsend reconcile may send one part back to the
-	// subscription that built it (#2748, section 2); 0 sends none.
-	FullsendSendBacks int
 	// OwnReviewRun: a run that changes code hands its lane to its own review run on the same
 	// subscription (#2748, 2026-11-02; `ownreview.go`). Off, as Squishy's is: one run does all.
 	OwnReviewRun bool

@@ -18,11 +18,11 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
-// Names are the prompts: "system", "plan", "build", "fix", "revise", "review", "suggest",
-// "oneshot", "split", "reconcile", `spotcheck` (#2748), `judge` (`suggestions.auto_approve`) and `rubric`,
-// the rubric `suggest` and `judge` share, which each takes as its `$$rubric` (`Fragment`, #5784).
-var Names = []string{"system", "plan", "build", "fix", "revise", "review", "suggest", "oneshot", "split",
-	"reconcile", "spotcheck", "judge", "rubric"}
+// Names are the prompts: "system", "plan", "build", "fix", "revise", "review", "suggest", "split",
+// `spotcheck` (#2748), `judge` (`suggestions.auto_approve`) and `rubric`, the rubric `suggest` and `judge`
+// share, which each takes as its `$$rubric` (`Fragment`, #5784).
+var Names = []string{"system", "plan", "build", "fix", "revise", "review", "suggest", "split", "spotcheck",
+	"judge", "rubric"}
 
 // Fragment is a prompt file's text for another prompt to take in: without its first line when that is its
 // `<!-- version: n -->` comment, and without the blank lines around it.

@@ -69,7 +69,7 @@ func TestSettle_TheLabelsAreWhereTheyBelong(t *testing.T) {
 		assertTrue(t, len([]rune(pyjson.Str(pyjson.List(config.Labels.Get(name))[1]))) <= config.LabelDescriptionMax)
 	}
 	assertEqual(t, []string{config.LabelResolving, config.LabelWaitingTurn}, []string{"bot:resolving", "bot:waiting-turn"})
-	assertEqual(t, config.LiveRun("revise", "revise", "", "conflict", false, true), "resolving")
+	assertEqual(t, config.LiveRun("revise", "revise", "", "conflict", true), "resolving")
 	assertIn(t, config.LabelResolving, config.LiveLabels)
 	assertTrue(t, config.IsLive(setOf(config.LabelResolving)))
 	assertFalse(t, config.IsLive(setOf(config.LabelWaitingTurn)))

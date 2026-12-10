@@ -386,9 +386,9 @@ func TestOwnReview_ARevisionAPersonAskedForChainsItsOwnReviewToo(t *testing.T) {
 }
 
 // A conflict on a cleared change keeps its rule: its own run's reviewer reviews the resolution
-// in the run, so the clearance can carry, and no own review run follows. A fullsend part chains
-// nothing either, and a person's pull request neither (its reviewer must be in its run).
-func TestOwnReview_AConflictCarryAPartAndAPersonsPullRequestDoNotChain(t *testing.T) {
+// in the run, so the clearance can carry, and no own review run follows. A split chains nothing
+// either, and a person's pull request neither (its reviewer must be in its run).
+func TestOwnReview_AConflictCarryASplitAndAPersonsPullRequestDoNotChain(t *testing.T) {
 	cfg := testsupport.MakeConfig(testsupport.Config{Machine: testsupport.Machine})
 	assertTrue(t, cfg.OwnReviewRun)
 	muse := cfg.Pool.Get("muse")
@@ -396,35 +396,20 @@ func TestOwnReview_AConflictCarryAPartAndAPersonsPullRequestDoNotChain(t *testin
 		Build: cfg.Pool.BestSeat(muse, "medium"), Review: cfg.Pool.BestSeat(muse, "medium")}
 	revise := queue.NewCandidate(13, "revise", "", false, "")
 	bot := map[string]bool{config.LabelPR: true}
-	assertTrue(t, plan.Chains(cfg, revise, assignment, bot, pyjson.New("source", "request"), false))
+	assertTrue(t, plan.Chains(cfg, revise, assignment, bot, pyjson.New("source", "request")))
 	carry := pyjson.New("source", "conflict", "cleared", pyjson.New("sha", "abc"))
-	assertFalse(t, plan.Chains(cfg, revise, assignment, bot, carry, false))
-	assertFalse(t, plan.Chains(cfg, revise, assignment, map[string]bool{}, pyjson.New(), false))
-	part := queue.NewCandidate(41, "build", "", false, "")
-	part.Part = true
+	assertFalse(t, plan.Chains(cfg, revise, assignment, bot, carry))
+	assertFalse(t, plan.Chains(cfg, revise, assignment, map[string]bool{}, pyjson.New()))
 	build := *assignment
 	build.Action = "build"
-	assertFalse(t, plan.Chains(cfg, part, &build, map[string]bool{}, pyjson.New(), false))
+	plain := queue.NewCandidate(41, "build", "", false, "")
+	assertTrue(t, plan.Chains(cfg, plain, &build, map[string]bool{}, pyjson.New()))
 	split := queue.NewCandidate(40, "build", "", false, "")
-	split.Mode = "fullsend"
-	assertFalse(t, plan.Chains(cfg, split, &build, map[string]bool{}, pyjson.New(), false))
-	assertTrue(t, plan.Chains(cfg, split, &build, map[string]bool{}, pyjson.New(), true)) // its reconcile
+	split.Mode = "split"
+	assertFalse(t, plan.Chains(cfg, split, &build, map[string]bool{}, pyjson.New()))
 	off := testsupport.MakeConfig(testsupport.Config{Machine: testsupport.Machine,
 		Overrides: pyjson.New("own_review_run", false)})
-	assertFalse(t, plan.Chains(off, revise, assignment, bot, pyjson.New("source", "request"), false))
-}
-
-// A fullsend tree's parts land with no review of their own, and chain none: only the reconcile
-// hands its lane to its own review run.
-func TestOwnReview_FullsendPartsDoNotChain(t *testing.T) {
-	world := newFullsendWorld(t)
-	world.split()
-	part := world.claim()
-	assertTrue(t, part.Truthy("onto"))
-	assertFalse(t, part.Has("own_review_next"))
-	result := world.deliver(part, world.work(part, fullsendBuilds(map[string]string{"src/game.txt": "rules A\n"})))
-	assertEqual(t, result.Get("status"), "part")
-	assertEqual(t, len(queue.OwnReviewsWaiting(world.ctx.Store.Load())), 0)
+	assertFalse(t, plan.Chains(off, revise, assignment, bot, pyjson.New("source", "request")))
 }
 
 // After the merge queue takes a change out, its CI fix goes back to the lane whose own review

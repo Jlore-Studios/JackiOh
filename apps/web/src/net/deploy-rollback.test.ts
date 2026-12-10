@@ -59,8 +59,12 @@ if (a === "issue" && b === "list") {
   process.stdout.write(r.stdout);
 } else if (a === "issue" && b === "create") {
   const number = 100 + st.issues.length;
-  st.issues.push({ number, title: flag["--title"], labels, assignees: flag["--assignee"].split(","), state: "open", body: fs.readFileSync(flag["--body-file"], "utf8"), comments: [] });
+  st.issues.push({ number, title: flag["--title"], labels, assignees: (flag["--assignee"] ?? "").split(",").filter(Boolean), state: "open", body: fs.readFileSync(flag["--body-file"], "utf8"), comments: [] });
   process.stdout.write("https://github.com/acme/game/issues/" + number + "\\n");
+} else if (a === "issue" && b === "edit") {
+  const who = flag["--add-assignee"];
+  if ((st.refused ?? []).includes(who)) { process.stderr.write("could not add " + who + "\\n"); process.exit(1); }
+  st.issues.find((i) => i.number === Number(argv[2])).assignees.push(who);
 } else if (a === "issue" && b === "comment") {
   st.issues.find((i) => i.number === Number(argv[2])).comments.push(fs.readFileSync(flag["--body-file"], "utf8"));
 } else { process.stderr.write("fake gh: unsupported " + argv.join(" ") + "\\n"); process.exit(2); }
@@ -310,6 +314,22 @@ describe("report: the issue for people", () => {
     ok(run(w, "report", { ...REPORT, ACTION: "rollback", WHY: "y", ROLLED_BACK: "success" }));
     expect(issues(w)).toHaveLength(1);
     expect(issues(w)[0]?.comments[0]).toContain("live on production, and y.");
+  });
+
+  // #6164: the workflows pass HUMAN_ALERT_ASSIGNEES, which may be unset; the issue opens all the same.
+  it("#6164 opens the issue unassigned, with a warning, when ASSIGNEES is empty", () => {
+    const w = world();
+    const r = ok(run(w, "report", { ...REPORT, ASSIGNEES: "", ACTION: "rollback", WHY: "x", ROLLED_BACK: "success" }));
+    expect(issues(w).map((issue) => [issue.title, issue.assignees])).toEqual([["CI: production deploy rolled back", []]]);
+    expect(r.out).toContain("::warning::HUMAN_ALERT_ASSIGNEES is not set, so #100 waits on a person and names none (#6078)");
+  });
+
+  it("#6164 assigns each login on its own, so a refused one leaves the issue and the others", () => {
+    const w = world();
+    writeFileSync(join(w.fake, "gh.json"), JSON.stringify({ issues: [], refused: ["gone"] }));
+    const r = ok(run(w, "report", { ...REPORT, ASSIGNEES: "gone,MaxGoetzmann", ACTION: "ask", WHY: "x" }));
+    expect(issues(w)[0]?.assignees).toEqual(["MaxGoetzmann"]);
+    expect(r.out).toContain("::warning::could not assign gone to #100");
   });
 
   it("gives both measurements when the database's load failed, on the issue that holds nothing, and staging's has no priority", () => {

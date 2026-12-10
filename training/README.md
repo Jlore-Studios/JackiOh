@@ -236,7 +236,7 @@ that measured them (`promote`) is gone since #4702 (R4702000), in git history:
 {"generation":8,"lane":"improve","parent":"<main commit>","tree":"<crates/ai/src tree>","vsRandom":"93/100","vsParent":"87/100","shadowBan":11,"parentShadowBan":11,"date":"2026-11-02"}
 ```
 
-- `generation`: the parent's plus one. Generations count across both lanes: they share `main`.
+- `generation`: the parent's plus one. Generations count across every lane: they share `main`.
 - `parent`: the `main` commit the parent was built from; `tree`: the AI's source tree, which named
   the gate's seeds (`<lane>:<tree>:1` … `:100`, or the improve lane's deals `:1` … `:200`). The arena
   and self-play still refuse a base that names a lane (R850001, R1006002).

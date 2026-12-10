@@ -228,6 +228,20 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(self.scoped(e2e="", web_fx="", db_store=""), whole)
         self.assertEqual({entry["package"] for entry in whole["rust_build_binaries"]}, {"jackioh-tools", "jackioh-server"})
 
+    def test_the_daily_tests_start_a_job_for_each_part_on_its_line(self):
+        # #6182: the AI's, the tools' and every other crate's daily tests, each part on its own line.
+        whole = matrix.outputs(self.repo.dir)
+        self.assertEqual(whole["daily_tests_parts"], [
+            {"part": "ai", "line": "daily_tests_ai"}, {"part": "tools", "line": "daily_tests_tools"},
+            {"part": "others", "line": "daily_tests_others"}])
+        out = self.scoped(daily_tests_ai="false", daily_tests_tools="true", daily_tests_others="false")
+        self.assertEqual([entry["part"] for entry in out["daily_tests_parts"]], ["tools"])
+        out = self.scoped(daily_tests_ai="false", daily_tests_tools="false", daily_tests_others="false")
+        self.assertEqual(out["daily_tests_parts"], [])
+        # A missing or empty line keeps its part: a doubt never skips a test.
+        self.assertEqual(self.scoped(daily_tests_ai="", daily_tests_tools="false")["daily_tests_parts"],
+                         [{"part": "ai", "line": "daily_tests_ai"}, {"part": "others", "line": "daily_tests_others"}])
+
     def test_a_new_rules_binary_is_built_and_run_by_itself(self):
         self.repo.edit("crates/engine/Cargo.toml", '[[test]]\nname = "golden"',
                        '[[test]]\nname = "rules_4"\npath = "tests/rules_4.rs"\nrequired-features = ["testkit"]\n\n'
@@ -379,7 +393,7 @@ class ShardTests(unittest.TestCase):
         run = subprocess.run([sys.executable, str(SCRIPT), "matrix"], text=True, capture_output=True, check=True)
         self.assertEqual([line.split("=", 1)[0] for line in run.stdout.splitlines()],
                          ["rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
-                          "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
+                          "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
         self.assertIn("rust (build tests engine)", run.stderr)
         self.assertIn("rust (test tools, wasm 8/8)", run.stderr)
 
@@ -599,13 +613,19 @@ class JobsTests(unittest.TestCase):
         quiet = self.lines(web_audio="false", web_fx="false", wasm_c="false")
         self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full - 3)
         # A pull request's daily-size checks, each on its line and on no other event (#6013, #6014):
-        # the daily fuzz's four quarters, the changed daily tests, three runs of the specs it adds.
+        # the daily fuzz's four quarters, the changed daily tests in a job per part (#6182), three runs
+        # of the specs it adds.
         daily = self.lines(fuzz_full="true", daily_tests="true", e2e_new="true")
-        self.assertEqual(matrix.expected_jobs(daily, "pull_request"), full + 4 + 1 + 3)
+        self.assertEqual(matrix.expected_jobs(daily, "pull_request"), full + 4 + 3 + 3)
         self.assertEqual(matrix.expected_jobs(daily, "merge_group"), matrix.expected_jobs(self.lines(), "merge_group"))
         self.assertEqual(matrix.expected_jobs(daily, "push"), matrix.expected_jobs(self.lines(), "push"))
         self.assertEqual(matrix.expected_jobs(dict(daily, e2e="false"), "pull_request"),
-                         matrix.expected_jobs(self.lines(e2e="false"), "pull_request") + 4 + 1)
+                         matrix.expected_jobs(self.lines(e2e="false"), "pull_request") + 4 + 3)
+        # Only the parts the scope left in the matrix: one, the tools', is one job.
+        tools = json.dumps(matrix.scoped(matrix.DAILY_TESTS_PARTS, {"daily_tests_ai": "false",
+                                                                    "daily_tests_others": "false"}))
+        self.assertEqual(matrix.expected_jobs(self.lines(daily_tests="true", daily_tests_parts=tools), "pull_request"),
+                         full + 1)
 
     def test_the_command_reads_the_lines_and_prints_one_output(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -643,7 +663,7 @@ class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         for output in ("rust_test_build", "rust_test", "rust_build_binaries", "web_left_out", "db_suites",
-                       "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"):
+                       "daily_tests_parts", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"):
             self.assertIn(f"${{{{ steps.matrix.outputs.{output} }}}}", text)
             self.assertIn(f"needs.changes.outputs.{output}", text)
         self.assertNotIn("- group: ", text)

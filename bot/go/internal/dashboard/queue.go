@@ -118,8 +118,7 @@ func QueueTable(ctx *hctx.Context, explained *waiting.Explained, issues []*pyjso
 	return out
 }
 
-var ModeKind = map[string]string{"oneshot": "one-shot (fullsend)", "split": "split",
-	"split-bot": "split for the night bot"}
+var ModeKind = map[string]string{"split": "split", "split-bot": "split for the night bot"}
 
 // WaitingForPeople is the items waiting for a person (`bot:blocked`), in a line, or "".
 func WaitingForPeople(issues []*pyjson.Object) string {
