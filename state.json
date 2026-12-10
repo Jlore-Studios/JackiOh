@@ -14671,6 +14671,8 @@
       }
     },
     "6351": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:54:24Z",
@@ -14684,8 +14686,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch\"} -->\n- ## What changed\n- - [DuosRoute.tsx](/home/runner/work/_temp/work/item-6331/apps/web/src/duos/DuosRoute.tsx): dropped `&& !watching` from the `usePlayAgain` `reading` argument, so the Play again status keeps polling every `SERIES_POLL_SECONDS` while this seat's replay of the finished match is open. The hook already m\u2026\n- - [R2092000.md](/home/runner/work/_temp/work/item-6331/spec/rulings/R2092000.md): lines 44\u201345 now say reads continue while the result \u2014 or this seat's replay of it \u2014 is up, and a named new match is joined from either.\n- - [DuosRoute.test.tsx](/home/runner/work/_temp/work/item-6331/apps/web/src/duos/DuosRoute.test.tsx): new `R2092000` test mirroring `routes/match.test.tsx:1410` \u2014 offer recorded, replay opened (the shared stub now also answers the replay endpoint), status flips to name `dm-9`, and the seat lands on \u2026\n- ## How you tested it\n- - `pnpm --dir apps/web test src/duos/DuosRoute.test.tsx`: 39 passed (38 existing + 1 new).\n- - `pnpm --dir apps/web typecheck`: clean; `eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: 3225 rulings, 7528 proofs, ok. `cargo fmt --check`: clean.\n- ## Decisions the task did not settle\n- - Kept `watching` state and its Back/close wiring untouched; only the `reading` condition changed, since the replay branch still needs it. Rejected a second watcher component beside `DuosReplay` as duplicated state for no reason.\n- - Kept `pollWhileVisible` untouched, so the hidden-tab rule (R3205000) still applies while the replay is open; that test passes unchanged.\n- - No SPEC \u00a713.9 change: the server contract (both offers make one game, late pollers still learn the id) is unchanged; only the client's reading window widened to the replay case.\n- A reviewer should look twice at the new test's fake-timer interplay: it fakes only `setInterval`/`clearInterval`, so the replay's promise-based fetch still settles under `findByTestId` before the poll is advanced.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6331 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6331/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6331,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T09:53:38Z",
         "from_run": "48509122627",
         "gates": [
           {
@@ -14786,7 +14791,14 @@
         "source": "build",
         "until": "2026-12-10T10:18:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-10T09:48:02Z",
+      "run_id": "pending:cb90f5ae-1796896382",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T09:53:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -14800,9 +14812,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:52:46Z",
+    "at": "2026-12-10T09:53:38Z",
     "url": "",
-    "what": "review #6350 on muse-2"
+    "what": "review #6351 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T09:26:56Z",
