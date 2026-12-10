@@ -1601,6 +1601,30 @@ mod tests {
         }
     }
 
+    /// The frozen fixture pool's banned ids (`FIXTURE_BANNED_IDS`) each name a catalog card, stay sorted
+    /// without a duplicate, and stay out of the live shadow ban. `deal_deck` drops a
+    /// banned id the catalog lacks without a word, so a rename would re-deal every seeded fixture that
+    /// id was banned from; this fails with the id instead.
+    #[test]
+    fn fixture_banned_ids_name_catalog_cards_sorted_and_outside_the_shadow_ban() {
+        use crate::shadow_ban::{FIXTURE_BANNED_IDS, SHADOW_BAN_IDS};
+        for id in FIXTURE_BANNED_IDS {
+            listed("FIXTURE_BANNED_IDS", id);
+            assert!(
+                !SHADOW_BAN_IDS.contains(id),
+                "FIXTURE_BANNED_IDS names {id}, which SHADOW_BAN holds"
+            );
+        }
+        for pair in FIXTURE_BANNED_IDS.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "FIXTURE_BANNED_IDS lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
