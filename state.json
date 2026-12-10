@@ -11526,9 +11526,11 @@
         "by": "`muse` (medium)",
         "sha": "21abedd0fbd3c31a19c0a716573ab26b4e49d440"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T01:42:48Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T02:46:46Z",
         "family": "muse",
@@ -11538,6 +11540,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Still waiting on the two background checks: full web unit suite and `spec check` are both active. Since my last message I confirmed the wasm build output is gitignored, so the delivered tree holds only the intended change, and updated the todo list to reflect that testids/README/e2e are done with o\u2026\n- Remaining: collect those two results, then run e2e spec 49 once by hand against a seeded server, re-confirm admin checks, and write the final PR description.\n- `spec check` is green: 3217 rulings, 7516 proofs, 85841 citations \u2014 ok. Still waiting on the full web unit suite; will report it when it lands, then run spec 49 by hand.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6021 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6021/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6021,
       "kind": "review",
       "live": "reviewing",
