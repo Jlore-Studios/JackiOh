@@ -10549,6 +10549,8 @@
       "suggestion": true
     },
     "6289": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T00:14:53Z",
@@ -10562,8 +10564,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Defense Position card stays sideways while it shakes when it is hit\"} -->\n- ## What changed\n- A resting Defense Position card's sideways turn lived as an inline `transform` on the card root, where any entry animating the root's `transform` (the damage shake's keyframes carry no 90-degree turn) overrode it mid-play, standing the card upright mid-shake. The turn now lives on a new inner `.car\u2026\n- - [`Card.tsx`](apps/web/src/game/Card.tsx): new `.card-face-turn` div around the `WoozyBlurProvider` + `MinionFace`/`CardFace` block holds the DEF inline `transform: rotate(90deg) scale(var(--def-scale, 1))`; the root keeps `data-position`, `data-animating`, and all badge/counter/tag/overlay childr\u2026\n- - [`board.css`](apps/web/src/game/board.css): `.card-face-turn` mirrors the face's old flex-item geometry (`display:flex; flex-direction:column; flex:0 0 auto; height:100%`) so layout is unchanged \u2014 the face was the root's only in-flow child.\n- - [`animations.css`](apps/web/src/game/animations.css): the two `positionSwitched` and two GIGA anchor switch selectors retargeted to `.card-face-turn`; every keyframe stop byte-identical.\n- - [`spent.css`](apps/web/src/game/spent.css), [`depth.css`](apps/web/src/cards/depth.css): the two stylesheet selectors that assumed `.cf` is a direct child of the root now go through the wrapper.\n- - Tests: resting/stop/selector assertions in `position-switch.test.tsx` and `giga.test.tsx` read the wrapper; same for the root-style pins in `Card.test.tsx`, `Board.test.tsx`, `field-badges.test.tsx`, `switchOut.test.tsx`, five `> .cf` selectors in `game/cosmetics.test.tsx`, and one each in `fullA\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web exec vitest run --changed origin/main` (after `sh scripts/build-wasm.sh`): **321 files, 7167 passed, 211 skipped, 0 failed**.\n- - `pnpm --dir apps/web typecheck`, eslint on all touched files, `pnpm --dir e2e typecheck` and `typecheck:component`, `cargo fmt --check`: all clean. No Rust changes, so no cargo tests; no ruling, so no spec change.\n- ## Decisions the issue did not settle\n- - Wrapper class `card-face-turn` styled in `board.css` as a pass-through flex item, mirroring `.cf`'s old flex context exactly; rejected looser descendant selectors in tests in favor of explicit `> .card-face-turn > .cf` paths.\n- - The plan listed four files; the wrapper also required moving the `spent.css` dim rule, the `depth.css` perspective `:has`, and the `> .cf` test/cy pins above \u2014 all kept at identical asserted values, nothing weakened. The `animations.fx.test.ts` KEPT row needed no change (entry routing still targe\u2026\n- Reviewer look-twice: the GIGA custom properties (`--giga-turn-x/y`) are now set on the wrapper rather than the root \u2014 same element the keyframes animate, so inheritance is direct; `giga.test.tsx` turn/back/stop assertions confirm the landing.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6277 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6277/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6277,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T01:27:07Z",
         "from_run": "48437996058",
         "gates": [
           {
@@ -10664,7 +10669,14 @@
         "source": "build",
         "until": "2026-12-10T01:56:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-10T01:26:17Z",
+      "run_id": "pending:8973176d-1796866004",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T01:27:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10678,9 +10690,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-10T01:10:15Z",
+    "at": "2026-12-10T01:27:07Z",
     "url": "",
-    "what": "suggestions (ai) on claude-6"
+    "what": "review #6289 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-10T01:16:54Z",
