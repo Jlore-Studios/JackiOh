@@ -9926,7 +9926,8 @@
     "6277": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T00:03:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34059,14 +34060,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T06:46:53Z",
-        "number": 5011,
-        "reason": "confirmed. `assault/store.ts` caches the attempt in a module-level `core` (`:332`, loaded once by `current()`) and only listens for `storage` while a page is subscribed. So another tab's write made while this tab is away is missed, and starting, retrying or abandoning from the stale copy writes the old records over the newer ones, losing attempts, checkpoints and held reports. The Dungeon store had exactly this bug, and #4914 fixed it (`pageWasOpen`, `reloadCore`). This ports that fix to its sib",
-        "title": "Patch: the Assault page reads its saved attempt again when it is reopened",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T06:47:01Z",
         "number": 5010,
         "reason": "confirmed. `Marketplace.tsx:98-99` renders a greyed Buy natively `disabled`, with the engine's reason only in its `title`, so on a phone the button takes no press and its reason can't be reached. `TradeControl.tsx` uses `aria-disabled` and answers a press with the reason, as R3768000 has every greyed board control do. It's a touch-only dead end in a shop players use, and the fix is one component that reads the view's own `reason`.",
@@ -35503,6 +35496,13 @@
         "at": "2026-12-09T23:34:47Z",
         "number": 6276,
         "title": "Patch: the wasm export parity test also holds the bindings' logical signatures",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T00:04:09Z",
+        "number": 6277,
+        "title": "Patch: a Defense Position card stays sideways while it shakes when it is hit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
