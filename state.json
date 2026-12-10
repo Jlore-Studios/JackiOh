@@ -14501,6 +14501,8 @@
       }
     },
     "6357": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T09:00:14Z",
@@ -14514,8 +14516,11 @@
         "trail": " /tmp/sweep.out /tmp/sweep.befo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; ls spec/rulings | grep R634; cat spec/pending/6299.md | head -5; grep -n \\\"R5679001\\\" -r spec --include=*.md -l | head; grep -rn \\\"R5679001\\\" c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; grep -n \\\"R5679001\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-1500; cat spec/rulings/R5679005.md | head -12\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; cat > spec/rulings/R6340000.md <<'EOF'\\n---\\nid: R6340000\\ntitle: \\\"The beam keeps a line that played a Mineral Launcher past its width, as it \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ns=s.replace(''' /// R5679001, R6340000: cards worth their Activate's use the \u2026\n- Bash: {\"command\": \"until grep -q '^done' /tmp/sweep.after.err 2>/dev/null; do sleep 10; done; grep -a \\\"^| stinkyscapeplusplus-005\\\" /tmp/sweep.after.out\", \"timeout\": 590000}\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-6340/.bot-notes.md <<'EOF'\\nUPDATE: root cause found = same as R5679001: beam cuts line (play 0/2 body, then use) \\u2014 fix = add \\\"stinkyscapep\u2026\n- Bash: {\"command\": \"until grep -q '^done' /tmp/sweep.after.err 2>/dev/null; do sleep 10; done; grep -a \\\"^| stinkyscapeplusplus-005\\\" /tmp/sweep.after.out | cut -c1-200\", \"timeout\": 590000}\n- bash: {\"command\": \"grep -a \\\"stinkyscapeplusplus-005\\\" /tmp/sweep.after.out | grep -v \\\"^|\\\" | cut -c1-300; grep -a \\\"stinkyscapeplusplus-005\\\" /tmp/sweep.before.out | grep -v \\\"^|\\\" | cut -c1-300\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"grep -a \\\"stinkyscapeplusplus-005\\\" /tmp/sweep.after.out | grep -v \\\"^|\\\" | cut -c1-300; grep -a \\\"stinkyscapeplusplus-005\\\" /tmp/sweep.before.out | grep -v \\\"^|\\\" | cut -c1-300; grep -a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; python3 - <<'EOF'\\np='crates/ai/tests/ai/discount_lines.rs'\\ns=open(p).read()\\ni=s.index('#[test]\\\\nfn scratch_launcher_competitors')\\ns=s[:i]+\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; sed -i '/^ \\\"stinkyscapeplusplus-005\\\",$/d' crates/ai/src/config.rs; git diff --stat crates/ai/src/config.rs; cargo test -p jackioh-ai --test a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; nproc; mkdir -p /tmp/forced; cargo build --release -p jackioh-tools 2>&1 | tail -1; nohup sh -c 'time ./../../JackiOh/JackiOh/target/release/ja\u2026\n- Bash: {\"command\": \"cat /tmp/forced/before.log | tail -3; ps aux | grep -c \\\"[j]ackioh stats\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/control-jackioh; nohup sh -c '/tmp/control-jackioh stats --force stinkyscapepl\u2026\n- Bash: {\"command\": \"until grep -q '^done' /tmp/forced/before.log; do sleep 10; done; tail -3 /tmp/forced/before.log\", \"timeout\": 590000}\n- Bash: {\"command\": \"until grep -q '^done' /tmp/forced/before.log; do sleep 10; done; tail -2 /tmp/forced/before.log | cut -c1-200\", \"timeout\": 590000}\n- said: Now restore the listing, rebuild, and run the after arm with the same seeds.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ns=s.replace(''' activation_line_def_ids: &[\\n \\\"stinkyscapeplusplus-013\\\",'''\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; python3 - <<'EOF'\\np='crates/ai/tests/ai/discount_lines.rs'\\ns=open(p).read()\\ni=s.index('\\\\n#[test]\\\\nfn scratch_launcher_competitors')\\ns=s[:\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; sed -i 's/fn r6340000_the_ai_plays_a_mineral_launcher_it_can_afford_and_uses_it/fn r6340000_the_ai_plays_a_mineral_launcher_and_uses_it_the_tur\u2026\n- Bash: {\"command\": \"until grep -q '^done' /tmp/forced/after.log; do sleep 10; done; echo finished\", \"timeout\": 590000}\n- Bash: {\"command\": \"until grep -q '^done' /tmp/forced/after.log; do sleep 5; done; cd /home/runner/work/_temp/work/item-6340; /tmp/branch-jackioh stats compare --before /tmp/forced/before.jsonl --after /tmp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; for f in before after; do /tmp/branch-jackioh stats report /tmp/forced/$f.jsonl --source dev --card stinkyscapeplusplus-005 2>&1 | grep -i \\\"Mi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; /tmp/branch-jackioh stats report /tmp/forced/after.jsonl --source dev --card stinkyscapeplusplus-005 2>&1 | grep -B2 -m1 \\\"Mineral Launcher\\\" |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; python3 - <<'EOF'\\np='spec/rulings/R6340000.md'\\ns=open(p).read()\\nold=s[s.index(\\\"- The change is unscreened\\\"):s.index(\\\"- Rejected: pricing\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; git status --short; cargo test -p jackioh-ai --features jackioh-engine/testkit 2>&1 | grep -E \\\"^test result|FAILED|failed\\\" | head -20\", \"time\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; cat crates/ai/generation.json | head -20; git log --oneline -3 -- crates/ai/generation.json; grep -rn \\\"generation.json\\\" crates/tools/README.m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; git fetch -q origin main 2>&1 | tail -1; cargo jackioh classify --base origin/main --claims 2>&1 | tail -8; cargo jackioh patches check 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6340; cat > .bot-notes.md <<'EOF'\\n## State\\nDONE. Fix: added \\\"stinkyscapeplusplus-005\\\" to AI_SEARCH.activation_line_def_ids (crates/ai/src/config.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Hard AI plays Mineral Launcher instead of never playing it\"} --> ## What changed `stinkyscapeplusplus-005` (S++ #5 Mineral Launcher) is added to `AI_SEARCH.activation_line_def_ids` in `crates/ai/src/config.rs`. That is the list R5679001 made for the\u2026"
       },
       "issue": 6340,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T11:09:09Z",
         "from_run": "48510069260",
         "gates": [
           {
@@ -14620,7 +14625,11 @@
         "source": "build",
         "until": "2026-12-10T11:38:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-10T11:08:00Z",
+      "run_id": "pending:352a0bf2-1796900913",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16398851726,
@@ -14638,6 +14647,9 @@
         "provider": "claude-8",
         "run": "48510069260"
       },
+      "started_at": "2026-12-10T11:09:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -14651,9 +14663,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T10:58:17Z",
+    "at": "2026-12-10T11:09:09Z",
     "url": "",
-    "what": "build #6333 on muse-3"
+    "what": "review #6357 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T10:56:47Z",
