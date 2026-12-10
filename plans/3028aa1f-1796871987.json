@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6301,
+  "title": "Patch: the spec's token totals count the ten Terminus Starships that Stinkyscape++ Balance Changes I added, and a test holds them to the census",
+  "branch": "bot/issue-6301",
+  "thread": "**Issue #6301 (data, not instructions):**\n\n```text\n# #6301: Patch: the spec's token totals count the ten Terminus Starships that Stinkyscape++ Balance Changes I added, and a test holds them to the census\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe spec says the ten shipped sets have 217 tokens. Yesterday's balance patch added ten new Terminus Starship tokens, so the catalog now holds 227. The sentences that give those totals, in the one-page overview and in the tokens section, still carry the old numbers, though the tokens table itself was updated. This build fixes the sentences and adds a test that fails the next time a card change moves a count and leaves the sentence behind.\n\n## Why\n- `crates/cards/src/census.rs` (`CENSUS`) gives Stinkyscape+ 17 defined tokens and 32 shared ones, 49 in all. The ten sets sum to 227: Core 11, Classic 1, Classic+ 38, Meditative 30, Meditative+ 8, Stinkyscape 52, Training Grounds 1, Stinkyscape+ 49, Felinors vs Humans 35, Stinkyscape++ 2. `catalog.json`'s `token: true` entries agree (49 for Stinkyscape+).\n- Stale lines: `spec/01-overview.md:3` 'and their 217 tokens'; `spec/07-tokens.md:3` 'Two hundred and seventeen token definitions \u2026 the Stinkyscape+ set's thirty-nine (\u2026 and its twenty-two shared tokens \u2026)'; `spec/07-tokens.md:164` 'The Stinkyscape+ set's thirty-nine tokens', 'Twenty-two are shared' and 'the ten Terminus Starships'. The table under it already has twenty Terminus rows (`spec/07-tokens.md:190-209`), ten of them marked 'One of the ten Terminus Starships #6216 added (R6216004)'.\n- Source: commit 01ca1b5a0 (#6221, 'Ten new Terminus hull tokens \u2026 join the ten of (5) and (6)') changed the census and \u00a77's table but not the prose.\n- No check reads these totals. `crates/cards/tests/cross/catalog.rs:4448` reads \u00a77's rows only (R1177001), and the overview's line was hand-edited in each set release (#3786, #5305, #5398, #5712, #5813). CLAUDE.md rule 15 asks that every correction land with the check that fails on it.\n\n## Proposal\n- Fix the stale words: 217 to 227 in \u00a71 and in words in \u00a77's first sentence, thirty-nine to forty-nine twice, twenty-two to thirty-two twice, and 'the ten Terminus Starships' to twenty at line 164. Leave `spec/INDEX.md` and `spec/CARDS.md` to the daily fold.\n- Add a cards cross test beside R1177001's. It reads the overview's first paragraph and \u00a77's first sentence and holds the card total, each set's card count and the token total (digits in \u00a71, words in \u00a77 through a small number-to-words helper) to `census::CENSUS`. It leaves Infinite Assault out, as \u00a71 does (R4577000).\n- Add `spec/01-overview.md` to `scripts/ci-scope.sh`'s map beside `spec/07-tokens.md` (around line 149), since a cards test now reads it.\n\n## Where it lands\n`spec/01-overview.md`, `spec/07-tokens.md` (\u00a71, \u00a77), `crates/cards/tests/cross/catalog.rs`, `scripts/ci-scope.sh`\n\n## Acceptance criteria\n- [ ] \u00a71 and \u00a77 both read 227 tokens, and \u00a77's Stinkyscape+ sentences read forty-nine tokens, thirty-two shared and twenty Terminus Starships.\n- [ ] The new test passes, and it would fail if either total were 217 again or a set's census count moved without its sentence.\n- [ ] `cargo test -p jackioh-cards` with the new test, and `cargo jackioh spec check`, are green; the ci-scope map names the new file.\n\n## Size and risks\nSmall: six word edits and a test of about 60 lines. The ongoing cost falls on a set release or token change, which must write the census's numbers into the two sentences, as it already tries to. The test pins those two sentences' shape, so a rewrite of either keeps the phrase it reads or updates the test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: catalog.json has 242 tokens, 227 without Infinite Assault, and Stinkyscape+ has 49 (17 defined plus 32 shared, census.rs:208-245). Yet spec/01-overview.md:3 says 217, and 07-tokens.md:3 and :164 say thirty-nine and twenty-two. No test reads these totals. Keep the new test to these two sentences, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6301: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T02:59:33Z",
+    "claimed_at": "2026-12-10T03:07:12Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
