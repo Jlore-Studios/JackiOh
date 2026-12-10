@@ -190,12 +190,14 @@ const GIGA_IFY: &str = "stinkyscapeplus-023";
 const MEND_PROJECTOR: &str = "stinkyscapeplus-041";
 /// Classic+ #50 Adaptive Growth: "… Otherwise, give all Units +1/+1." (Radiant: "give your Units").
 const ADAPTIVE_GROWTH: &str = "classicplus-050";
+/// Stinkyscape #23 Warp Disruptor, a Field Spell: "Aura: Units can't be in Defense Position and have +Attack."
+const WARP_DISRUPTOR: &str = "stinkyscape-023";
 /// Infinite Assault #87 Swarm Shield, a Trap: "Summon three Workers. Give them Taunt."
 const SWARM_SHIELD: &str = "infiniteassault-087";
 
 #[test]
 fn r5691021_the_ai_may_play_old_grum_holding_a_card_whose_text_gives_by_it_or_them_or_all_units() {
-    for support in [GIGA_IFY, MEND_PROJECTOR, ADAPTIVE_GROWTH] {
+    for support in [GIGA_IFY, MEND_PROJECTOR, ADAPTIVE_GROWTH, WARP_DISRUPTOR] {
         for radiant in [false, true] {
             let state = no_trades(scene(
                 "ai-grum-support-by-pronoun",

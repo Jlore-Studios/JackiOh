@@ -1066,6 +1066,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "your units gain ",
     "aura: units have ",
     "adjacent units have ",
+    "units can't be in defense position and have ",
 ];
 
 /// #6380: the pronouns that give Taunt or stats to what an earlier part of the card named, not to a card
@@ -2820,8 +2821,15 @@ mod text_hold_pins {
     /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand.
     fn reads_as_support(text: &str) -> bool {
         const VERBS: [&str; 5] = ["give", "gives", "have", "gain", "gains"];
-        // Not any Unit Old Grum could be: an enemy's, a created one, one in Defense Position.
-        const BARRED: [&str; 4] = ["enemy", "created", "defense", "taunt"];
+        // Not any Unit Old Grum could be: an enemy's, a created one, a Taunt one, one in Defense Position (a
+        // condition: "units can't be in Defense Position" is an effect on Units, which Old Grum meets).
+        const BARRED: [&str; 3] = ["enemy", "created", "taunt"];
+        let in_defense = |recipient: &[&str]| {
+            recipient
+                .iter()
+                .enumerate()
+                .any(|(at, word)| *word == "defense" && !(at >= 2 && recipient[at - 2] == "be"))
+        };
         // What an "it" or "them" may not stand for: a card a sentence makes, or a Taunt Unit's.
         const MADE: [&str; 6] = ["summon", "fill", "draw", "add", "taunt", "enemy"];
         let sentences = sentences(text);
@@ -2852,7 +2860,7 @@ mod text_hold_pins {
                         .collect()
                 };
                 if mentions(&recipient, &["unit", "units"]) {
-                    return !mentions(&recipient, &BARRED);
+                    return !mentions(&recipient, &BARRED) && !in_defense(&recipient);
                 }
                 if !giving || !matches!(recipient.as_slice(), ["it"] | ["them"]) {
                     return false;
