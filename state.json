@@ -16589,20 +16589,15 @@
     "what": "review #6397 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-10T17:23:37Z",
+    "at": "2026-12-10T17:40:42Z",
     "notes": [
-      "#6024 needs a plan",
-      "delivered review #6393 on muse-1 (run 48599242996): approved",
-      "delivered revise #6346 on claude-1 (run 48596151712): approved",
-      "delivered build #6387 on claude-4 (run 48593043581): built",
-      "found the run of #6393: 48599242996",
-      "started review #6396 on claude-4 (run 48604789937)",
-      "started revise #6359 on claude-4 (run 48605075588)",
-      "started revise #6363 on claude-1 (run 48605334902)",
-      "started plan #6024 on claude-8 (run 48605585090)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6381 behind #6389 (`crates/ai/src/config.rs`), until 12:03 at most; #6382 behind #6361, #6362, #6368 (being built now) and #6389 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `crates/tools/README.md`), until 12:02 at most; #6385 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6386 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6388 behind #6359, #6363 and #6396 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 2 more), until 12:28 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 15 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered revise #6362 on muse-4 (run 48600255187): approved",
+      "delivered review #6394 on claude-7 (run 48599580234): approved",
+      "delivered review #6392 on muse-2 (run 48595894658): approved",
+      "delivered build #6383 on claude-3 (run 48587716663): built",
+      "started review #6397 on claude-3 (run 48608373036)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6381 behind #6389 (`crates/ai/src/config.rs`), until 12:03 at most; #6382 behind #6361, #6362, #6368 (being built now) and #6389 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `crates/tools/README.md`), until 12:02 at most; #6385 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6386 behind #6361 and #6362 (`crates/tools/README.md`), until 12:27 at most; #6388 behind #6359, #6363 and #6396 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 2 more), until 12:28 at most",
+      "runner gate: started 0 of 15 waiting run(s); 15 wait for room (69 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -17308,7 +17303,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T17:23:37Z",
+  "loop_tick": "2026-12-10T17:40:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
