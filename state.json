@@ -14365,6 +14365,8 @@
       }
     },
     "6349": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:56:48Z",
@@ -14378,8 +14380,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; cat crates/server/tests/export_routes.rs; sed -n 1,40p apps/edge/src/alerts.ts; grep -n \\\"ALERT_\\\\|GITHUB_API_URL\\\\|node:\\\" apps/edge/src/*.ts | grep -v \\\"^\u2026\n- Bash: {\"command\": \"grep -n \\\"BUG_REPORT_REPO_DEFAULT\\\\|BUG_REPORT_API_URL\\\\|ALERT_ISSUE_LABELS\\\\|ALERT_EMAIL_API_URL\\\\|ALERT_EMAIL_FROM\\\\|ALERT_WINDOW_MS\\\\|ALERT_TIMEOUT_MS\\\" crates/server/src/config.rs; s\u2026\n- Bash: {\"command\": \"cat > crates/server/tests/export_alerts.rs <<'EOF'\\n//! Writes the constants the Worker's unreachable-server alert needs to `apps/edge/src/alertConstants.ts`\\n//! (apps/edge/README.md): \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/export_alerts.rs'\\ns=open(p).read()\\ni=s.index(' (\\\\n \\\"ALERT_ISSUE_LABELS\\\"')\\nj=s.index(' (\\\"ALERT_EMAIL_API_URL\\\"')\\ns=s[:i]+''' (\\n \\\"ALERT_\u2026\n- said: Now the TS edits.\n- Bash: {\"command\": \"cd apps/edge/src && python3 - <<'EOF'\\nimport re\\ns=open('alerts.ts').read()\\na=s.index('/** Restates crates')\\nb=s.index('/** GitHub rejects')\\ns=s[:a]+s[b:]\\ns=s.replace('import type {\u2026\n- Bash: {\"command\": \"cd apps/edge/src && grep -n \\\"ALERT_\\\\(EMAIL\\\\|ISSUE\\\\|REPO\\\\|TIMEOUT\\\\)\\\\|GITHUB_API\\\" alerts.ts | head -20\"}\n- tool error: Exit code 1 /bin/bash: line 1: cd: apps/edge/src: No such file or directory\n- Bash: {\"command\": \"python3 - <<'EOF'\\nt=open('alerts.test.ts').read()\\nt=t.replace('''import {\\n ALERT_EMAIL_API_URL,\\n ALERT_EMAIL_FROM,\\n ALERT_ISSUE_LABELS,\\n ALERT_REPO,\\n ALERT_TIMEOUT_MS,\\n ALERT_USE\u2026\n- Bash: {\"command\": \"sed -i '/^ ALERT_WINDOW_MS,$/d;/^ GITHUB_API_URL,$/d' apps/edge/src/alerts.test.ts && sed -n 4,14p apps/edge/src/alerts.test.ts; pnpm exec eslint apps/edge 2>&1 | tail; pnpm --dir apps/e\u2026\n- Bash: {\"command\": \"grep -n \\\"config\\\\.rs\\\\|stats\\\\.rs\\\" apps/edge/src/*.ts | grep -v \\\"^apps/edge/src/alert\\\"; grep -n \\\"config.rs\\\\|alerts\\\\|serverRoutes\\\" apps/web/src/net/ci-scope.test.ts | head\"}\n- said: config.test.ts still reads config.rs, so the line stays; I'll fix its comment and add the generated-file mapping.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/ci-scope.sh'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318), and its\\n # conf\u2026\n- Bash: {\"command\": \"sed -n 134,152p apps/edge/README.md; sed -n 405,413p docs/v0.3.0/SURFACE.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/edge/README.md'\\ns=open(p).read()\\nold=\\\" request whose client hung up is no alert, and neither is the hourly sweep that fails.\\\\n\\\"\\nassert old in s\\ns=s.repl\u2026\n- Bash: {\"command\": \"sed -i 's/10000/10001/' apps/edge/src/alertConstants.ts; cargo test -p jackioh-server --test export_alerts 2>&1 | grep -E \\\"rewritten|test result\\\"; git diff --stat apps/edge/src/alertCo\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -3; pnpm exec eslint apps/edge 2>&1 | tail -3\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's alert constants are generated from the server's config\"} --> The site Worker's seven alert constants now come from a generated module, `apps/edge/src/alertConstants.ts`. The hand copies in `alerts.ts` and the regex-scraping test are gone. T\u2026"
       },
       "issue": 6335,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T09:51:56Z",
         "from_run": "48509511852",
         "gates": [
           {
@@ -14491,7 +14496,11 @@
         "source": "build",
         "until": "2026-12-10T10:16:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-10T09:46:00Z",
+      "run_id": "pending:bce3bbbc-1796896279",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16389925388,
@@ -14509,6 +14518,9 @@
         "provider": "claude-1",
         "run": "48509511852"
       },
+      "started_at": "2026-12-10T09:51:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -14776,9 +14788,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:51:04Z",
+    "at": "2026-12-10T09:51:56Z",
     "url": "",
-    "what": "review #6348 on claude-4"
+    "what": "review #6349 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T09:26:56Z",
