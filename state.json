@@ -14032,7 +14032,11 @@
       "issue": 6335,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T10:48:08Z",
+        "provider": "claude-1",
+        "sha": "099483523afa0c756b9c748d64595bfade1c744a"
+      },
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-10T09:46:00Z",
