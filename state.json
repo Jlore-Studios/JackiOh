@@ -12887,13 +12887,11 @@
     "what": "revise #6309 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T07:45:08Z",
+    "at": "2026-12-10T07:53:49Z",
     "notes": [
-      "#6309: approved and green, so its strikes are cleared",
-      "delivered plan #6080 on claude-1 (run 48494657504): planned",
-      "delivered review #6327 on muse-2 (run 48493009560): approved",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6023 behind #6025 (being built now) and #6306 (`crates/server/src/actor/registry.rs`, `crates/server/README.md`, `apps/admin/src/api.ts` and 4 more), until 03:32 at most; #6026 behind #6025 (being built now) and #6306 (`crates/server/tests/store/mod.rs`, `crates/server/README.md`, `apps/admin/src/api.ts` and 4 more), until 03:38 at most; #6028 behind #6025 (being built now) (`apps/admin/worker/index.ts`, `apps/admin/worker/routes.ts`, `apps/admin/worker/index.test.ts` and 6 more), until 03:34 at most; #6080 behind #6025 (being built now) and #6306 (`crates/server/src/api/replays.rs`, `crates/server/tests/store/mod.rs`, `crates/server/README.md` and 4 more), until 03:47 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (105 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6322: closed, so `bot:merging` is off",
+      "#6321: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (60 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13599,7 +13597,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T07:45:08Z",
+  "loop_tick": "2026-12-10T07:53:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
