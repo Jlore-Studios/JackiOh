@@ -15774,6 +15774,13 @@
     "6431": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T23:04:12Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "none of the hard lines hold: this touches only crates/server (one helper, two call sites, tests), with no engine, AI, migration or cross-crate change, and about 6 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
