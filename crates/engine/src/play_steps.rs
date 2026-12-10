@@ -1229,8 +1229,7 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     cast_zone(state, run.player, card)
 }
 
-/// R70, R449, R64: where a cast or replacing card lands: none for a Spell, its row's leftmost empty, unlocked
-/// zone, and R3546000: a GIGA's leftmost fit of four. The announce (R5966000) and step 4's landing both read it.
+/// R70, R64, R3546000: where a cast or replacing card lands, read by its announce and its landing (R5966000).
 fn cast_zone(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {
     let row = match card_type_of(state, card) {
         CardType::Spell => return None,
@@ -1569,7 +1568,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
     remove_from_any_zone(sink.state, &mut card);
     if run.cast == Some(true) || run.replaced == Some(true) {
-        // R70, R449: its row's leftmost empty, unlocked zone (R64); R3546000: a GIGA's leftmost fit.
+        // R70, R449.
         run.zone = cast_zone(sink.state, run.player, &card);
     } else {
         // R360: #55's base face, paid with their unit, lands in their zone and control (`place_on_field`),

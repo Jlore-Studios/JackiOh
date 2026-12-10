@@ -597,12 +597,10 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
         assert_ne!(top.giga, Some(true));
     }
 
-    /// The unit row empty and a Trap in backrow lane 1: a GIGA needs two lanes in both rows.
     fn announced_and_summoned(seed: &str, giga: bool) -> (Value, Value) {
         let (mut state, _unit) = drawing_with(seed, &[], false);
         put_at(&mut state, &log_card().id, slot(P1, Row::Backrow, 1));
         if giga {
-            // After the Trap is set, so it is not GIGA too.
             hold_lasting_giga(&mut state);
         }
         let mut bench = Bench::new(&state);
