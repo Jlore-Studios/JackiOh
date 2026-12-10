@@ -6371,6 +6371,8 @@
           6025
         ],
         "ends": "2026-12-10T09:34:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T08:13:40Z",
         "paths": [
           "apps/admin/worker/index.ts",
           "apps/admin/worker/routes.ts",
@@ -6382,7 +6384,8 @@
           "apps/admin/src/Dashboard.test.tsx",
           "apps/admin/README.md"
         ],
-        "since": "2026-12-10T07:34:09Z"
+        "since": "2026-12-10T07:34:09Z",
+        "why": "#6025, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
