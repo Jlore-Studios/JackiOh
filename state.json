@@ -452,6 +452,7 @@
       "recent": [
         false,
         false,
+        false,
         false
       ]
     },
@@ -461,8 +462,14 @@
         false
       ]
     },
+    "install": {
+      "recent": [
+        false
+      ]
+    },
     "patches": {
       "recent": [
+        false,
         false,
         false,
         false
@@ -470,6 +477,7 @@
     },
     "rulings": {
       "recent": [
+        false,
         false,
         false,
         false
