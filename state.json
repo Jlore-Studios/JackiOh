@@ -15854,6 +15854,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6432": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T22:51:53Z",
+      "issue": 6426,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
