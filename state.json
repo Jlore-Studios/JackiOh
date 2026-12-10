@@ -15914,7 +15914,11 @@
       "issue": 6426,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-3",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T23:27:44Z",
+        "provider": "muse-3",
+        "sha": "59ff80001b0061c2f228bdb18b90152a3e4d4205"
+      },
       "pending_request": false,
       "provider": "muse-3",
       "queued_at": "2026-12-10T23:05:57Z",
