@@ -17283,6 +17283,13 @@
     "6415": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T21:12:51Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not engine rules, AI search, cross-crate design, a migration, or big: one nullable display column plus one notebook cell."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
