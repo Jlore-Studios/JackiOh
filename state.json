@@ -12280,13 +12280,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "48483435355",
+            "tier": "medium"
+          }
+        ],
         "sha": "9832d5aaa290fc5a8a71a83c072fe45e182b0d1e",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6319": {
