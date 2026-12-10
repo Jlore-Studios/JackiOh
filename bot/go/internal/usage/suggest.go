@@ -72,6 +72,13 @@ var (
 	RunCostMinRuns    = 10
 	RunCostPercentile = 0.75
 	RunCostStepPoints = 5.0
+	// A survey priced by its suggestions (`run_costs.suggest.each`, #6293) is read apart (#6294): of the surveys
+	// alone with `asked` recorded, `each` is the least-squares slope of the share spent against the suggestions
+	// asked for, and may move by `RunCostEachStepPoints` or more; `any` is the `RunCostPercentile` of what each
+	// spent less that slope times what it asked for. The slope needs `RunCostEachAskedValues` different counts
+	// asked; with fewer, `any` is read against the committed `each`.
+	RunCostEachStepPoints  = 2.0
+	RunCostEachAskedValues = 2
 )
 
 // Suggestion is one row of the table: the subscription it is about ("" for the pool's or the config's own),
@@ -504,7 +511,7 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 		return nil
 	}
 	from := f.Now.Add(-days(SuggestDays))
-	type spent struct{ share, minutes []float64 }
+	type spent struct{ share, minutes, asked []float64 }
 	seen := map[string]*spent{}
 	for _, p := range subscriptionsOf(ctx, f) {
 		if !costs.Matches(p) {
@@ -538,13 +545,26 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 			}
 			seen[key].share = append(seen[key].share, run.Util5hEnd.V-run.Util5hStart.V)
 			seen[key].minutes = append(seen[key].minutes, run.ModelMinutes.V)
+			if run.Kind == "suggest" && run.Asked.OK {
+				key = "suggest." + providers.RunCostEach // the surveys that say what they asked for (#6294)
+				if seen[key] == nil {
+					seen[key] = &spent{}
+				}
+				seen[key].share = append(seen[key].share, run.Util5hEnd.V-run.Util5hStart.V)
+				seen[key].minutes = append(seen[key].minutes, run.ModelMinutes.V)
+				seen[key].asked = append(seen[key].asked, run.Asked.V)
+			}
 		}
 	}
 	var out []*Suggestion
 	for _, role := range providers.RunCostRoles {
 		byDifficulty := costs.Costs[role]
-		if _, split := byDifficulty[providers.RunCostEach]; split {
-			continue // a survey priced by its suggestions (#6293): the runs do not say how many each asked for
+		if each, split := byDifficulty[providers.RunCostEach]; split {
+			if got := seen[role+"."+providers.RunCostEach]; got != nil {
+				out = append(out, splitCosts(role, byDifficulty[providers.RunCostAny], each, got.share,
+					got.minutes, got.asked)...)
+			}
+			continue
 		}
 		for _, difficulty := range []string{"medium", "hard", providers.RunCostAny} {
 			cost, ok := byDifficulty[difficulty]
@@ -565,4 +585,72 @@ func SuggestRunCosts(ctx *hctx.Context, f *Facts) []*Suggestion {
 		}
 	}
 	return out
+}
+
+// splitCosts is SuggestRunCosts for a survey priced by its suggestions (#6294): from the surveys alone that
+// recorded what they asked for (`Run.Asked`), shares in points, `each` as the least-squares slope of share
+// (and of model minutes) on suggestions asked, `any` as the `RunCostPercentile` of what each spent less that.
+func splitCosts(role string, base, each providers.RunCost, shares, minutes, asked []float64) []*Suggestion {
+	if len(shares) < RunCostMinRuns {
+		return nil
+	}
+	values := map[float64]bool{}
+	for _, a := range asked {
+		values[a] = true
+	}
+	perShare, perMinutes := share(each.Share), each.Minutes
+	fitted := len(values) >= RunCostEachAskedValues
+	if fitted {
+		perShare, perMinutes = math.Max(0, slope(asked, shares)), math.Max(0, slope(asked, minutes))
+	}
+	less := func(values []float64, per float64) []float64 {
+		out := make([]float64, len(values))
+		for i, v := range values {
+			out[i] = v - per*asked[i]
+		}
+		return out
+	}
+	baseShare, _ := percentile(less(shares, perShare), RunCostPercentile)
+	baseMinutes, _ := percentile(less(minutes, perMinutes), RunCostPercentile)
+	evidence := fmt.Sprintf("the %d surveys that ran alone, were not cut off and say how many suggestions they "+
+		"asked for over %d days", len(shares), SuggestDays)
+	var out []*Suggestion
+	if math.Abs(baseShare-share(base.Share)) >= RunCostStepPoints {
+		why := fmt.Sprintf("%s: the %.0fth percentile of what each spent less %s a suggestion", evidence,
+			RunCostPercentile*100, pctText(round1(perShare)))
+		out = append(out, &Suggestion{Key: fmt.Sprintf("run_costs.%s.%s", role, providers.RunCostAny),
+			Now:       fmt.Sprintf("%s over %s min", pctText(share(base.Share)), N(round1(base.Minutes)).String()),
+			Suggested: fmt.Sprintf("%s over %s min", pctText(round1(baseShare)), N(math.Max(1, math.Ceil(baseMinutes))).String()),
+			Evidence:  why})
+	}
+	if fitted && math.Abs(perShare-share(each.Share)) >= RunCostEachStepPoints {
+		out = append(out, &Suggestion{Key: fmt.Sprintf("run_costs.%s.%s", role, providers.RunCostEach),
+			Now:       fmt.Sprintf("%s over %s min", pctText(share(each.Share)), N(round1(each.Minutes)).String()),
+			Suggested: fmt.Sprintf("%s over %s min", pctText(round1(perShare)), N(math.Max(1, math.Ceil(perMinutes))).String()),
+			Evidence:  evidence + ": the least-squares slope of what each spent on what it asked for"})
+	}
+	return out
+}
+
+// slope is the least-squares slope of ys on xs (0 when xs do not vary).
+func slope(xs, ys []float64) float64 {
+	n := float64(len(xs))
+	if n == 0 {
+		return 0
+	}
+	var mx, my float64
+	for i := range xs {
+		mx += xs[i]
+		my += ys[i]
+	}
+	mx, my = mx/n, my/n
+	var cov, varx float64
+	for i := range xs {
+		cov += (xs[i] - mx) * (ys[i] - my)
+		varx += (xs[i] - mx) * (xs[i] - mx)
+	}
+	if varx == 0 {
+		return 0
+	}
+	return cov / varx
 }
