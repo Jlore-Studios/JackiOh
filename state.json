@@ -442,17 +442,35 @@
     "issue": 148
   },
   "gate_timeouts": {
+    "cargo tests": {
+      "recent": [
+        true
+      ]
+    },
     "catalog": {
+      "recent": [
+        false,
+        false
+      ]
+    },
+    "clippy": {
       "recent": [
         false
       ]
     },
     "patches": {
       "recent": [
+        false,
         false
       ]
     },
     "rulings": {
+      "recent": [
+        false,
+        false
+      ]
+    },
+    "rustfmt": {
       "recent": [
         false
       ]
