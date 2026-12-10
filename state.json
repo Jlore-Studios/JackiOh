@@ -11970,15 +11970,6 @@
       "failures": 0,
       "feedback_since": "2026-12-10T09:01:59Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-10T09:31:07Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- Feature done and approved twice by review (match-export CLI, shared stored_fold_args helper, README, bug_reports text, tests).\n- CI revision (run 48505101821): `rust (test server)` failed in \"Run ./.github/actions/setup\": rustup could not reach static.rust-lang.org (Network is unreachable). Environmental, not a code failure. Nothing changed; match_export tests pass locally (9/9).\n## Log\n- Ran `cargo test -p jackioh-server --test server_store match_export`: 9 passed.\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '/^## State/,/^## Log/p' .bot-notes.md | head -40; git status --short | head\"}\n- Bash: {\"command\": \"ls -a | head -30; (timeout 500 cargo test -p jackioh-server --test server_store match_export 2>&1 | tail -15)\", \"timeout\": 560000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Feature done and approved twice by review (match-export CLI, shared stored_fold_args helper, README, bug_reports text, tests).\\n- CI revision (ru\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them\", \"ci_local\": \"passed\"} --> **CI revision: nothing to change.\u2026"
-      },
       "interruptions": 0,
       "issue": 6295,
       "kind": "review",
