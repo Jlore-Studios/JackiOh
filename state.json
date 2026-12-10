@@ -11119,6 +11119,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6299": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -35343,14 +35346,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:38Z",
-        "number": 5168,
-        "reason": "the bug is real (a Defense Position card's turn is an inline `transform`, `Card.tsx:524`, which the damage shake and other event keyframes overwrite), but the fix as written moves it rather than fixing it. `board.css` animates the individual `rotate` property on board cards during big hits and summon slams (`impact-card-wobble`, `slam-wobble-hard`, `rotate: 0deg` at each end), so a turn held in `rotate: 90deg` would stand up during those instead. A fix needs the turn on an element neither family",
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-27T20:35:40Z",
         "number": 5164,
         "reason": "two real bugs on the Assault's day screen. The beaten levels \u00a716.7 asks to mark are marked only by a `::marker` rule (`assault.css:50`) on rows that are `display: grid`, which browsers never draw, so all 20 rows look alike. And four of the twelve Commanders have no zh-CN entry, so on most days a Chinese reader sees a boss named in English above its Chinese-named cards. The fix is a visible badge, five dictionary entries, and the table-fed walk extended so the next missing name fails a test.",
@@ -36784,6 +36779,13 @@
         "at": "2026-12-10T02:45:48Z",
         "number": 6298,
         "title": "Patch: the repository's shell scripts pass shellcheck, held by a test, so the fuzz slice's Duos seed guard runs",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T02:59:11Z",
+        "number": 6299,
+        "title": "Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
