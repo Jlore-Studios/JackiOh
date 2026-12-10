@@ -36064,7 +36064,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6311": {
+        "at": "2026-12-10T04:52:44Z",
+        "why": "Confirmed: packLabel (RewardScreens.tsx:104-110) puts the raw set, type, tag and rarity into frames that zh-CN translates (zh-CN.json:4139-4147, Core at :992), and RunOverScreen.tsx:74,82,85,121 prints String(n) where DungeonStats.tsx:198,202,226 uses formatNumber."
+      }
+    },
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
