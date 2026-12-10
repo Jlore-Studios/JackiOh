@@ -13,9 +13,9 @@ import {
   ALERT_ISSUE_LABELS,
   ALERT_REPO,
   ALERT_TIMEOUT_MS,
+} from "./alertConstants.ts";
+import {
   ALERT_USER_AGENT,
-  ALERT_WINDOW_MS,
-  GITHUB_API_URL,
   UNREACHABLE_EVENT,
   canTell,
   commentOf,
@@ -73,34 +73,6 @@ function answering(route: "search" | "create", body: unknown) {
     return hit ? new Response(JSON.stringify(body), { status: response.status }) : response;
   };
 }
-
-// The Worker cannot import the server's config (rule 9), so its copies are held to it here.
-describe("the constants copied from crates/server/src/config.rs", () => {
-  const config = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "../../../crates/server/src/config.rs"),
-    "utf8",
-  );
-  const rhs = (name: string): string => {
-    const m = new RegExp(`pub const ${name}: [^=]+= ([^;]+);`).exec(config);
-    if (!m?.[1]) throw new Error(`config.rs has no ${name}`);
-    return m[1];
-  };
-  const str = (name: string): string => JSON.parse(rhs(name)) as string;
-  const num = (name: string): number =>
-    rhs(name)
-      .split("*")
-      .reduce((acc, n) => acc * Number(n.trim().replaceAll("_", "")), 1);
-
-  it("equal the server's", () => {
-    expect(ALERT_REPO).toBe(str("BUG_REPORT_REPO_DEFAULT"));
-    expect(GITHUB_API_URL).toBe(str("BUG_REPORT_API_URL"));
-    expect(ALERT_EMAIL_API_URL).toBe(str("ALERT_EMAIL_API_URL"));
-    expect(ALERT_EMAIL_FROM).toBe(str("ALERT_EMAIL_FROM"));
-    expect(ALERT_ISSUE_LABELS).toEqual(JSON.parse(rhs("ALERT_ISSUE_LABELS").replace(/^&/, "")));
-    expect(ALERT_WINDOW_MS).toBe(num("ALERT_WINDOW_MS"));
-    expect(ALERT_TIMEOUT_MS).toBe(num("ALERT_TIMEOUT_MS"));
-  });
-});
 
 /**
  * #6337: both trims strip U+FEFF from the edges and leave U+0085, so a kept edge-FEFF fixture

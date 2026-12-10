@@ -1,8 +1,6 @@
 //! The leaderboard's sort key (`src/ranked/board.rs`, SPEC §9.12, R608, R612, R1436, R3074001, R3290000;
-//! #3105): the integer on each rating record orders a ladder as the public leaderboard lists it, so a store
-//! that sorts integers lists the same players in the same order. The oracle below is the server's
-//! `leaderboard` listing (`crates/server/src/api/ranked.rs`) written out; the server's own tests hold the
-//! same order against its real leaderboard (`tests/api/ranked.rs`).
+//! #3105): sorting the integers lists a ladder as the public leaderboard does. The oracle is the server's
+//! `leaderboard` listing (`crates/server/src/api/ranked.rs`) written out.
 
 use jackioh_shared::config::{
     JLORIOUS_SIZE, SORT_KEY_GRAPE_BASE, SORT_KEY_JLORIOUS_BASE, SORT_KEY_RATING_BITS,
@@ -16,13 +14,7 @@ use std::collections::BTreeSet;
 fn standing(id: &str, ladder: Option<i32>, rating: f64, bot: bool, hand_set: bool) -> SeasonStanding {
     let mut rank = fresh_rank("v0.1", id, 0);
     rank.ladder = ladder;
-    SeasonStanding {
-        rank,
-        rating,
-        bot,
-        hand_set,
-        banned: false,
-    }
+    SeasonStanding { rank, rating, bot, hand_set, banned: false }
 }
 
 /// `standing`, banned (R3290000).
@@ -47,8 +39,8 @@ impl Draw {
 }
 
 /// The ids the public leaderboard lists, in order (R612): Jlorious #1 first, then each Grape tier from Mythic
-/// down, by ladder position and a tie by profile id (R1436). A player still placing is counted, not listed,
-/// and on a strict server so is a hand-set rating (R3074001); a banned account is neither (R3290000).
+/// down by ladder position, ties by profile id (R1436). One still placing is counted, not listed, as is a
+/// hand-set rating on a strict server (R3074001); a banned account is neither (R3290000).
 fn board_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
     let jlorious = jlorious_order(&standings_of(standings, strict));
     let mut order: Vec<String> = jlorious.clone();
@@ -71,9 +63,7 @@ fn board_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
 
 /// The ids a store that sorts keys descending, and equal keys by profile id, lists; key 0 is off the board.
 fn key_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
-    let jlorious: BTreeSet<String> = jlorious_order(&standings_of(standings, strict))
-        .into_iter()
-        .collect();
+    let jlorious: BTreeSet<String> = jlorious_order(&standings_of(standings, strict)).into_iter().collect();
     let mut keyed: Vec<(i64, &str)> = standings
         .iter()
         .map(|standing| {
@@ -86,8 +76,7 @@ fn key_order(standings: &[SeasonStanding], strict: bool) -> Vec<String> {
     keyed.into_iter().map(|(_, id)| id.to_string()).collect()
 }
 
-/// A ladder of `count` players: mostly placed, many in Mythic Grape, with ties, bots, hand-set ratings and
-/// some still placing.
+/// A ladder of `count` players: placed, many Mythic, with ties, bots, hand-set ratings and some placing.
 fn ladder_of(seed: u64, count: usize) -> Vec<SeasonStanding> {
     let mut draw = Draw(seed);
     (0..count)
@@ -119,11 +108,7 @@ fn r612_the_sort_keys_order_is_the_leaderboards_on_a_ladder_of_hundreds() {
                     > JLORIOUS_SIZE,
                 "the ladder must hold more Mythic players than Jlorious does"
             );
-            assert_eq!(
-                key_order(&standings, strict),
-                board,
-                "seed {seed}, strict {strict}"
-            );
+            assert_eq!(key_order(&standings, strict), board, "seed {seed}, strict {strict}");
         }
     }
 }
@@ -161,10 +146,7 @@ fn r608_a_bot_is_listed_in_its_tier_and_never_in_jlorious() {
     let bot = record_of(&standings[0], false, false);
     let person = record_of(&standings[1], true, false);
     assert_eq!(bot.sort_key, SORT_KEY_GRAPE_BASE + i64::from(tier_bottom(4) + 8));
-    assert!(
-        person.sort_key > bot.sort_key,
-        "Jlorious is above every Grape position"
-    );
+    assert!(person.sort_key > bot.sort_key, "Jlorious is above every Grape position");
     assert!(!counts(&standings[0], false), "a bot counts toward no percentile");
 }
 
@@ -174,20 +156,14 @@ fn r3074001_a_hand_set_rating_is_off_a_strict_servers_board_and_on_a_lax_ones() 
     assert_eq!(sort_key(&hand_set, false, true), 0);
     assert_eq!(sort_key(&hand_set, true, true), 0);
     assert!(sort_key(&hand_set, false, false) > 0);
-    assert_eq!(
-        sort_key(&standing("r", None, 1000.0, false, false), false, false),
-        0
-    );
+    assert_eq!(sort_key(&standing("r", None, 1000.0, false, false), false, false), 0);
 }
 
 #[test]
 fn r3290000_a_banned_standing_neither_counts_nor_lists_and_bots_and_hand_set_ratings_behave_as_before() {
     for strict in [false, true] {
         let gone = banned(standing("b", Some(tier_bottom(4) + 3), 2500.0, false, false));
-        assert!(
-            !counts(&gone, strict) && !listed(&gone, strict),
-            "strict {strict}"
-        );
+        assert!(!counts(&gone, strict) && !listed(&gone, strict), "strict {strict}");
         assert_eq!(sort_key(&gone, true, strict), 0, "strict {strict}");
         assert_eq!(sort_key(&gone, false, strict), 0, "strict {strict}");
         assert!(standings_of(&[gone], strict).is_empty(), "strict {strict}");
@@ -198,20 +174,11 @@ fn r3290000_a_banned_standing_neither_counts_nor_lists_and_bots_and_hand_set_rat
         assert_eq!(counts(&hand_set, strict), !strict);
         assert_eq!(listed(&hand_set, strict), !strict);
         let person = standing("p", Some(tier_bottom(2)), 2500.0, false, false);
-        assert!(
-            counts(&person, strict) && listed(&person, strict),
-            "strict {strict}"
-        );
+        assert!(counts(&person, strict) && listed(&person, strict), "strict {strict}");
         let both = banned(standing("both", Some(tier_bottom(2)), 2500.0, false, true));
-        assert!(
-            !counts(&both, strict) && !listed(&both, strict),
-            "strict {strict}"
-        );
+        assert!(!counts(&both, strict) && !listed(&both, strict), "strict {strict}");
         let banned_bot = banned(standing("bb", Some(tier_bottom(2)), 2500.0, true, false));
-        assert!(
-            !counts(&banned_bot, strict) && !listed(&banned_bot, strict),
-            "strict {strict}"
-        );
+        assert!(!counts(&banned_bot, strict) && !listed(&banned_bot, strict), "strict {strict}");
     }
     // The mark is server-side: it is read back when present, and never written when false.
     let gone = banned(standing("b", Some(7), 1234.5, false, false));
@@ -225,13 +192,7 @@ fn r3290000_a_banned_standing_neither_counts_nor_lists_and_bots_and_hand_set_rat
 fn r3290000_the_next_account_takes_a_banned_accounts_jlorious_place() {
     let mut standings: Vec<SeasonStanding> = (0..=JLORIOUS_SIZE)
         .map(|index| {
-            standing(
-                &format!("m{index:03}"),
-                Some(tier_bottom(4)),
-                2000.0 - index as f64,
-                false,
-                false,
-            )
+            standing(&format!("m{index:03}"), Some(tier_bottom(4)), 2000.0 - index as f64, false, false)
         })
         .collect();
     let order = |standings: &[SeasonStanding]| jlorious_order(&standings_of(standings, false));
@@ -258,13 +219,7 @@ fn r3290000_the_sort_keys_order_is_the_leaderboards_with_banned_accounts_off_it(
             let standings: Vec<SeasonStanding> = ladder_of(seed * 7_919, 400)
                 .into_iter()
                 .enumerate()
-                .map(|(index, standing)| {
-                    if index % 7 == 3 {
-                        banned(standing)
-                    } else {
-                        standing
-                    }
-                })
+                .map(|(index, standing)| if index % 7 == 3 { banned(standing) } else { standing })
                 .collect();
             let board = board_order(&standings, strict);
             let keyed = key_order(&standings, strict);
@@ -297,10 +252,7 @@ fn r608_a_key_fits_53_bits_rises_with_the_rating_and_the_ladder_and_clamps_the_e
     let low = standing("l", Some(tier_bottom(4)), 1500.0, false, false);
     let high = standing("h", Some(tier_bottom(4)), 1500.0 + 4.0 * resolution, false, false);
     assert!(sort_key(&low, true, false) < sort_key(&high, true, false));
-    assert_eq!(
-        sort_key(&standing("u", None, 1500.0, false, false), true, false),
-        0
-    );
+    assert_eq!(sort_key(&standing("u", None, 1500.0, false, false), true, false), 0);
 }
 
 #[test]

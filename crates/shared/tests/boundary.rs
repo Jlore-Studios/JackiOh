@@ -1,6 +1,5 @@
-//! The JSON boundary (`src/series.rs`'s `SeriesCall` and `SeriesAnswer`, README.md's host contract): a host
-//! holds the row as JSON, hands it back on every call and writes what the answer says. Each call is held to
-//! the function it names.
+//! The JSON boundary (`src/series.rs`'s `SeriesCall`, `SeriesAnswer`): a host holds the row as JSON, hands it
+//! back on every call and writes what the answer says; each call is held to its function.
 
 use jackioh_engine::{GameOverReason, PlayerId, Winner};
 use jackioh_shared::config::{SERIES_PICK_SECONDS, SERIES_WINS_NEEDED};
@@ -60,35 +59,19 @@ fn refusal(answer: &Value) -> String {
 fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
     let input: NewSeriesInput = serde_json::from_value(new_series_input()).expect("a NewSeriesInput");
     let started = call(json!({ "call": "newSeries", "input": new_series_input(), "now": NOW }));
-    assert_eq!(
-        row(&started),
-        serde_json::to_value(new_series(&input, NOW)).unwrap()
-    );
+    assert_eq!(row(&started), serde_json::to_value(new_series(&input, NOW)).unwrap());
     let picking = row(&started);
     assert_eq!(picking["status"], "picking");
     assert_eq!(picking["version"], 1);
     assert_eq!(picking["pickDeadline"], NOW + SERIES_PICK_SECONDS * 1000);
 
+    assert_eq!(refusal(&call(json!({ "call": "gameSeats", "series": picking }))), "not_playing");
+    assert_eq!(call(json!({ "call": "seriesScore", "series": picking })), json!({ "score": null }));
     assert_eq!(
-        refusal(&call(json!({ "call": "gameSeats", "series": picking }))),
-        "not_playing"
-    );
-    assert_eq!(
-        call(json!({ "call": "seriesScore", "series": picking })),
-        json!({ "score": null })
-    );
-    assert_eq!(
-        refusal(&call(
-            json!({ "call": "beginGame", "series": picking, "now": NOW })
-        )),
+        refusal(&call(json!({ "call": "beginGame", "series": picking, "now": NOW }))),
         "picks_missing"
     );
-    assert_eq!(
-        refusal(&call(
-            json!({ "call": "timeoutPicks", "series": picking, "now": NOW })
-        )),
-        "pick_open"
-    );
+    assert_eq!(refusal(&call(json!({ "call": "timeoutPicks", "series": picking, "now": NOW }))), "pick_open");
 
     let alice_picked = row(&call(
         json!({ "call": "pickDeck", "series": picking, "seat": "p1", "slot": 2, "now": NOW + 1, "gameNo": 1 }),
@@ -137,10 +120,7 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
     let seats = call(json!({ "call": "gameSeats", "series": timed_out }));
     assert_eq!(seats["seats"]["seats"][0]["profileId"], ALICE);
     assert_eq!(seats["seats"]["seats"][0]["player"], "p1");
-    assert_eq!(
-        seats["seats"]["seats"][1]["deck"],
-        json!(["bob-card-0a", "bob-card-0b"])
-    );
+    assert_eq!(seats["seats"]["seats"][1]["deck"], json!(["bob-card-0a", "bob-card-0b"]));
     assert_eq!(seats["seats"]["seed"], "seed-base:1");
     let ended = call(json!({
         "call": "gameEnded", "series": timed_out, "winner": "p1", "reason": "hero-death",
@@ -176,35 +156,26 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
         json!({ "view": null })
     );
 
-    let forfeited = row(&call(
-        json!({ "call": "forfeitSeries", "series": game_2, "seat": "p2", "now": NOW + 72_000 }),
-    ));
+    let forfeited =
+        row(&call(json!({ "call": "forfeitSeries", "series": game_2, "seat": "p2", "now": NOW + 72_000 })));
     assert_eq!(forfeited["status"], "over");
     assert_eq!(forfeited["endReason"], "forfeit");
     assert_eq!(forfeited["winner"], "p1");
-    assert_eq!(
-        call(json!({ "call": "seriesScore", "series": forfeited })),
-        json!({ "score": 1.0 })
-    );
+    assert_eq!(call(json!({ "call": "seriesScore", "series": forfeited })), json!({ "score": 1.0 }));
     let rated = row(&call(json!({
         "call": "rateSeries", "series": forfeited,
         "ratingMove": { "before": [1500.0, 1500.0], "after": [1516.0, 1484.0] },
     })));
     assert_eq!(rated["ratingBefore"], json!([1500.0, 1500.0]));
     assert_eq!(rated["ratingAfter"], json!([1516.0, 1484.0]));
-    assert_eq!(
-        rated["version"], forfeited["version"],
-        "rating rides on the ending's own write"
-    );
+    assert_eq!(rated["version"], forfeited["version"], "rating rides on the ending's own write");
     let unrated = row(&call(json!({ "call": "rateSeries", "series": rated })));
     assert_eq!(unrated["ratingBefore"], Value::Null);
 }
 
 #[test]
 fn a_game_that_cannot_start_is_taken_off_the_record() {
-    let picking = row(&call(
-        json!({ "call": "newSeries", "input": new_series_input(), "now": NOW }),
-    ));
+    let picking = row(&call(json!({ "call": "newSeries", "input": new_series_input(), "now": NOW })));
     let mut playing = picking;
     for (seat, slot) in [("p1", 0), ("p2", 1)] {
         playing = row(&call(
@@ -212,16 +183,11 @@ fn a_game_that_cannot_start_is_taken_off_the_record() {
         ));
     }
     assert_eq!(playing["status"], "playing");
-    let abandoned = row(&call(
-        json!({ "call": "abandonUnstarted", "series": playing, "now": NOW + 2 }),
-    ));
+    let abandoned = row(&call(json!({ "call": "abandonUnstarted", "series": playing, "now": NOW + 2 })));
     assert_eq!(abandoned["status"], "over");
     assert_eq!(abandoned["endReason"], "abandoned");
     assert_eq!(abandoned["games"], json!([]));
-    assert_eq!(
-        call(json!({ "call": "seriesScore", "series": abandoned })),
-        json!({ "score": null })
-    );
+    assert_eq!(call(json!({ "call": "seriesScore", "series": abandoned })), json!({ "score": null }));
 }
 
 #[test]
@@ -232,19 +198,12 @@ fn the_functions_and_the_calls_name_the_same_answers() {
     series = pick_deck(&series, PlayerId::P2, 1, NOW, None).expect("bob picks");
     let seats = game_seats(&series).expect("a game in play");
     assert_eq!(
-        serde_json::to_value(apply(&SeriesCall::GameSeats {
-            series: series.clone()
-        }))
-        .unwrap(),
+        serde_json::to_value(apply(&SeriesCall::GameSeats { series: series.clone() })).unwrap(),
         json!({ "seats": serde_json::to_value(&seats).unwrap() })
     );
     let view = project_series(&series, ALICE, NOW);
     assert_eq!(
-        apply(&SeriesCall::ProjectSeries {
-            series,
-            viewer_profile_id: ALICE.to_owned(),
-            now: NOW,
-        }),
+        apply(&SeriesCall::ProjectSeries { series, viewer_profile_id: ALICE.to_owned(), now: NOW }),
         SeriesAnswer::View(view)
     );
 }
@@ -257,10 +216,7 @@ fn a_call_that_does_not_parse_is_an_error_and_no_refusal() {
         json!({ "call": "pickDeck", "series": {}, "seat": "p1", "slot": 0, "now": NOW }),
         json!({ "series": {} }),
     ] {
-        assert!(
-            serde_json::from_value::<SeriesCall>(request.clone()).is_err(),
-            "{request}"
-        );
+        assert!(serde_json::from_value::<SeriesCall>(request.clone()).is_err(), "{request}");
     }
 }
 
@@ -279,10 +235,6 @@ fn a_frozen_decks_portrait_keeps_absent_null_and_chosen_apart() {
         }
         let deck: FrozenDeck = serde_json::from_value(stored.clone()).expect("a FrozenDeck");
         assert_eq!(deck.portrait, wanted);
-        assert_eq!(
-            serde_json::to_value(&deck).unwrap(),
-            stored,
-            "written back as it was read"
-        );
+        assert_eq!(serde_json::to_value(&deck).unwrap(), stored, "written back as it was read");
     }
 }

@@ -26,21 +26,13 @@ fn r6368000_formats_pair_answers_every_pair_of_picks() {
         [false, true, false, false, true, false],
         [false, true, false, false, false, true],
     ];
-    assert_eq!(
-        picks(),
-        order.map(pick).to_vec(),
-        "the table's order is every pick's"
-    );
+    assert_eq!(picks(), order.map(pick).to_vec(), "the table's order is every pick's");
     let mut answered = 0;
     for (row, a) in order.iter().enumerate() {
         for (column, b) in order.iter().enumerate() {
             let (a, b) = (pick(a), pick(b));
             assert_eq!(formats_pair(a, b), table[row][column], "{a:?} with {b:?}");
-            assert_eq!(
-                formats_pair(a, b),
-                formats_pair(b, a),
-                "{a:?} with {b:?} is symmetric"
-            );
+            assert_eq!(formats_pair(a, b), formats_pair(b, a), "{a:?} with {b:?} is symmetric");
             answered += 1;
         }
     }
@@ -65,25 +57,14 @@ fn r6368000_resolve_format_plays_the_format_a_pair_agrees_on_and_none_for_one_th
             };
             assert!(resolved.is_some(), "{a:?} with {b:?} pairs but plays nothing");
             assert_eq!(resolved, expected, "{a:?} with {b:?}");
-            assert_eq!(
-                resolved,
-                resolve_format(b, a, "r6368000:resolve"),
-                "{a:?} with {b:?}"
-            );
+            assert_eq!(resolved, resolve_format(b, a, "r6368000:resolve"), "{a:?} with {b:?}");
         }
     }
     let stinkyscape = FormatPick::Format(Format::Stinkyscape);
-    assert_eq!(
-        resolve_format(stinkyscape, FormatPick::Random, "any"),
-        Some(stinkyscape)
-    );
+    assert_eq!(resolve_format(stinkyscape, FormatPick::Random, "any"), Some(stinkyscape));
     assert_eq!(resolve_format(FormatPick::All, FormatPick::Random, "any"), None);
     assert_eq!(
-        resolve_format(
-            FormatPick::Format(Format::Core),
-            FormatPick::Format(Format::Classic),
-            "any"
-        ),
+        resolve_format(FormatPick::Format(Format::Core), FormatPick::Format(Format::Classic), "any"),
         None
     );
 }
@@ -99,22 +80,13 @@ fn r6368000_two_random_picks_reach_every_format_over_seeds_the_same_for_the_same
         };
         reached.insert(format);
         for _ in 0..3 {
-            assert_eq!(
-                resolve_format(FormatPick::Random, FormatPick::Random, &seed),
-                played,
-                "{seed}"
-            );
+            assert_eq!(resolve_format(FormatPick::Random, FormatPick::Random, &seed), played, "{seed}");
         }
     }
     let every: IndexSet<Format> = Format::ALL.iter().copied().collect();
     assert_eq!(reached.len(), every.len(), "reached {reached:?}");
     assert!(reached.iter().all(|format| every.contains(format)));
     let seed = "r6368000:stream";
-    let drawn = jackioh_engine::Rng::new(&format!("{seed}:format"), 0)
-        .pick(Format::ALL)
-        .copied();
-    assert_eq!(
-        resolve_format(FormatPick::Random, FormatPick::Random, seed),
-        drawn.map(FormatPick::Format)
-    );
+    let drawn = jackioh_engine::Rng::new(&format!("{seed}:format"), 0).pick(Format::ALL).copied();
+    assert_eq!(resolve_format(FormatPick::Random, FormatPick::Random, seed), drawn.map(FormatPick::Format));
 }

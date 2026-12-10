@@ -264,7 +264,6 @@ fn r3548001_a_reload_shows_the_same_blur_and_the_rng_is_untouched() {
     assert_eq!(s.state().rng_cursor, cursor);
 }
 
-/// R5720002: two states differing only in their seed blur alike.
 #[test]
 fn r5720002_two_states_differing_only_in_their_seed_show_the_same_blur() {
     let mut s = blurring_board();
@@ -509,7 +508,6 @@ fn r3548003_refresh_gives_back_every_used_activate_but_refreshes() {
     assert!(!lists_activate(s.state(), &refresh));
 }
 
-/// R3548003: Refresh keeps cooldowns as they are and names every Refresh, fused ones included.
 #[test]
 fn r3548003_refresh_keeps_cooldowns_and_names_fused_refreshes() {
     let mut s = board(

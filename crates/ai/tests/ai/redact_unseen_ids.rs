@@ -18,7 +18,8 @@ use super::support::random_policy_states;
 
 /// S+ #17 Smoothie (crates/cards/src/scripts/stinkyscape_plus/c017_smoothie.rs).
 const SMOOTHIE: &str = "stinkyscapeplus-017";
-const SEED: &str = "audit-fuzz:smoothie:9";
+const SEED_PREFIX: &str = "audit-fuzz:smoothie";
+/// The seat that decides: the Smoothie is the other seat's.
 const SEAT: PlayerId = PlayerId::P2;
 
 fn deck_gated(
@@ -71,38 +72,47 @@ fn to_p2s_first_turn(start: &GameState) -> GameState {
     panic!("PREMISE: p2's first main phase comes within six actions");
 }
 
-/// Two games of `SEED` at p2's first main phase, differing in the card p1 drew on its first turn: the
-/// deck's own in the first, a Smoothie in the second.
-fn two_worlds() -> (GameState, GameState) {
-    jackioh_cards::register_all();
+/// The two seats' Easy decks dealt from `seed`.
+fn dealt(seed: &str) -> (Vec<String>, Vec<String>) {
     let easy = AI_DIFFICULTY.easy;
     // Dealt before the Felinors vs Humans release (#5222, R5222000); a gate deals what the draw did (R1390).
     let gated = || vec![SetName::FelinorsVsHumans];
-    let decks = (
-        deck_gated(SEED, PlayerId::P1, &easy, None, gated()),
-        deck_gated(SEED, PlayerId::P2, &easy, None, gated()),
-    );
-    assert!(
-        !decks.0.iter().chain(decks.1.iter()).any(|id| id == SMOOTHIE),
-        "PREMISE: neither dealt deck holds a Smoothie"
-    );
+    (
+        deck_gated(seed, PlayerId::P1, &easy, None, gated()),
+        deck_gated(seed, PlayerId::P2, &easy, None, gated()),
+    )
+}
+
+/// The first seed of `SEED_PREFIX`'s whose scene holds every premise of `worlds` (R380).
+fn scene_seed() -> String {
+    jackioh_cards::register_all();
+    jackioh_engine::testkit::seed_where(SEED_PREFIX, |seed| worlds(seed).is_ok())
+}
+
+/// Two games of `seed` at p2's first main phase, differing in the card p1 drew on its first turn: the
+/// deck's own in the first, a Smoothie in the second. Or the premise the scene breaks.
+fn worlds(seed: &str) -> Result<(GameState, GameState), &'static str> {
+    let decks = dealt(seed);
+    if decks.0.iter().chain(decks.1.iter()).any(|id| id == SMOOTHIE) {
+        return Err("neither dealt deck holds a Smoothie");
+    }
     let options = |decks: (Vec<String>, Vec<String>)| CreateGameOptions {
-        seed: SEED.to_string(),
+        seed: seed.to_string(),
         decks,
         ..CreateGameOptions::default()
     };
     let created = create_game(&options(decks.clone()));
-    let dealt = begin_game(&created).state;
-    let plain = to_p2s_first_turn(&dealt);
+    let begun = begin_game(&created).state;
+    let plain = to_p2s_first_turn(&begun);
     // The card p1 drew since the deal: ids and shuffle are the seed's (R223), so the slot is the same.
-    let opening = ids_of(&dealt.players.p1.hand);
+    let opening = ids_of(&begun.players.p1.hand);
     let drawn = plain
         .players
         .p1
         .hand
         .iter()
         .find(|card| !opening.contains(&card.id))
-        .expect("PREMISE: p1 drew a card on its first turn")
+        .ok_or("p1 drew a card on its first turn")?
         .id
         .clone();
     let slot = created
@@ -115,13 +125,18 @@ fn two_worlds() -> (GameState, GameState) {
     let mut other = decks;
     other.0[slot] = SMOOTHIE.to_string();
     let smoothie = to_p2s_first_turn(&begin_game(&create_game(&options(other))).state);
-    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one.
-    assert_eq!(
-        view_for(&plain, SEAT),
-        view_for(&smoothie, SEAT),
-        "PREMISE: the seat's view of the two worlds is the same"
-    );
-    (plain, smoothie)
+    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one; S+ #18 can part it.
+    if view_for(&plain, SEAT) != view_for(&smoothie, SEAT) {
+        return Err("the seat's view of the two worlds is the same");
+    }
+    Ok((plain, smoothie))
+}
+
+/// `worlds` of `scene_seed`, and the seed.
+fn two_worlds() -> (String, GameState, GameState) {
+    let seed = scene_seed();
+    let (plain, smoothie) = worlds(&seed).unwrap_or_else(|premise| panic!("PREMISE: {premise}"));
+    (seed, plain, smoothie)
 }
 
 fn diff(a: &Value, b: &Value, path: String, out: &mut Vec<String>) {
@@ -152,7 +167,7 @@ fn diff(a: &Value, b: &Value, path: String, out: &mut Vec<String>) {
 /// drew, so `redact` must give one state.
 #[test]
 fn r4824000_redact_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
-    let (plain, smoothie) = two_worlds();
+    let (_, plain, smoothie) = two_worlds();
     let mut differing = Vec::new();
     diff(
         &serde_json::to_value(redact(&plain, SEAT)).expect("a state serializes"),
@@ -167,9 +182,9 @@ fn r4824000_redact_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
 /// the same stream and shipped budget on the two worlds give one decision.
 #[test]
 fn r4824000_decide_is_the_same_for_two_worlds_the_seat_cannot_tell_apart() {
-    let (plain, smoothie) = two_worlds();
+    let (seed, plain, smoothie) = two_worlds();
     let decided = |state: &GameState| {
-        let mut options = AiOptions::with_budget(Rng::new(&format!("{SEED}:ctl:p2"), 0), AI_BUDGET);
+        let mut options = AiOptions::with_budget(Rng::new(&format!("{seed}:ctl:p2"), 0), AI_BUDGET);
         let decision = decide(state, SEAT, &mut options).expect("a decision");
         (decision.action, decision.stats, options.rng.cursor())
     };

@@ -16,7 +16,8 @@ use crate::rules::fixtures::fruit::{
     FRUIT_SCRIPTS, cast_on_draw, fruit_catalog, grape_roller, mythic, priced_draw, replacer,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, live, live_mut, new_game, put_at, run_with_targets as run, set_library, slot,
+    events_of_type, in_hand, live, live_mut, new_game, pluck, put_at, run_with_targets as run, set_library,
+    slot,
 };
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
@@ -70,16 +71,6 @@ fn run_as(state: &mut GameState, effect: Effect, self_: &CardInstance) -> Vec<Ga
 
 fn zone_of(state: &GameState, id: &str) -> Option<ZoneName> {
     find_instance(state, id).map(|card| card.zone.z())
-}
-
-fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
-    match serde_json::to_value(events).expect("events serialize") {
-        Value::Array(items) => items
-            .into_iter()
-            .map(|item| item.get(key).cloned().unwrap_or(Value::Null))
-            .collect(),
-        other => panic!("expected a list of events, got {other}"),
-    }
 }
 
 /// `count` rolls from `rng` with `lucky`, as percent shares per Grape id.

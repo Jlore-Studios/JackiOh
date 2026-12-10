@@ -9,6 +9,8 @@
 use std::borrow::Borrow;
 use std::cell::Cell;
 
+use jackioh_engine::effects::{TuneDirection, tune_once};
+use jackioh_engine::subsystems::call_to_chaos::ChaosEffectDef;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use serde::Serialize;
@@ -467,4 +469,289 @@ pub fn matches_object(actual: &serde_json::Value, expected: &serde_json::Value) 
         }
         _ => actual == expected,
     }
+}
+
+pub fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
+    s.unit(player, lane)
+        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
+        .id
+}
+
+pub fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
+    match serde_json::to_value(events).expect("events serialize") {
+        Value::Array(items) => items
+            .into_iter()
+            .map(|item| item.get(key).cloned().unwrap_or(Value::Null))
+            .collect(),
+        other => panic!("expected a list of events, got {other}"),
+    }
+}
+
+pub fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
+    let (mut events, mut rng) = events_and_rng(state);
+    let mut sink = EngineSink::new(state, &mut events, &mut rng);
+    run(&mut sink)
+}
+
+/// `body` reduced with the player and a fresh nonce; panics on refusal.
+pub fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
+    let mut body = body;
+    body["playerId"] = json!(player_id);
+    body["nonce"] = json!(next_nonce());
+    let result = reduce(state, &json_as::<Action>(body));
+    if let Some(error) = &result.error {
+        panic!("{error}");
+    }
+    result
+}
+
+/// Apply, drain prompts, run the state check to its game-end point.
+pub fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
+    let (mut events, mut rng) = events_and_rng(state);
+    {
+        let mut sink = EngineSink::new(state, &mut events, &mut rng);
+        {
+            let mut ctx = make_context(
+                &mut sink,
+                None,
+                HookOptions {
+                    controller: Some(controller),
+                    ..Default::default()
+                },
+            );
+            apply_effects(effects, &mut ctx);
+        }
+        settle(&mut sink, SettleOptions::default());
+    }
+    state.rng_cursor = rng.cursor();
+}
+
+pub fn instance_ids(events: impl Serialize) -> Vec<String> {
+    json_of(events)
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .map(|event| event["instanceId"].as_str().unwrap_or_default().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn hero_health(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player].hero.health
+}
+
+pub fn selection_ids(selections: &[Selection]) -> Vec<String> {
+    selections
+        .iter()
+        .filter_map(|selection| match selection {
+            Selection::Instance { instance_id } => Some(instance_id.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
+pub fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
+    let card = in_hand(state, def_id, player, 1)
+        .into_iter()
+        .next()
+        .expect("a card to play");
+    let mut body = json!({ "type": "play", "instanceId": card.id, "playerId": player });
+    if let (Some(body), Some(extra)) = (body.as_object_mut(), extra.as_object()) {
+        for (key, value) in extra {
+            body.insert(key.clone(), value.clone());
+        }
+    }
+    act_ok(state, body)
+}
+
+/// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
+pub fn board(seed: &str) -> GameState {
+    let mut state = new_game(seed, None);
+    state.turn = 4;
+    state.active = P1;
+    state.phase = Phase::Main;
+    state
+}
+
+pub fn panics_with(run: impl FnOnce(), text: &str) {
+    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
+    let payload = caught.expect_err("expected a panic");
+    let message = payload
+        .downcast_ref::<String>()
+        .cloned()
+        .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
+        .unwrap_or_default();
+    assert!(
+        message.contains(text),
+        "panic message {message:?} does not contain {text:?}"
+    );
+}
+
+/// §10.8: the viewer's own hand travels in full.
+pub fn own_hand(view: &PlayerView) -> Vec<CardView> {
+    match &view.you.hand {
+        HandView::Cards(cards) => cards.clone(),
+        HandView::Count { .. } => panic!("the viewer's own hand must travel in full (§10.8)"),
+    }
+}
+
+/// Sets it face-down by Cloaked in this backrow lane: the set card.
+pub fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
+    *state = act(
+        state,
+        json!({
+            "type": "play",
+            "instanceId": id,
+            "zone": { "row": "backrow", "lane": lane },
+            "faceDown": "cloaked",
+            "playerId": "p1",
+        }),
+    );
+    must(
+        state.players.p1.backrow[(lane - 1) as usize].clone(),
+        "the set card in its backrow zone",
+    )
+}
+
+/// One Buff or Nerf on `id`, drawn at the cursor.
+pub fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
+    let card = s.card(id).clone();
+    let state = s.state_mut();
+    let (mut events, mut rng) = events_and_rng(state);
+    {
+        let mut sink = EngineSink::new(state, &mut events, &mut rng);
+        let mut ctx = make_context(&mut sink, None, HookOptions::default());
+        tune_once(&mut ctx, &card, direction, true);
+    }
+    state.rng_cursor = rng.cursor();
+}
+
+/// `put` refuses an occupied zone; §3.2's Stack pile needs the `stack` flag.
+pub fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
+    let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
+    let placed = zones::place_on_field(
+        state,
+        &mut card,
+        at,
+        zones::PlaceOnFieldOptions { stack: Some(true) },
+    );
+    assert!(placed, "could not stack {def_id} on {} {}", at.row, at.lane);
+    live(state, &card.id)
+}
+
+pub fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
+    let player = at.player;
+    let mut card = new_instance(state, def_id, player, Zone::Hand { player });
+    card.radiant = true;
+    let id = card.id.clone();
+    assert!(
+        place_on_field(state, &mut card, at, Default::default()),
+        "could not place {def_id}"
+    );
+    find_instance(state, &id).cloned().expect("the placed card")
+}
+
+pub fn apply(
+    bench: &mut Bench,
+    state: &mut GameState,
+    me: Option<&CardInstance>,
+    options: HookOptions,
+    effects: Vec<Effect>,
+) {
+    let me = me.map(|card| {
+        find_instance(state, &card.id)
+            .cloned()
+            .unwrap_or_else(|| card.clone())
+    });
+    let mut sink = bench.sink(state);
+    let mut ctx = make_context(&mut sink, me.as_ref(), options);
+    apply_effects(&effects, &mut ctx);
+}
+
+pub fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
+    let player = s.card(attacker).controller;
+    legal_actions(s.state(), player)
+        .into_iter()
+        .filter_map(|action| match action {
+            ActionBody::Attack {
+                attacker_id,
+                target_id,
+            } if attacker_id == attacker => Some(target_id),
+            _ => None,
+        })
+        .collect()
+}
+
+pub fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value> {
+    events_of_type(events, kind)
+        .iter()
+        .map(|event| json_of(event)[field].clone())
+        .collect()
+}
+
+pub fn expect_match(actual: impl Serialize, expected: Value) {
+    let actual = json_of(actual);
+    assert!(
+        matches_object(&actual, &expected),
+        "{actual} does not match {expected}"
+    );
+}
+
+pub fn mode_options(options: &[&str]) -> Vec<PromptOption> {
+    options
+        .iter()
+        .map(|option| PromptOption {
+            key: format!("mode:{option}"),
+            label: option.to_string(),
+            selection: Selection::Mode {
+                option: option.to_string(),
+            },
+            cost: None,
+            radiant: None,
+        })
+        .collect()
+}
+
+pub fn labels_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String> {
+    effects
+        .iter()
+        .map(|effect| effect.borrow().label.to_string())
+        .collect()
+}
+
+pub fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
+    WinRateTable {
+        patch: "v0.3.X".to_string(),
+        source: WinRateSource::Provisional,
+        cards: cards
+            .into_iter()
+            .map(|(id, wins, games)| WinRateRow {
+                id: id.to_string(),
+                wins,
+                games,
+            })
+            .collect(),
+    }
+}
+
+/// -1 when absent.
+pub fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
+    types
+        .iter()
+        .position(|each| *each == kind)
+        .map(|at| at as i64)
+        .unwrap_or(-1)
+}
+
+pub fn play_action(instance_id: &str, targets: Option<&[Selection]>, modes: Option<&[String]>) -> PlayAction {
+    let mut body = json!({ "type": "play", "instanceId": instance_id });
+    if let Some(targets) = targets {
+        body["targets"] = json!(targets);
+    }
+    if let Some(modes) = modes {
+        body["modes"] = json!(modes);
+    }
+    json_as(body)
 }

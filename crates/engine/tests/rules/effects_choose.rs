@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker, taunter};
-use crate::rules::fixtures::harness::{in_hand, matches_object, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{in_hand, matches_object, new_game, put_at, selection_ids, slot};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let mut def = json!({
@@ -148,16 +148,6 @@ fn run(state: &mut GameState, self_: Option<&CardInstance>, effects: Vec<Effect>
 /// One prompt open at a time (§10.1): a probe clears the last first.
 fn clear_prompt(state: &mut GameState) {
     state.pending = None;
-}
-
-fn selection_ids(selections: &[Selection]) -> Vec<String> {
-    selections
-        .iter()
-        .filter_map(|selection| match selection {
-            Selection::Instance { instance_id } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
 }
 
 fn option_selections(state: &GameState) -> Vec<Selection> {

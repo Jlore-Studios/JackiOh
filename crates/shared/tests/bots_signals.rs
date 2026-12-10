@@ -1,5 +1,5 @@
-//! Ladder bot signal generation (`src/bots/signals.rs`, SPEC §9.12, R639000, R1442).
-//! R2660000: a concession needs the caller's proof of an unstoppable lethal; R2660001: a draw offer.
+//! Ladder bot signals (`src/bots/signals.rs`, SPEC §9.12, R639000, R1442). R2660000: a concession needs the
+//! caller's proof of an unstoppable lethal; R2660001: a draw offer.
 
 use jackioh_engine::{PlayerId, Rng};
 use jackioh_shared::bots::signals::{
@@ -12,13 +12,7 @@ use jackioh_shared::config::{
 };
 
 fn concede_fit(share: f64, deficit_sigma: f64) -> ConcedeFit {
-    ConcedeFit {
-        samples: 0,
-        share,
-        min_turn: 6,
-        deficit_mu: 40.0,
-        deficit_sigma,
-    }
+    ConcedeFit { samples: 0, share, min_turn: 6, deficit_mu: 40.0, deficit_sigma }
 }
 
 fn standing_at(deficit: f64, behind: f64) -> Standing {
@@ -29,8 +23,7 @@ fn share_of(trials: usize, mut trial: impl FnMut(usize) -> bool) -> f64 {
     (0..trials).filter(|at| trial(*at)).count() as f64 / trials as f64
 }
 
-/// R639000: the standard normal the think time's spread is drawn from (Box–Muller): mean 0, variance 1, half
-/// below 0 and about 68.3% within 1 of 0.
+/// R639000: the think time's standard normal (Box–Muller): mean 0, variance 1, about 68.3% within 1.
 #[test]
 fn r639000_a_standard_normal_draw_has_mean_0_variance_1_and_half_of_it_below_0() {
     const DRAWS: usize = 40_000;
@@ -54,10 +47,7 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
     for seed in ["temper-a", "temper-b", "temper-c"] {
         for home in [PlayerId::P1, PlayerId::P2] {
             assert!(concedes(seed, home, || true, &sure), "{seed} {home}: doomed");
-            assert!(
-                !concedes(seed, home, || false, &sure),
-                "{seed} {home}: not doomed"
-            );
+            assert!(!concedes(seed, home, || false, &sure), "{seed} {home}: not doomed");
             assert!(!concedes(
                 seed,
                 home,
@@ -66,11 +56,7 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
             ));
         }
     }
-    let unread = ConcedeFit {
-        min_turn: i32::MAX,
-        deficit_mu: f64::MAX,
-        ..concede_fit(1.0, 0.0)
-    };
+    let unread = ConcedeFit { min_turn: i32::MAX, deficit_mu: f64::MAX, ..concede_fit(1.0, 0.0) };
     assert!(concedes("temper-unread", PlayerId::P1, || true, &unread));
 
     let fit = concede_fit(0.5, 20.0);
@@ -83,23 +69,14 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
         );
     }
 
-    let share = share_of(4_000, |at| {
-        concedes(
-            &format!("share-{at}"),
-            PlayerId::P2,
-            || true,
-            &concede_fit(0.4, 0.0),
-        )
-    });
+    let share =
+        share_of(4_000, |at| concedes(&format!("share-{at}"), PlayerId::P2, || true, &concede_fit(0.4, 0.0)));
     assert!((0.37..=0.43).contains(&share), "{share}");
 }
 
 #[test]
 fn r2660001_a_bot_offers_a_draw_only_well_behind_at_the_rules_chance() {
-    let rule = |chance_per_turn| DrawOfferRule {
-        chance_per_turn,
-        min_behind: 10.0,
-    };
+    let rule = |chance_per_turn| DrawOfferRule { chance_per_turn, min_behind: 10.0 };
     for turn in 1..20 {
         assert!(
             offers_draw("offer", PlayerId::P1, turn, &standing_at(40.0, 10.0), &rule(1.0)),
@@ -107,23 +84,11 @@ fn r2660001_a_bot_offers_a_draw_only_well_behind_at_the_rules_chance() {
         );
         for (deficit, behind) in [(40.0, 9.9), (30.0, 0.0), (45.0, -15.0)] {
             assert!(
-                !offers_draw(
-                    "offer",
-                    PlayerId::P1,
-                    turn,
-                    &standing_at(deficit, behind),
-                    &rule(1.0)
-                ),
+                !offers_draw("offer", PlayerId::P1, turn, &standing_at(deficit, behind), &rule(1.0)),
                 "short of the line: {deficit}, {behind}"
             );
         }
-        assert!(!offers_draw(
-            "offer",
-            PlayerId::P1,
-            turn,
-            &standing_at(80.0, 50.0),
-            &rule(0.0)
-        ));
+        assert!(!offers_draw("offer", PlayerId::P1, turn, &standing_at(80.0, 50.0), &rule(0.0)));
     }
     let share = share_of(10_000, |turn| {
         offers_draw(
@@ -146,14 +111,8 @@ fn r2660001_a_bot_offers_a_draw_only_well_behind_at_the_rules_chance() {
 
 #[test]
 fn r639000_a_draw_is_accepted_only_behind_at_the_fitted_share() {
-    let always = DrawAnswerFit {
-        samples: 0,
-        accept_share: 1.0,
-    };
-    let never = DrawAnswerFit {
-        samples: 0,
-        accept_share: 0.0,
-    };
+    let always = DrawAnswerFit { samples: 0, accept_share: 1.0 };
+    let never = DrawAnswerFit { samples: 0, accept_share: 0.0 };
     for turn in 1..20 {
         assert!(
             !accepts_draw("draw", PlayerId::P1, turn, &standing_at(30.0, 0.0), &always),
@@ -163,33 +122,12 @@ fn r639000_a_draw_is_accepted_only_behind_at_the_fitted_share() {
             !accepts_draw("draw", PlayerId::P1, turn, &standing_at(45.0, -15.0), &always),
             "ahead: declined"
         );
-        assert!(accepts_draw(
-            "draw",
-            PlayerId::P1,
-            turn,
-            &standing_at(0.5, 0.5),
-            &always
-        ));
-        assert!(!accepts_draw(
-            "draw",
-            PlayerId::P1,
-            turn,
-            &standing_at(50.0, 50.0),
-            &never
-        ));
+        assert!(accepts_draw("draw", PlayerId::P1, turn, &standing_at(0.5, 0.5), &always));
+        assert!(!accepts_draw("draw", PlayerId::P1, turn, &standing_at(50.0, 50.0), &never));
     }
-    let fit = DrawAnswerFit {
-        samples: 0,
-        accept_share: 0.25,
-    };
+    let fit = DrawAnswerFit { samples: 0, accept_share: 0.25 };
     let share = share_of(4_000, |at| {
-        accepts_draw(
-            &format!("draw-{at}"),
-            PlayerId::P2,
-            7,
-            &standing_at(10.0, 10.0),
-            &fit,
-        )
+        accepts_draw(&format!("draw-{at}"), PlayerId::P2, 7, &standing_at(10.0, 10.0), &fit)
     });
     assert!((0.22..=0.28).contains(&share), "{share}");
     for at in 0..100 {
@@ -203,37 +141,25 @@ fn r639000_a_draw_is_accepted_only_behind_at_the_fitted_share() {
 
 #[test]
 fn r639000_an_idle_turn_follows_the_fitted_chance() {
-    let at = |chance_per_turn| TimeoutFit {
-        samples: 0,
-        chance_per_turn,
-    };
+    let at = |chance_per_turn| TimeoutFit { samples: 0, chance_per_turn };
     assert!((1..200).all(|turn| !idles_turn("idle", PlayerId::P2, turn, &at(0.0))));
     assert!((1..200).all(|turn| idles_turn("idle", PlayerId::P2, turn, &at(1.0))));
     let share = share_of(10_000, |turn| {
-        idles_turn(
-            "idle-share",
-            PlayerId::P1,
-            i32::try_from(turn).unwrap_or(0),
-            &at(0.01),
-        )
+        idles_turn("idle-share", PlayerId::P1, i32::try_from(turn).unwrap_or(0), &at(0.01))
     });
     assert!((0.005..=0.015).contains(&share), "{share}");
 }
 
 #[test]
 fn r639000_a_rematch_plan_stays_inside_its_windows() {
-    // The windows nest: an offer goes inside the linger, which ends long before an offer would lapse.
+    // The windows nest: an offer sits inside the linger, which ends long before it would lapse.
     const { assert!(BOT_REMATCH_DELAY_MAX_MS < BOT_REMATCH_LINGER_MIN_MS) };
     const { assert!(BOT_REMATCH_LINGER_MAX_MS < REMATCH_OFFER_TTL_MS) };
     for at in 0..500 {
         let seed = format!("plan-{at}");
         for home in [PlayerId::P1, PlayerId::P2] {
             let plan = rematch_plan(&seed, home, &BOT_REMATCH_FIT);
-            assert_eq!(
-                plan,
-                rematch_plan(&seed, home, &BOT_REMATCH_FIT),
-                "drawn once, the same"
-            );
+            assert_eq!(plan, rematch_plan(&seed, home, &BOT_REMATCH_FIT), "drawn once, the same");
             assert!((BOT_REMATCH_LINGER_MIN_MS..=BOT_REMATCH_LINGER_MAX_MS).contains(&plan.linger_ms));
             for delay in [plan.offer_after_ms, plan.reply_ms] {
                 assert!((BOT_REMATCH_DELAY_MIN_MS..=BOT_REMATCH_DELAY_MAX_MS).contains(&delay));
@@ -241,11 +167,7 @@ fn r639000_a_rematch_plan_stays_inside_its_windows() {
             }
         }
     }
-    let fit = |offer_share, accept_share| RematchFit {
-        samples: 0,
-        offer_share,
-        accept_share,
-    };
+    let fit = |offer_share, accept_share| RematchFit { samples: 0, offer_share, accept_share };
     for at in 0..100 {
         let seed = format!("plan-share-{at}");
         let none = rematch_plan(&seed, PlayerId::P2, &fit(0.0, 0.0));
@@ -253,12 +175,10 @@ fn r639000_a_rematch_plan_stays_inside_its_windows() {
         let both = rematch_plan(&seed, PlayerId::P2, &fit(1.0, 1.0));
         assert!(both.offers && both.accepts);
     }
-    let offers = share_of(4_000, |at| {
-        rematch_plan(&format!("offers-{at}"), PlayerId::P2, &fit(0.15, 0.35)).offers
-    });
-    let accepts = share_of(4_000, |at| {
-        rematch_plan(&format!("offers-{at}"), PlayerId::P2, &fit(0.15, 0.35)).accepts
-    });
+    let offers =
+        share_of(4_000, |at| rematch_plan(&format!("offers-{at}"), PlayerId::P2, &fit(0.15, 0.35)).offers);
+    let accepts =
+        share_of(4_000, |at| rematch_plan(&format!("offers-{at}"), PlayerId::P2, &fit(0.15, 0.35)).accepts);
     assert!((0.12..=0.18).contains(&offers), "{offers}");
     assert!((0.32..=0.38).contains(&accepts), "{accepts}");
 }
@@ -270,10 +190,7 @@ fn r639000_aim_lead_stays_inside_its_window() {
     for seq in 0..500 {
         let lead = aim_lead_ms("aim", PlayerId::P2, seq);
         assert_eq!(lead, aim_lead_ms("aim", PlayerId::P2, seq));
-        assert!(
-            (BOT_AIM_LEAD_MIN_MS..=BOT_AIM_LEAD_MAX_MS).contains(&lead),
-            "{lead}"
-        );
+        assert!((BOT_AIM_LEAD_MIN_MS..=BOT_AIM_LEAD_MAX_MS).contains(&lead), "{lead}");
         leads.push(lead);
     }
     leads.sort_unstable();

@@ -21,17 +21,8 @@ use crate::rules::fixtures::damage_combat;
 use crate::rules::fixtures::giga::{
     CLEAVER as GIGA_CLEAVER, GIGA_UNIT, PLAIN as GIGA_PLAIN, register_giga_fixtures,
 };
-use crate::rules::fixtures::harness::{act_ok, live, new_game, put, put_at, slot};
+use crate::rules::fixtures::harness::{act_ok, board, live, put, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
-
-/// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
-fn board(seed: &str) -> GameState {
-    let mut state = new_game(seed, None);
-    state.turn = 4;
-    state.active = P1;
-    state.phase = Phase::Main;
-    state
-}
 
 fn attack_of(attacker_id: &str, target_id: &str) -> Value {
     json!({ "type": "attack", "playerId": "p1", "attackerId": attacker_id, "targetId": target_id })

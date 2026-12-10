@@ -7,7 +7,7 @@ use jackioh_engine::subsystems::activate::{abilities_of, activate_actions_for, a
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::types_of;
+use crate::rules::fixtures::harness::{id_at, types_of};
 use jackioh_engine::work::can_resume;
 
 use crate::rules::fixtures::weapon_kit::{
@@ -30,12 +30,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 /// The beam's or the pea's shot at p2's hero.
