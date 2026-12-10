@@ -40,6 +40,7 @@
   "suggestions": {
     "enabled": true,
     "max_open": 20,
+    "per_survey": 4,
     "spare_lanes": 1,
     "idle_minutes": 0,
     "survey_on": ["muse-1", "muse-2", "muse-3", "muse-4"],

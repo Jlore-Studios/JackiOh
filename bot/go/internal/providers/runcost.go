@@ -13,12 +13,13 @@ import (
 )
 
 // What a run costs, and whether the 5-hour window it starts in can hold it (#5337). A hard plan on
-// Opus spends about 22% of a window and a survey about 47% (75th percentile of November's runs
-// alone, from `_bot-usage`); runs that started inside their window's last fifth were cut off at
-// the cap and most lost their session (14% of November's Claude usage). `run_costs` says what each
-// kind of run spends, and a run starts only where its window has that room before it resets
-// (`Unfit`); near the reset a long run needs only what it spends before the window turns over. A
-// survey takes only what no work would (`Excess`).
+// Opus spends about 22% of a window (75th percentile of November's runs alone, from `_bot-usage`);
+// runs that started inside their window's last fifth were cut off at the cap and most lost their
+// session (14% of November's Claude usage). `run_costs` says what each kind of run spends, and a run
+// starts only where its window has that room before it resets (`Unfit`); near the reset a long run
+// needs only what it spends before the window turns over. A survey takes only what no work would, and
+// asks for as many suggestions as that room holds (`SurveyRoom`): `suggest.any` is a survey that opens
+// none (reading the repository), `suggest.each` what one more suggestion and its judging add.
 
 // RunCost is what one kind of run typically spends of its subscription's 5-hour window: Share of
 // the window, over Minutes of model time.
@@ -49,7 +50,8 @@ func trimmed(v float64) string {
 // RunCosts is `run_costs` in providers.json (#5337): what each role's run spends of a 5-hour
 // window on the subscriptions of one CLI (`cli`), by the item's difficulty or for every item
 // (`any`, a survey's). Roles: `plan`, `build`, `revise`, `review` (the own review run's fixes
-// included) and `suggest` (a survey, its judge included).
+// included) and `suggest` (a survey, its judge included: `any` for the survey itself and, optionally,
+// `each` for every suggestion it asks for).
 type RunCosts struct {
 	CLI   string
 	Costs map[string]map[string]RunCost // role -> difficulty, or "any" -> its cost
@@ -58,6 +60,10 @@ type RunCosts struct {
 var RunCostRoles = []string{"plan", "build", "revise", "review", "suggest"}
 
 var RunCostAny = "any"
+
+// RunCostEach is the key of what one more suggestion adds to a survey (`suggest.each`): a survey that asks
+// for n spends `any` plus n times `each`.
+var RunCostEach = "each"
 
 func (x *RunCosts) Matches(provider *Provider) bool {
 	return x != nil && provider != nil && provider.CLI == x.CLI
@@ -176,53 +182,68 @@ func FitsAt(provider *Provider, entry *pyjson.Object, at time.Time, zoneName str
 // gone) weekly usage may be and still have room for a survey.
 var WeekPaceSlack = 0.05
 
-// Excess is why the excess compute on `provider` cannot hold a survey of `survey` now, or "" when
-// it can (#5337): what no work would use. The 5-hour window must hold the survey and then the
-// dearest run any queued item could still need before the reset (`RunCosts.Dearest`); weekly
-// usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near the
-// reset the work's share shrinks (`RunCost.Need`). Lanes are the caller's: a survey runs only on a
-// lane nothing queued can take (`plan.Spare`).
+// SurveyRoom is how many suggestions a survey on `provider` may ask for on its excess compute now, at
+// most `most`, and why it may not run at all when that is 0 (#5337, #6293): what no work would use.
+// The 5-hour window must hold the survey (`suggest.any`, plus `suggest.each` for every suggestion it asks
+// for) and then `reserve` of the dearest run work could still need before the reset (`RunCosts.Dearest`);
+// weekly usage, where read, must be at or under the week's even pace (plus `WeekPaceSlack`). Near the
+// reset the shares shrink (`RunCost.Need`). With no `each`, a survey that fits asks for `most`. Lanes are
+// the caller's: a survey runs only on a lane nothing queued can take (`plan.Spare`).
 //
 // `reserve` is the share of that dearest run the window keeps free (`suggestions.work_reserve`, #5841): 1
-// keeps all of it, 0 none.
-func Excess(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts,
-	reserve float64) string {
+// keeps all of it, 0 none. The caller passes 0 when nothing queued could come to the window (#6293).
+func SurveyRoom(provider *Provider, entry *pyjson.Object, at time.Time, zoneName string, costs *RunCosts,
+	reserve float64, most int) (int, string) {
 	survey, ok := costs.Of(provider, "suggest", RunCostAny)
 	if !ok {
-		return "" // no cost known: the lanes alone decide, as before #5337
+		return most, "" // no cost known: the lanes alone decide, as before #5337
 	}
 	if until := clock.ParseISOValue(entry.Get("refused_until")); !until.IsZero() && until.After(at) {
-		return "it refused a call; its limit resets at " + clock.ISO(until)
+		return 0, "it refused a call; its limit resets at " + clock.ISO(until)
 	}
 	limit, used, resets := fiveHour(provider, entry, at, zoneName)
-	work := costs.Dearest(provider, at, resets)
-	keep := work.Need(at, resets) * reserve
-	need := survey.Need(at, resets) + keep
-	if room := pyMax(0, limit-used); room < need {
-		return fmt.Sprintf("5-hour usage is %s of its %s cap: a survey spends about %s, and the "+
-			"work it may not crowd out about %s more before the reset, %s in all", py.Percent(used, 0),
-			py.Percent(limit, 0), py.Percent(survey.Need(at, resets), 0),
-			py.Percent(keep, 0), py.Percent(need, 0))
+	keep := costs.Dearest(provider, at, resets).Need(at, resets) * reserve
+	base := survey.Need(at, resets)
+	each, priced := costs.Costs["suggest"][RunCostEach]
+	one := base
+	what := "a survey"
+	if priced {
+		one += each.Need(at, resets)
+		what = "a survey of one suggestion"
+	}
+	room := pyMax(0, limit-used)
+	if room < one+keep {
+		why := fmt.Sprintf("5-hour usage is %s of its %s cap: %s spends about %s", py.Percent(used, 0),
+			py.Percent(limit, 0), what, py.Percent(one, 0))
+		if keep > 0 {
+			why += fmt.Sprintf(", and the work it may not crowd out about %s more before the reset, %s in all",
+				py.Percent(keep, 0), py.Percent(one+keep, 0))
+		}
+		return 0, why
+	}
+	count := most
+	if priced && each.Need(at, resets) > 0 {
+		count = min(most, int(math.Floor((room-keep-base)/each.Need(at, resets)+1e-9)))
 	}
 	usage := CurrentUsage(provider, entry)
 	reading, ok := mapping(usage.Get("seven_day"))
 	if !ok {
-		return ""
+		return count, ""
 	}
 	weekResets := clock.ParseISOValue(reading.Get("resets_at"))
 	utilization, isNumber := py.Number(reading.Get("utilization"))
 	if weekResets.IsZero() || !weekResets.After(at) || !isNumber {
-		return ""
+		return count, ""
 	}
 	weekCap := py.MustFloat(provider.CapsAt(at, zoneName, usage, time.Time{}).GetOr("seven_day", 1.0))
 	gone := 1 - weekResets.Sub(at).Hours()/Windows["seven_day"].Hours()
 	pace := weekCap * pyMax(0, gone)
 	if utilization > pace+WeekPaceSlack {
-		return fmt.Sprintf("weekly usage is %s, ahead of its week's even pace (%s, %s of the week "+
+		return 0, fmt.Sprintf("weekly usage is %s, ahead of its week's even pace (%s, %s of the week "+
 			"gone): the rest of the week needs it", py.Percent(utilization, 0), py.Percent(pace, 0),
 			py.Percent(gone, 0))
 	}
-	return ""
+	return count, ""
 }
 
 var runCostKeys = []string{"medium", "hard", RunCostAny}
@@ -252,7 +273,11 @@ func runCosts(raw any, where string) *RunCosts {
 		if !ok {
 			configError("%s.%s: expected an object of difficulties", where, role)
 		}
-		if unknown := unknownKeys(byDifficulty, runCostKeys); len(unknown) > 0 {
+		keys := runCostKeys
+		if role == "suggest" {
+			keys = append(slices.Clone(runCostKeys), RunCostEach) // what one more suggestion adds (#6293)
+		}
+		if unknown := unknownKeys(byDifficulty, keys); len(unknown) > 0 {
 			configError("%s.%s: unknown keys %s", where, role, strings.Join(unknown, ", "))
 		}
 		costs[role] = map[string]RunCost{}

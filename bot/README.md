@@ -26,7 +26,8 @@ change merges once CI passes and an approval at its tier covers the same commit;
 owns the merge and gets a red check or merge-queue failure first. Opus on another subscription
 spot-checks every 5th merged medium or hard change, blocking nothing ([The after-merge
 spot-check](#the-after-merge-spot-check)). With nothing to do, it proposes improvements as issues,
-at most ten open.
+for as long as lanes stand idle and their windows have room no work would use, with no cap on how
+many in all (#6293).
 
 Model sessions run on the AWS machine, each subscription a Linux user with its own runner
 ([`archive/aws-machine/`](archive/aws-machine/README.md)); everything holding a GitHub write token runs on GitHub's
@@ -472,7 +473,7 @@ holds to it.
     (`providers.StartReason`, `providers.FreesAt`).
   - **Room for the run** (#5337). A run starts only where its 5-hour window has what its kind spends
     before the reset (`run_costs`: a hard plan 22% of a window over 25 minutes, a hard build 16%
-    over 96, a review 4 to 6%, a survey 47% over 21); one that would outlast the window needs only
+    over 96, a review 4 to 6%, a survey 25% over 13 plus 7% for each suggestion it asks for); one that would outlast the window needs only
     what it spends before the reset, at an even rate (`providers.Unfit`, `plan.Fits`). An item whose
     owner cannot fit it yet waits for it (`providers.FitsAt`, within `hold_minutes`); `--force`
     starts regardless. [The usage issue](#the-usage-issue) suggests new costs.
@@ -1327,17 +1328,26 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
 
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
    subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
-   with a runner free and nothing queued they can start), it runs suggestion surveys until
-   `suggestions.max_open` (20) are open, each on one area of `suggestions.areas` (`rules`, `ai`,
-   `server`, `client`, `tests`) no running survey holds; its `suggest.running` record holds lane
-   −slot until delivery or housekeeping ends it. A survey goes first to a subscription
+   with a runner free and nothing queued they can start), it runs suggestion surveys, each on one
+   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `tests`) no running survey holds;
+   its `suggest.running` record holds lane −slot until delivery or housekeeping ends it. Nothing caps
+   how many suggestions it makes in all (#6293): it goes on while lanes stand spare, and since an
+   approved suggestion joins the queue, which the planner hands out before any survey, it can never
+   suggest faster than the lanes build. `suggestions.max_open` (20) only pauses surveys while that
+   many suggestions await a verdict (open with `bot:suggestion`: an approved one loses the label, a
+   rejected one closes), a judge that has stopped answering; 0 never pauses them. A survey goes first to a subscription
    `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
    owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
-   (`plan.SurveyProvider`, `plan.SurveyExcess`, `providers.Excess`): on a strong seat, by the load
-   balancer's order, in a 5-hour window that holds the survey (47%) plus `suggestions.work_reserve`
-   (half) of the dearest run queued work could still need there (a hard plan's 22%), with its week
-   at or under its even pace plus `WeekPaceSlack` (5 points). A forced one (`/harness suggest
-   --force`) runs anywhere. A survey is due `suggestions.idle_minutes` (0) after
+   (`plan.SurveyProvider`, `plan.SurveyExcess`, `plan.SurveyCount`, `providers.SurveyRoom`): on a
+   strong seat, by the load balancer's order, in a 5-hour window that holds a survey of one
+   suggestion (`run_costs.suggest`: `any`, 25%, the survey itself, plus `each`, 7%, a suggestion and
+   its judging) plus, while the queue holds work the planner may start (`plan.Queued`: not `human`,
+   `tracking` or waiting for another issue), `suggestions.work_reserve` (half) of the dearest run that
+   work could still need there (a hard plan's 22%), with its week at or under its even pace plus
+   `WeekPaceSlack` (5 points). Work on hold reserves nothing: it waits for a person, not the window.
+   The survey then asks for as many suggestions as the rest of that room holds, at most
+   `suggestions.per_survey` (4); one on `survey_on` asks for all 4. A forced one (`/harness suggest
+   --force`) runs anywhere, for 4. A survey is due `suggestions.idle_minutes` (0) after
    `suggest.idle_since`. It never offers again what `suggest.declined` logs
    ([`go/internal/declined/`](go/internal/declined/)), save a part the judge named worth building
    alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. A
@@ -1741,7 +1751,7 @@ rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`Suggest
 | `last_hour` is being wasted | `last_hour` | in 3 sessions its last hour lifted the cap with work queued, no run, under a point used | `LastHourWastedSessions` |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over 4+ holds, the median outlasted a handoff's median wait, or over half ran out; 5-minute steps | `HoldMinHolds`, `HoldRanOutShare`, `HoldStep` |
 | the plan load may move | `roles` | a medium subscription hit its weekly cap before day 6 in 2 weeks (plans to Opus), or left 50% unused (plans to it) | `PlanLoadDay`, `PlanLoadWeeks`, `PlanLoadSpare` |
-| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints` |
+| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337); none for a survey while `suggest.each` prices its suggestions, since the runs do not record how many each asked for (#6293) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints` |
 
 **Under GitHub's limit.** The body stays under `dashboard.MaxBody` (65,000): it shrinks in named
 steps (`usage.Shrinks`), said under its title, coarsening the hourly then the daily charts, then

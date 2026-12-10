@@ -428,6 +428,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.CIReruns = py.MustInt(raw.Get("ci_reruns"))
 	c.SuggestionsEnabled = pyjson.Truthy(suggestions.GetOr("enabled", true))
 	c.SuggestionsMaxOpen = py.MustInt(suggestions.GetOr("max_open", 4))
+	c.SuggestionsPerSurvey = max(1, py.MustInt(suggestions.GetOr("per_survey", 4)))
 	c.SuggestionsIdleMinutes = py.MustInt(suggestions.GetOr("idle_minutes", 30))
 	c.SuggestionsSpareLanes = py.MustInt(suggestions.GetOr("spare_lanes", 3))
 	c.SuggestionPriorities = priorities(suggestions.GetOr("priorities", pyjson.New()))

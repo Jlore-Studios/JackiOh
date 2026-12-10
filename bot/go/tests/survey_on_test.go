@@ -51,12 +51,13 @@ func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 	assertEqual(t, work.RoleEffort(muse, pool.Seats(muse)[0], "build"), "xhigh")
 }
 
-// The committed config: Muse surveys, twenty suggestions may be open, and a survey elsewhere keeps half
-// of the dearest run free.
+// The committed config: Muse surveys, surveys pause while twenty suggestions await a verdict, one asks for
+// up to four (#6293), and a survey elsewhere keeps half of the dearest run free.
 func TestSurveyOn_TheCommittedConfig(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertEqual(t, cfg.SuggestionsSurveyOn, []string{"muse-1", "muse-2", "muse-3", "muse-4"})
 	assertEqual(t, cfg.SuggestionsMaxOpen, 20)
+	assertEqual(t, cfg.SuggestionsPerSurvey, 4)
 	assertEqual(t, cfg.SuggestionsWorkReserve, 0.5)
 }
 
@@ -88,30 +89,37 @@ func TestSurveyOn_WithoutItAStrongSeatSurveysAndOwnsNothing(t *testing.T) {
 		assertNotIn(t, "Owner:", thread.Str("body"))
 		assertEqual(t, ownershipRecord(h.ctx, thread.Int("number")).Str("owner"), "", title)
 	}
-	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(h.ctx, h.ctx.Store.Load(), h.cfg.Pool.Get("muse")))
+	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(h.ctx, h.ctx.Store.Load(), h.cfg.Pool.Get("muse"), false))
 }
 
-// `work_reserve` is the share of the dearest run a survey keeps free: all of it at 1, half at 0.5, none at 0.
+// `work_reserve` is the share of the dearest run a survey keeps free while work that may start is queued:
+// all of it at 1, half at 0.5, none at 0; with nothing such queued, none whatever it is (#6293).
 func TestSurveyOn_TheWorkReserveScalesWhatASurveyKeepsFree(t *testing.T) {
-	for reserve, want := range map[float64]string{1: "about 22% more before the reset, 69% in all",
-		0.5: "about 11% more before the reset, 58% in all", 0: "about 0% more before the reset, 47% in all"} {
+	for reserve, want := range map[float64]string{1: "about 22% more before the reset, 54% in all",
+		0.5: "about 11% more before the reset, 43% in all"} {
 		ctx := spareNight(20, 6)
 		ctx.Cfg.SuggestionsWorkReserve = reserve
 		claudeReadings(ctx, 0.70, 90*time.Minute)
-		assertIn(t, want, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3")))
+		assertIn(t, want, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3"), true))
 	}
+	ctx := spareNight(20, 6)
+	ctx.Cfg.SuggestionsWorkReserve = 1
+	claudeReadings(ctx, 0.70, 90*time.Minute)
+	why := plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3"), false)
+	assertIn(t, "a survey of one suggestion spends about 32%", why)
+	assertNotIn(t, "crowd out", why)
 }
 
 // Where no survey may use a spare lane, its row says why, and so does the verdict line; with the most
-// suggestions open, the verdict says that instead.
+// suggestions awaiting a verdict, the verdict says that instead.
 func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
 	ctx := spareNight(20, 6)
-	claudeReadings(ctx, 0.45, 90*time.Minute)
+	claudeReadings(ctx, 0.70, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
 	assertIn(t, "| `claude-3` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
-		"🟡 medium; "+dashboard.SurveyNot+": 5-hour usage is 45% of its 100% cap", section)
+		"🟡 medium; "+dashboard.SurveyNot+": 5-hour usage is 70% of its 100% cap", section)
 	assertIn(t, "Why: 📭 nothing is queued. 🔍 **No survey either**: none of them may run one now "+
-		"(`claude-3`: 5-hour usage is 45% of its 100% cap", section)
+		"(`claude-3`: 5-hour usage is 70% of its 100% cap", section)
 
 	gh := ctx.GH.(*fakes.FakeGitHub)
 	issues := []*pyjson.Object{}
@@ -122,7 +130,7 @@ func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
 	state := ctx.Store.Load()
 	section = strings.Join(dashboard.ExcessSection(ctx, state, waiting.Explain(ctx, state, pyjson.New(), nil, ""),
 		nil, issues), "\n")
-	assertIn(t, "🔍 **No survey either**: 20 suggestions are open, the most (`suggestions.max_open`)", section)
+	assertIn(t, "🔍 **No survey either**: 20 suggestions await a verdict, the most (`suggestions.max_open`)", section)
 }
 
 // #5846: a survey runs on compute nothing else would use, so the judge approves unless a suggestion is

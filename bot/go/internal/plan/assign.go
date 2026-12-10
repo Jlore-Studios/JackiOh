@@ -739,10 +739,10 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 // one with the most room and the fewest runs (`Balance_`), then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's first.
 //
 // A survey runs on excess compute alone (#5337): on a subscription whose survey seat is strong, and whose
-// 5-hour window holds the survey and, after it, the dearest run work could still need there before the reset,
-// with its week at or under its even pace (`providers.Excess`).
+// 5-hour window holds a survey of one suggestion and, after it, the dearest run work could still need there
+// before the reset when anything is `queued`, with its week at or under its even pace (`SurveyExcess`).
 func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string,
-	spare []SpareLanes) *providers.Provider {
+	spare []SpareLanes, queued bool) *providers.Provider {
 	spread := Balance_(ctx, state, lanes)
 	surveyOn := ctx.Cfg.SuggestionsSurveyOn
 	ranked := py.SortedBy(spare, func(s SpareLanes) []any {
@@ -756,7 +756,7 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 	})
 	for _, s := range ranked {
 		if Usable(ctx, state, s.Provider, lanes, "suggest", force, quietOK) &&
-			(force || SurveyExcess(ctx, state, s.Provider) == "") {
+			(force || SurveyExcess(ctx, state, s.Provider, queued) == "") {
 			return s.Provider
 		}
 	}
@@ -772,20 +772,46 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 }
 
 // SurveyExcess is why `provider` may not run a survey on its excess compute now, or "" when it may (#5337):
-// its survey seat is not strong, or its windows have no room that work would leave unused (`providers.Excess`,
-// by `run_costs`, keeping `suggestions.work_reserve` of the dearest run free; with no cost for a survey, its
-// spare lanes alone decide). A subscription `suggestions.survey_on` names may always (#5841): Muse surveys
-// and builds what it suggests.
-func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider) string {
+// its survey seat is not strong, or its windows have no room for a survey of one suggestion that work would
+// leave unused (`SurveyCount`).
+func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, queued bool) string {
+	_, why := surveyRoom(ctx, state, provider, queued, 1)
+	return why
+}
+
+// SurveyCount is how many suggestions, at most `most`, a survey on `provider` may ask for (#6293): what its
+// 5-hour window's excess holds (`providers.SurveyRoom`, by `run_costs`), keeping `suggestions.work_reserve`
+// of the dearest run free only while something is `queued` that could still come to it; on a spare lane
+// nothing queued can start now, and work held for a person (`human`, a blocker) reserves nothing. A
+// subscription `suggestions.survey_on` names may always ask for `most` (#5841): Muse surveys and builds what
+// it suggests. 0 when it may run none.
+func SurveyCount(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, queued bool, most int) int {
+	count, _ := surveyRoom(ctx, state, provider, queued, most)
+	return count
+}
+
+func surveyRoom(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, queued bool,
+	most int) (int, string) {
 	pool := ctx.Cfg.Pool
 	if slices.Contains(ctx.Cfg.SuggestionsSurveyOn, provider.ID) {
-		return ""
+		return most, ""
 	}
 	if seats := pool.Seats(provider); len(seats) == 0 || !providers.TierAtLeast(seats[0].Tier, "strong") {
-		return "its survey seat is not strong: surveys run on Opus, as their judge does"
+		return 0, "its survey seat is not strong: surveys run on Opus, as their judge does"
 	}
-	return providers.Excess(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone,
-		pool.RunCosts, ctx.Cfg.SuggestionsWorkReserve)
+	reserve := 0.0
+	if queued {
+		reserve = ctx.Cfg.SuggestionsWorkReserve
+	}
+	return providers.SurveyRoom(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone,
+		pool.RunCosts, reserve, most)
+}
+
+// Queued is whether the queue holds work the planner may start at all (`queue.Candidates`): not on hold
+// (`human`, `tracking`, waiting for another issue). Only such work reserves room a survey may not take
+// (`SurveyCount`, #6293).
+func Queued(q []*queue.Candidate) bool {
+	return len(q) > 0
 }
 
 // MachineFull is: `provider` runs on the bot's machine (the night box), and its `machine_parallel` slots are
