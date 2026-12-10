@@ -43653,17 +43653,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-10T18:54:22Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "48621773151",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
