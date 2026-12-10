@@ -6319,7 +6319,7 @@
       "started_at": "2026-12-10T07:33:01Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "6026": {
       "action": "plan",
