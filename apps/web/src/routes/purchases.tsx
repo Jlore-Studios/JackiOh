@@ -9,7 +9,7 @@ import { COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, PACK_FLOOR_RARITY } fr
 import { useEffect, useState, type ReactElement } from "react";
 
 import { AccountError } from "../auth/AccountError.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   getCosmeticPacks,
   getPacks,
@@ -269,7 +269,7 @@ function Published({ token }: { token: string }): ReactElement {
             <>
               <p data-testid={purchasesTestid.cardPacksSummary}>
                 {t("{price} Jlore · {slots} cards · one card is always {rarity} or better", {
-                  price,
+                  price: formatNumber(price),
                   slots,
                   rarity: t(PACK_FLOOR_RARITY),
                 })}

@@ -1,6 +1,6 @@
 //! The AI's shadow ban and the sweep that decides it (SPEC §9.9, R186; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B24, B25).
 //!
-//! B24: the table itself. Every entry names a real non-token card and a reason starting with the sweep
+//! B24: the table itself (and the watch list beside it). Every entry names a real non-token card and a reason starting with the sweep
 //! flags that put it there; the AI never deals itself a banned card; enough cards stay unbanned for a
 //! 30-card Hard deck; a banned card stays legal for every player.
 //!
@@ -75,6 +75,24 @@ mod the_shadow_ban_b24 {
         for &(def_id, reason) in SHADOW_BAN {
             assert!(pool.contains(def_id), "{def_id} is not a non-token card");
             assert!(matches_reason(reason), "{def_id}: {reason}");
+        }
+    }
+
+    #[test]
+    fn r186_b24_every_shadow_watch_entry_is_a_real_non_token_card_sorted_with_an_at_risk_reason() {
+        jackioh_cards::register_all();
+        let pool: IndexSet<String> = ai_pool().into_iter().collect();
+        for &(def_id, reason) in SHADOW_WATCH {
+            assert!(pool.contains(def_id), "{def_id} is not a non-token card");
+            assert!(
+                reason
+                    .strip_prefix("at risk: ")
+                    .is_some_and(|rest| !rest.trim().is_empty()),
+                "{def_id}: {reason}"
+            );
+        }
+        for pair in SHADOW_WATCH.windows(2) {
+            assert!(pair[0].0 < pair[1].0, "{} is not before {}", pair[0].0, pair[1].0);
         }
     }
 

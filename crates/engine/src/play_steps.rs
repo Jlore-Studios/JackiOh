@@ -1226,19 +1226,21 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     if run.cast != Some(true) && run.replaced != Some(true) {
         return run.zone;
     }
-    let type_ = def_of(Some(state), &card.def_id).type_;
-    if type_ == CardType::Spell {
-        return None;
+    cast_zone(state, run.player, card)
+}
+
+/// R70, R64, R3546000: where a cast or replacing card lands, read by its announce and its landing (R5966000).
+fn cast_zone(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {
+    let row = match card_type_of(state, card) {
+        CardType::Spell => return None,
+        CardType::Unit => Row::Units,
+        _ => Row::Backrow,
+    };
+    if crate::giga::enters_giga(state, card) {
+        crate::giga::first_anchor(player, row, |slot| is_open(state, slot))
+    } else {
+        first_free_zone(state, player, row)
     }
-    first_free_zone(
-        state,
-        run.player,
-        if type_ == CardType::Unit {
-            Row::Units
-        } else {
-            Row::Backrow
-        },
-    )
 }
 
 /// R4665000: a stacker's zone: its first target's while that tops it (§3.2).
@@ -1566,23 +1568,8 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
     remove_from_any_zone(sink.state, &mut card);
     if run.cast == Some(true) || run.replaced == Some(true) {
-        // R70, R449: its row's leftmost empty, unlocked zone (R64).
-        let type_ = card_type_of(sink.state, &card);
-        run.zone = if type_ == CardType::Spell {
-            None
-        } else {
-            let row = if type_ == CardType::Unit {
-                Row::Units
-            } else {
-                Row::Backrow
-            };
-            // R3546000: a GIGA takes the leftmost fit.
-            if crate::giga::enters_giga(sink.state, &card) {
-                crate::giga::first_anchor(run.player, row, |slot| is_open(sink.state, slot))
-            } else {
-                first_free_zone(sink.state, run.player, row)
-            }
-        };
+        // R70, R449.
+        run.zone = cast_zone(sink.state, run.player, &card);
     } else {
         // R360: #55's base face, paid with their unit, lands in their zone and control (`place_on_field`),
         // still this player's play (§3.2); R4834000: an Equip play then fuses nothing (`fuse_equip`).
