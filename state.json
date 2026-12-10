@@ -37311,7 +37311,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6338": {
+        "at": "2026-12-10T08:25:27Z",
+        "why": "Confirmed 373 sorted at-risk watch rows all naming catalog cards (shadow_ban.rs:153) with no catalog test while B24 covers only the empty ban (tests/ai/shadow_ban.rs:72) and compose drops stale ban rows but keeps watch rows (tools/src/sweep.rs:896-914), so keep it one cheap membership check per release"
+      }
+    },
     "auto_approved": [
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
