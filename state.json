@@ -11877,6 +11877,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6311": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -36126,14 +36129,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:53:59Z",
-        "number": 5159,
-        "reason": "the code falls short of the spec. \u00a79.4 says a \"stale catalog version is rejected at save and at every door into a match: the queue, a room's join, a co-op room's join and a rematch offer\", but `try_pair` never reads `ticket.catalog_version`, while a room's join does (`actor/rooms.rs:193-196`). So a player queued through a deploy is seated under the new cards with a deck checked only against the old ones. Rematches (R1638000) and lobbies (R4072000) already end at a patch. This closes the last doo",
-        "title": "Patch: a queue ticket opened before a card patch is cancelled, not seated in a game on the new cards",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-27T20:54:15Z",
         "number": 5157,
         "reason": "it is two changes, and only one is clear. The Flashback half is a confirmed bug: `gain_keyword_for_good` (`effects/tune.rs`) writes `tuning.add_keywords`, the store R386 keeps off an Immutable card, with no Immutable check, so Last Hurrah gives an Immutable hand card Flashback. Offered alone, that would be approved. The Brittle half amends R5113000, which lets a status on the instance (Freeze, Berserk) land, and \u00a76.1 calls Brittle a count on the instance. Whether Immutable stops Thorium's and Sh",
@@ -37563,6 +37558,13 @@
         "at": "2026-12-10T02:59:40Z",
         "number": 6302,
         "title": "Patch: a cast Unit that enters GIGA is announced in the zone it lands in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T04:52:53Z",
+        "number": 6311,
+        "title": "Patch: a dungeon pack's label names its set, card type, tag and rarity in the reader's language, and the run's end screen groups its numbers as the stats page does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
