@@ -40944,7 +40944,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6402": {
+        "at": "2026-12-10T19:21:13Z",
+        "why": "Sweep shows 015 easy 12/11 and 017 hard 12/8 never played plus 018 hard-Radiant 35/27 (sweep-2026-12-08.md), while activation_line_def_ids lists only 005/013/014/016 (config.rs:331)."
+      }
+    },
     "auto_approved": [
       "2026-12-09T19:20:59Z",
       "2026-12-09T19:21:57Z",
