@@ -1238,6 +1238,69 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     }
 }
 
+mod r6299000_a_flying_fill_skips_the_black_holes_lane_in_both_rows {
+    use super::*;
+    use jackioh_engine::geometry::BlackHole;
+
+    fn placed(events: &[GameEvent]) -> Vec<(Row, i32)> {
+        collect_events!(events, GameEvent::Summoned { row, lane, .. } => (*row, *lane))
+    }
+
+    fn fill_flier(state: &mut GameState) -> Vec<GameEvent> {
+        run(
+            state,
+            fill_board(json_as(json!({ "defId": flier().id }))),
+            RunOptions::default(),
+        )
+    }
+
+    #[test]
+    fn r6299000_a_flying_fill_skips_the_black_holes_lane_in_both_rows() {
+        let mut state = game();
+        state.black_hole = Some(BlackHole::new(3, None));
+        let events = fill_flier(&mut state);
+        assert_eq!(
+            placed(&events),
+            vec![
+                (Row::Units, 1),
+                (Row::Units, 2),
+                (Row::Units, 4),
+                (Row::Units, 5),
+                (Row::Backrow, 1),
+                (Row::Backrow, 2),
+                (Row::Backrow, 4),
+                (Row::Backrow, 5),
+            ],
+            "neither row's pass summons into the hole's lane (R3554000, R4985000)"
+        );
+        assert!(card_at(&state, slot(P1, Row::Units, 3)).is_none());
+        assert!(
+            card_at(&state, slot(P1, Row::Backrow, 3)).is_none(),
+            "nothing stands in the hole's backrow zone to be swallowed"
+        );
+        assert_eq!(state.black_hole.map(|hole| hole.swallowed_count()), Some(0));
+
+        // No hole: all ten zones, as before.
+        let mut state = game();
+        let events = fill_flier(&mut state);
+        let every: Vec<(Row, i32)> = (1..=5)
+            .map(|lane| (Row::Units, lane))
+            .chain((1..=5).map(|lane| (Row::Backrow, lane)))
+            .collect();
+        assert_eq!(placed(&events), every);
+    }
+
+    #[test]
+    fn r6299000_an_empty_locked_backrow_zone_outside_the_hole_still_takes_a_flier() {
+        let mut state = game();
+        state.black_hole = Some(BlackHole::new(3, None));
+        lock_zone(&mut state, slot(P1, Row::Backrow, 5));
+        let events = fill_flier(&mut state);
+        assert!(placed(&events).contains(&(Row::Backrow, 5)), "R2248000");
+        assert!(!placed(&events).contains(&(Row::Backrow, 3)));
+    }
+}
+
 mod r3541002_a_summon_names_its_dormant_turns {
     use super::*;
 

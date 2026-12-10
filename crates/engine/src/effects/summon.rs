@@ -28,9 +28,9 @@ use crate::wire::{
     Zone, ZoneName,
 };
 use crate::zones::{
-    PlaceOnFieldOptions, ZoneSlot, fill_board_zones, first_entry_zone, first_entry_zone_where,
-    fresh_face_down_id, is_empty, is_reserved, is_unit_token, lands_face_down, open_zones, place_on_field,
-    place_standing_on_field, remove_from_any_zone, row_size, takes_move,
+    PlaceOnFieldOptions, ZoneSlot, fill_backrow_zones, fill_board_zones, first_entry_zone,
+    first_entry_zone_where, fresh_face_down_id, is_empty, is_reserved, is_unit_token, lands_face_down,
+    open_zones, place_on_field, place_standing_on_field, remove_from_any_zone, row_size, takes_move,
 };
 
 // R1: no unplayed placement fires a Cry (Transform, Flicker, Reborn, `summon_this`).
@@ -1470,7 +1470,8 @@ pub struct FillBoardArgs {
 }
 
 /// §7, R64: the token into every empty, unreserved unit zone, Locked included (`fill_board_zones`, R1136000),
-/// then a flier's backrow zones (R2248000); `row: backrow`, unlocked backrow zones only (MD-B3, R942).
+/// then a flier's backrow zones (R2248000, `fill_backrow_zones`); both passes skip the Black Hole's lane
+/// (R3554000, R6299000); `row: backrow`, unlocked backrow zones only (MD-B3, R942).
 pub fn fill_board(args: FillBoardArgs) -> Effect {
     Effect::new("fillBoard", move |ctx| {
         let row = args.row.unwrap_or(Row::Units);
@@ -1502,8 +1503,8 @@ pub fn fill_board(args: FillBoardArgs) -> Effect {
                 summon_fresh(ctx, &args.def_id, player, &at(slot.lane));
             }
             if row == Row::Units && summon_flies(ctx.state, &probe) {
-                for lane in 1..=row_size(Row::Backrow) {
-                    summon_fresh_standing(ctx, &args.def_id, player, &at(lane));
+                for slot in fill_backrow_zones(ctx.state, player) {
+                    summon_fresh_standing(ctx, &args.def_id, player, &at(slot.lane));
                 }
             }
         }
