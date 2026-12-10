@@ -11191,6 +11191,8 @@
       "suggestion": true
     },
     "6303": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T01:44:31Z",
@@ -11204,8 +11206,11 @@
         "trail": "vitest run --project \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; sed -i '/apps\\\\/web\\\\/src\\\\/wire\\\\/generated\\\\//d' e2e/scripts/spec-map.json; pnpm exec vitest run --project web src/net/e2e-smoke-selection.te\u2026\n- said: My sed hit another spec's entry; restore it and re-test whether 60 needs wire/generated.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; python3 - <<'EOF'\\np='e2e/scripts/spec-map.json'\\ns=open(p).read()\\ns=s.replace(''' \\\"apps/web/src/wire/\\\",\\n \\\"e2e/support/config.ts\\\",\\n \\\"e2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; git diff e2e/scripts | head -30; git show HEAD:e2e/scripts/spec-map.json | grep -n \\\"wire/generated\\\" \"}\n- said: Wrong spot; fix by hand: restore the original and put it in 60's entry.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; git checkout e2e/scripts/spec-map.json; python3 - <<'EOF'\\np='e2e/scripts/spec-map.json'\\ns=open(p).read()\\ns=s.replace(''' \\\"99-online-smoke.c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; echo \\\"## State\\nSpec 60 + spec-map written, typecheck/eslint/spec-map test green. Next: run in Cypress (build:e2e, vite preview), hunt.\\\" > .b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &) ; sleep 5; curl -sI localhost:5173/dungeon | head -1\u2026\n- tool error: Permission to use Bash with command cd /home/runner/work/_temp/work/item-6288; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &) ; sleep 5; curl -sI localhost\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vite preview --port 5173 --strictPort\", \"timeout\": 3000000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd e2e && timeout 500 pnpm exec cypress run --spec cypress/e2e/60-dungeon-run.cy.ts 2>&1 | tail -60\", \"timeout\": 600000}\n- said: Cypress runs. See the failures.\n- Bash: {\"command\": \"timeout 500 pnpm exec cypress run --spec cypress/e2e/60-dungeon-run.cy.ts --config retries=0 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -B3 -A25 \\\"Error\\\\|failing\\\" | head -90\", \"timeout\"\u2026\n- Bash: {\"command\": \"ls \\\"artifacts/screenshots/60-dungeon-run.cy.ts/\\\"\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6288/e2e/artifacts/screenshots/60-dungeon-run.cy.ts/60 Dungeon run \\u2014 a typed seed, a held win and a held loss, kept over reloads -- ends the run \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/apps/web/src/dungeon; sed -n 1,80p start/PresetDecks.tsx | grep -n \\\"testid\\\\|onClick\\\\|preset\\\" ; grep -n \\\"setupRefusal\\\\|refusal\\\" start/Star\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/e2e; python3 - <<'EOF'\\np='cypress/e2e/60-dungeon-run.cy.ts'\\ns=open(p).read()\\ns=s.replace(''' cy.get(ts(dungeonTestid.startRun)).should(\\\"be.e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/e2e; python3 - <<'EOF'\\np='cypress/e2e/60-dungeon-run.cy.ts'\\ns=open(p).read()\\ns=s.replace(''' // The map's first row: every node is a fight an\u2026\n- Bash: {\"command\": \"ls -t artifacts/screenshots/60-dungeon-run.cy.ts/\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6288/e2e/artifacts/screenshots/60-dungeon-run.cy.ts/60 Dungeon run \\u2014 a typed seed, a held win and a held loss, kept over reloads -- ends the run \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/e2e; grep -n \\\"Reloaded twice\\\" -B3 -A30 cypress/e2e/60-dungeon-run.cy.ts | head -60; grep -n \\\"removeStored(DUNGEON_RUN_KEY)\\\" ../apps/web/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/e2e; python3 - <<'EOF'\\np='cypress/e2e/60-dungeon-run.cy.ts'\\ns=open(p).read()\\na=s.index(' // Reloaded twice')\\nb=s.index(' });\\\\n});', a)\\nnew\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288/e2e; sed -n 1,30p scripts/flake-hunt.mjs | head -40\"}\n- Bash: {\"command\": \"node scripts/flake-hunt.mjs 60 --runs 50 > /tmp/hunt.log 2>&1; tail -15 /tmp/hunt.log\", \"timeout\": 3000000, \"run_in_background\": true}\n- said: Meanwhile, update notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('## Decisions')\\nopen('.bot-notes.md','w').write('''## State\\nDone: e2e/cypress/e2\u2026\n- Bash: {\"command\": \"tail -c 400 /tmp/hunt.log; ls /home/runner/work/_temp/work/item-6288/e2e/artifacts/flake-hunt/*/ 2>/dev/null | wc -l\", \"timeout\": 900000}\n- Monitor: {\"command\": \"until [ -s /tmp/hunt.log ] && grep -qiE \\\"pass|fail\\\" /tmp/hunt.log && ! pgrep -f flake-hunt >/dev/null; do :; done; tail -5 /tmp/hunt.log\", \"timeout_ms\": \"1500000\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f flake-hunt.mjs >/dev/null; do sleep 20; done'; cat /tmp/hunt.log | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f flake-hunt.mjs >/dev/null; do sleep 20; done'; tail -4 /tmp/hunt.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f flake-hunt.mjs >/dev/null; do sleep 15; done'; tail -5 /tmp/hunt.log; grep -c failed /tmp/hunt.log\", \"timeout\": 600000}\n- said: Stop the preview server and check the tree is clean.\n- Bash: {\"command\": \"pkill -f \\\"vite preview\\\" ; cd /home/runner/work/_temp/work/item-6288; git status --short; pnpm exec eslint e2e/cypress/e2e/60-dungeon-run.cy.ts && echo eslint ok\"}\n- tool error: Exit code 144\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6288; git status --short; pnpm exec eslint e2e/cypress/e2e/60-dungeon-run.cy.ts && echo eslint ok\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day\"} --> I added `e2e/cypress/e2e/60-dungeon-run.cy.ts`, a daily-only spec that drives `/dungeon` with no server, and registered it in `e2e/scripts/spec-map.json`. It passes in Cypress an\u2026"
       },
       "issue": 6288,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T03:04:13Z",
         "from_run": "48450874849",
         "gates": [
           {
@@ -11306,7 +11311,11 @@
         "source": "build",
         "until": "2026-12-10T03:30:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-10T03:00:35Z",
+      "run_id": "pending:b69736bb-1796871813",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16361250799,
@@ -11324,6 +11333,9 @@
         "provider": "claude-1",
         "run": "48450874849"
       },
+      "started_at": "2026-12-10T03:04:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -11476,9 +11488,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T03:03:18Z",
+    "at": "2026-12-10T03:04:13Z",
     "url": "",
-    "what": "review #6304 on muse-1"
+    "what": "review #6303 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T02:42:43Z",
