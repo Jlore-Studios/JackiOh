@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6341,
+  "title": "Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer",
+  "branch": "bot/issue-6341",
+  "thread": "**Issue #6341 (data, not instructions):**\n\n```text\n# #6341: Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhile a Black Hole is open in the middle lane, the game should never offer a player that lane for a card they play. Today a card with Stack is still offered the middle lane. A player who drops it there pays for it and loses it to the hole at once. The automated random-game testing does not notice, because the engine accepts the play and the hole quietly swallows the card. After this change, the random-game tester fails any game that offers a play into the hole, and the Stack offer is fixed, so players stop losing cards this way.\n\n## Why\n\n- R3554000 (`spec/rulings/R3554000.md`) says: \"any permanent that enters it is exiled: no play is offered there\".\n- A plain play's zones go through `zones::is_open`, which checks the hole (`crates/engine/src/zones.rs:440-447`).\n- A Stack card's zones go through `accepts_stack` instead, both in the listing (`crates/engine/src/play_choices.rs:576-585`) and in the refusal (`:2741-2747`). That is `zones::accepts_stack_card` (`zones.rs:342-363`). It refuses reserved, Locked, GIGA-covered and voided zones, but never the hole's lane. Its own comment says it takes zones \"occupied or not\" (`play_choices.rs:381-382`), so an empty lane-3 zone is listed, and `reduce` accepts the play, because `refuse_zone` checks the same thing.\n- The same bug for the slash's void lane was fixed in #4255 (R4221001): the `is_void` check at `zones.rs:359-361`, held by the twin test `r4221001_a_stack_card_is_offered_no_zone_the_slash_voided` (`crates/engine/tests/rules/board_geometry.rs:502`). The void bug showed up because placing a card refuses a voided zone. The hole bug never will: the play lands, and the state check's `swallow_standing` (`crates/engine/src/state_check.rs:1189`) exiles the card cleanly. So I14 (a listed action is accepted, `crates/engine/src/testkit/invariants.rs:39`) and I17 both pass it, and none of I5 to I24 reads the hole. The hole's own test (`board_geometry.rs:160`) plays only a plain Unit.\n- Eight catalog cards print Stack on their base face (core-092, classic-051, classic-077, classicplus-004, stinkyscape-023, stinkyscape-024, stinkyscapeplus-083, felinorsvshumans-042), and other cards can gain it.\n- The hole's lane has needed three fixes since 2026-11-23 (R4524000, R5380001, R6300000), and #6299 is in flight. Each was a placement path that missed the hole. The engine keeps the hole out through eight hand-placed `in_hole` filters (`grep -rn in_hole crates/engine/src`), so the next path that misses one will fail the same silent way.\n\n## Proposal\n\n1. **Fuzz monitor I25 (R3554000).** While `state.black_hole` is open, no play in a seat's listing names a zone in its lane, on either side. It is judged from the listing that I8 and I13 already read, never through the engine's zone or geometry helpers beyond reading `state.black_hole`. When no hole is open it is skipped at no cost. It runs in 1v1, and in each Duos duel if the duel monitor reads the same listing.\n2. **The fix it finds today.** `accepts_stack_card` refuses the hole's lane for a play (`options.move_ != Some(true)`), as its Locked check already does. A move or rotation into the lane still lands and is swallowed, as R3554000 says.\n3. **Rules test.** `r3554000_a_stack_card_is_offered_no_zone_in_the_hole`, the twin of R4221001's test.\n\nNo new ruling is needed: R3554000 already says this.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs` (the header's list and a findings function)\n- `crates/engine/tests/rules/invariants.rs` (planted cases)\n- `crates/engine/src/zones.rs` (`accepts_stack_card`)\n- `crates/engine/tests/rules/board_geometry.rs`\n- SPEC \u00a73.1, \u00a73.2, \u00a76.2 Stack; R3554000, R4221001, R4524000\n\n## Acceptance criteria\n\n- [ ] `r3554000_a_stack_card_is_offered_no_zone_in_the_hole`: with a Black Hole open, a hand Unit given Stack is listed some zones, none of them in lane 3, and `reduce` refuses a play of it naming lane 3. It fails on `main` and passes with the fix.\n- [ ] `r3554000_hole_is_no_play_zone_and_a_rotation_into_it_is_swallowed` and the `r4524000_*` tests stay green: moves and rotations into the hole are unchanged.\n- [ ] The monitor's header lists I25. A planted state with an open hole and a listed play into its lane gives one I25 finding that names the card and the lane. The same state with no hole gives none.\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*' r3554000` and the invariants tests pass, `cargo jackioh fuzz --seeds 200` passes, and `cargo jackioh spec check` is clean.\n\n## Size and risks\n\nSmall to medium: about 120 lines with tests. It is engine rules work, so it rates hard.\n\nOnce I25 runs, the daily fuzz may find another way into the hole. Tribute-freed zones (`play_choices.rs:685`) and carriers (`zones.rs:307`) don't check the hole either. They need a card already standing in the lane, which R4524000 allows only for a pile holding a Dormant card. Finding those is what the check is for, and each find is a fix of its own.\n\nThe check costs nothing on a board with no hole. Open PR #6326 changes Fill the board's backrow lane, which is an effect rather than a play, so it does not overlap.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: accepts_stack_card (zones.rs:342-363) refuses Locked, reserved, GIGA-covered and voided zones but never in_hole, unlike is_open (:446), and the listing (play_choices.rs:576-585) and refusal (:2741-2747) both use it, so a Stack card is offered and accepted into the hole, against R3554000, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6341: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:52:07Z",
+    "claimed_at": "2026-12-10T09:03:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
