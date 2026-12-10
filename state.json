@@ -15262,13 +15262,16 @@
     "what": "build #5868 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T12:32:11Z",
+    "at": "2026-12-10T12:41:31Z",
     "notes": [
-      "delivered review #6346 on claude-1 (run 48545132081): approved",
-      "started revise #6358 on muse-1 (run 48547022727)",
+      "#5868: nobody answered its question in time, so `claude-8` goes ahead on its default",
+      "delivered review #6362 on muse-4 (run 48545266642): approved",
+      "started build #5868 on claude-8 (run 48548647176)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (80 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6365: typed it Task",
+      "#6364: typed it Task",
+      "#6357: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (57 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15974,7 +15977,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T12:32:11Z",
+  "loop_tick": "2026-12-10T12:41:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
