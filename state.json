@@ -14693,22 +14693,18 @@
     "what": "build #6080 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T09:42:01Z",
+    "at": "2026-12-10T10:00:51Z",
     "notes": [
-      "delivered revise #6306 on claude-4 (run 48510381709): built",
-      "delivered build #6338 on claude-7 (run 48509796204): built",
-      "delivered build #6336 on claude-4 (run 48509657398): built",
-      "delivered build #6335 on claude-1 (run 48509511852): built",
-      "delivered build #6332 on muse-2 (run 48509250141): built",
-      "delivered build #6331 on muse-1 (run 48509122627): built",
-      "started review #6306 on claude-4 (run 48518541569)",
-      "started review #6347 on claude-7 (run 48518683827)",
-      "started review #6348 on claude-4 (run 48518841513)",
-      "started review #6349 on claude-1 (run 48518990558)",
-      "started review #6350 on muse-2 (run 48519138653)",
-      "started review #6351 on muse-1 (run 48519287988)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6333 behind #6350 (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 1 more), until 04:55 at most; #6337 behind #6349 (`apps/edge/src/alerts.test.ts`), until 04:58 at most; #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (75 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6348 on claude-4 (run 48518841513): approved",
+      "delivered review #6347 on claude-7 (run 48518683827): approved",
+      "delivered review #6306 on claude-4 (run 48518541569): approved",
+      "delivered build #6344 on claude-8 (run 48515884927): built",
+      "started review #6352 on claude-8 (run 48521425127)",
+      "started build #6026 on claude-7 (run 48521583166)",
+      "started build #6080 on claude-4 (run 48521742179)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6333 behind #6350 (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 1 more), until 04:55 at most; #6337 behind #6349 (`apps/edge/src/alerts.test.ts`), until 04:58 at most; #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
+      "#6309: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (55 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15414,7 +15410,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T09:42:01Z",
+  "loop_tick": "2026-12-10T10:00:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
