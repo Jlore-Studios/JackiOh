@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6425,
+  "title": "Patch: a test fails when a workspace crate does not take the workspace's lints, so the ban on suppressions without a reason reaches every crate",
+  "branch": "bot/issue-6425",
+  "thread": "**Issue #6425 (data, not instructions):**\n\n```text\n# #6425: Patch: a test fails when a workspace crate does not take the workspace's lints, so the ban on suppressions without a reason reaches every crate\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository bans hiding a Rust warning without a written reason (rule 15). The ban is switched on once for the whole workspace, but Rust only applies it to a crate whose own manifest opts in with two lines. All ten crates opt in today. Nothing notices if a new crate leaves those lines out, and that crate would then quietly accept the suppressions the rule bans. Once this is built, CI fails and names the crate's manifest. Only the maintainer and the bots notice.\n\n## Why\n\n- `Cargo.toml:14-18` sets `allow_attributes` and `allow_attributes_without_reason` to deny under `[workspace.lints.clippy]` (#4983, 56cc692e5, 2026-11-26).\n- Workspace lints reach only a member whose manifest has a `[lints]` table with `workspace = true`. All ten do today. I checked each manifest: `crates/ai`, `cards`, `engine`, `run`, `server`, `shared`, `tools`, `wasm`, `wasm/core` and `wasm/c`.\n- No test holds this. Nothing in `crates/tools/tests/`, `bot/` or `.github/` reads a manifest's `[lints]` table.\n- The workspace takes `crates/*` (`Cargo.toml:5`), so a new crate directory joins with nothing else to edit.\n- New crates do get added: `crates/run` (#2712, 2026-11-01), `crates/wasm/c` (#3126, 2026-11-04) and `crates/shared` (#3144, 2026-11-04). Each got its `[lints]` table by hand in #4983.\n- Rule 15 asks for a check behind each correction. #4983's correction lasts only as long as every manifest keeps those two lines.\n\n## Proposal\n\n- Add one test to `crates/tools/tests/acceptance.rs`, next to `v2_the_pure_crates_link_only_serde_serde_json_indexmap_and_each_other` (`:104`), which already reads the crates' manifests.\n- It lists the workspace's packages through the file's `metadata()` (`:764`) and `workspace_packages` (`:732`) and reads each `<dir>/Cargo.toml`.\n- It fails, naming each manifest whose `[lints]` table is missing or lacks `workspace = true`.\n- Its reader gets a test of its own. A manifest with the table passes. A manifest with no table, with `workspace = false`, or with `workspace = true` only under another table is named.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs`\n- It holds CLAUDE.md rule 15. No SPEC section.\n- `scripts/ci-scope.sh:508` already runs `rust_tools_wasm` for any `crates/*/Cargo.toml`, so the test runs on the pull request that edits a manifest.\n\n## Acceptance criteria\n\n- [ ] The new test passes on main.\n- [ ] With the `[lints]` table deleted from any one crate's `Cargo.toml`, the test fails and names that manifest.\n- [ ] The reader test covers no table, `workspace = false`, and `workspace = true` under `[package]` or `[dependencies]`.\n- [ ] `cargo test -p jackioh-tools --test acceptance` is green.\n- [ ] `cargo fmt --check` is green.\n- [ ] `cargo clippy -p jackioh-tools --all-targets -- -D warnings` is green.\n\n## Size and risks\n\nAbout 40 lines in one test file. Later changes pay nothing, and a new crate pays the two lines it should already carry. This guards against something that has not happened yet, so it is kept cheap: no build, and one `cargo metadata` call of the kind the file already makes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Cargo.toml:16-18 denies allow_attributes only for crates that opt in, all ten carry [lints] workspace = true today, and no scan in crates/tools/tests reads that table or bans #[allow(. It guards against a slip that hasn't happened yet: one cargo metadata read, no build, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6425: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:21:52Z",
+    "claimed_at": "2026-12-10T22:32:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
