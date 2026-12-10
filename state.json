@@ -15506,6 +15506,13 @@
     "6385": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T16:23:32Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate sampling change in jackioh-tools (helper plus two call sites and tests): not engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
