@@ -11888,6 +11888,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6312": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -36137,14 +36140,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:54:15Z",
-        "number": 5157,
-        "reason": "it is two changes, and only one is clear. The Flashback half is a confirmed bug: `gain_keyword_for_good` (`effects/tune.rs`) writes `tuning.add_keywords`, the store R386 keeps off an Immutable card, with no Immutable check, so Last Hurrah gives an Immutable hand card Flashback. Offered alone, that would be approved. The Brittle half amends R5113000, which lets a status on the instance (Freeze, Berserk) land, and \u00a76.1 calls Brittle a count on the instance. Whether Immutable stops Thorium's and Sh",
-        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-27T20:35:18Z",
         "number": 5151,
         "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
@@ -37573,6 +37568,13 @@
         "at": "2026-12-10T04:52:53Z",
         "number": 6311,
         "title": "Patch: a dungeon pack's label names its set, card type, tag and rarity in the reader's language, and the run's end screen groups its numbers as the stats page does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T04:53:04Z",
+        "number": 6312,
+        "title": "Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
