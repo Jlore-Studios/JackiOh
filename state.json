@@ -15252,11 +15252,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-10T22:20:10Z",
+        "at": "2026-12-10T22:49:12Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it: the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/ to keep beam lines for Activate use."
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search): the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs, which decides which lines the beam keeps past its width."
       },
       "failures": 0,
       "forced": false,
