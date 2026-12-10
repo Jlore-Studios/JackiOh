@@ -10856,6 +10856,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6295": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -35048,13 +35051,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T03:09:50Z",
-        "number": 5154,
-        "title": "Patch: a failing fuzz seed's report prints the step that failed: its action, its seat and the events it emitted",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-27T20:35:22Z",
         "number": 5158,
         "reason": "confirmed. A rules bug on a shipped card. `c224_rollback_point.rs:57` passes the card's own face as each summon's `radiant`, so a Radiant Rollback Point brings its three Units back Radiant, with doubled stats and stronger text. Its text, its header comment, \u00a78.13 row 224 and R4594005 all say \"a fresh copy on its printed face \u2026 with Rush on the Radiant face\". A Fine-Tuned level-10 Commander reaches it, and the fix keeps the old script for replays.",
@@ -36490,6 +36486,13 @@
         "at": "2026-12-10T01:41:12Z",
         "number": 6291,
         "title": "Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T02:30:05Z",
+        "number": 6295,
+        "title": "Patch: `jackioh-server match-export` writes an unreproducible match's replay file as the server folds it, win-rate snapshot and All Random deal included, in place of the README's SQL that drops them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
