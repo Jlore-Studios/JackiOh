@@ -11053,6 +11053,8 @@
       }
     },
     "6297": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T01:43:22Z",
@@ -11066,8 +11068,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the pool probe rotates the shared suite on the daily run\"} -->\n- ## What changed\n- One file, 12 insertions: [crates/tools/tests/pool_probe.rs](/home/runner/work/_temp/work/item-6285/crates/tools/tests/pool_probe.rs). A fifth daily probe, `every_shared_test_passes_under_a_rotated_pool`, calls the existing `run_probe(\"jackioh-shared\", \"shared's\")` with the shared flags and `target/\u2026\n- No shared test needed conversion: the full shared suite already passes under rotation (717 passed, 0 failed), so there were no roll pins to fix and no spec or ruling change (R380 already governs).\n- ## How tested\n- - `cargo test -p jackioh-shared --features jackioh-engine/pool-probe --no-fail-fast --offline` with both opt-level configs into `target/pool-probe`: 717 passed, 0 failed, 2 ignored (the two pre-existing daily sweeps, correctly out of the nested run).\n- - `cargo test -p jackioh-tools --test pool_probe -- --ignored every_shared_test_passes_under_a_rotated_pool`: ok (nested log shows the shared binaries green).\n- - `cargo test -p jackioh-tools --test pool_probe` (per-PR wording test): ok.\n- - `-- --ignored --list --skip _passes_with_every_random_pool_rotated` on the probe binary lists only the new test, so the daily tools leg picks it up and the skip still silences the four old probes. No workflow edit.\n- - `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings`: clean. No new allow/expect, skip, or timeout change.\n- ## Decisions\n- - Hosted the probe in `jackioh-tools` per the plan (shared's `clippy.toml` bans `Command`; relaxing it or adding `#[allow]` is forbidden), and rejected a fifth matrix leg (needs a `.github/` edit the bot may not make). The name avoids the tools leg's skip substring so it actually runs there.\n- - Skipped `cargo jackioh spec check`: the change cites no new ruling and adds no R-id, so the notes-vs-code mapping is untouched; the harness's rulings check will confirm.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6285 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6285/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6285,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T02:34:42Z",
         "from_run": "48450723530",
         "gates": [
           {
@@ -11168,7 +11173,14 @@
         "source": "build",
         "until": "2026-12-10T03:02:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-10T02:32:13Z",
+      "run_id": "pending:7e1c533a-1796870042",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T02:34:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -11182,9 +11194,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T02:33:47Z",
+    "at": "2026-12-10T02:34:42Z",
     "url": "",
-    "what": "review #6296 on muse-3"
+    "what": "review #6297 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-10T02:17:57Z",
