@@ -17276,6 +17276,8 @@
       }
     },
     "6411": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T19:48:51Z",
@@ -17289,8 +17291,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: code-guess rate limits refuse before the database lookup\"} -->\n- Changed `CodeGuesses::lookup` in [crates/server/src/api/guesses.rs](/home/runner/work/_temp/work/item-6401/crates/server/src/api/guesses.rs) so a guess arriving past either allowance is refused with `claim`'s 429 `rate_limited` before the database door is awaited, while counting nothing itself. The\u2026\n- How I proved it:\n- - 4 new unit tests beside `lookup` pass (`cargo test -p jackioh-server --lib api::guesses`): account-scope refusal with an unpolled door, address-scope refusal carrying that limiter's `retryAfterMs`, pass-through for an already-counted code (the lobby-poll case) and a malformed code, and post-door \u2026\n- - Existing suites unchanged and green: `api::guess_limits` 16/16 (covers the burst case, every door, and members reading their own), `api::lobbies` + `api::duos_rooms` 81/81, plus `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean.\n- Decisions the issue left open, and what I rejected:\n- - Peek condition is the conjunction the plan states (well-formed code, neither pair claimed this window, either allowance spent). I rejected refusing when one pair was already claimed: observably identical but it would overstate what the code promises, and the exact two-pairs-unclaimed shape keeps \u2026\n- - Scope order mirrors `claim` (account first, then address) so the early refusal names the same scope and retry delay; the address-scope test asserts the account limiter still has room to prove the scope.\n- - \"Door never running\" means the future is never awaited (not even polled once), which is safe because every caller passes a lazy future.\n- - The burst guarantee still comes from the atomic post-door `claim`; the peek never calls `allow`, so concurrent requests behave exactly as before.\n- Reviewer notes: the only file touched is `crates/server/src/api/guesses.rs` (+206 lines, implementation plus tests). `get_lobby` is deliberately untouched since membership is known only after its load.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6401 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6401/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6401,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T20:33:59Z",
         "from_run": "48632583101",
         "gates": [
           {
@@ -17400,7 +17405,14 @@
         "source": "build",
         "until": "2026-12-10T21:02:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-10T20:32:42Z",
+      "run_id": "pending:78f94d25-1796934795",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T20:33:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -17414,9 +17426,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T20:24:15Z",
+    "at": "2026-12-10T20:33:59Z",
     "url": "",
-    "what": "review #6410 on claude-6"
+    "what": "review #6411 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-10T20:20:36Z",
