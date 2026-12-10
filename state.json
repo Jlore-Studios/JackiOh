@@ -15667,13 +15667,6 @@
     "6388": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48589617950",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-10T16:20:58Z",
-        "until": "2026-12-10T16:50:58Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T16:20:46Z",
         "difficulty": "medium",
@@ -15682,6 +15675,22 @@
         "why": "No line of the rule holds: no engine or AI change, no migration (the `order by` and its index stay as they are), and about 12 files in the server and one web page, which is one endpoint with a call site rather than a design several crates must agree on."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6387
+        ],
+        "building": [
+          6387
+        ],
+        "ends": "2026-12-10T18:28:53Z",
+        "paths": [
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-10T16:28:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T16:14:18Z",
