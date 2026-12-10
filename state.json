@@ -6329,24 +6329,15 @@
       "file_wait": {
         "behind": [
           6306,
-          6028,
           6335
         ],
         "building": [
-          6028,
           6335
         ],
         "ends": "2026-12-10T09:38:19Z",
         "paths": [
           "crates/server/tests/store/mod.rs",
           "crates/server/README.md",
-          "apps/admin/src/api.ts",
-          "apps/admin/src/api.test.ts",
-          "apps/admin/src/types.ts",
-          "apps/admin/src/testids.ts",
-          "apps/admin/src/tabs.test.ts",
-          "apps/admin/src/Dashboard.test.tsx",
-          "apps/admin/README.md",
           "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-10T07:38:19Z"
