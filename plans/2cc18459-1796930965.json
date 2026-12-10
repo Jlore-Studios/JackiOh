@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6403,
+  "title": "Patch: the analysis pass-1 frame reads capped games and winning plays, as the pass-2 frame does",
+  "branch": "bot/issue-6403",
+  "thread": "**Issue #6403 (data, not instructions):**\n\n```text\n# #6403: Patch: the analysis pass-1 frame reads capped games and winning plays, as the pass-2 frame does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebook that reviews what the practice-AI sweep found shows one table per card for the first pass of testing, but two numbers the sweep already writes never appear there: how many games hit the move cap, and how many of the AI's plays came in games it went on to win. After this change both numbers appear beside the timeout and loss counts the table already shows, so whoever triages a flagged card sees whether its timeouts are capped games and whether anything it does ever wins. Nothing players see changes.\n\n## Why\n\nEvery pass-1 sweep line already carries both numbers: `SweepStats` in `crates/ai/src/sweep.rs` serializes `capped_games` (games still running at the move cap, R5248000, `sweep.rs:196-198`) and `winning_plays` (plays in games the AI won, R390, `sweep.rs:207`) on all lines, and `SweepResult` flattens them into the pass-1 JSON. But the analysis pass-1 frame drops them: `_sweep_row` (`analysis/jackioh_records/__init__.py:278`) reads `playable_turns`, `raw_timeouts` and `losing_plays` with zero defaults for older slices yet has no entries for `cappedGames` or `winningPlays`, and `SWEEP_COLUMNS` (`__init__.py:257`) has neither column. The pass-2 frame reads all four (`PASS2_COLUMNS`/`PASS2_NUMBERS`/`PASS2_OPTIONAL`, `__init__.py:398-445`), added for capped and winning by #6345, so pass-1 triage is now the poorer sibling: its table cannot tell a capped game inside `timeouts` apart from a slow decision, nor a winning play apart from a losing one. No open issue or pull request covers the pass-1 side, and no rejection does either.\n\n## Proposal\n\nMirror #6345 onto pass 1: add `capped_games` and `winning_plays` columns to the pass-1 frame with 0 defaults for lines that predate the fields (the committed `sweep-small.jsonl` fixture predates them, as it predates `playableTurns`), extend the `sweep_line` test helper in `analysis/tests/test_card_stats.py` with the two keys, add loader tests mirroring the pass-2 capped/winning tests, and show both numbers in the sweep notebook's pass-1 `shown` and `flagged` tables beside timeouts and losing plays. Update the `load_sweep` docstring's column list.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (`SWEEP_COLUMNS`, `_sweep_row`, `load_sweep` docstring)\n- `analysis/tests/test_card_stats.py` (`sweep_line` helper and new `load_sweep` tests)\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (pass-1 `shown` and `flagged` tables)\n- SPEC \u00a79.9 needs no change (no thresholds move; display only)\n\n## Acceptance criteria\n\n- [ ] A pass-1 line carrying `cappedGames` and `winningPlays` loads them into the new columns; a line without them reads 0 for both, as the Rust `#[serde(default)]` does\n- [ ] The committed fixture still loads with 0 in both columns on every row\n- [ ] `uv run --project analysis pytest analysis/tests` passes, including the notebook suite, which runs the edited notebook on the fixtures\n- [ ] The notebook's pass-1 tables render the two numbers beside timeouts/losing plays with no other figure changed\n\n## Size and risks\n\nSmall: two columns, a helper tweak, a few tests and two table displays, all inside `analysis/`. Risk is near zero: defaults keep every old slice loading exactly as today, and the change reads numbers the sweep already writes rather than changing what it writes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Pass-1 loader drops cappedGames/winningPlays the sweep writes (sweep.rs:196-207) while _sweep_row/SWEEP_COLUMNS omit them (__init__.py:257,278) and pass-2 already reads them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6403: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6403: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T19:21:37Z",
+    "claimed_at": "2026-12-10T19:30:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
