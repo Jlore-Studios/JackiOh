@@ -17045,6 +17045,8 @@
       }
     },
     "6407": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T18:08:44Z",
@@ -17058,8 +17060,11 @@
         "trail": "\", \"description\": \"Run the 4-game Duos gate for measuremen\u2026\n- said: The measurement gate run (4 games per matchup) is going in the background; meanwhile running the AI crate's new tests.\n- Bash: {\"command\": \"cargo test -p jackioh-ai --lib r6382000 2>&1 | tail -5; cargo test -p jackioh-ai --test ai r6382000 2>&1 | tail -5; cargo test -p jackioh-ai --test ai_slow 'r6382000\\\\|b32' 2>&1 | tail -\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6382/4bd257ec-8abd-4447-8c42-8b3a9d8a95ad/tasks/b2yg5yq0j.output; ls -la /tmp/duos4.jsonl; python3 - <<'EOF'\\nimport json\\nfor line\u2026\n- said: Measured: across the 8 games, the AI team's rows per game ran from 49 to 77 (\u224820\u201330 KB per line), with no fallbacks and no panics. Setting the cap at 160, about twice the longest.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json, collections\\nc = collections.Counter()\\nfor line in open(\\\"/tmp/duos4.jsonl\\\"):\\n d = json.loads(line.removeprefix(\\\"[gate duos]\\\").strip())\\n for r in d.\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -1; $CARGO_TARGET_DIR/release/jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl; echo \\\"exit $?\\\"; wc -lc analysi\u2026\n- said: Now the spec: the ruling note, the \u00a713.7 sentence, and the pending paragraph.\n- Bash: {\"command\": \"cat > spec/rulings/R6382000.md <<'EOF'\\n---\\nid: R6382000\\ntitle: \\\"A Duos gate game keeps a row per AI-team decision, its reason, action and search stats, capped but never past a fallba\u2026\n- Bash: {\"command\": \"cargo fmt && git diff --stat\", \"description\": \"Format and show diff stat\"}\n- Bash: {\"command\": \"until grep -q \\\"lines\\\\|jsonl\\\\|exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6382/4bd257ec-8abd-4447-8c42-8b3a9d8a95ad/tasks/bf0e7218x.output 2>/dev/null; do sleep 5; done; \u2026\n- said: Fixture written (2 games + 2 report lines, 47 KB, exit 0). Running the Python tests and `spec check`.\n- Bash: {\"command\": \"~/.local/bin/uv run --project analysis pytest analysis/tests/test_duos_gate.py analysis/tests/test_load.py -q 2>&1 | tail -15; cargo jackioh spec check 2>&1 | tail -8\", \"description\": \"R\u2026\n- Bash: {\"command\": \"grep -n \\\"profile\\\" -A4 Cargo.toml | head -30; nproc\", \"description\": \"Check test profile optimization\"}\n- said: Running the full AI crate tests, tools' duos_gate tests and clippy (in the background), and the whole analysis suite.\n- Bash: {\"command\": \"(cargo test -p jackioh-ai 2>&1 | grep -E \\\"^test result|FAILED|panicked|failed\\\" ; cargo test -p jackioh-tools duos_gate 2>&1 | grep -E \\\"^test result|FAILED|panicked\\\" ; cargo clippy -p\u2026\n- Bash: {\"command\": \"~/.local/bin/uv run --project analysis pytest analysis/tests -q 2>&1 | tail -5\", \"description\": \"Run the whole analysis test suite\", \"timeout\": 1200000}\n- Bash: {\"command\": \"git diff crates/ai/src/duos.rs | head -150; git branch -r | head\", \"description\": \"Review duos.rs diff\"}\n- Bash: {\"command\": \"until [ -s /tmp/rustchecks.txt ] && grep -q \\\"fmt-ok\\\\|Diff in\\\\|error\\\" /tmp/rustchecks.txt; do sleep 10; done; cat /tmp/rustchecks.txt\", \"description\": \"Wait for Rust checks\", \"timeout\u2026\n- Bash: {\"command\": \"echo \\\"- Python suite 78 passed; spec check ok; ai/tools tests + clippy running in bg -> /tmp/rustchecks.txt\\\" >> .bot-notes.md; cat /tmp/rustchecks.txt\", \"description\": \"Log progress an\u2026\n- said: AI crate: 100 lib + 1333 `ai` + 128 `ai_slow` tests pass. Waiting on tools tests and clippy.\n- Bash: {\"command\": \"until grep -q \\\"fmt-ok\\\\|Diff in\\\\|^error\\\\|warning:\\\" /tmp/rustchecks.txt; do sleep 10; done; cat /tmp/rustchecks.txt\", \"description\": \"Wait for clippy and fmt results\", \"timeout\": 6000\u2026\n- said: Clippy is clean, fmt ok, tools' `duos_gate` tests pass (7). Next: the full 20-game release Duos gate (the same games as the daily `b32_the_easy_*` tests) and `classify --claims`.\n- Bash: {\"command\": \"(time $CARGO_TARGET_DIR/release/jackioh gate --duos > /tmp/duos20.jsonl) 2>&1 | tail -6; echo \\\"exit ${PIPESTATUS[0]}\\\"; grep -v seed /tmp/duos20.jsonl; python3 - <<'EOF'\\nimport json\\nm\u2026\n- said: The full gate passes (random 20/20, greedy 18/20, no refusals/fallbacks/panics), and no game was cut. The longest game had 106 rows, still under the 160 cap. I'll record that measurement too.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\"crates/ai/src/config.rs\\\"); s = p.read_text()\\nold = \\\"\\\"\\\"/// only those with a fallback or a panic. About twice the longest meas\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims --json 2>&1 | tail -30 || true; grep -n \\\"Internal\\\" crates/tools/src/classify*.rs | head\", \"description\": \"Inspect classify result det\u2026\n- said: `classify --claims`: `kind:internal`, no problems. Checking whether any acceptance scan holds the AI README or the wasm surface to the new public types.\n- Bash: {\"command\": \"grep -n \\\"fn [a-z0-9_]*readme\\\\|DuosDecision\\\\|duos_gate\\\\|SURFACE\\\" crates/tools/tests/acceptance.rs | head -20; grep -rn \\\"DuosDecision\\\\|duos_decision\\\" crates/wasm crates/server/src \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance readme 2>&1 | grep -E \\\"^test |test result\\\" | tail -12\", \"description\": \"Run tools README acceptance tests\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"FAILED|panicked|test result\\\" | tail -8; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh patches check 2>&1 | tail -\u2026\n- said: All checks I can run are green. Updating the notes and finishing.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\np = Path(\\\".bot-notes.md\\\"); s = p.read_text()\\nstart = s.index(\\\"## State\\\"); end = s.index(\\\"## Log\\\")\\ns = s[:start] + \\\"\\\"\\\"## State\\n\\n-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Duos gate games keep the AI team's per-decision reasons\"} --> ## What changed Every Duos gate game now records one row per decision the AI team makes. Each row holds the decision's reason, action and search stats, next to the fallback and panic counts t\u2026"
       },
       "issue": 6382,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T19:46:48Z",
         "from_run": "48612699960",
         "gates": [
           {
@@ -17171,7 +17176,11 @@
         "source": "build",
         "until": "2026-12-10T20:12:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-10T19:42:04Z",
+      "run_id": "pending:3e747561-1796931962",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16445606597,
@@ -17189,6 +17198,9 @@
         "provider": "claude-7",
         "run": "48612699960"
       },
+      "started_at": "2026-12-10T19:46:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17375,9 +17387,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T19:45:43Z",
+    "at": "2026-12-10T19:46:48Z",
     "url": "",
-    "what": "review #6408 on claude-6"
+    "what": "review #6407 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T19:17:16Z",
