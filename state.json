@@ -11236,10 +11236,13 @@
         ],
         "building": [],
         "ends": "2026-12-10T05:38:25Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T05:18:38Z",
         "paths": [
           "spec/07-tokens.md"
         ],
-        "since": "2026-12-10T03:38:25Z"
+        "since": "2026-12-10T03:38:25Z",
+        "why": "#6308, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
