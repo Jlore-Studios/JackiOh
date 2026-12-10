@@ -15149,18 +15149,27 @@
       "stop_requested": false
     },
     "6377": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "owner": "muse-4",
       "owner_since": "2026-12-10T15:07:36Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-10T15:08:02Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:b5d3a22e-1796915483",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T15:12:23Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "6378": {
       "failures": 0,
@@ -15263,9 +15272,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T14:58:58Z",
+    "at": "2026-12-10T15:12:23Z",
     "url": "",
-    "what": "suggestions (tests) on claude-4"
+    "what": "plan #6377 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-10T14:47:22Z",
