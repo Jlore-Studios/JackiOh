@@ -111,7 +111,7 @@ func TestCigate_AWaitingRunStartsAtOnceWhenThereIsRoom(t *testing.T) {
 // workflows' runs hold none. A run starts once the budget has room for it.
 func TestCigate_TheRunsGoingHoldAtMostABudgetOfJobs(t *testing.T) {
 	assertEqual(t, cigate.Budget, 45)
-	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{51, 17, 20, 2})
+	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{50, 17, 20, 2})
 	w := newCigateWorld(t)
 	w.running("ci.yml", "merge_group", 1, 2) // 17 each
 	w.running("deploy-staging.yml", "push", 4)
@@ -439,7 +439,7 @@ func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
 	}
 	note := cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"11"})
-	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 51 job(s)); 1 wait for room", note)
+	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 50 job(s)); 1 wait for room", note)
 	w.gh.Patch.PendingDeployments = nil
 	w.gh.Runs.Obj("5").Set("status", "completed")
 	cigate.Tick(w.ctx)
@@ -474,7 +474,7 @@ func TestCigate_ItApprovesOnlyItsOwnEnvironmentForTheGatedEvents(t *testing.T) {
 	w.waitingIn(7, "super.yml", "workflow_dispatch", 1)
 	w.waitingIn(8, "super.yml", "pull_request", 0)
 	assertIn(t, "started 3 of 5 waiting run(s) (super run 7 on branch-7, 20 job(s), super run 8 on branch-8, "+
-		"20 job(s), run 3 on branch-3, 51 job(s))",
+		"20 job(s), run 3 on branch-3, 50 job(s))",
 		cigate.Tick(w.ctx))
 	squishy := newCigateWorld(t)
 	squishy.ctx.Cfg.BotLogin = "squishy-squooby"
@@ -523,7 +523,7 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 	w := newCigateWorld(t)
 	eventsUpdateState(w.ctx, "last_sweep", pyjson.New("since", clock.ISO(testsupport.Day.Add(-time.Hour))))
 	w.waiting(1, "pull_request", 0)
-	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 51 job(s))", sweep.Sweep(w.ctx))
+	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 50 job(s))", sweep.Sweep(w.ctx))
 	assertEqual(t, w.approved(), []string{"1"})
 }
 

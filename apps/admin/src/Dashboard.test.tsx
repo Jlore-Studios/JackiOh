@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -53,6 +53,10 @@ async function loadedAudit(): Promise<void> {
   await screen.findAllByTestId(testids.auditRow);
 }
 
+async function loadedTraffic(): Promise<void> {
+  await screen.findByTestId(testids.trafficHost("jackioh.com"));
+}
+
 describe("Tabs", () => {
   it("opens on Overview, with a tile per tab", async () => {
     open();
@@ -61,7 +65,7 @@ describe("Tabs", () => {
     for (const tab of tabs) {
       expect(screen.getByTestId(testids.tab(tab.id))).toHaveTextContent(tab.title);
     }
-    for (const id of ["account", "leaderboard", "players", "news", "audit"]) {
+    for (const id of ["account", "leaderboard", "players", "news", "audit", "traffic"]) {
       expect(screen.getByTestId(testids.overviewTile(id))).toHaveTextContent(id === "account" ? "Account" : id[0]?.toUpperCase() + id.slice(1));
     }
   });
@@ -813,5 +817,58 @@ describe("Audit", () => {
     });
     expect(screen.getAllByTestId(testids.auditRow).map((row) => row.dataset["actionId"])).toEqual(["9"]);
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
+  });
+});
+
+describe("#6025 Traffic", () => {
+  it("shows each hostname's series and tables, the workers and the containers", async () => {
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "traffic");
+    await loadedTraffic();
+    const host = screen.getByTestId(testids.trafficHost("jackioh.com"));
+    expect(host).toHaveTextContent("jackioh.com");
+    expect(host).toHaveTextContent("50000");
+    expect(host).toHaveTextContent("/api/catalog");
+    expect(host).toHaveTextContent("United States");
+    expect(host).toHaveTextContent("2xx");
+    expect(screen.getByTestId(testids.trafficHost("staging.jackioh.com"))).toHaveTextContent("staging.jackioh.com");
+    const workers = screen.getByTestId(testids.trafficWorkers);
+    expect(workers).toHaveTextContent("jackioh");
+    expect(workers).toHaveTextContent("1053");
+    expect(workers).toHaveTextContent("Not given");
+    const containers = screen.getByTestId(testids.trafficContainers);
+    expect(containers).toHaveTextContent("production");
+    expect(containers).toHaveTextContent("9.1");
+    expect(containers).toHaveTextContent("0.34");
+    // The fixture's 404 panel is missing, so the tab says so instead of showing numbers.
+    const notes = screen.getAllByTestId(testids.trafficNote);
+    expect(notes.map((note) => note.textContent)).toContain(
+      "Cloudflare's plan did not give the 404s answered under /api/, so the tab shows none.",
+    );
+    expect(screen.getByTestId(testids.trafficDay(7))).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("switching window reads that window alone", async () => {
+    const { fake, user } = open();
+    await loadedOverview();
+    await openTab(user, "traffic");
+    await loadedTraffic();
+    expect(fake.sent("GET", "/api/admin/traffic?days=7")).toHaveLength(1);
+    await user.click(screen.getByTestId(testids.trafficDay(1)));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/traffic?days=1")).toHaveLength(1);
+    });
+    expect(screen.getByTestId(testids.trafficDay(1))).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says the analytics token is not set, and nothing else fails", async () => {
+    const { user } = open({ "GET /api/admin/traffic?days=7": { body: TRAFFIC_UNCONFIGURED } });
+    await loadedOverview();
+    await openTab(user, "traffic");
+    const note = await screen.findByTestId(testids.trafficNote);
+    expect(note).toHaveTextContent("CF_ANALYTICS_TOKEN is not set");
+    expect(screen.queryByTestId(testids.trafficHost("jackioh.com"))).toBeNull();
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
   });
 });

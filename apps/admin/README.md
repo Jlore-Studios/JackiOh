@@ -97,6 +97,13 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
   newer first page is dropped.
+- **Traffic** (`src/tabs/traffic.tsx`, order 90; `src/Traffic.tsx`, #6025): what Cloudflare counted
+  passing through the zone, read from its GraphQL Analytics API by this dashboard's own Worker (which
+  wakes no container): per hostname the requests, visits and bytes per hour or day (`?days=1|7|30`,
+  the chart's bars and line with a table under each, plus a bytes, status, path and country table), each
+  Worker's invocations and errors with the 404s it answered under `/api/`, and each container's awake
+  hours a day and what that day cost. A panel the plan's dimensions did not give says so instead of
+  showing numbers, and while the token below is unset the tab says so and nothing fails.
 - **Chart** (`src/Chart.tsx`): one small bar-plus-line chart in plain SVG (no package) with the value
   under the pointer and a table of the same rows, for the tabs that need one.
 
@@ -137,6 +144,8 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 
 - `GET /api/auth/me`
 - `GET /api/admin/awake`, only once Access's token checks out (Three locks, the one exception)
+- `GET /api/admin/traffic`, answered by this Worker itself from Cloudflare's analytics once Access's
+  token checks out (#6025), so the read wakes no container and `SITE` is never called for it
 - any method under `/api/admin/`
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
@@ -185,6 +194,9 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
   expired or unsigned token, no token, no `ACCESS_AUD` or unreadable keys: a 403 and no forward).
+- `worker/traffic.test.ts` (#6025): the traffic route's series split by hostname, that it never
+  forwards, the fifteen-minute cache, the 30-day window's limit, `not_configured` without the token
+  and the 403 without Access's token, from one canned GraphQL answer.
 - `wrangler.test.ts`, `headers.test.ts`, `build.test.ts`: the config, the CSP, and real production and
   e2e builds.
 
@@ -218,7 +230,9 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 `data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
 (with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
-and `admin-audit-older`.
+and `admin-audit-older`, and the Traffic `admin-traffic` with `admin-traffic-days` holding one
+`admin-traffic-day-<days>` per window, `admin-traffic-note`, one `admin-traffic-host-<hostname>` per
+hostname, `admin-traffic-workers` and `admin-traffic-containers`.
 
 ## Left to a person
 
@@ -232,3 +246,10 @@ and `admin-audit-older`.
   `pnpm --dir apps/edge exec wrangler secret put ACCESS_AUD --config ../admin/wrangler.jsonc --env=""`,
   and the same with `--env staging`. Until it is set the Server section shows the Worker's 403 and the
   rest of the dashboard works as before.
+- #6025: each environment's `CF_ANALYTICS_TOKEN` secret, a Cloudflare API token with Account Analytics:
+  Read and Zone Analytics: Read for jackioh.com only (My Profile -> API Tokens -> Create Custom Token),
+  so the Traffic tab can read the zone's and the account's analytics:
+  `pnpm --dir apps/edge exec wrangler secret put CF_ANALYTICS_TOKEN --config ../admin/wrangler.jsonc --env=""`,
+  and the same with `--env staging`. Until it is set the Traffic tab says so and the rest of the
+  dashboard works as before. Also confirm `ZONE_TAG` in `worker/traffic.ts` against the jackioh.com
+  Zone Overview page.

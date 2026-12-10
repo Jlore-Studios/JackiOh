@@ -66,9 +66,10 @@
 # At 8 one shard ran 9m 41s (web (unit 7/8), #3666): Vitest's own `--shard` deals the files by count, so heavy files
 # clustered. The root vitest.config.ts now deals them by measured time, longest first, by the table in
 # apps/web/src/test/shardWeights.ts (every file still in exactly one shard). When a shard drifts, refresh that table
-# (its header says how); the count is already at its cap.
+# (its header says how). Dealt by time, the eight ran 133 to 315 s in the queue build of 12-10 (run 48484960741),
+# about 28 minutes in all, so 6 (#6325, the full build's job ceiling), measured on that pull request's run.
 [web]
-unit = 8
+unit = 6
 
 # `e2e smoke (k/K)`: the smoke specs (e2e/scripts/shard-specs.mjs SMOKE: 01, 06, 10, 13, 19 and 51) by their
 # WEIGHTS. A dispatch with `e2e: all` runs every spec in super.yml's eight shards instead.
