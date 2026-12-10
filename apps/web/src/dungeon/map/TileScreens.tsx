@@ -11,7 +11,7 @@ import { useMemo, useState, type ReactElement } from "react";
 
 import type { RunContent, RunPhase, RunState } from "@jackioh/run";
 
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
 import { dungeonMapTestid } from "./testids.ts";
 import {
@@ -50,7 +50,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
                 <PassiveChoice id={item.good.id} content={content} />
               )}
               <span className="dungeon-run-stock__price">
-                {t("{price} Coins", { price: String(prices.stockCoins[index] ?? item.price) })}
+                {t("{price} Coins", { price: formatNumber(prices.stockCoins[index] ?? item.price) })}
               </span>
               {item.sold ? (
                 <span className="dungeon-run-stock__sold">{t("Sold")}</span>
@@ -75,7 +75,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           ))}
         </ul>
       </TileSection>
-      <TileSection title={t("Remove a card for {price} Coins", { price: String(prices.removeCoins) })}>
+      <TileSection title={t("Remove a card for {price} Coins", { price: formatNumber(prices.removeCoins) })}>
         <IndexedCardChoices
           run={run}
           content={content}
@@ -87,7 +87,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           }}
         />
       </TileSection>
-      <TileSection title={t("Make a card Radiant for {price} Tickets", { price: String(prices.radiantTickets) })}>
+      <TileSection title={t("Make a card Radiant for {price} Tickets", { price: formatNumber(prices.radiantTickets) })}>
         <IndexedCardChoices
           run={run}
           content={content}
@@ -99,7 +99,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           }}
         />
       </TileSection>
-      <TileSection title={t("Buff a card for {price} Tickets", { price: String(prices.buffTickets) })}>
+      <TileSection title={t("Buff a card for {price} Tickets", { price: formatNumber(prices.buffTickets) })}>
         <IndexedCardChoices
           run={run}
           content={content}
@@ -131,7 +131,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
                       send({ type: "levelArtifact", index });
                     }}
                   >
-                    {t("Level up for {price} Tickets", { price: String(price) })}
+                    {t("Level up for {price} Tickets", { price: formatNumber(price) })}
                   </button>
                 )}
               </li>
