@@ -12097,9 +12097,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T04:26:54Z",
+    "at": "2026-12-10T04:27:53Z",
     "url": "",
-    "what": "review #6309 on muse-3"
+    "what": "suggestions (ai) on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T04:14:11Z",
@@ -38928,13 +38928,23 @@
         "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
       }
     ],
-    "idle_since": "2026-12-10T04:26:00Z",
-    "last_area": "rules",
-    "last_run": "2026-12-10T02:22:10Z",
+    "idle_since": "2026-12-10T04:27:53Z",
+    "last_area": "ai",
+    "last_run": "2026-12-10T04:27:53Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-10T04:27:53Z",
+        "provider": "claude-1",
+        "rejudge": [],
+        "run_id": "pending:e90af68b-1796876829",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
