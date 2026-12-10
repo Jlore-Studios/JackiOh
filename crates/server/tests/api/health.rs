@@ -28,6 +28,7 @@ fn unreachable_store() -> Db {
             max: None,
         })
         .expect("a pool over a refused address builds"),
+        std::sync::Arc::new(jackioh_server::seal::EngineKeys::default()),
     )
 }
 

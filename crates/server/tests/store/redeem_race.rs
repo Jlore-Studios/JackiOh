@@ -60,7 +60,7 @@ struct Harness {
 
 fn clone_db(db: &Db) -> Db {
     match db {
-        Db::Pg(pool) => Db::Pg(pool.clone()),
+        Db::Pg(pool, keys) => Db::Pg(pool.clone(), keys.clone()),
         Db::Fake(data) => Db::Fake(data.clone()),
     }
 }
@@ -79,7 +79,11 @@ async fn postgres_harness(url: &str) -> Harness {
     // back by hand.
     sqlx::query(REDEMPTION_ENABLED_SQL).bind(true).execute(&admin).await.expect("redemption on");
     let pool = PgPool::connect(url).await.expect("the store's pool");
-    Harness { name: "postgres store (src/db/pg.rs)", db: Db::Pg(pool), admin: Some(admin) }
+    Harness {
+        name: "postgres store (src/db/pg.rs)",
+        db: Db::Pg(pool, super::test_only_engine_keys()),
+        admin: Some(admin),
+    }
 }
 
 async fn harnesses() -> Vec<Harness> {
@@ -113,7 +117,7 @@ impl Harness {
     }
 
     async fn close(self) {
-        if let Db::Pg(pool) = &self.db {
+        if let Db::Pg(pool, _) = &self.db {
             pool.close().await;
         }
         if let Some(admin) = &self.admin {

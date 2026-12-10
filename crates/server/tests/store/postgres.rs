@@ -158,7 +158,7 @@ async fn setup() -> Option<Ctx> {
     // One pooled connection, so "the role and the claim do not leak" is measured on the SAME
     // connection, not a lucky second one.
     let pool = PgPoolOptions::new().max_connections(1).connect(&url).await.expect("the store's pool");
-    let db = Db::Pg(pool.clone());
+    let db = Db::Pg(pool.clone(), super::test_only_engine_keys());
     Some(Ctx { url, admin, pool, db })
 }
 
@@ -632,7 +632,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let Some(ctx) = setup().await else { return };
         let profile_id = ctx.active_profile().await;
         let racing_pool = ctx.racing(6).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         upsert(&racing, deck(&profile_id, json!({})), 3).await.expect("the first create");
         upsert(&racing, deck(&profile_id, json!({})), 3).await.expect("the second create");
         let outcomes =
@@ -653,7 +653,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let Some(ctx) = setup().await else { return };
         let profile_id = ctx.active_profile().await;
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let draft = deck(&profile_id, json!({}));
         let (first, second) =
             tokio::join!(upsert(&racing, draft.clone(), 10), upsert(&racing, draft.clone(), 10));
@@ -1107,7 +1107,7 @@ mod concurrency {
             racing_pool.acquire().await.expect("a second racing connection"),
         );
         drop(warm);
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let outcomes = join_all(vec![
             replace(&racing, &profile_id, held[0], now),
             replace(&racing, &profile_id, held[1], now),
@@ -1148,7 +1148,7 @@ mod concurrency {
             racing_pool.acquire().await.expect("a second racing connection"),
         );
         drop(warm);
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let held = join_all(vec![top_up(&racing, &profile_id, now), top_up(&racing, &profile_id, now)]).await;
         racing_pool.close().await;
         assert_eq!(held, vec![1, 1]);
@@ -1181,7 +1181,7 @@ mod concurrency {
 
         // Two connections, so the two claims really overlap.
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let results = join_all(vec![
             claim_room(&racing, "ABC234", &a, uuid(), now),
             claim_room(&racing, "ABC234", &b, uuid(), now),
@@ -1217,7 +1217,7 @@ mod concurrency {
         let (ta, tb) = (must(ids.first(), "ticket a"), must(ids.get(1), "ticket b"));
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let won =
             join_all(vec![claim_pair(&racing, ta, tb, uuid()), claim_pair(&racing, ta, tb, uuid())]).await;
         racing_pool.close().await;
@@ -1236,7 +1236,7 @@ mod concurrency {
         let code_id = code["id"].as_str().unwrap_or_default().to_string();
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let claims = join_all(vec![claim_code(&racing, &code_id), claim_code(&racing, &code_id)]).await;
         racing_pool.close().await;
         assert_eq!(claims.iter().filter(|claimed| **claimed).count(), 1);
@@ -1284,7 +1284,7 @@ mod concurrency {
         let (me, you) = (ctx.active_profile().await, ctx.active_profile().await);
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let mut first = racing.begin(Some(me.as_str())).await.expect("the first claim's transaction");
         let peeked =
             first.daily_seek_peek(QueueMode::Bo1, 3, &me, now).await.expect("the peek").map(|row| row.id);
@@ -1507,7 +1507,10 @@ mod migrate_on_a_wake {
 
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
         every_file.sort();
-        assert_eq!(migrate(&probe_url).await.expect("a first migrate"), every_file);
+        assert_eq!(
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default()).await.expect("a first migrate"),
+            every_file
+        );
 
         // A connection's own cost, then a second run with nothing pending: at most two more.
         let before = commits(&admin).await;
@@ -1515,7 +1518,9 @@ mod migrate_on_a_wake {
         let after_connection = commits(&admin).await;
         let opening = after_connection - before;
         assert_eq!(
-            migrate(&probe_url).await.expect("a second migrate"),
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+                .await
+                .expect("a second migrate"),
             Vec::<String>::new(),
             "nothing is pending"
         );
@@ -1530,7 +1535,12 @@ mod migrate_on_a_wake {
         // A file rewritten after it was applied keeps its checksum, as the loop accepts it.
         let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
         set_checksum(&mut probe, REWRITTEN_FILE, rewritten(REWRITTEN_FILE)[0]).await;
-        assert_eq!(migrate(&probe_url).await.expect("a migrate over a rewritten file"), Vec::<String>::new());
+        assert_eq!(
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+                .await
+                .expect("a migrate over a rewritten file"),
+            Vec::<String>::new()
+        );
 
         // A file missing from the ledger is applied under the lock: a second runner waits, then
         // applies that file alone.
@@ -1546,7 +1556,8 @@ mod migrate_on_a_wake {
             .execute(&mut *lock)
             .await
             .expect("the holder takes the lock");
-        let mut waiting = Box::pin(migrate(&probe_url));
+        let no_key = jackioh_server::seal::EngineKeys::default();
+        let mut waiting = Box::pin(migrate(&probe_url, &no_key));
         assert!(
             tokio::time::timeout(Duration::from_millis(500), &mut waiting).await.is_err(),
             "a runner waits for the lock a pending file needs"
@@ -1564,7 +1575,9 @@ mod migrate_on_a_wake {
                 .expect("the edited file is a migration")
                 .1,
         );
-        let refused = migrate(&probe_url).await.expect_err("an edited file is refused");
+        let refused = migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+            .await
+            .expect_err("an edited file is refused");
         assert_eq!(
             refused.to_string(),
             format!(
@@ -1575,6 +1588,322 @@ mod migrate_on_a_wake {
 
         probe.close().await.expect("the probe connection closes");
         sqlx::raw_sql(DROP_PROBE).execute(&admin).await.expect("the probe database is dropped");
+        admin.close().await;
+    }
+}
+
+/// #5717: R5717000, R5717001, R5717002.
+mod r5717000_sealed_at_rest {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::store::{test_only_engine_key, test_only_engine_keys};
+    use jackioh_server::db::migrate::{
+        LEDGER, MIGRATIONS, SEAL_BEFORE, check_sealing_keys, checksum, migrate,
+    };
+    use jackioh_server::db::store::MatchCheckpointRow;
+    use jackioh_server::seal::{self, EngineKeys, sealed_key_id};
+    use sqlx::Connection;
+    use sqlx::postgres::PgConnection;
+
+    const SEED: &str = "seed-r5717-plain";
+    const BODY: &str = "{\"hands\":\"r5717-hidden-hand\"}";
+
+    fn keys(current: [u8; 32], old: Vec<[u8; 32]>) -> Arc<EngineKeys> {
+        Arc::new(EngineKeys::new(Some(current), old).expect("the keys"))
+    }
+
+    fn contains(haystack: &[u8], needle: &str) -> bool {
+        haystack.windows(needle.len()).any(|window| window == needle.as_bytes())
+    }
+
+    async fn live_match(ctx: &Ctx, db: &Db) -> String {
+        let (p1, p2) = (ctx.active_profile().await, ctx.active_profile().await);
+        let match_id = uuid();
+        create_match(db, match_row(&match_id, SEED, &p1, &p2, now_ms())).await;
+        let action = de(json!({
+            "matchId": match_id,
+            "seq": 1,
+            "action": { "type": "endTurn", "playerId": "p1", "nonce": "n1" },
+            "at": now_ms(),
+        }));
+        once!(db, None, |tx| tx.matches_append_actions(std::slice::from_ref(&action))).expect("the log row");
+        match_id
+    }
+
+    fn checkpoint(match_id: &str, seq: i64) -> MatchCheckpointRow {
+        MatchCheckpointRow {
+            match_id: match_id.to_string(),
+            seq,
+            nonce: format!("n{seq}"),
+            catalog_version: CATALOG_VERSION.to_string(),
+            rules: "rules".to_string(),
+            checkpoint_version: 1,
+            body: BODY.to_string(),
+            body_hash: "hash".to_string(),
+            at: now_ms(),
+        }
+    }
+
+    async fn raw(ctx: &Ctx, match_id: &str) -> (Vec<u8>, Option<Vec<u8>>) {
+        let seed: Vec<u8> = sqlx::query_scalar("select seed from public.matches where id = $1")
+            .bind(uid(match_id))
+            .fetch_one(&ctx.admin)
+            .await
+            .expect("the raw seed");
+        let body: Option<Vec<u8>> =
+            sqlx::query_scalar("select body from public.match_checkpoints where match_id = $1")
+                .bind(uid(match_id))
+                .fetch_optional(&ctx.admin)
+                .await
+                .expect("the raw checkpoint");
+        (seed, body)
+    }
+
+    #[tokio::test]
+    async fn r5717000_the_raw_rows_hold_no_seed_or_checkpoint_in_the_clear_and_a_moved_value_does_not_open() {
+        let Some(ctx) = setup().await else { return };
+        let match_id = live_match(&ctx, &ctx.db).await;
+        assert!(
+            once!(ctx.db, None, |tx| tx.matches_put_checkpoint(&checkpoint(&match_id, 1))).expect("the put")
+        );
+
+        let (seed, body) = raw(&ctx, &match_id).await;
+        let body = body.expect("the checkpoint row");
+        assert!(!contains(&seed, SEED), "the seed is in the clear");
+        assert!(!contains(&body, "r5717-hidden-hand"), "the checkpoint is in the clear");
+
+        let row =
+            must(once!(ctx.db, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
+        assert_eq!(row.seed, SEED);
+        let back = must(
+            once!(ctx.db, None, |tx| tx.matches_checkpoint(&match_id)).expect("the checkpoint"),
+            "the checkpoint",
+        );
+        assert_eq!(back.body, BODY);
+
+        // A sealed seed copied onto another match does not open there.
+        let other = live_match(&ctx, &ctx.db).await;
+        sqlx::query("update public.matches set seed = $2 where id = $1")
+            .bind(uid(&other))
+            .bind(&seed)
+            .execute(&ctx.admin)
+            .await
+            .expect("the copy");
+        let refused = once!(ctx.db, None, |tx| tx.matches_get(&other)).expect_err("a moved seed opens");
+        assert!(refused.contains("does not open"), "{refused}");
+        ctx.finish().await;
+    }
+
+    #[tokio::test]
+    async fn r5717001_an_old_key_opens_the_next_write_and_boot_reseal_and_a_missing_key_refuses_the_boot() {
+        let Some(ctx) = setup().await else { return };
+        let (old, new) = (test_only_engine_key(), test_only_engine_key());
+        let before = Db::Pg(ctx.pool.clone(), keys(old, Vec::new()));
+        let match_id = live_match(&ctx, &before).await;
+        assert!(
+            once!(before, None, |tx| tx.matches_put_checkpoint(&checkpoint(&match_id, 1))).expect("the put")
+        );
+        let old_id = seal::key_id(&old);
+        let (seed, body) = raw(&ctx, &match_id).await;
+        assert_eq!(sealed_key_id(&seed), Some(old_id));
+
+        // Rotated: the old key, listed as old, still opens both.
+        let rotated = keys(new, vec![old]);
+        let after = Db::Pg(ctx.pool.clone(), rotated.clone());
+        let row = must(once!(after, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
+        assert_eq!(row.seed, SEED);
+        // The next write seals under the new key.
+        let mut second = checkpoint(&match_id, 2);
+        second.nonce = "n2".to_string();
+        let action = de(json!({
+            "matchId": match_id,
+            "seq": 2,
+            "action": { "type": "endTurn", "playerId": "p2", "nonce": "n2" },
+            "at": now_ms(),
+        }));
+        once!(after, None, |tx| tx.matches_append_actions(std::slice::from_ref(&action)))
+            .expect("the log row");
+        assert!(once!(after, None, |tx| tx.matches_put_checkpoint(&second)).expect("the second put"));
+        let (_, resealed) = raw(&ctx, &match_id).await;
+        assert_eq!(sealed_key_id(&resealed.expect("the checkpoint")), rotated.current_id());
+        assert_ne!(body, raw(&ctx, &match_id).await.1);
+
+        // The boot without the old key refuses, naming it; with it, it re-seals the seed the old key sealed.
+        let mut tx = ctx.admin.begin().await.expect("a transaction");
+        let refused =
+            check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
+                .await
+                .expect_err("a value under a key it does not hold");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEYS_OLD"), "{refused}");
+        drop(tx);
+        let mut tx = ctx.admin.begin().await.expect("a transaction");
+        check_sealing_keys(&mut tx, &rotated).await.expect("the old key is held");
+        tx.commit().await.expect("the re-seal commits");
+        let (seed, _) = raw(&ctx, &match_id).await;
+        assert_eq!(sealed_key_id(&seed), rotated.current_id());
+        // Now the old key may go.
+        let mut tx = ctx.admin.begin().await.expect("a transaction");
+        check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
+            .await
+            .expect("no value names the old key");
+        drop(tx);
+        let new_only = Db::Pg(ctx.pool.clone(), keys(new, Vec::new()));
+        let row =
+            must(once!(new_only, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
+        assert_eq!(row.seed, SEED);
+        ctx.finish().await;
+    }
+
+    macro_rules! probe {
+        () => {
+            "jackioh_seal_probe"
+        };
+    }
+
+    fn url_for(url: &str, database: &str) -> String {
+        let (base, query) = match url.split_once('?') {
+            Some((base, query)) => (base, format!("?{query}")),
+            None => (url, String::new()),
+        };
+        let (server, _) = base.rsplit_once('/').expect("a database url names its database");
+        format!("{server}/{database}{query}")
+    }
+
+    /// Before 0110: seeds and a checkpoint in the clear.
+    const PLAIN_ROWS: &str = "
+insert into auth.users (id, email, email_confirmed_at) values
+  ('a5717000-0000-4000-8000-000000000001', 'r5717-1@example.test', now()),
+  ('a5717000-0000-4000-8000-000000000002', 'r5717-2@example.test', now());
+insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
+                            catalog_version, ceiling_at, started_at)
+values ('e5717000-0000-4000-8000-000000000001', 'live', 'seed-r5717-plain',
+        'a5717000-0000-4000-8000-000000000001', 'a5717000-0000-4000-8000-000000000002',
+        '[]', '[]', 'core-1', now(), now());
+insert into public.match_checkpoints (match_id, seq, nonce, catalog_version, rules, checkpoint_version, body, body_hash)
+values ('e5717000-0000-4000-8000-000000000001', 1, 'n1', 'core-1', 'rules', 1, 'r5717-hidden-hand', 'hash');
+insert into public.duos_matches (id, seed, a1, a2, difficulty, options)
+values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
+        'a5717000-0000-4000-8000-000000000001', 'a5717000-0000-4000-8000-000000000002', 'easy', '{}');
+";
+
+    #[tokio::test]
+    async fn r5717002_the_migration_seals_the_rows_in_the_clear_and_drops_the_plain_columns() {
+        let Some(url) = database_url() else {
+            return;
+        };
+        let probe_url = url_for(&url, probe!());
+        let admin = PgPool::connect(&url).await.expect("the admin connection");
+        sqlx::raw_sql(concat!("drop database if exists ", probe!(), " with (force)"))
+            .execute(&admin)
+            .await
+            .expect("an earlier run's probe is dropped");
+        sqlx::raw_sql(concat!("create database ", probe!()))
+            .execute(&admin)
+            .await
+            .expect("the probe database");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
+        sqlx::raw_sql(include_str!("../db/bootstrap.sql"))
+            .execute(&mut probe)
+            .await
+            .expect("the Supabase-managed pieces");
+        sqlx::raw_sql(LEDGER).execute(&mut probe).await.expect("the ledger");
+        let mut files: Vec<(&str, &str)> = MIGRATIONS.to_vec();
+        files.sort_by(|a, b| a.0.cmp(b.0));
+        for (name, sql) in files.into_iter().take_while(|(name, _)| *name != SEAL_BEFORE) {
+            sqlx::raw_sql(sql).execute(&mut probe).await.unwrap_or_else(|error| panic!("{name}: {error}"));
+            sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
+                .bind(name)
+                .bind(checksum(sql))
+                .execute(&mut probe)
+                .await
+                .expect("the ledger row");
+        }
+        sqlx::raw_sql(PLAIN_ROWS).execute(&mut probe).await.expect("the plain rows");
+
+        let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
+
+        let filenodes = "select array_agg(pg_relation_filenode(t)::text order by t) from unnest(array[
+            'public.matches', 'public.duos_matches', 'public.match_checkpoints',
+            'public.duos_match_checkpoints']::regclass[]) t";
+        let before: Vec<String> =
+            sqlx::query_scalar(filenodes).fetch_one(&mut probe).await.expect("the files");
+
+        // A server still running writes a checkpoint as the migration starts: it waits, and seals the newer.
+        let mut writer = PgConnection::connect(&probe_url).await.expect("the writer");
+        let mut write = writer.begin().await.expect("the writer's transaction");
+        sqlx::query("update public.match_checkpoints set body = 'r5717-newer-hand', seq = 2")
+            .execute(&mut *write)
+            .await
+            .expect("the newer checkpoint");
+        let keys = test_only_engine_keys();
+        let mut migrating = Box::pin(migrate(&probe_url, &keys));
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(500), &mut migrating).await.is_err(),
+            "the migration waits for the write"
+        );
+        write.commit().await.expect("the write commits");
+        assert_eq!(migrating.await.expect("the migration"), vec![SEAL_BEFORE.to_string()]);
+        writer.close().await.expect("the writer closes");
+        // Rewritten: the dropped plain columns' bytes are in no data file.
+        let after: Vec<String> =
+            sqlx::query_scalar(filenodes).fetch_one(&mut probe).await.expect("the files");
+        assert!(before.iter().zip(&after).all(|(old, new)| old != new), "{before:?} -> {after:?}");
+        let types: Vec<(String, String, String)> = sqlx::query_as(
+            "select table_name::text, column_name::text, data_type::text from information_schema.columns
+              where table_schema = 'public'
+                and (table_name, column_name) in (('matches', 'seed'), ('duos_matches', 'seed'),
+                     ('match_checkpoints', 'body'), ('duos_match_checkpoints', 'body'),
+                     ('matches', 'seed_sealed'), ('match_checkpoints', 'body_sealed'))
+              order by 1, 2",
+        )
+        .fetch_all(&mut probe)
+        .await
+        .expect("the columns");
+        assert_eq!(
+            types,
+            [
+                ("duos_match_checkpoints", "body"),
+                ("duos_matches", "seed"),
+                ("match_checkpoints", "body"),
+                ("matches", "seed"),
+            ]
+            .map(|(table, column)| (table.to_string(), column.to_string(), "bytea".to_string()))
+        );
+        let (seed, body, duos): (Vec<u8>, Vec<u8>, Vec<u8>) = sqlx::query_as(
+            "select m.seed, c.body, d.seed from public.matches m, public.match_checkpoints c, public.duos_matches d
+              where m.id = 'e5717000-0000-4000-8000-000000000001' and c.match_id = m.id
+                and d.id = 'e5717000-0000-4000-8000-000000000002'",
+        )
+        .fetch_one(&mut probe)
+        .await
+        .expect("the sealed rows");
+        assert!(!contains(&seed, "seed-r5717-plain") && !contains(&body, "r5717-hidden-hand"));
+        assert!(!contains(&duos, "duos-r5717-plain"));
+        let live = "e5717000-0000-4000-8000-000000000001";
+        assert_eq!(
+            keys.open_text(seal::MATCH_SEED, live, &seed).expect("the seed opens"),
+            "seed-r5717-plain"
+        );
+        assert_eq!(
+            keys.open_text(seal::MATCH_CHECKPOINT, live, &body).expect("the body opens"),
+            "r5717-newer-hand"
+        );
+        assert_eq!(
+            keys.open_text(seal::DUOS_MATCH_SEED, "e5717000-0000-4000-8000-000000000002", &duos)
+                .expect("the co-op seed opens"),
+            "duos-r5717-plain"
+        );
+        // The next boot, without the key, refuses: the database holds values sealed under it.
+        let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key, sealed rows");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
+
+        probe.close().await.expect("the probe connection closes");
+        sqlx::raw_sql(concat!("drop database ", probe!(), " with (force)"))
+            .execute(&admin)
+            .await
+            .expect("the probe is dropped");
         admin.close().await;
     }
 }

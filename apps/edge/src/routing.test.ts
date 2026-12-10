@@ -191,6 +191,12 @@ describe("containerEnv", () => {
     expect(vars.VAPID_PUBLIC_KEY).toBe("pub");
   });
 
+  it("#5717 hands the container the key a game's seed is sealed under, and a rotation's old keys", () => {
+    const vars = containerEnv({ ENGINE_SECRET_KEY: "current", ENGINE_SECRET_KEYS_OLD: "old-1,old-2" });
+    expect(vars.ENGINE_SECRET_KEY).toBe("current");
+    expect(vars.ENGINE_SECRET_KEYS_OLD).toBe("old-1,old-2");
+  });
+
   it("leaves out an optional secret that is unset or empty, and anything that is not a server setting", () => {
     const settings = { CREATE_ISSUES_TOKEN: "", SERVER: "a binding" } as Parameters<typeof containerEnv>[0];
     expect(Object.keys(containerEnv(settings)).sort()).toEqual(["NODE_ENV", "PORT"]);
