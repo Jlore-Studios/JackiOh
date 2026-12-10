@@ -13461,6 +13461,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6341": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37844,13 +37847,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:10:59Z",
-        "number": 5310,
-        "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T16:20:56Z",
         "number": 5285,
         "title": "Patch: a hit of 10 or more keeps the hit Unit's own shake, and a Unit killed by a hit of 20 or more still burns away",
@@ -39280,6 +39276,13 @@
         "at": "2026-12-10T08:25:54Z",
         "number": 6340,
         "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:52:04Z",
+        "number": 6341,
+        "title": "Patch: the fuzz monitor fails a game that offers a play into the open Black Hole, and a Stack card is offered it no longer",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
