@@ -15266,6 +15266,13 @@
     "6382": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T15:31:03Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 2: the change lands in crates/ai/src/duos.rs, inside the AI's decision path where the gate decides pass or fail. It is only logging, but it adds a recorded surface to that path and also needs loader and spec changes, so I rate it hard on the 'when in doubt' line."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
