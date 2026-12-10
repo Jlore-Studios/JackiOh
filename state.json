@@ -36097,12 +36097,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6313": {
-        "at": "2026-12-10T04:53:43Z",
-        "why": "Confirmed: the stale cancel at crates/server/src/api/queue.rs:753 calls tickets_cancel with no seats_fence, unlike the catalog cancel (:700, :718) and the pair claim (:831), and R5159000 rejects an unfenced cancel for the same deploy overlap. It's a cheap guard; keep the forget calls on the success path."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
@@ -36153,7 +36148,8 @@
       "2026-12-10T02:59:08Z",
       "2026-12-10T02:59:08Z",
       "2026-12-10T04:52:49Z",
-      "2026-12-10T04:52:49Z"
+      "2026-12-10T04:52:49Z",
+      "2026-12-10T04:53:45Z"
     ],
     "decided": [
       {
