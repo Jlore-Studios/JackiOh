@@ -13098,15 +13098,8 @@
       "taken_asks": []
     },
     "6334": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48505185837",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-10T08:49:01Z",
-        "until": "2026-12-10T09:19:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:48:52Z",
         "difficulty": "medium",
@@ -13125,10 +13118,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: two-file web refactor (FxLayer ref write + suppression prune), not engine, AI, cross-crate, migration, or 40+ files\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6334 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6334/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-10T08:30:02Z",
       "owner_why": "it plans it",
@@ -13141,9 +13133,9 @@
       "provider": "muse-4",
       "queued_at": "2026-12-10T08:23:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48505185837",
+      "run_id": "pending:0004c8f0-1796892923",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:30:02Z",
+      "started_at": "2026-12-10T08:56:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13501,9 +13493,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:55:10Z",
+    "at": "2026-12-10T08:56:00Z",
     "url": "",
-    "what": "build #6332 on muse-2"
+    "what": "build #6334 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
