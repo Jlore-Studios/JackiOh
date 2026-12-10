@@ -15154,13 +15154,6 @@
     "6378": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48577577747",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-10T15:34:43Z",
-        "until": "2026-12-10T16:04:43Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T15:34:31Z",
         "difficulty": "medium",
@@ -15169,6 +15162,18 @@
         "why": "medium: a client-only dedup of one ~10-line formatter across 4 web files, which matches none of the hard rule's lines (no engine rules, AI, cross-crate design, migration, or 40+ files)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6360
+        ],
+        "building": [],
+        "ends": "2026-12-10T17:46:00Z",
+        "paths": [
+          "apps/web/src/assault/day/DayScreen.tsx",
+          "apps/web/src/assault/day/DayScreen.test.tsx"
+        ],
+        "since": "2026-12-10T15:46:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T15:17:52Z",
