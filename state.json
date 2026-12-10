@@ -16403,6 +16403,13 @@
         "sha": "cc31d69488b6ef1e93467a8a2381c64f1d8b6110",
         "tiers": {}
       }
+    },
+    "6396": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T16:27:47Z",
+      "issue": 6387,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
