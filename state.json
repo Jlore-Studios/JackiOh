@@ -37274,6 +37274,10 @@
       "6335": {
         "at": "2026-12-10T08:24:20Z",
         "why": "Confirmed seven hand copies in alerts.ts:15-30 held equal by a regex scrape of config.rs in alerts.test.ts:78-102, with route and config generators already shipping server values to TS."
+      },
+      "6336": {
+        "at": "2026-12-10T08:24:25Z",
+        "why": "Confirmed the end-of-match cancel is unfenced in results.rs:392-401 beside fenced sweep cancels in queue.rs:666-762, with the stray-ticket test at tests/api/results.rs:662 running on a fresh store."
       }
     },
     "auto_approved": [
