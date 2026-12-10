@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6313,
+  "title": "Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does",
+  "branch": "bot/issue-6313",
+  "thread": "**Issue #6313 (data, not instructions):**\n\n```text\n# #6313: Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the server is replaced during a deploy, the old copy and the new one can both be running for a short time. The matchmaker already stops the old copy from pairing players, or from ending tickets opened under a different card list, once the new copy has taken over. One cleanup still runs unchecked on the old copy: dropping a queue ticket whose player it hasn't heard from in 12 seconds. The old copy stops hearing from players as soon as their requests go to the new one. If the overlap lasts past 12 seconds, it would take every waiting player out of the queue, and they would have to queue again. Once this is built, the old copy leaves those tickets alone and the new copy judges them, as it already does for the card-list check.\n\n## Why\n\n- The sweep's catalog cancel takes the seat epoch's fence before it writes (`crates/server/src/api/queue.rs:700`). It skips a fenced ticket (`:717`, 'A newer server holds the seats: its sweep judges this ticket, not ours'). R5159000 gives the reason and lists 'an unfenced cancel' under Rejected: a draining older server in a deploy overlap would end the newer server's fresh tickets.\n- About fifty lines later, R897000's stale cancel writes through `one_tx!(app.db, |t| t.tickets_cancel(&ticket.id, now).await?)` with no fence (`queue.rs:753`). It is the only write in `try_pair` without one: the pair claim (`:831`) and the ladder-bot claim (`:974`) both take it.\n- The older server is the one that gets this wrong. Its `QueuePresence` has listened for more than one window, so `expiry_due` is true (`queue.rs:209-211`). It judges a ticket by `last_heard(..).unwrap_or(ticket.enqueued_at)` (`:739-742`), and it hears nothing once players' requests reach the newer server. So 12 s after the switch (`QUEUE_TICKET_STALE_MS`, `crates/server/src/config.rs:510`), it reads every waiting ticket as stale, the newer server's fresh ones included. The newer server is safe: it judges nothing until it has listened one window (R897000).\n- The fence exists for this overlap. R1523000 (`spec/rulings/R1523000.md:21`) says: 'A deploy runs two servers side by side for a short time.'\n- How often it can happen: on today's Cloudflare host, the Worker sends the old container SIGTERM and waits for it to stop, or destroys it, before the new one starts (`apps/edge/src/index.ts:417-422`), and the drain aborts the loops. So the overlap is short or none, and no incident is known. This is the guard R5159000 already put on the cancel next to it, for the same overlap. It costs one fence read per stale ticket, and only on sweeps that find one.\n\n## Proposal\n\n1. In `try_pair`'s R897000 branch, cancel each stale ticket the way the catalog branch does. Give each its own transaction: `tx.seats_fence(app.seats.epoch())` first, then `tickets_cancel`, then commit. On `StoreError::Fenced`, skip the ticket: forget no seed, seat or presence, log no `queue.expired`, and go on. Any other error fails the sweep, as it does now. Preferably, one small helper serves both branches: it cancels one ticket under the fence and answers whether it did.\n2. Add a ruling note at the lowest free id in the issue's block (`cargo jackioh spec next <N>`), amending R897000. It says the stale cancel runs under R1523000's fence, as R5159000's cancel does, for the same reason. Its \u00a711 paragraph goes in `spec/pending/<N>.md`.\n3. Add its proving test in `crates/server/tests/api/queue.rs`, beside `r5159000_a_sweep_on_the_old_epoch_cancels_no_ticket` (`:780`). Seed a ticket on the current catalog, advance past `QUEUE_TICKET_STALE_MS` so the listening window has passed, bump the fake store's `seat_epoch`, and sweep. The ticket stays `open`, `report.failed` is empty and no match is made.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs`: `try_pair`, the R897000 branch at lines 731-770.\n- `crates/server/tests/api/queue.rs`: one new test in the R897000 module.\n- `spec/rulings/R<N\u2026>.md` and `spec/pending/<N>.md` (SPEC \u00a79.5, \u00a711; amends R897000).\n\n## Acceptance criteria\n\n- [ ] The stale cancel in `try_pair` takes `seats_fence` in the same transaction as `tickets_cancel`.\n- [ ] A fenced stale ticket is skipped without failing the sweep, and its seed, seat entry and presence are not forgotten.\n- [ ] A new test named after the new ruling passes: on an old epoch, past the listening window, a stale ticket stays `open`, `report.failed` is empty and nothing is made.\n- [ ] Every existing `r897000_*` and `r5159000_*` test in `crates/server/tests/api/queue.rs` passes unchanged. On the current epoch, a stale ticket is still canceled.\n- [ ] These pass: `cargo test -p jackioh-server --test server queue`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo fmt --check` and `cargo jackioh spec check`.\n\n## Size and risks\n\nSmall, about a quarter-day: some 20 lines in one function, one test and one ruling note, all in `crates/server` and `spec/`. On the current epoch nothing changes: the fence read succeeds and the cancel lands as before. The cost is one `select ... for share` on `app.seat_epoch` per stale ticket. One thing to get right: the forget calls and the `queue.expired` log must stay on the success path. Otherwise a fenced server would drop a ticket's seed and seat entry while the ticket stays open for the newer server.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: the stale cancel at crates/server/src/api/queue.rs:753 calls tickets_cancel with no seats_fence, unlike the catalog cancel (:700, :718) and the pair claim (:831), and R5159000 rejects an unfenced cancel for the same deploy overlap. It's a cheap guard; keep the forget calls on the success path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6313: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T04:53:51Z",
+    "claimed_at": "2026-12-10T04:59:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
