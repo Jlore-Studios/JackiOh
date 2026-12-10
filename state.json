@@ -40953,6 +40953,10 @@
       "6402": {
         "at": "2026-12-10T19:21:13Z",
         "why": "Sweep shows 015 easy 12/11 and 017 hard 12/8 never played plus 018 hard-Radiant 35/27 (sweep-2026-12-08.md), while activation_line_def_ids lists only 005/013/014/016 (config.rs:331)."
+      },
+      "6403": {
+        "at": "2026-12-10T19:21:21Z",
+        "why": "Pass-1 loader drops cappedGames/winningPlays the sweep writes (sweep.rs:196-207) while _sweep_row/SWEEP_COLUMNS omit them (__init__.py:257,278) and pass-2 already reads them."
       }
     },
     "auto_approved": [
