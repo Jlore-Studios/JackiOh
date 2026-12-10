@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6343,
+  "title": "Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game",
+  "branch": "bot/issue-6343",
+  "thread": "**Issue #6343 (data, not instructions):**\n\n```text\n# #6343: Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes cards, the random-game tester deals each changed card into extra games, including four-player co-op games. To keep CI fast, those extra games are capped, and today the cap simply cuts off the end of the list. On a big set release, the last few dozen cards in alphabetical order are never dealt into a co-op game at all, while the log says every card was. After this change, a capped run packs more changed cards into each game, so every one of them is dealt at least once in the same number of games. The log names any card it still could not reach.\n\n## Why\n\n- `Forcing::for_seed` (`crates/tools/src/fuzz.rs:869-879`) deals seed s the window of `per_seed` cards that starts at (s-1)*per_seed. `per_seed` is fixed at `FORCED_SET_CARDS_PER_SEED` = 10 (`:695`, `:849`).\n- Each rotation's seeds are capped: the changed wave at 100 (`:701`, `:314`), the Radiant rotation at 30 (`:708`, `:354`) and the Duos rotation at 16 (`:715`, `:394`). So a capped rotation reaches only the first cap x 10 sorted ids: 160 in Duos and 300 for Radiant.\n- What the rotations print says otherwise. The Duos line, \"changed cards (Duos): {n} forced (10 a seed) over seeds 1..16\" (`:395-400`), counts all n cards. The Radiant line's \"never\" list (`:383-387`) mixes cards that were dealt but never resolved Radiant with cards that were never dealt.\n- This has already happened. The Duos cap came with #4387 (2026-11-21). Then #4756 (2026-11-24) added the Infinite Assault's 216 cards, IA-25 to IA-240, and #5305 (2026-11-28) added Felinors vs Humans' first wave (232 cards, as #5448's review counted). Each of those pull requests' Duos rotations left out every changed id past the 160th: 56 cards for #4756 and 72 for #5305.\n- Four sets now hold more than 160 non-token cards in `catalog.json`: Infinite Assault 240, Felinors vs Humans 197, Stinkyscape 178 and Stinkyscape+ 166. A release or a set-wide patch of that size repeats it.\n\n## Proposal\n\n- When a rotation's `rotation_seeds(..)` exceeds its cap, widen that rotation's per-seed window to ceil(count / cap), so its capped seeds cover every changed card at least once.\n- Bound the window by a named ceiling no larger than the smallest deck the rotation deals: `DECK_SIZE` for the plain and Duos decks, and the run deck's floor for the Radiant rotation's dungeon starts.\n- An uncapped rotation keeps 10 a seed and its seed count, so small pull requests play exactly the games they play today.\n- Past the ceiling, print a line that names how many changed cards the rotation dealt none of, with the first `CHANGED_IDS_SHOWN` of them, and keep the Radiant \"never\" list to cards that were dealt.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (Forcing, the three rotations, the constants)\n- `crates/tools/src/duos_fuzz.rs`, if its deal reads `per_seed`\n- `crates/tools/README.md`, if it describes the rotations\n\n## Acceptance criteria\n\n- [ ] A test: 216 changed ids at the Duos cap of 16 seeds put every id in some seed's window, within the ceiling. The same holds for 300 ids at the Radiant cap of 30 seeds.\n- [ ] A test pins an uncapped rotation (5 ids and 40 ids) to today's `per_seed` and seed count.\n- [ ] Past the ceiling, the rotation prints the dealt-none-of line with the count and the first ids, and a test holds it.\n- [ ] `cargo test -p jackioh-tools fuzz::` and `cargo jackioh fuzz --seeds 200` pass, and fmt and clippy are clean.\n\n## Size and risks\n\nSmall: about 50 lines with tests.\n\nA capped game carries up to about 15 forced cards of its 25 instead of 10. That shifts what the game deals, not what it costs, so the seed count and the job's budget stay as they are. Only pull requests with more changed cards than cap x 10 play differently: more than 160 for Duos and 300 for Radiant.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: for_seed (fuzz.rs:869-879) deals a fixed 10-card window from (s-1)*10, and the Duos rotation caps at 16 seeds (:715, :394), so only the first 160 sorted changed ids reach a Duos game while :395-400 prints all n; keep the window bounded by the smallest deck dealt, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6343: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:52:21Z",
+    "claimed_at": "2026-12-10T09:19:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6342: not built yet, waits behind #6173, which edits the same files (`crates/tools/src/fuzz.rs`), until 05:19 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
