@@ -16023,18 +16023,11 @@
     "what": "revise #6395 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T23:02:59Z",
+    "at": "2026-12-10T23:18:14Z",
     "notes": [
-      "delivered plan #6431 on claude-4 (run 48667392211): planned",
-      "delivered plan #6430 on muse-2 (run 48667225902): planned",
-      "delivered build #6426 on muse-3 (run 48666705950): built",
-      "delivered build #6422 on claude-1 (run 48662525134): built",
-      "started review #6432 on muse-3 (run 48669455981)",
-      "started review #6433 on claude-1 (run 48669625250)",
-      "started revise #6395 on claude-8 (run 48669850028)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6420 behind #6389, #6400, #6402 (being built now) and #6407 (`crates/ai/src/config.rs`, `crates/ai/tests/ai/discount_lines.rs`), until 18:50 at most; #6421 behind #6407 (`analysis/jackioh_records/__init__.py`), until 18:27 at most; #6425 behind #6433 (`crates/tools/tests/acceptance.rs`), until 18:51 at most; #6429 behind #6359, #6363 and #6417 (`apps/admin/src/Live.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 18:54 at most; #6430 behind #6359, #6363 and #6410 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:10 at most; #6431 behind #6359, #6363, #6410 and #6417 (`crates/server/src/config.rs`, `crates/server/src/api/stats.rs`, `crates/server/tests/api/stats.rs`), until 19:10 at most",
-      "#6397: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 17 waiting run(s); 17 wait for room (75 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6433 on claude-1 (run 48669625250): approved",
+      "delivered review #6432 on muse-3 (run 48669455981): approved",
+      "runner gate: started 0 of 17 waiting run(s); 17 wait for room (71 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -16740,7 +16733,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T23:02:59Z",
+  "loop_tick": "2026-12-10T23:18:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
