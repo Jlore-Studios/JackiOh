@@ -16161,6 +16161,7 @@
     "6436": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:53:56Z",
