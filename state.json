@@ -15151,6 +15151,13 @@
     "6377": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T15:35:23Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Single client file plus its test: no engine rules, AI, cross-crate design, migration, or 40-file scope, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
