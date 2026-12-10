@@ -15247,9 +15247,17 @@
       "suggestion": true
     },
     "6384": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-1",
       "owner_since": "2026-12-10T15:10:15Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-10T15:10:45Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     }
   },
