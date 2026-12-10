@@ -16648,11 +16648,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-10T19:39:19Z",
+        "at": "2026-12-10T19:58:17Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "The AI line decides it because the change edits crates/ai/src/config.rs activation_line_def_ids governing the AI search beam."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule line 2 (the AI: its search): the change edits crates/ai/src/config.rs's activation_line_def_ids, which the beam in crates/ai/src/search.rs reads to keep lines past its width"
       },
       "failures": 0,
       "forced": false,
