@@ -14686,9 +14686,11 @@
         "by": "`muse` (medium)",
         "sha": "b008c563598a3dc7bd79c96b9db06312f8f7406a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T10:32:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T11:09:04Z",
         "family": "muse",
@@ -14698,6 +14700,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule\"} -->\n- Implemented #6337 so the server and the Worker agree on every alert-mail entry.\n- What changed and why:\n- - [env.rs](/home/runner/work/_temp/work/item-6337/crates/server/src/env.rs): `parse_alert_emails` now rejects entries holding the engine's JS-matching `is_js_space` instead of `char::is_whitespace`, so `a\\uFEFFb@c.com` is dropped and `a\\u0085b@c.com` is kept, exactly like the Worker's `/\\s/u` check\u2026\n- - [alert-emails-cases.json](/home/runner/work/_temp/work/item-6337/crates/engine/tests/fixtures/alert-emails-cases.json) (new): 16 `{name, entry, kept}` rows with explicit `\\uXXXX` escapes \u2014 plain address, FEFF/NEL/space/tab/NBSP/U+3000 inside, leading/trailing FEFF (trimmed, kept) and NEL (untrimm\u2026\n- - [env_alerts.rs](/home/runner/work/_temp/work/item-6337/crates/server/tests/api/env_alerts.rs): per-row test through `load_env` plus a comma-joined test proving the split.\n- - [alerts.test.ts](/home/runner/work/_temp/work/item-6337/apps/edge/src/alerts.test.ts): per-row test through `parseAlertEmails`. Worker code needed no change.\n- How tested (commands run, output seen):\n- - `cargo test -p jackioh-server --test server env_alerts`: new tests failed before the fix exactly on the split rows (server kept FEFF-inside, dropped all three NEL rows), then 8 passed after.\n- - `pnpm exec vitest run --project edge apps/edge/src/alerts.test.ts`: 43 passed.\n- - `cargo fmt --check`: clean after `cargo fmt -p jackioh-server`.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` and `cargo jackioh spec check` were started; clippy's dependency build finished and the run was still in progress when the session paused, so their final lines are unconfirmed \u2014 the harness re-runs all gates anyway.\n- Decisions the issue did not settle:\n- - Kept the fixture shape at `{name, entry, kept}`; the two kept edge-FEFF rows come back trimmed, so both tests strip only edge-FEFF when deriving the expectation, per the documented agreed trim rule. Rejected asserting full trim behavior in the tests since both trims' agreement is already establis\u2026\n- - No assertions on the drop-count warning in the new Worker test; the existing tests already pin its wording.\n- - No other `is_whitespace` use touched (`news.rs`, `stats.rs`, `stand_in.rs` are different contracts); no ruling or patch fragment (no spec/catalog change); no `ci-scope.sh` edit (the fixtures path already maps to `web`).\n- Reviewer notes: double-check the invisible escapes in the fixture render as `\\uXXXX` in the diff, and that the clippy/spec gates (unconfirmed above) pass in CI.\n- Confirmation: `cargo clippy -p jackioh-server --all-targets -- -D warnings` passed clean and `cargo jackioh spec check` passed (3225 rulings, 7528 proofs: ok). The caveat in my report is resolved \u2014 all gates green.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6337 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6337/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6337,
       "kind": "review",
       "live": "reviewing",
