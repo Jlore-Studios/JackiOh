@@ -144,10 +144,15 @@ fn e2e_requested(source: &IndexMap<String, String>) -> bool {
     raw == Some("1") || raw == Some("true")
 }
 
-/// `env::load_env` after the `E2E` placeholders; without `E2E` it is exactly `load_env(environment)`.
+/// `env::load_env` after the `E2E` placeholders; without `E2E` it is `load_env(environment)`.
+/// Outside `E2E=1` it refuses a missing `ENGINE_SECRET_KEY` (R5717000), which E2E's in-memory store never needs.
 pub fn load_server_env(source: &IndexMap<String, String>) -> anyhow::Result<Env> {
     if !e2e_requested(source) {
-        return env::load_env(source).map_err(|error| anyhow!("{error}"));
+        let env = env::load_env(source).map_err(|error| anyhow!("{error}"))?;
+        if !env.engine_keys.has_current() {
+            return Err(anyhow!("{}", env::engine_key_required()));
+        }
+        return Ok(env);
     }
     let mut merged = source.clone();
     for (key, value) in e2e_env_defaults() {
@@ -1230,7 +1235,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             key_set: None,
             now: None,
         }));
-        (db::store::Db::Pg(pool), auth)
+        (db::store::Db::Pg(pool, Arc::new(env.engine_keys.clone())), auth)
     };
 
     let bug_reports = crate::bug_reports::BugReports::from_env(&env);
@@ -1483,7 +1488,7 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
         ),
     ];
     // Keeps the pool's warm connections open while the server is quiet.
-    if let db::store::Db::Pg(pool) = &app.db {
+    if let db::store::Db::Pg(pool, _) = &app.db {
         running.push((
             "db.heartbeat",
             loops::spawn_supervised("db.heartbeat", pool.clone(), db::pg::heartbeat),

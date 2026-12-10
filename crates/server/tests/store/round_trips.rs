@@ -162,7 +162,11 @@ fn store_pool(proxy: &Proxy, url: &str) -> PgPool {
 }
 
 async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
-    test_app_with(TestAppOptions { db: Some(Db::Pg(pool.clone())), ..TestAppOptions::default() }).await
+    test_app_with(TestAppOptions {
+        db: Some(Db::Pg(pool.clone(), super::test_only_engine_keys())),
+        ..TestAppOptions::default()
+    })
+    .await
 }
 
 /// An active account the fixture auth signs in: its auth user, profile and bearer token.
@@ -416,7 +420,7 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
     settle(&pool).await;
 
     let subject = uuid::Uuid::new_v4().to_string();
-    let Err(error) = Db::Pg(pool.clone()).begin(Some(&subject)).await else {
+    let Err(error) = Db::Pg(pool.clone(), super::test_only_engine_keys()).begin(Some(&subject)).await else {
         panic!("a role that is no member of service_role cannot switch to it");
     };
     assert!(error.to_string().contains("permission denied"), "{error}");

@@ -19,3 +19,18 @@ pub mod seed_accounts;
 pub mod seed_catalog;
 pub mod stats_plans;
 pub mod timing_fit;
+
+/// #5717: a test-only key, made fresh for each store, never a deployment's (`ENGINE_SECRET_KEY`).
+pub fn test_only_engine_key() -> jackioh_server::seal::EngineKey {
+    use ring::rand::SecureRandom;
+    let mut key = [0; jackioh_server::config::ENGINE_KEY_BYTES];
+    ring::rand::SystemRandom::new().fill(&mut key).expect("random bytes");
+    key
+}
+
+/// The keys a test's Postgres store seals with: a fresh test-only key.
+pub fn test_only_engine_keys() -> std::sync::Arc<jackioh_server::seal::EngineKeys> {
+    std::sync::Arc::new(
+        jackioh_server::seal::EngineKeys::new(Some(test_only_engine_key()), Vec::new()).expect("one key"),
+    )
+}
