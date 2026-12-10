@@ -11245,12 +11245,15 @@
           6291
         ],
         "ends": "2026-12-10T05:05:04Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T04:43:20Z",
         "paths": [
           "scripts/ci-scope.sh",
           "apps/web/src/net/ci-scope.test.ts",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-10T03:05:04Z"
+        "since": "2026-12-10T03:05:04Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
