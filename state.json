@@ -11089,19 +11089,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          6308,
           6305,
-          6291,
-          6301
+          6291
         ],
         "building": [
-          6291,
-          6301
+          6291
         ],
         "ends": "2026-12-10T05:05:04Z",
         "paths": [
-          "crates/tools/README.md",
           "scripts/ci-scope.sh",
-          "apps/web/src/net/ci-scope.test.ts"
+          "apps/web/src/net/ci-scope.test.ts",
+          "crates/tools/README.md"
         ],
         "since": "2026-12-10T03:05:04Z"
       },
