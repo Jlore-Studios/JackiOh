@@ -41,8 +41,6 @@ enum Command {
     BalanceWatch(Rest),
     /// Load an `ai:stats` development run's game records (TS `stats:import`).
     StatsImport(Rest),
-    /// Fold the game records written before the card statistics' totals into them (R1044000).
-    StatsFold(Rest),
     /// Write the game records `stats-cards` reads to a JSONL file.
     StatsExport(Rest),
     /// Write one stored match as the file `cargo jackioh replay` folds, as the server folds it (README, "A match its log does not reproduce").
@@ -51,8 +49,6 @@ enum Command {
     InviteClusters(Rest),
     /// Ban, unban, revoke a code, pause redemption: the operator's abuse levers (SPEC §9.4).
     Moderate(Rest),
-    /// Fold the action logs still held into the play telemetry's action timings (R1442).
-    TimingBackfill(Rest),
     /// Print log-normal fits of human think times to paste into config (R1442).
     TimingFit(Rest),
     /// Print what people wear by account age as the ladder bots' cosmetic fits to paste into config (R1834006).
@@ -84,12 +80,10 @@ async fn main() -> ExitCode {
         Command::StatsCards(rest) => cli::card_stats::run(rest.args).await,
         Command::BalanceWatch(rest) => cli::balance_watch::run(rest.args).await,
         Command::StatsImport(rest) => cli::import_dev_records::run(rest.args).await,
-        Command::StatsFold(rest) => cli::stats_fold::run(rest.args).await,
         Command::StatsExport(rest) => cli::export_records::run(rest.args).await,
         Command::MatchExport(rest) => cli::match_export::run(rest.args).await,
         Command::InviteClusters(rest) => cli::invite_clusters::run(rest.args).await,
         Command::Moderate(rest) => cli::moderate::run(rest.args).await,
-        Command::TimingBackfill(rest) => cli::timing_backfill::run(rest.args).await,
         Command::TimingFit(rest) => cli::timing_fit::run(rest.args).await,
         Command::CosmeticsFit(rest) => cli::cosmetics_fit::run(rest.args).await,
         Command::BotCalibrate(rest) => cli::bot_calibrate::run(rest.args).await,

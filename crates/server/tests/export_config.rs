@@ -182,7 +182,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         // The tiered roll (R1339000).
         ("PACK_FLOOR_RARITY", json!(c::PACK_FLOOR_RARITY)),
         ("COSMETIC_PACK_FLOOR_RARITY", json!(c::COSMETIC_PACK_FLOOR_RARITY)),
-        // The global cosmetic roll (R1661000, R1661001). R1935000: how often `/stats`'s Daily runs tab asks.
+        // The global cosmetic roll (R1661000, R1661001).
     ]
 }
 

@@ -34,7 +34,7 @@ function friendsOf(account: E2EAccount): Cypress.Chainable<FriendsBody> {
 }
 
 function challengesOf(account: E2EAccount): Cypress.Chainable<ChallengesBody> {
-  return cy.request<ChallengesBody>({ method: "GET", url: apiUrl("/api/challenges"), headers: bearerHeaders(account.token) }).its("body");
+  return cy.request<ChallengesBody>({ method: "GET", url: apiUrl("/api/social"), headers: bearerHeaders(account.token) }).its("body");
 }
 
 /** Leave nothing between the two accounts that an earlier run left: the E2E server keeps its state for its life. */

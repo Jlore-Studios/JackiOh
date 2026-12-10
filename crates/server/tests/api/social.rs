@@ -21,25 +21,13 @@ async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
     body
 }
 
-/// `GET /api/challenges` and `GET /api/chat/unread` as one answer, `{incoming, outgoing, unread}`, and the
-/// social read's `dailyWaiting`, which neither route answers: none of these accounts has a daily game.
-/// R4039000: its `notificationsUnread` is the unread count `GET /api/notifications` answers (`feed`),
+/// What the social read answers beside the challenges and the counts: `dailyWaiting`, none of these accounts
+/// having a daily game, and (R4039000) `notificationsUnread`, the count `GET /api/notifications` answers,
 /// since making friends writes the feed.
-fn merged(challenges: &Value, unread: &Value, feed: &Value) -> Value {
-    json!({
-        "incoming": challenges["incoming"],
-        "outgoing": challenges["outgoing"],
-        "unread": unread["unread"],
-        "dailyWaiting": 0,
-        "notificationsUnread": feed["unread"],
-    })
-}
-
-async fn two_reads(app: &Arc<App>, who: &Account) -> Value {
-    let challenges = read(app, who, "/api/challenges").await;
-    let unread = read(app, who, "/api/chat/unread").await;
+async fn the_rest(app: &Arc<App>, who: &Account, social: &Value) {
     let feed = read(app, who, "/api/notifications").await;
-    merged(&challenges, &unread, &feed)
+    assert_eq!(social["dailyWaiting"], json!(0), "{social}");
+    assert_eq!(social["notificationsUnread"], feed["unread"], "{social}");
 }
 
 async fn status_of(app: &Arc<App>, viewer: &Account, friend: &Account) -> String {
@@ -75,7 +63,7 @@ mod r3210000_the_social_read {
     use super::*;
 
     #[tokio::test]
-    async fn r3210000_the_social_read_answers_the_two_reads_for_the_caller_alone() {
+    async fn r3210000_the_social_read_answers_the_challenges_and_the_counts_for_the_caller_alone() {
         jackioh_cards::register_all();
         let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
         befriend(&app, &ada, &bea).await;
@@ -89,7 +77,7 @@ mod r3210000_the_social_read {
         chat(&app, &bea, &cyd).await;
 
         let adas = read(&app, &ada, "/api/social").await;
-        assert_eq!(adas, two_reads(&app, &ada).await);
+        the_rest(&app, &ada, &adas).await;
         assert_eq!(len(&adas["incoming"]), 1, "{adas}");
         assert_eq!(adas["incoming"][0]["from"]["profileId"], json!(bea.id));
         assert_eq!(len(&adas["outgoing"]), 1, "{adas}");
@@ -97,18 +85,21 @@ mod r3210000_the_social_read {
         assert_eq!(adas["unread"], json!({ bea.id.clone(): 2, cyd.id.clone(): 1 }));
 
         let beas = read(&app, &bea, "/api/social").await;
-        assert_eq!(beas, two_reads(&app, &bea).await);
+        the_rest(&app, &bea, &beas).await;
         assert_eq!(len(&beas["incoming"]), 0, "{beas}");
         assert_eq!(len(&beas["outgoing"]), 1, "{beas}");
         assert_eq!(beas["unread"], json!({}));
 
         let cyds = read(&app, &cyd, "/api/social").await;
-        assert_eq!(cyds, two_reads(&app, &cyd).await);
+        the_rest(&app, &cyd, &cyds).await;
+        assert_eq!(len(&cyds["incoming"]), 1, "{cyds}");
+        assert_eq!(cyds["incoming"][0]["from"]["profileId"], json!(ada.id));
+        assert_eq!(len(&cyds["outgoing"]), 0, "{cyds}");
         assert_eq!(cyds["unread"], json!({ bea.id.clone(): 1 }));
     }
 
     #[tokio::test]
-    async fn r3210000_a_blocked_pair_gets_from_the_social_read_what_the_two_reads_give_it() {
+    async fn r3210000_a_blocked_pair_reads_no_challenge_and_no_unread_count_between_them() {
         jackioh_cards::register_all();
         let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
@@ -117,15 +108,15 @@ mod r3210000_the_social_read {
         api_expect(204, &app, "POST", "/api/blocks", &ada.token, json!({ "profileId": bea.id })).await;
 
         for who in [&ada, &bea] {
-            assert_eq!(read(&app, who, "/api/social").await, two_reads(&app, who).await, "{}", who.name);
+            let social = read(&app, who, "/api/social").await;
+            assert_eq!(len(&social["incoming"]), 0, "{}: {social}", who.name);
+            assert_eq!(len(&social["outgoing"]), 0, "{}: {social}", who.name);
+            assert_eq!(social["unread"], json!({}), "{}: {social}", who.name);
         }
-        let adas = read(&app, &ada, "/api/social").await;
-        assert_eq!(len(&adas["incoming"]), 0, "{adas}");
-        assert_eq!(adas["unread"], json!({}));
     }
 
     #[tokio::test]
-    async fn r3210000_a_pending_or_banned_account_or_no_token_gets_what_the_two_reads_answer() {
+    async fn r3210000_a_pending_or_banned_account_is_refused_and_no_token_is_unauthorized() {
         let app = empty_test_app().await;
         let pending = seeded(&app, 1, "Pen", "pending").await;
         let banned = seeded(&app, 2, "Ban", "banned").await;
@@ -133,19 +124,9 @@ mod r3210000_the_social_read {
         for who in [&pending, &banned] {
             let social = api(&app, "GET", "/api/social", &who.token, Value::Null).await;
             assert_eq!(social.0, 403, "{}: {}", who.name, social.1);
-            for path in ["/api/challenges", "/api/chat/unread"] {
-                assert_eq!(
-                    api(&app, "GET", path, &who.token, Value::Null).await,
-                    social,
-                    "{}: {path}",
-                    who.name
-                );
-            }
         }
-        for path in ["/api/social", "/api/challenges", "/api/chat/unread"] {
-            let (status, _, body) = call(&app, "GET", path, None, Value::Null).await;
-            assert_eq!(status, 401, "{path}: {body}");
-        }
+        let (status, _, body) = call(&app, "GET", "/api/social", None, Value::Null).await;
+        assert_eq!(status, 401, "{body}");
     }
 }
 

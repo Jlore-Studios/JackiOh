@@ -635,8 +635,7 @@
       "apps/web/src/wire/generated/",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
-    ],
-    "99-online-smoke.cy.ts": []
+    ]
   },
   "component": {
     "account-screen.cy.tsx": [

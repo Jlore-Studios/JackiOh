@@ -3,7 +3,6 @@
 //! - `GET /api/chat/:friendId?before=<cursor>`: `200 {messages, nextCursor}` (R1384000).
 //! - `POST /api/chat/:friendId` `{body}`: `201 {message}`, its words masked by the username filter
 //!   (R1433's `is_blocked` itself, so look-alikes and digits read as in a name).
-//! - `GET /api/chat/unread`: `{unread: {[friendId]: n}}`.
 //! - `POST /api/chat/messages/:id/report` `{reason}`: its recipient reports a message, 204.
 //! - The purge deletes messages older than `CHAT_RETENTION_DAYS`.
 //!
@@ -176,17 +175,8 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(created(json!({ "message": to_json(&ChatMessage::of(&row))? })))
 }
 
-/// `GET /api/chat/unread` (B53): `200 {unread: {[friendId]: n}}`, current friends only.
-pub async fn get_unread(app: &Arc<App>, req: Req) -> ApiResult {
-    let me = caller_profile(&req)?.id;
-    let mut tx = app.db.begin(Some(&me)).await?;
-    let unread = unread_counts(&mut tx, &me).await?;
-    tx.commit().await?;
-    Ok(ok(json!({ "unread": Value::Object(unread) })))
-}
-
-/// `GET /api/chat/unread`'s counts, also `GET /api/social`'s (R3210000): unread messages by sender, for
-/// each sender still a friend.
+/// `GET /api/social`'s unread counts (B53, R3210000): unread messages by sender, for each sender still a
+/// friend.
 pub(crate) async fn unread_counts(
     tx: &mut Tx<'_>,
     me: &str,

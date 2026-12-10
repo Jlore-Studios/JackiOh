@@ -1,17 +1,16 @@
-//! `cli/timing_fit.rs` and the argument check `cli/timing_backfill.rs` shares (SPEC §9.11, R1442): human
-//! think times per bucket fitted log-normal, AI moves left out, small buckets dropped. The store's read is
-//! `contract.rs`'s; the backfill's fold is `tests/actor/telemetry.rs`'s.
+//! `cli/timing_fit.rs` (SPEC §9.11, R1442): human think times per bucket fitted log-normal, AI moves left
+//! out, small buckets dropped. The store's read is `contract.rs`'s.
 
 use serde_json::{Value, json};
 
 use jackioh_engine::wire::{EmoteId, GameOverReason, Pilot};
 use jackioh_engine::{ActionType, PlayerId};
+use jackioh_server::cli::timing_fit;
 use jackioh_server::cli::timing_fit::{
     BucketFit, SignalFits, fit_complexity_slope, fit_concede, fit_draw_answer, fit_emote_delay,
     fit_lethal_shift, fit_persona_weights, fit_rematch, fit_signals, fit_think_times, fit_timeouts,
     render_constants, render_fits,
 };
-use jackioh_server::cli::{timing_backfill, timing_fit};
 use jackioh_server::config::{
     ConcedeFit, DrawAnswerFit, EmoteDelayFit, PersonaWeights, ScalarFit, TimeoutFit,
 };
@@ -121,15 +120,11 @@ fn r1442_timing_fit_prints_rows_to_paste_into_config() {
 }
 
 #[tokio::test]
-async fn timing_commands_refuse_an_unknown_option() {
-    for refusal in [
-        timing_fit::run(vec!["--min=3".to_string()]).await,
-        timing_backfill::run(vec!["--all".to_string()]).await,
-    ] {
-        let message = refusal.expect_err("an option neither command takes").to_string();
-        assert!(message.contains("Unrecognized argument \"--"), "{message}");
-        assert!(message.contains("Usage: jackioh-server timing-"), "{message}");
-    }
+async fn timing_fit_refuses_an_unknown_option() {
+    let refusal = timing_fit::run(vec!["--min=3".to_string()]).await;
+    let message = refusal.expect_err("an option the command does not take").to_string();
+    assert!(message.contains("Unrecognized argument \"--"), "{message}");
+    assert!(message.contains("Usage: jackioh-server timing-fit"), "{message}");
 }
 
 // R639000: the rest of a person's habits
