@@ -15465,6 +15465,13 @@
     "6425": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:47:47Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: single-file ~40-line test in crates/tools, none of the hard categories (engine, AI, cross-crate, migration, 40+ files)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
