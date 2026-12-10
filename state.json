@@ -36389,18 +36389,18 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2026-12-10T01:25:10Z",
-        "number": 6287,
-        "title": "Patch: the pool probe also rotates the shared suite on the daily run",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T01:25:17Z",
         "number": 6288,
         "title": "Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T01:38:17Z",
+        "number": 6287,
+        "title": "Patch: the pool probe also rotates the shared suite on the daily run",
+        "verdict": "came to nothing",
+        "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
       }
     ],
     "declined": [
@@ -37561,6 +37561,12 @@
         "salvaged_by": 6285,
         "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-10T01:38:17Z",
+        "number": 6287,
+        "title": "Patch: the pool probe also rotates the shared suite on the daily run",
+        "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
       }
     ],
     "idle_since": null,
