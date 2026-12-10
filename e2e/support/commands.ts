@@ -1,7 +1,6 @@
-// The five commands BUILD's repo layout names — seedGame, playCard, attack, answerPrompt,
-// endTurn — plus the waiting primitives that let the suite obey the M8 house rule: no fixed
-// `cy.wait(ms)` anywhere, only assertions Cypress retries. All DOM knowledge lives in
-// support/testids.ts, all URL and account knowledge in support/config.ts.
+// BUILD's five commands (seedGame, playCard, attack, answerPrompt, endTurn) and the waiting primitives that keep the
+// M8 house rule: no fixed `cy.wait(ms)`, only retried assertions. DOM knowledge lives in support/testids.ts, URL and
+// account knowledge in support/config.ts.
 
 import { CARD_NAMES, allCardIds, cardId as catalogId } from "./cards.ts";
 import {
@@ -1008,10 +1007,9 @@ Cypress.Commands.add("stayQueued", (account: E2EAccount, everyMs: number) => {
 });
 
 /**
- * A11, issue #3734 (R3734001): drag a card from the pool into the open deck, the whole multi-event gesture so no spec
- * hand-rolls it: `pointerdown` on the card, a short move across it (past the drag threshold, which lifts it), a move to the
- * middle of the deck and `pointerup` there. `touch` sends them as a finger's, which lifts a card on a move across and
- * leaves a move down to the pool's scroll; `first: "down"` makes that first move down instead.
+ * A11, #3734 (R3734001): drag a card from the pool into the open deck: `pointerdown`, a short move past the drag
+ * threshold, a move to the deck and `pointerup`. `touch` sends a finger's, whose move down scrolls the pool instead
+ * of lifting; `first: "down"` makes the first move down.
  */
 Cypress.Commands.add("dragCardToDeck", (catalogCardId: string, options: { touch?: boolean; first?: "across" | "down" } = {}) => {
   const source = ts(poolCardId(catalogCardId));

@@ -1,0 +1,5 @@
+# The root's settings, with calls and literals packed up to max_width instead of rustfmt's 60% default:
+# the shared tests are mostly scenario calls and JSON rows, and this keeps each on one line (#5322).
+max_width = 110
+edition = "2024"
+use_small_heuristics = "Max"

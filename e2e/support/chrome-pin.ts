@@ -1,18 +1,14 @@
-// The Chrome the Cypress run (e2e and component) launches as `chrome`, when the one Cypress found is a major known to break under it.
-// Node-side only: cypress.config.ts's setupNodeEvents calls `pinChrome`.
+// The Chrome the Cypress run launches as `chrome` when the one Cypress found is a known-broken major. Node-side only:
+// cypress.config.ts's setupNodeEvents calls `pinChrome`.
 //
-// Cypress 16 answers every request the page makes over the DevTools protocol (`Fetch.enable`; `forceHttp1: true` never
-// delivered the engine's .wasm). Chrome 155 made a request id reused under that interception fatal (Chromium CL
-// 8359730), and a restarted request reuses one, so now and then the browser kills its network service; CL 8411428
-// (crbug.com/559770861) fixed it in 156. Chrome 158, which the runner image started shipping on 2026-11-25, fails every
-// spec at its start under Cypress 16.1.0: the browser answers a DevTools call with "* is not a valid URL", which Cypress
-// does not catch, before any test runs (#4952: run 45682322780's e2e smoke shards 1 and 3, run 45698691753's shard 2,
-// merge-queue builds 45694220631 and 45691516527; on a runner not yet on 158 the same specs pass). So on CI (or with
-// E2E_CHROME_PIN=1) such a `chrome` entry is replaced, keeping its name since Cypress picks a name's highest version, by
-// Chrome for Testing PINNED_CHROME_MILESTONE cached in .cache/; each fetch is tried CFT_ATTEMPTS times, and a pin that
-// still cannot be set up stops the run with the reason (#5178). Remove 155 from BROKEN_CHROME_MAJORS now the runner
-// image ships 156 and later, and 158 once e2e/package.json's Cypress runs the smoke specs on it; the file goes with
-// the last.
+// Cypress 16 intercepts every request over the DevTools protocol (`Fetch.enable`). Chrome 155 made a reused request
+// id fatal (Chromium CL 8359730), now and then killing the network service, fixed in 156 (CL 8411428,
+// crbug.com/559770861). Chrome 158, on the runner image from 2026-11-25, fails every spec at its start under Cypress
+// 16.1.0 with "* is not a valid URL" (#4952: runs 45682322780, 45698691753, 45694220631, 45691516527). So on CI (or
+// with E2E_CHROME_PIN=1) such an entry is replaced, keeping its name, by Chrome for Testing PINNED_CHROME_MILESTONE
+// cached in .cache/, each fetch tried CFT_ATTEMPTS times; a pin that cannot be set up stops the run (#5178). Remove
+// 155 from BROKEN_CHROME_MAJORS now the image ships 156 and later, and 158 once e2e/package.json's Cypress runs the
+// smoke specs on it; the file goes with the last.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";

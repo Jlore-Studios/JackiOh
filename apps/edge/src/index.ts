@@ -8,7 +8,8 @@
 import { Container } from "@cloudflare/containers";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-import { ALERT_WINDOW_MS, canTell, tell } from "./alerts.ts";
+import { ALERT_WINDOW_MS } from "./alertConstants.ts";
+import { canTell, tell } from "./alerts.ts";
 import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
 import {
   AWAKE_PATH,

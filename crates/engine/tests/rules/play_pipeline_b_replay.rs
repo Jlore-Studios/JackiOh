@@ -133,8 +133,6 @@ fn play(seed: &str) -> Played {
 mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
     use super::*;
 
-    /// "R452 R453 R454 R455 games on graveyard plays, random casts and price rules replay to the same
-    /// state, step by step"
     #[test]
     fn r452_r453_r454_r455_games_on_graveyard_plays_random_casts_and_price_rules_replay_to_the_same_state_step_by_step()
      {

@@ -12,6 +12,7 @@
 //! 3. `src/db/fake.rs` is the behavioral specification (`tests/store/contract.rs` runs both stores);
 //!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
+use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 use std::time::Duration;
@@ -8277,6 +8278,40 @@ pub async fn blocks_between(t: &mut PgTx<'_>, x: &str, y: &str) -> Result<bool, 
     get(&row, "blocked")
 }
 
+pub async fn blocks_with(
+    t: &mut PgTx<'_>,
+    blocker: &str,
+    candidates: &[String],
+) -> Result<BTreeSet<String>, StoreError> {
+    // A non-uuid id (a deleted seat's empty id) names no one and Postgres would refuse it.
+    let ids: Vec<String> = candidates.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if !is_uuid(blocker) || ids.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    run_as(t, Some(blocker)).await?;
+    let rows = sqlx::query(
+        "select (case when blocker = $1::uuid then blocked else blocker end)::text as other
+           from public.blocks
+          where (blocker = $1::uuid and blocked = any($2::uuid[]))
+             or (blocked = $1::uuid and blocker = any($2::uuid[]))",
+    )
+    .bind(blocker)
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut blocked: BTreeSet<String> = BTreeSet::new();
+    for row in &rows {
+        blocked.insert(get::<String>(row, "other")?);
+    }
+    // Postgres renders a uuid lower-case: hand back the caller's own spelling.
+    Ok(candidates
+        .iter()
+        .filter(|id| blocked.contains(&id.to_ascii_lowercase()))
+        .cloned()
+        .collect())
+}
+
 pub async fn blocks_add(t: &mut PgTx<'_>, blocker: &str, blocked: &str, at: i64) -> Result<(), StoreError> {
     run_as(t, Some(blocker)).await?;
     sqlx::query(concat!(
@@ -10274,7 +10309,7 @@ mod tests {
 //    series and `rated_games` (cascading its `season_ranks` away). A `String` cannot hold the null, so
 //    `matches_get`, `results_get_by_match`, `series_get` and `ranked_game` read it back as `""`
 //    (`to_match`); the fake keeps the id. Reads binding the seats a finished match hands on (R768) take a
-//    non-uuid id as naming nothing (`profiles_get_many`, `ranked_standings_subset`, `blocks_between`, the
+//    non-uuid id as naming nothing (`profiles_get_many`, `ranked_standings_subset`, `blocks_between`, `blocks_with`, the
 //    economy's `game_jlore_totals`). A live match or series cannot lose a seat: the delete is refused, by
 //    constraint here and by `DELETE /api/account` first. A daily game's seats (0100, R4621000) and a co-op
 //    match's (0051, R1497000) read back as `""` in both stores (`remove_daily_rows`,

@@ -5,17 +5,7 @@ use jackioh_engine::effects::hand_exile::exile_random_from_hand;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{events_of_type, hand_ids, in_hand, new_game, run_effect};
-
-fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
-    match serde_json::to_value(events).expect("events serialize") {
-        Value::Array(items) => items
-            .into_iter()
-            .map(|item| item.get(key).cloned().unwrap_or(Value::Null))
-            .collect(),
-        other => panic!("expected a list of events, got {other}"),
-    }
-}
+use crate::rules::fixtures::harness::{events_of_type, hand_ids, in_hand, new_game, pluck, run_effect};
 
 mod exile_random_from_hand_c_15_nose_hunter {
     use super::*;

@@ -8,7 +8,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::types_of;
+use crate::rules::fixtures::harness::{attack_targets_offered, id_at, types_of};
 
 use crate::rules::fixtures::stinkyscape_verbs::*;
 
@@ -34,12 +34,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     board_as(seed, "p1", p1, p2)
 }
 
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
-}
-
 fn backrow_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.backrow(player, lane)
         .unwrap_or_else(|| panic!("no backrow card at {player:?}'s lane {lane}"))
@@ -55,20 +49,6 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
         events,
         GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone(),
     )
-}
-
-fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
-    let player = s.card(attacker).controller;
-    legal_actions(s.state(), player)
-        .into_iter()
-        .filter_map(|action| match action {
-            ActionBody::Attack {
-                attacker_id,
-                target_id,
-            } if attacker_id == attacker => Some(target_id),
-            _ => None,
-        })
-        .collect()
 }
 
 mod r1849000_immune_to_spell_damage {

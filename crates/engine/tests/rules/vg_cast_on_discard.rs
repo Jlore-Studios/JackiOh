@@ -270,7 +270,6 @@ mod r5865010_cast_on_discard {
         assert_eq!(casts(&s), vec![(TOSS.to_string(), None)]);
     }
 
-    /// R5865010: a hand discarded casts in discard order.
     #[test]
     fn r5865010_a_discarded_hand_casts_in_discard_order() {
         let mut s = board(json!([DUMP, SPARK, PLAIN, FLARE]), json!([]), json!([]));

@@ -1,21 +1,15 @@
-// R3334000–R3334003 (issue #3334): the Starship's moments through the real board's effects layer, at the
-// slowest effects speed (FX_SPEED_MIN), at desktop size (1280x720) and on a phone (390x844), each with a
-// Starship holding 1, 4 and 8 pieces beforehand:
-// - R3334000: a fuse of one piece and a fuse of three at once, each piece's module flying from its card to
-//   its hardpoint on the Starship and welding on, its hum rising with the count (no card back flies);
-// - R3334001: a launch held as the `starship` set piece, its cinematic over the board (a stop for each
-//   module, its engines and their sparks, fewer on a phone, and the ship's name in its design's lettering,
-//   no countdown) and a tap that skips it at once; Big moments short and off and Reduce Motion show the
-//   still title card instead;
-// - R3334002: each of the eight broadsides (beam, repeater, cannon, flak and the rush, fruit, jade and book
-//   launchers), fired where the ship stands, the cannon kicking back, and the unarmed ship's ram, its lunge
-//   turned prow first;
-// - R3334003: the wreck, its newest modules blown off, the hull broken in two halves and a scorch on its zone.
-// A DOM cue is caught as it mounts (a MutationObserver on the effects layer's DOM root: a weld or a cannon's
-// kick stands a fifth of a second), with the boxes of the cards and the zone it plays on at that moment;
-// the shots are canvas cues, caught as lit pixels at their target. At rest nothing of any of it is left.
-// The launch's cinematic and the wreck's break are captured once at each size, the largest ship's, with
-// CSS animations running (e2e/README.md), in Chrome (`CAPTURES`).
+// R3334000–R3334003 (#3334): the Starship's moments through the board's effects layer at FX_SPEED_MIN, at 1280x720
+// and 390x844, each with a Starship of 1, 4 and 8 pieces:
+// - R3334000: fuses of one piece and of three, each module flying to its hardpoint and welding on, the hum rising;
+// - R3334001: the launch as the `starship` set piece (a stop per module, engines and sparks, fewer on a phone, the
+//   ship's name in its design's lettering) skipped by a tap; Big moments short or off and Reduce Motion show the
+//   still title card;
+// - R3334002: each of the eight broadsides fired where the ship stands, the cannon kicking back, and the unarmed
+//   ship's ram, prow first;
+// - R3334003: the wreck, newest modules blown off, the hull in two halves and a scorch on its zone.
+// DOM cues are caught as they mount (a MutationObserver on the effects layer), with the boxes they play on; shots are
+// caught as lit pixels at their target. At rest nothing is left. The launch and the wreck are captured once per
+// size, the largest ship's, in Chrome (`CAPTURES`, e2e/README.md).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/starship-moments.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -56,10 +50,9 @@ const COUNTS = [1, 4, 8] as const;
 /** The one ship each size's captures are of: the largest. */
 const SHOT_COUNT = 8;
 /**
- * Whether the captures are taken. Electron's headless window draws the page's animation frames at about one
- * a second after any `cy.screenshot` (measured here: one frame in the 1.5 s after a capture, against some
- * fifty in Chrome, in that test and every one after it), which starves every cue played after it; Chrome,
- * which CI's component job runs (ci.yml `e2e component (chrome)`), keeps drawing. A capture checks nothing.
+ * Whether the captures are taken: after any `cy.screenshot` Electron's headless window draws about one frame a
+ * second, starving every later cue, where Chrome (CI's `e2e component (chrome)`) keeps drawing. A capture checks
+ * nothing.
  */
 const CAPTURES = Cypress.browser.name !== "electron";
 

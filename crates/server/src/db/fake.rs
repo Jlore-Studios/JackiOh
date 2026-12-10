@@ -9,6 +9,7 @@
 //! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
 //! synchronous free function of the same name, taking the transaction first.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -4465,6 +4466,24 @@ pub fn blocks_between(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<bool, Stor
         .blocks
         .iter()
         .any(|row| joins(&row.blocker, &row.blocked, x, y)))
+}
+
+pub fn blocks_with(
+    f: &mut FakeTx<'_>,
+    blocker: &str,
+    candidates: &[String],
+) -> Result<BTreeSet<String>, StoreError> {
+    call(f, "blocks.with")?;
+    let blocks = &f.tables().social.blocks;
+    Ok(candidates
+        .iter()
+        .filter(|id| {
+            blocks
+                .iter()
+                .any(|row| joins(&row.blocker, &row.blocked, blocker, id))
+        })
+        .cloned()
+        .collect())
 }
 
 pub fn blocks_add(f: &mut FakeTx<'_>, blocker: &str, blocked: &str, at: i64) -> Result<(), StoreError> {

@@ -5,7 +5,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker};
-use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot, spread};
+use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot, spread, stack_on};
 
 const BONUS: i32 = 3;
 
@@ -114,18 +114,6 @@ fn board(seed: &str) -> GameState {
 
 fn attack(state: &GameState, id: &str) -> i32 {
     layers::unit_view(state, &live(state, id)).attack
-}
-
-fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
-    let placed = zones::place_on_field(
-        state,
-        &mut card,
-        at,
-        zones::PlaceOnFieldOptions { stack: Some(true) },
-    );
-    assert!(placed, "could not stack {def_id} on {} {}", at.row, at.lane);
-    live(state, &card.id)
 }
 
 fn p1(row: Row, lane: i32) -> ZoneSlot {

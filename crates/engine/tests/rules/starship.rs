@@ -6,7 +6,7 @@
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::types_of;
+use crate::rules::fixtures::harness::{id_at, types_of};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::starship::*;
@@ -33,12 +33,6 @@ fn board_with_backrow(
         "p1": { "hand": p1_hand, "field": p1_field, "backrow": p1_backrow, "library": library },
         "p2": { "hand": p2_hand, "field": p2_field, "library": library },
     }))
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 /// R2249000: the id of the card in `player`'s backrow `lane`, a Dormant Starship first.

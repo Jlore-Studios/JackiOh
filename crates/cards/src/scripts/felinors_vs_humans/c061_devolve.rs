@@ -103,6 +103,24 @@ mod tests {
         new
     }
 
+    /// p1 plays Devolve, face `radiant`, at p2's lone `enemy`: the def its Transform made. Read off the
+    /// event, not the zone, since the rolled Unit may not stand (an X-cost Unit arrives 0/0 at X = 0).
+    fn transformed_into(radiant: bool, enemy: Value) -> String {
+        let mut s = scenario(json!({
+            "seed": "devolve-one",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [enemy], "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        must(
+            s.last_events().iter().find_map(|event| match event {
+                GameEvent::Transformed { to_def_id, .. } => Some(to_def_id.clone()),
+                _ => None,
+            }),
+            "the enemy Unit transformed",
+        )
+    }
+
     /// The dearest printed price of a shipped non-token Unit.
     fn dearest_unit() -> i32 {
         let units = crate::query::query(&json_as(json!({ "type": "Unit" })));
@@ -127,9 +145,9 @@ mod tests {
     #[test]
     fn r5238010_a_0_cost_unit_becomes_a_random_0_cost_unit() {
         for radiant in [false, true] {
-            let new = devolved(radiant, json!("stand-in (0) 1/1"));
-            assert_eq!(card_type_of_def(&new.def_id), CardType::Unit, "radiant {radiant}");
-            assert_eq!(printed(&new.def_id), 0, "radiant {radiant}: {}", new.def_id);
+            let new = transformed_into(radiant, json!("stand-in (0) 1/1"));
+            assert_eq!(card_type_of_def(&new), CardType::Unit, "radiant {radiant}");
+            assert_eq!(printed(&new), 0, "radiant {radiant}: {new}");
         }
     }
 

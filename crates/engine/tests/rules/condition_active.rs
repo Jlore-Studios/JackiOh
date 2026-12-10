@@ -17,7 +17,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    in_hand, json_of, live, matches_object, new_game, put_at, slot, spread,
+    in_hand, json_of, live, matches_object, new_game, own_hand, put_at, slot, spread, with_sink,
 };
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
@@ -296,13 +296,6 @@ fn one(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("expected a card")
 }
 
-fn own_hand(view: &PlayerView) -> Vec<CardView> {
-    match &view.you.hand {
-        HandView::Cards(cards) => cards.clone(),
-        HandView::Count { .. } => panic!("the viewer's own hand must travel in full (§10.8)"),
-    }
-}
-
 fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
     own_hand(view)
         .into_iter()
@@ -330,12 +323,6 @@ fn glows<T: serde::Serialize>(card: Option<&T>) -> bool {
 
 fn view_json_mentions(view: &PlayerView, needle: &str) -> bool {
     serde_json::to_string(view).expect("serializes").contains(needle)
-}
-
-fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let (mut events, mut rng) = events_and_rng(state);
-    let mut sink = EngineSink::new(state, &mut events, &mut rng);
-    run(&mut sink)
 }
 
 fn inert_resume() -> Resume {

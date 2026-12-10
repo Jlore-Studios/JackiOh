@@ -1,5 +1,5 @@
-//! The loadout visibility rule (`src/loadout.rs`, SPEC §10.8; R1834003, R3013002): which cards of a seat's
-//! deck a receiver may be sent the picks and stamps of, and when. A real game is dealt from shipped cards.
+//! The loadout visibility rule (`src/loadout.rs`, SPEC §10.8; R1834003, R3013002): which picks and stamps of
+//! a seat's deck a receiver may be sent, and when, on a real game.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -55,10 +55,7 @@ fn pair(seat: PlayerId, card: &str) -> (PlayerId, String) {
 }
 
 fn stamp(card: &str, stamp: i64) -> CardStamp {
-    CardStamp {
-        card_id: card.to_owned(),
-        stamp,
-    }
+    CardStamp { card_id: card.to_owned(), stamp }
 }
 
 fn loadout(cards: Vec<CardPicks>, stamps: Vec<CardStamp>) -> Loadout {
@@ -86,11 +83,8 @@ fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
     let dealt = dealt_cards(&state);
     assert_eq!(dealt.len(), decks.0.len() + decks.1.len());
     for (seat, deck) in [(PlayerId::P1, &decks.0), (PlayerId::P2, &decks.1)] {
-        let mut of_seat: Vec<&str> = dealt
-            .values()
-            .filter(|(owner, _)| *owner == seat)
-            .map(|(_, def)| def.as_str())
-            .collect();
+        let mut of_seat: Vec<&str> =
+            dealt.values().filter(|(owner, _)| *owner == seat).map(|(_, def)| def.as_str()).collect();
         let mut listed: Vec<&str> = deck.iter().map(String::as_str).collect();
         of_seat.sort_unstable();
         listed.sort_unstable();
@@ -102,10 +96,7 @@ fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
     };
     assert!(!hand.is_empty());
     let shown = shown_defs(&view, &dealt);
-    let expected: Pairs = hand
-        .iter()
-        .map(|card| (PlayerId::P1, card.def_id.clone()))
-        .collect();
+    let expected: Pairs = hand.iter().map(|card| (PlayerId::P1, card.def_id.clone())).collect();
     assert_eq!(shown, expected);
     let first = hand[0].def_id.clone();
     let mut changed = dealt.clone();
@@ -122,16 +113,9 @@ fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
 #[test]
 fn r1834003_a_minted_card_is_dealt_from_no_deck() {
     let (mut state, decks) = begun();
-    let minted = state.players[PlayerId::P1]
-        .hand
-        .first()
-        .map(|card| card.id.clone())
-        .expect("p1 holds a card");
-    for card in state.players[PlayerId::P1]
-        .hand
-        .iter_mut()
-        .filter(|card| card.id == minted)
-    {
+    let minted =
+        state.players[PlayerId::P1].hand.first().map(|card| card.id.clone()).expect("p1 holds a card");
+    for card in state.players[PlayerId::P1].hand.iter_mut().filter(|card| card.id == minted) {
         card.created = Some(true);
     }
     let dealt = dealt_cards(&state);
@@ -159,27 +143,16 @@ fn r1834003_cards_due_sends_each_pair_once_and_only_entries() {
     );
     let loadouts = (first, second);
     let mut sent = Pairs::new();
-    let shown: Pairs = [
-        pair(PlayerId::P2, "core-002"),
-        pair(PlayerId::P1, "core-001"),
-        pair(PlayerId::P1, "core-003"),
-    ]
-    .into_iter()
-    .collect();
+    let shown: Pairs =
+        [pair(PlayerId::P2, "core-002"), pair(PlayerId::P1, "core-001"), pair(PlayerId::P1, "core-003")]
+            .into_iter()
+            .collect();
     let due = cards_due(&shown, &loadouts, &mut sent);
     assert_eq!(
         due,
         vec![
-            SeatCards {
-                seat: PlayerId::P1,
-                cards: vec![loadouts.0.cards[0].clone()],
-                stamps: Vec::new(),
-            },
-            SeatCards {
-                seat: PlayerId::P2,
-                cards: vec![loadouts.1.cards[0].clone()],
-                stamps: Vec::new(),
-            },
+            SeatCards { seat: PlayerId::P1, cards: vec![loadouts.0.cards[0].clone()], stamps: Vec::new() },
+            SeatCards { seat: PlayerId::P2, cards: vec![loadouts.1.cards[0].clone()], stamps: Vec::new() },
         ]
     );
     assert_eq!(sent.len(), 3);
@@ -191,23 +164,14 @@ fn r1834003_cards_due_sends_each_pair_once_and_only_entries() {
 
 #[test]
 fn r3013002_a_stamp_is_due_once_its_card_is_shown() {
-    let loadouts = (
-        loadout(Vec::new(), vec![stamp("core-001", 2)]),
-        loadout(Vec::new(), Vec::new()),
-    );
+    let loadouts = (loadout(Vec::new(), vec![stamp("core-001", 2)]), loadout(Vec::new(), Vec::new()));
     let mut sent = Pairs::new();
     let unshown: Pairs = [pair(PlayerId::P1, "core-002")].into_iter().collect();
     assert!(cards_due(&unshown, &loadouts, &mut sent).is_empty());
-    let shown: Pairs = [pair(PlayerId::P1, "core-001"), pair(PlayerId::P2, "core-001")]
-        .into_iter()
-        .collect();
+    let shown: Pairs = [pair(PlayerId::P1, "core-001"), pair(PlayerId::P2, "core-001")].into_iter().collect();
     assert_eq!(
         cards_due(&shown, &loadouts, &mut sent),
-        vec![SeatCards {
-            seat: PlayerId::P1,
-            cards: Vec::new(),
-            stamps: vec![stamp("core-001", 2)],
-        }]
+        vec![SeatCards { seat: PlayerId::P1, cards: Vec::new(), stamps: vec![stamp("core-001", 2)] }]
     );
     assert!(cards_due(&shown, &loadouts, &mut sent).is_empty());
     let both = (
@@ -232,11 +196,7 @@ fn r3013002_a_frame_without_stamps_is_unchanged() {
     let bare = loadout(Vec::new(), Vec::new());
     let json = serde_json::to_value(&bare).expect("a loadout serializes");
     assert!(json.get("stamps").is_none(), "{json}");
-    let cards = SeatCards {
-        seat: PlayerId::P1,
-        cards: Vec::new(),
-        stamps: Vec::new(),
-    };
+    let cards = SeatCards { seat: PlayerId::P1, cards: Vec::new(), stamps: Vec::new() };
     let json = serde_json::to_value(&cards).expect("a seat's cards serialize");
     assert!(json.get("stamps").is_none(), "{json}");
     let mut old = serde_json::to_value(&bare).expect("a loadout serializes");
@@ -247,10 +207,7 @@ fn r3013002_a_frame_without_stamps_is_unchanged() {
     assert!(read.stamps.is_empty());
     let worn = loadout(Vec::new(), vec![stamp("core-001", 3)]);
     let json = serde_json::to_value(&worn).expect("a loadout serializes");
-    assert_eq!(
-        json.get("stamps"),
-        Some(&json!([{ "cardId": "core-001", "stamp": 3 }]))
-    );
+    assert_eq!(json.get("stamps"), Some(&json!([{ "cardId": "core-001", "stamp": 3 }])));
 }
 
 fn call(request: Value) -> Value {
@@ -262,8 +219,7 @@ fn to_pairs(value: &Value) -> Pairs {
     serde_json::from_value(value.clone()).expect("a list of (seat, card) pairs")
 }
 
-/// The three decisions made through JSON calls are the functions' own; the host holds the deal and each
-/// receiver's `sent` set between calls.
+/// The JSON calls decide as the functions do; the host holds the deal and each receiver's `sent` set.
 #[test]
 fn r1834003_the_json_calls_answer_what_the_functions_answer() {
     let (state, _) = begun();
@@ -284,25 +240,15 @@ fn r1834003_the_json_calls_answer_what_the_functions_answer() {
         foil: Some("foil-cracked-ice".to_owned()),
         ..CardPicks::default()
     };
-    let (mine, theirs) = (
-        loadout(vec![own.clone()], vec![stamp(&card, 2)]),
-        loadout(Vec::new(), Vec::new()),
-    );
-    let loadouts = if seat == PlayerId::P1 {
-        (mine, theirs)
-    } else {
-        (theirs, mine)
-    };
+    let (mine, theirs) = (loadout(vec![own.clone()], vec![stamp(&card, 2)]), loadout(Vec::new(), Vec::new()));
+    let loadouts = if seat == PlayerId::P1 { (mine, theirs) } else { (theirs, mine) };
     let request = |sent: &Value| json!({ "call": "cardsDue", "shown": shown_answer["shown"], "loadouts": loadouts, "sent": sent });
     let first = call(request(&json!([])));
     let mut expected_sent = Pairs::new();
     let expected = cards_due(&shown, &loadouts, &mut expected_sent);
     assert_eq!(
         serde_json::from_value::<CardsDue>(first["due"].clone()).expect("an answer"),
-        CardsDue {
-            cards: expected.clone(),
-            sent: expected_sent.clone()
-        }
+        CardsDue { cards: expected.clone(), sent: expected_sent.clone() }
     );
     assert_eq!(expected.len(), 1);
     assert_eq!(expected[0].cards, vec![own]);
@@ -313,10 +259,7 @@ fn r1834003_the_json_calls_answer_what_the_functions_answer() {
     assert_eq!(fresh, first);
     assert_eq!(
         apply(&serde_json::from_value(request(&json!([]))).expect("a call")),
-        LoadoutAnswer::Due(CardsDue {
-            cards: expected,
-            sent: expected_sent
-        })
+        LoadoutAnswer::Due(CardsDue { cards: expected, sent: expected_sent })
     );
 }
 
@@ -328,9 +271,6 @@ fn r1834003_a_call_that_does_not_parse_is_an_error() {
         json!({ "call": "cardsDue", "shown": [["p3", "core-001"]], "loadouts": [] }),
         json!({ "shown": [] }),
     ] {
-        assert!(
-            serde_json::from_value::<LoadoutCall>(request.clone()).is_err(),
-            "{request}"
-        );
+        assert!(serde_json::from_value::<LoadoutCall>(request.clone()).is_err(), "{request}");
     }
 }

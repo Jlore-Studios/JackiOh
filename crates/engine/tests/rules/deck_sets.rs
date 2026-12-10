@@ -58,7 +58,6 @@ fn r4595000_a_fold_keeps_the_named_sets() {
     assert_ne!(hash_state(&fold(&input(None)).state), hash_state(&live));
 }
 
-/// R4595000: a Glitch reset deals again with the named sets
 #[test]
 fn r4595000_a_glitch_reset_keeps_the_named_sets() {
     let mut state = begin_game(&create_game(&options(
