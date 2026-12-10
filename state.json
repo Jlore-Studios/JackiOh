@@ -37256,26 +37256,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6331": {
-        "at": "2026-12-10T08:23:04Z",
-        "why": "Confirmed: DuosRoute.tsx:248 passes `&& !watching`, so opening the replay stops usePlayAgain's reads (:183) and its goToMatch. The 1v1 table keeps a RematchWatcher mounted beside its replay for this case (match.tsx:458-464). R2092000:44-45 says it reads 'while the result is up', so the plan should update that line."
-      },
-      "6332": {
-        "at": "2026-12-10T08:23:07Z",
-        "why": "Confirmed: fill() uses String(value) (i18n.ts:148). Shop.tsx:159,182 and PackDetail.tsx:228,232 pass bare numbers, while JlorePill.tsx:74 and WalletPanel.tsx:26 group theirs. RunScreen.tsx:85 prints t(\"Score\") plus ': {score}', while RunOverScreen.tsx:74 uses formatNumber. Keep the name-keyed scan small. Build it after or before #3, not with it."
-      },
-      "6333": {
-        "at": "2026-12-10T08:23:10Z",
-        "why": "Confirmed: dungeon/store.ts:407 stores the notice already translated, and the stores return translated refusals (store.ts:646,733,768,769, assault/store.ts). StartScreen.tsx:67 and DayScreen.tsx:147 draw them raw. RunScreen.tsx:124's t(refusal) only works from English. DeckEditor.tsx:70 already uses StatusLine for this. Do it one after the other with #2."
-      },
-      "6334": {
-        "at": "2026-12-10T08:23:12Z",
-        "why": "Confirmed: eslint-suppressions.json holds only FxLayer (react-hooks/refs) and DeckWorkshop. FxLayer.tsx:184 writes live.current during render. Every reader (planEnv and markMana, called at :311-339, :389 and :468) runs inside layout or passive effects, so moving the write into an earlier useLayoutEffect and pruning the entry fits rule 15."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-09T06:46:48Z",
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
       "2026-12-09T09:15:30Z",
@@ -37322,7 +37304,11 @@
       "2026-12-10T04:52:49Z",
       "2026-12-10T04:53:45Z",
       "2026-12-10T04:54:27Z",
-      "2026-12-10T06:00:27Z"
+      "2026-12-10T06:00:27Z",
+      "2026-12-10T08:23:14Z",
+      "2026-12-10T08:23:14Z",
+      "2026-12-10T08:23:14Z",
+      "2026-12-10T08:23:14Z"
     ],
     "decided": [
       {
