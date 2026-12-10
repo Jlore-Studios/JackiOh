@@ -6215,7 +6215,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-10T01:22:38Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:29a0657a-1796887026",
+      "run_id": "48494421049",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T07:17:42Z",
       "stop_requested": false,
