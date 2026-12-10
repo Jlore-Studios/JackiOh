@@ -13566,6 +13566,13 @@
     "6344": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T09:27:54Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Touches one CI script and its test file, with no engine, AI, cross-crate, migration or 40-file change, so none of the rule's five lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
