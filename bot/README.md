@@ -924,6 +924,11 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
+- **What a run going holds.** Its size less the jobs past its `gate` job that have finished, at
+  least one (`cigate.Remaining`, #148): a run's jobs go in stages and each frees its runner when it
+  ends, so a run near its end holds a few runners, not its whole count. A skipped job, one that
+  started before the gate and a run whose gate has not started free nothing. Each run going is read
+  for it every tick, a conditional read.
 - **The order**, out of one budget:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
@@ -933,8 +938,9 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   - **staging's and production's checks**: super.yml's and CI on a promotion's pull request into
     `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
-  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (24) jobs of their
-    own, the budget spent or not.
+  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (60) jobs of their
+    own, the budget spent or not: two full runs at once (#148; at 24 only one went, and on
+    2026-12-10 19 waited up to 4h 17m with 34 hosted runners free).
   Past the budget, each rung still starts one run when none of its own goes, so `main`'s full run,
   bigger than the budget, still goes. A run of `SmallJobs` (6) jobs or fewer never waits, one that
   fits goes past a larger one that does not, and a run with only bot selftest to do skips the `gate`
