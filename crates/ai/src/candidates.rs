@@ -2819,11 +2819,11 @@ mod text_hold_pins {
         words[start..end].to_vec()
     }
 
-    /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand.
+    /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand. Not an
+    /// enemy's, a created, a Taunt or a Defense Position one; an "it" or "them" stands for a Unit the same or
+    /// the sentence before names, unless that one summons, fills, draws, adds or names Taunt or an enemy.
     fn reads_as_support(text: &str) -> bool {
         const VERBS: [&str; 6] = ["give", "gives", "have", "gain", "gains", "gets"];
-        // Not any Unit Old Grum could be: an enemy's, a created one, a Taunt one, one in Defense Position (a
-        // condition: "units can't be in Defense Position" is an effect on Units, which Old Grum meets).
         const BARRED: [&str; 3] = ["enemy", "created", "taunt"];
         let in_defense = |recipient: &[&str]| {
             recipient
@@ -2831,7 +2831,6 @@ mod text_hold_pins {
                 .enumerate()
                 .any(|(at, word)| *word == "defense" && !(at >= 2 && recipient[at - 2] == "be"))
         };
-        // What an "it" or "them" may not stand for: a card a sentence makes, or a Taunt Unit's.
         const MADE: [&str; 6] = ["summon", "fill", "draw", "add", "taunt", "enemy"];
         let sentences = sentences(text);
         sentences.iter().enumerate().any(|(at, words)| {
@@ -2882,7 +2881,6 @@ mod text_hold_pins {
                     !noun && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
                 }
                 "attack" | "attacks" => {
-                    // A stat is no verb ("+{attack} Attack", "the attack and health of"), nor is a position.
                     let stat = at > 0
                         && (words[at - 1].contains(['+', '−', '}'])
                             || matches!(bare(words[at - 1]), "the" | "of"));
@@ -2891,7 +2889,6 @@ mod text_hold_pins {
                     }
                     let mut subject = clause_before(words, at);
                     if subject == ["it"] && at >= 2 {
-                        // "your Unit, it attacks": the "it" stands for the clause before.
                         subject = clause_before(words, at - 2);
                         subject.push(words[at - 2]);
                     }
