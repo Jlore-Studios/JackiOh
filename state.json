@@ -13178,6 +13178,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T08:37:31Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/decide/candidates), so a strong model plans and builds it.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-8",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
