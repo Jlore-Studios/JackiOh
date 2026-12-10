@@ -15347,6 +15347,13 @@
     "6382": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48583742342",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-10T15:59:19Z",
+        "until": "2026-12-10T16:29:19Z"
+      },
       "difficulty_by": {
         "at": "2026-12-10T15:59:06Z",
         "difficulty": "hard",
