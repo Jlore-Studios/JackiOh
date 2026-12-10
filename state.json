@@ -15028,7 +15028,7 @@
       }
     },
     "6368": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -15058,25 +15058,24 @@
         "reason": "planned on opus",
         "trail": "370\\\\|R924000\\\\|lean\\\\|gate\\\" spec/09-architecture/9.9-practice-ai.md | head -30; wc -c spec/09-architecture/9.9-practice-ai.md\", \"description\": \"Find the dec\u2026\n- Bash: {\"command\": \"grep -n \\\"^- \\\\*\\\\*Decks\\\\|^\\\\*\\\\*Decks\\\\|Random deck\\\\|All Random\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-300 | head; grep -n \\\"All Random\\\\|Random deck\\\" spec/01-overview.m\u2026\n- Bash: {\"command\": \"sed -n 24p spec/09-architecture/9.9-practice-ai.md\", \"description\": \"Read the \\u00a79.9 Decks paragraph\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6368/crates/ai/tests/ai/deck.rs\", \"offset\": 1200, \"limit\": 240}\n- Bash: {\"command\": \"grep -n \\\"\\\\[profile\\\" -A6 Cargo.toml | head -40; grep -n \\\"deck\\\\|ai\\\\b\\\" scripts/ci-shards.toml 2>/dev/null | head\", \"description\": \"Check test profile opt-levels\"}\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/wasm/size.test.ts | cut -c1-200\", \"description\": \"Read the wasm size test header\"}\n- Bash: {\"command\": \"grep -n \\\"gatedSets\\\\|gated_sets\\\\|leanSet\\\\|lean_set\\\\|AiDeckOptions\\\" crates/ai/README.md docs/v0.3.0/SURFACE.md crates/engine/README.md | cut -c1-250 | head -20; grep -n \\\"SHIPPED_SET\u2026\n- Bash: {\"command\": \"sed -n 615,640p crates/ai/README.md; sed -n 805,822p docs/v0.3.0/SURFACE.md\", \"description\": \"Read ai README deck section and SURFACE entry\"}\n- Bash: {\"command\": \"grep -n \\\"build_ai_deck\\\\|AiDeckOptions\\\" -B3 -A15 crates/wasm/core/src/lib.rs | head -60\", \"description\": \"See the wasm body for build_ai_deck\"}\n- Bash: {\"command\": \"ls crates/cards/patches/ | head; ls crates/cards/patches/pending 2>/dev/null | head; grep -n \\\"^## \\\\|^### \\\" docs/issues-and-patches.md | head -40\", \"description\": \"Check patch fragment\u2026\n- Bash: {\"command\": \"sed -n 302,347p docs/issues-and-patches.md; sed -n 368,400p docs/issues-and-patches.md\", \"description\": \"Read multi-PR patch and patch notes sections\"}\n- Bash: {\"command\": \"grep -rn \\\"enum Format\\\\b\\\\|struct Format\\\\b\\\\|enum FormatPick\\\\|type Format\\\\b\\\" crates apps/web/src --include=*.rs --include=*.ts --include=*.tsx | head; grep -n \\\"LeanPick\\\\|SHIPPED_S\u2026\n- Bash: {\"command\": \"grep -rn \\\"LeanPick\\\" crates/engine/src --include=*.rs | grep \\\"pub use\\\\|use \\\" | head; grep -rln \\\"pub use.*catalog_types\\\\|catalog_types::\\\\*\\\" crates/engine/src | head\", \"description\u2026\n- Bash: {\"command\": \"grep -n \\\"catalog_types\\\" crates/engine/src/wire/mod.rs; grep -n \\\"pub use wire\\\\|pub use crate::wire\\\\|wire::\\\\*\\\" crates/engine/src/lib.rs crates/engine/src/testkit/*.rs | head\", \"desc\u2026\n- Bash: {\"command\": \"grep -n \\\"6.4\\\\|type freeze\\\" docs/v0.3.0/SURFACE.md | head -10\", \"description\": \"Look up the type freeze rule\"}\n- Bash: {\"command\": \"sed -n 1420,1460p docs/v0.3.0/SURFACE.md | cut -c1-260\", \"description\": \"Read the SURFACE changelog style\"}\n- Bash: {\"command\": \"grep -n \\\"^## \\\\|^### \\\" docs/v0.3.0/SURFACE.md | sed -n 1,80p | awk -F: '$1>1380' ; grep -n \\\"^## \\\\|^### \\\" docs/v0.3.0/SURFACE.md | tail -5\", \"description\": \"Find SURFACE section head\u2026\n- Bash: {\"command\": \"grep -rliw 'format' spec/rulings | xargs grep -m1 '^title:' | grep -i \\\"format\\\" | head; grep -rli \\\"Meditative format\\\\|Stinkyscape format\\\\|Classic format\\\\|formats\\\" spec/rulings | he\u2026\n- Bash: {\"command\": \"cat spec/rulings/R0380.md; cat spec/rulings/R1390.md | head -30\", \"description\": \"Read R380 (one format) and R1390\"}\n- Bash: {\"command\": \"grep -n \\\"R0380\\\\|R380\\\\b\\\\|R1390\\\\|R1370\\\\|R924000\\\\|R1371\\\" crates/tools/ruling-notes-unrewritten.txt | head; cat spec/rulings/R924000.md | head -20\", \"description\": \"Check unrewritten\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/generated | grep -iv \\\"^[A-Z]\\\" | head; ls spec/rulings/R0257.md spec/rulings/R0258.md; grep -rn \\\"generated/SetName\\\\|from \\\\\\\"./generated\\\\\\\"\\\" apps/web/src/wire/i\u2026\n- Bash: {\"command\": \"grep -rln \\\"wire/generated\\\\b\\\\|generated/\\\\*\\\\|readdirSync.*generated\\\\|generated\\\\\\\")\\\" apps/web/src crates/tools/tests 2>/dev/null | head; grep -rn \\\"generated\\\" knip.json* apps/web/k\u2026\n- Bash: {\"command\": \"sed -n 1955,1975p crates/engine/src/wire/catalog_types.rs; sed -n 2090,2105p crates/engine/src/wire/catalog_types.rs; grep -n \\\"export_bindings\\\\|fn r924000\\\\|LeanPick\\\" crates/engine/sr\u2026\n- Bash: {\"command\": \"grep -m1 \\\"^name\\\" crates/wasm/core/Cargo.toml crates/shared/Cargo.toml crates/ai/Cargo.toml; grep -n \\\"fn decks\\\\|fn ai_pool\\\" -A12 crates/ai/tests/ai/deck.rs crates/ai/tests/ai/support\u2026\n- Bash: {\"command\": \"grep -rn \\\"AiDeckOptions {\\\" crates --include=*.rs -A12 | grep -c \\\"\\\\.\\\\.\\\\(AiDeckOptions::\\\\)\\\\?[Dd]efault\\\"; grep -rn \\\"AiDeckOptions {\\\" crates --include=*.rs | grep -v \\\"pub struct\\\u2026\n- Bash: {\"command\": \"grep -rn \\\"AiDeckOptions {\\\" crates --include=*.rs | grep -v \\\"pub struct\\\" | while IFS=: read f l rest; do if ! sed -n \\\"${l},$((l+15))p\\\" \\\"$f\\\" | grep -q \\\"\\\\.\\\\.\\\"; then echo \\\"$f:$l\u2026\n- Bash: {\"command\": \"sed -n 340,362p crates/shared/src/host/rematch.rs; sed -n 418,440p crates/shared/src/bots/pool.rs\", \"description\": \"Inspect the two full AiDeckOptions literals\"}\n- Bash: {\"command\": \"grep -n \\\"SHIPPED_SETS\\\\|engineConfig\\\" docs/v0.3.0/SURFACE.md | cut -c1-160 | head -8; grep -n \\\"Decks\\\\|deck\\\" crates/shared/README.md | head -5\", \"description\": \"Check SURFACE engineC\u2026\n- said: Now I have the shape. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6368/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One ruling, R6368000** (`cargo jackioh spec next 6368`; the block is empty). It records the format\u2026\n- Bash: {\"command\": \"grep -n \\\"ungated_lean\\\\|pub use deck\\\\|deck::\\\" crates/ai/src/lib.rs | head\", \"description\": \"Check ai lib re-exports for deck\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6368/.bot-plan.md\", \"old_string\": \"| `crates/ai/src/lib.rs` | change | re-export `ungated_lean_in` if `ungated_lean` is re-expor\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6368/.bot-plan.md\", \"old_string\": \"Make `ungated_lean` call it with `None`.\", \"new_string\": \"Make `ungated_lean` call it with `N\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-10T14:17:31Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-10T16:43:50Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T14:37:39Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-10T14:09:51Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48566007919",
+      "run_id": "pending:5166e335-1796920974",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T14:17:31Z",
+      "started_at": "2026-12-10T16:43:50Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -16008,9 +16007,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T16:42:40Z",
+    "at": "2026-12-10T16:43:50Z",
     "url": "",
-    "what": "revise #6346 on claude-1"
+    "what": "build #6368 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-10T16:19:28Z",
