@@ -38814,7 +38814,7 @@
         "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
       }
     ],
-    "idle_since": "2026-12-10T04:29:47Z",
+    "idle_since": null,
     "last_area": "client",
     "last_run": "2026-12-10T04:29:47Z",
     "provider": null,
