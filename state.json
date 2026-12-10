@@ -6202,14 +6202,19 @@
     "6023": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48494421049",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-10T07:31:23Z",
-        "until": "2026-12-10T08:01:23Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6306
+        ],
+        "building": [],
+        "ends": "2026-12-10T09:32:46Z",
+        "paths": [
+          "crates/server/src/actor/registry.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-10T07:32:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T07:28:11Z",
