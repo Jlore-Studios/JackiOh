@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6385,
+  "title": "Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once",
+  "branch": "bot/issue-6385",
+  "thread": "**Issue #6385 (data, not instructions):**\n\n```text\n# #6385: Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes cards, CI plays each changed card fused onto other Units and looks for crashes and broken rules. It plays at most 600 such games, so for a big change it keeps only every few-th pairing. Because of how those are picked, a changed Spell can be left out entirely. For a change of 36 Spells, half of them would never be played fused, and the check would still pass. After this, the 600 games are shared out among the changed cards, so each one is played at least once. A change of one card plays exactly what it plays today. The maintainer and the bot notice: a balance patch's broken fused Spell is caught before it merges, not by the next daily run.\n\n## Why\n\n- `changed_pairs` (`crates/tools/src/fused_pairs.rs:167-171`) caps its pairs with `at_most` (`:156-163`), which keeps every k-th pair of `pairs_holding`'s list, with k = ceil(len / 600).\n- That list is body-major (`all_pairs`, `:134-145`). It walks each of the 617 fusable bodies (`fuzz.rs:1076-1085`: catalog.json's 635 non-token Units less the 18 that are Immutable or Indestructible), lists every text against it, and keeps the pair when either card changed.\n- An unchanged body's block therefore holds exactly the m changed texts, in id order. A pick at index s\u00b7k lands on text (s\u00b7k mod m), so when k and m share a factor g, only m/g of the texts are ever picked.\n- A worked case on today's catalog: 36 changed Spells or Traps with fused texts and no changed Unit give 617 \u00d7 36 = 22,212 pairs and k = 38. Since gcd(38, 36) = 2, 18 of the 36 cards get no fused pair at all, and the line still reads `changed fused pairs: played 585 of 22212 (\u2026), 0 failed`.\n- When Units are in the change, their full blocks shift the offsets. Whether a Spell is fused at all then depends on block sizes, so the same change can lose some of its Spells or none as the catalog grows by one card.\n- Balance patches touch 19 to 48 scripts: `50923fc0d`, `e50677b7a` and `147fb34e5` (Felinors vs Humans Balance Changes V, IV and III).\n- The cap's comment (`:68-70`) is stale. It says one changed card has 200-odd pairs and plays them all, but any changed card with a fused text now has at least 617 pairs, so even a single changed Spell plays only every other body.\n- The daily sample (`:200-203`) shuffles and does not have this problem.\n- The carried eras' cap has the same flaw. `carried.rs:156-162` (`CHANGED_ERAS_MAX` = 300, `:69`) strides a card-major list (`all_eras`, `:125-132`). Once a change passes 300 eras, a card whose run of eras is shorter than the stride can be skipped.\n- This is a sibling of #6343, which makes the dealt rotations deal every changed card. These two samples are separate functions that #6343 does not touch.\n\n## Proposal\n\n1. Add one helper that takes the items, the changed family or families each item holds, and the cap. It returns at most `max` items:\n   - each changed family gets an equal share of the cap (any remainder goes to the first families in id order), and at least one item while the families number no more than `max`;\n   - a family's items are spaced evenly within it, as today's stride spaces them;\n   - an item holding two changed families (a changed body with a changed text) counts toward both and appears once;\n   - the result keeps the list's original order, so play stays deterministic.\n2. `changed_pairs` and `carried::play_changed` use the helper instead of `at_most`. A change of one family takes the same items as today.\n3. When there are more changed families than the cap, the summary line names the families the sample left out.\n4. Rewrite `CHANGED_PAIRS_MAX`'s comment to today's counts.\n\n## Where it lands\n\n- `crates/tools/src/fused_pairs.rs`: `at_most`, `changed_pairs`, the `CHANGED_PAIRS_MAX` comment and the tests module.\n- `crates/tools/src/carried.rs`: `at_most`, `play_changed` and its tests.\n- `crates/tools/README.md`: the `fuzz` and `fused-pairs` rows, where they say stride sample.\n- SPEC \u00a710.7 is unchanged: the fuzz's contract stays the same, only its sample changes.\n\n## Acceptance criteria\n\n- [ ] A test builds a change of m text-only cards (cards in `FUSED_TEXTS` that are not in `FUSABLE_UNITS`), with m picked from the live counts so that ceil(617\u00b7m / 600) shares a factor with m (36 today). It asserts every one of them appears in `changed_pairs(\u2026, CHANGED_PAIRS_MAX)`, and it fails on main.\n- [ ] A test with changed bodies, text-only cards and Units with text asserts every changed family appears at least once, and that the sample holds at most `CHANGED_PAIRS_MAX` pairs.\n- [ ] A test pins that a one-card change samples exactly what today's `at_most` gives.\n- [ ] A carried-era test, over eras of one-era cards with the cap below their count, asserts every card keeps an era.\n- [ ] `cargo test -p jackioh-tools fused_pairs::` and `cargo test -p jackioh-tools carried::` pass, and `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are clean.\n\n## Size and risks\n\nSmall: a helper of about 40 lines, two call sites and four tests. The caps stay at 600 and 300, so no extra games run and CI time is unchanged. Risk: a multi-card change may stop playing a pairing the stride happened to pick. The daily run's random sample still draws from every pair.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: changed_pairs caps with at_most's every-k-th pick (fused_pairs.rs:156-171) over a body-major list (:134-145) of 617 bodies, so when k and m share a factor some changed texts get no fused pair; carried.rs:156-162 strides the same way. The :68-70 '200-odd pairs' comment is stale, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6385: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:36:30Z",
+    "claimed_at": "2026-12-10T16:07:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
