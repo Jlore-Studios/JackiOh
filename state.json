@@ -35002,18 +35002,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6295": {
-        "at": "2026-12-10T02:30:01Z",
-        "why": "Confirmed: the README's export SQL (crates/server/README.md:819-826) has no winRates, while the rebuild folds with match_row.win_rates (registry.rs:434) and hash_state hashes it, so a recipe export misses finalHash. Keep the helper move behaviour-identical, and keep every test on the fake store."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-09T02:10:10Z",
-      "2026-12-09T02:22:14Z",
-      "2026-12-09T02:22:55Z",
-      "2026-12-09T02:23:42Z",
-      "2026-12-09T02:23:42Z",
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
       "2026-12-09T05:31:26Z",
@@ -35055,7 +35045,8 @@
       "2026-12-10T01:25:08Z",
       "2026-12-10T01:25:08Z",
       "2026-12-10T01:41:03Z",
-      "2026-12-10T01:41:03Z"
+      "2026-12-10T01:41:03Z",
+      "2026-12-10T02:30:03Z"
     ],
     "decided": [
       {
