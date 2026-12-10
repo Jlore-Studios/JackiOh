@@ -41970,16 +41970,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6420": {
-        "at": "2026-12-10T22:03:39Z",
-        "why": "Sweep shows both Assemblers never played at Hard (sweep-2026-12-08.md:30-32) and catalog shows 0-attack Activate units (catalog.json:1224-1225) missing from the beam list (config.rs:331-336)."
-      },
-      "6421": {
-        "at": "2026-12-10T22:03:44Z",
-        "why": "Pass-2 suspects exist in JSON and report (sweep.rs:277, sweep-2026-12-08.md:24) but loader drops them (__init__.py:505-540) and notebook 03 shows none, for the next sweep triager."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
@@ -42035,7 +42026,9 @@
       "2026-12-10T20:58:38Z",
       "2026-12-10T20:59:26Z",
       "2026-12-10T20:59:26Z",
-      "2026-12-10T21:15:26Z"
+      "2026-12-10T21:15:26Z",
+      "2026-12-10T22:03:46Z",
+      "2026-12-10T22:03:46Z"
     ],
     "decided": [
       {
