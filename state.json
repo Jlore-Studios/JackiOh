@@ -39585,6 +39585,10 @@
       "6381": {
         "at": "2026-12-10T15:09:07Z",
         "why": "Confirmed the 17-entry FIXTURE_BANNED_IDS in shadow_ban.rs:107 has no catalog pin and deck.rs:634 silently drops unknown bans, so add only a membership check inside the existing suite."
+      },
+      "6382": {
+        "at": "2026-12-10T15:09:13Z",
+        "why": "Confirmed DuosDecision in duos.rs:64 keeps only fallback and panic while match_.rs:189 keeps full Decisions, so log only reason/action/stats with a row cap for the analysis loader."
       }
     },
     "auto_approved": [
