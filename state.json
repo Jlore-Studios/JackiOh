@@ -13238,13 +13238,6 @@
     "6337": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48505633188",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-10T08:46:47Z",
-        "until": "2026-12-10T09:16:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:46:38Z",
         "difficulty": "medium",
@@ -13253,6 +13246,19 @@
         "why": "No line of the rule holds: a one-predicate change in crates/server/src/env.rs, one shared fixture and two test files, with no engine rules, AI, migration or cross-crate design, and about 4 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6335
+        ],
+        "building": [
+          6335
+        ],
+        "ends": "2026-12-10T10:58:25Z",
+        "paths": [
+          "apps/edge/src/alerts.test.ts"
+        ],
+        "since": "2026-12-10T08:58:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T08:34:42Z",
