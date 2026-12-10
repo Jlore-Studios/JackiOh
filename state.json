@@ -16383,7 +16383,16 @@
       "failures": 0,
       "feedback_since": "2026-12-10T18:09:57Z",
       "issue": 6381,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "eed8e39029e1167c9912bf24c4a98534e8bf5d2f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
