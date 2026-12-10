@@ -15221,7 +15221,8 @@
     "6382": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T15:09:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6383": {
       "owner": "muse-1",
@@ -39681,13 +39682,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T08:01:45Z",
-        "number": 5414,
-        "title": "Patch: Soul Shot, both Reoccurring Dreams and Mayor Medinamogger roll worse with Unlucky, as every other luck roll does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T08:02:41Z",
         "number": 5415,
         "title": "Patch: a Legendary's sting stays quiet in a hidden tab, as every other sound effect does, and stops when the board leaves",
@@ -41117,6 +41111,13 @@
         "at": "2026-12-10T15:09:27Z",
         "number": 6381,
         "title": "Patch: the frozen fixture pool's banned ids are held to the catalog",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:10:22Z",
+        "number": 6382,
+        "title": "Patch: Duos gate games keep the AI team's per-decision reasons",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
