@@ -6412,7 +6412,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T01:22:50Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:e629f846-1796890442",
+      "run_id": "48502771397",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T08:14:34Z",
       "stop_requested": false,
