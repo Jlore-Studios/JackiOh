@@ -14772,7 +14772,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T12:54:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:ba2e971f-1796907521",
+      "run_id": "48551343703",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
