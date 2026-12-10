@@ -37329,6 +37329,10 @@
       "6339": {
         "at": "2026-12-10T08:25:31Z",
         "why": "Confirmed Rust records capped_games and winning_plays with defaults and prints the split (sweep.rs:196-207) while the Python pass-2 tables read neither though the fixture carries winningPlays (jackioh_records/__init__.py:399-440), so add the two read-only columns with defaults for the sweep notebook alone"
+      },
+      "6340": {
+        "at": "2026-12-10T08:25:36Z",
+        "why": "Confirmed Hard base neverPlayed with 0 plays on 29 turns over 24 games (sweep-2026-12-08.md:737) for the 1-use Activate casting a random Mineral on a friendly unit (c005_mineral_launcher.rs:17-40) which the owner lifted rather than banned (R5679005), so let the fork or forced screen measure the fix"
       }
     },
     "auto_approved": [
