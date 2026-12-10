@@ -37320,6 +37320,10 @@
       "6338": {
         "at": "2026-12-10T08:25:27Z",
         "why": "Confirmed 373 sorted at-risk watch rows all naming catalog cards (shadow_ban.rs:153) with no catalog test while B24 covers only the empty ban (tests/ai/shadow_ban.rs:72) and compose drops stale ban rows but keeps watch rows (tools/src/sweep.rs:896-914), so keep it one cheap membership check per release"
+      },
+      "6339": {
+        "at": "2026-12-10T08:25:31Z",
+        "why": "Confirmed Rust records capped_games and winning_plays with defaults and prints the split (sweep.rs:196-207) while the Python pass-2 tables read neither though the fixture carries winningPlays (jackioh_records/__init__.py:399-440), so add the two read-only columns with defaults for the sweep notebook alone"
       }
     },
     "auto_approved": [
