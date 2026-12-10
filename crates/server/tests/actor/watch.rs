@@ -30,11 +30,13 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::{api, api_expect, block, count, default_seat_loadout, start_live_match};
+use crate::support::common::{
+    api, api_expect, block, count, default_seat_loadout, record_store_calls, start_live_match,
+};
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::{Account, account, befriend, uuid};
+use crate::support::store::{Account, account, befriend, fake, uuid};
 
 const WATCH_PATH: &str = "/ws/watch";
 /// How long after the watcher's hello the players act, so the delay is measured from their action.
@@ -1322,6 +1324,44 @@ mod r2990000_a_watchers_emotes {
             assert!(client.of_type("error").is_empty(), "{:?}", client.frames());
         }
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn blocks_for_a_spectator_emote_are_one_read_whatever_the_watchers() {
+        let (w, vic, sender, other) = two_watching().await;
+        // Three more watchers: five in all, one of whom blocks the sender.
+        let mut more = Vec::new();
+        for (n, name) in [(16, "Pam"), (17, "Quin"), (18, "Rue")] {
+            let extra = account(&w.app, n, name).await;
+            befriend(&w.app, &extra, &w.friend).await;
+            let client = w.watch(&extra).await;
+            more.push((extra, client));
+        }
+        block(&w.app, &more[0].0, &w.watcher).await;
+        settle().await;
+        let hand = hand_of(&sender);
+        w.p1.clear();
+        w.p2.clear();
+        let from: Vec<usize> = more.iter().map(|(_, client)| client.received()).collect();
+        let other_from = other.received();
+        let calls = record_store_calls(&w.app).await;
+
+        sender.send_json(emote(&hand[0])).await;
+        settle().await;
+        fake(&w.app).lock().await.on_call = None;
+
+        let asked = calls.lock().expect("the call log").clone();
+        let reads = |name: &str| asked.iter().filter(|method| *method == name).count();
+        assert_eq!(reads("blocks.with"), 1, "{asked:?}");
+        assert_eq!(reads("blocks.between"), 0, "{asked:?}");
+        let relayed_to =
+            |client: &WsClient, since: usize| client.of_type_since(since, "spectatorEmote").len();
+        assert_eq!(w.p1.of_type("spectatorEmote"), vec![relayed(&w.watcher, &hand[0])]);
+        assert_eq!(w.p2.of_type("spectatorEmote"), vec![relayed(&w.watcher, &hand[0])]);
+        assert_eq!(relayed_to(&other, other_from), 1, "the unblocked watcher {}", vic.name);
+        assert_eq!(relayed_to(&more[0].1, from[0]), 0, "the blocker hears nothing");
+        assert_eq!(relayed_to(&more[1].1, from[1]), 1);
+        assert_eq!(relayed_to(&more[2].1, from[2]), 1);
     }
 }
 
