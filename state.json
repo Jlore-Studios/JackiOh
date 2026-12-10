@@ -14693,7 +14693,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-10T14:53:28Z",
+      "feedback_since": "2026-12-10T17:30:45Z",
       "forced": false,
       "interruptions": 0,
       "issue": 6080,
@@ -14726,11 +14726,11 @@
         "provider": "claude-4",
         "run": "48573362417"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-10T17:30:45Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
