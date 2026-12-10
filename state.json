@@ -36667,13 +36667,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T00:33:32Z",
-        "number": 5227,
-        "title": "Patch: a dungeon run's Economic relics say their effect counts for each level, as the run counts it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T00:42:43Z",
         "number": 5228,
         "title": "Patch: the AI counts a hero's Armor wearing down hit by hit when it reckons a board's coming damage",
@@ -38104,6 +38097,14 @@
         "title": "Patch: the analysis loader counts every seat of a live game by default, and the loser of a fled game as a draw, as the Rust report does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T06:00:19Z",
+        "number": 6319,
+        "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39270,6 +39271,13 @@
         "number": 6287,
         "title": "Patch: the pool probe also rotates the shared suite on the daily run",
         "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
+      },
+      {
+        "at": "2026-12-10T06:00:19Z",
+        "number": 6319,
+        "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
