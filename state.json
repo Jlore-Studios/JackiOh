@@ -41809,7 +41809,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6414": {
+        "at": "2026-12-10T20:59:19Z",
+        "why": "Confirmed core-098 writes memory.power at c098_heroic_power.rs:186 read by power_of at hero_power.rs:978 and excluded at determinize.rs:278 while the pinning test at config.rs:1682 checks catalog membership only."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
