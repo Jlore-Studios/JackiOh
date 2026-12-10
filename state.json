@@ -11899,6 +11899,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6313": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -36146,13 +36149,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-28T00:33:22Z",
         "number": 5226,
         "title": "Patch: Immutable keeps Last Hurrah's Flashback off a card in the hand, and its random picks skip Immutable cards",
@@ -37581,6 +37577,13 @@
         "at": "2026-12-10T04:53:04Z",
         "number": 6312,
         "title": "Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T04:53:48Z",
+        "number": 6313,
+        "title": "Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
