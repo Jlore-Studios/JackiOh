@@ -12600,6 +12600,13 @@
         "sha": "ac943e2f52c4ee99c8f29d8bb8d2fa0e160678bf",
         "tiers": {}
       }
+    },
+    "6322": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T05:18:54Z",
+      "issue": 6312,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
