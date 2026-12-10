@@ -4,19 +4,16 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import { MS_PER_SECOND } from "../../game/clockConstants.ts";
 import { t } from "../../i18n/i18n.ts";
 import { playedMs } from "../store.ts";
-import { CLOCK_DIGITS, FIGHT_TIMER_TICK_MS, SECONDS_PER_MINUTE } from "./config.ts";
+import { formatElapsedTime } from "../elapsed.ts";
+import { FIGHT_TIMER_TICK_MS } from "./config.ts";
 import { fightTestid } from "./testids.ts";
 import "./fight.css";
 
-/** `elapsedMs` as minutes and whole seconds, floored and never below zero: "0:00", "1:05", "62:05". */
+/** `elapsedMs` as whole seconds, floored and never below zero: "0:00", "1:05", "1:02:05" — M:SS below the hour, H:MM:SS past it. */
 export function formatRunTime(elapsedMs: number): string {
-  const total = Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND));
-  const minutes = Math.floor(total / SECONDS_PER_MINUTE);
-  const seconds = total % SECONDS_PER_MINUTE;
-  return `${String(minutes)}:${String(seconds).padStart(CLOCK_DIGITS, "0")}`;
+  return formatElapsedTime(elapsedMs);
 }
 
 /**
