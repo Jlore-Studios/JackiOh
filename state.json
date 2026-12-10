@@ -15531,6 +15531,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6385": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -39998,13 +40001,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T08:13:40Z",
-        "number": 5418,
-        "title": "Patch: a queue join cut off midway still starts the games its pairing claimed, or undoes them at once",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T10:59:41Z",
         "number": 5426,
         "title": "Patch: every question a card asks its player reads in Chinese for a Chinese reader",
@@ -41434,6 +41430,13 @@
         "at": "2026-12-10T15:10:41Z",
         "number": 6384,
         "title": "Patch: the fuzz monitor fails a settled board holding a live card in the open Black Hole's lane",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:36:27Z",
+        "number": 6385,
+        "title": "Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
