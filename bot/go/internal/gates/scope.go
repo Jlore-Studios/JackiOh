@@ -12,7 +12,10 @@ package gates
 // `rust` gate runs its command once for each group whose `rust_<group>` line is on, `{group}` being
 // the group's `test`, all inside the gate's `timeout_minutes`: the groups of the crates the diff
 // touches first (`cargo metadata` says which crate holds a file), then the rest in the file's order,
-// until the time runs out. What did not fit is named in the run's summary and left to CI.
+// until the time runs out. What did not fit is named in the run's summary and left to CI. A run that
+// finished every group of the crates the diff touches and ran out of time only in the others is left
+// to CI that way and not counted as running out of time (#6310): CI runs those groups whatever the
+// gate does, and a broad change's downstream groups can never fit one runner's 15 minutes.
 
 import (
 	"encoding/json"
@@ -68,11 +71,13 @@ type Member struct {
 }
 
 // Group is one part of a group of rust-test.toml as CI runs it: its name (`engine rules 2`), its
-// line in ci-scope.sh's output (`rust_engine_rules`) and what its `cargo test` takes.
+// line in ci-scope.sh's output (`rust_engine_rules`) and what its `cargo test` takes. Touched is set
+// by `Order`: the group tests a crate that holds one of the diff's files.
 type Group struct {
-	Name string
-	Line string
-	Test string
+	Name    string
+	Line    string
+	Test    string
+	Touched bool
 }
 
 // Change is what a diff turns on.
@@ -224,6 +229,7 @@ func Order(groups []Group, lines map[string]bool, files []string, members []Memb
 			continue
 		}
 		if slices.ContainsFunc(touched, g.Tests) {
+			g.Touched = true
 			first = append(first, g)
 		} else {
 			rest = append(rest, g)
@@ -304,11 +310,12 @@ func ForChange(gs []*config.Gate, c *Change) []*config.Gate {
 		case !c.anyRust() || (!c.Unread && len(c.Groups) == 0):
 			scoped.Skip = "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `" + RustLine + "*` line is false)"
 		case c.Unread:
-			scoped.Parts = []config.GatePart{{Name: EverythingName, Run: strings.ReplaceAll(g.Run, GroupSlot, Everything)}}
+			scoped.Parts = []config.GatePart{{Name: EverythingName, Run: strings.ReplaceAll(g.Run, GroupSlot, Everything),
+				Touched: true}}
 		default:
 			for _, group := range c.Groups {
 				scoped.Parts = append(scoped.Parts, config.GatePart{Name: group.Name,
-					Run: strings.ReplaceAll(g.Run, GroupSlot, group.Test)})
+					Run: strings.ReplaceAll(g.Run, GroupSlot, group.Test), Touched: group.Touched})
 			}
 		}
 		out = append(out, &scoped)

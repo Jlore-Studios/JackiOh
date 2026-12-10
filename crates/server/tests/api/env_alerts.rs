@@ -69,3 +69,41 @@ fn both_are_server_only() {
     assert!(SERVER_ONLY_ENV_VARS.contains(&"ALERT_RESEND_API_KEY"));
     assert!(SERVER_ONLY_ENV_VARS.contains(&"ALERT_EMAILS"));
 }
+
+#[derive(serde::Deserialize)]
+struct AlertCase {
+    name: String,
+    entry: String,
+    kept: bool,
+}
+
+/// #6337: the shared table both the server and the Worker read, so they agree on every entry.
+fn alert_cases() -> Vec<AlertCase> {
+    serde_json::from_str(include_str!("../../../engine/tests/fixtures/alert-emails-cases.json"))
+        .expect("the shared table is JSON")
+}
+
+/// Both trims strip U+FEFF from the edges and leave U+0085, so a kept edge-FEFF row comes back
+/// trimmed while every other row comes back as written.
+fn expected_outcome(case: &AlertCase) -> Vec<String> {
+    if case.kept { vec![case.entry.trim_matches('\u{FEFF}').to_string()] } else { Vec::new() }
+}
+
+#[test]
+fn alert_emails_agree_with_the_shared_cases() {
+    for case in alert_cases() {
+        let env = load_env(&env_with(&[("ALERT_EMAILS", case.entry.as_str())]))
+            .expect("a malformed address never refuses the boot");
+        assert_eq!(env.alert_emails, expected_outcome(&case), "case {}", case.name);
+    }
+}
+
+#[test]
+fn alert_emails_split_the_shared_cases_on_commas() {
+    let cases = alert_cases();
+    let joined = cases.iter().map(|case| case.entry.as_str()).collect::<Vec<_>>().join(",");
+    let env = load_env(&env_with(&[("ALERT_EMAILS", joined.as_str())]))
+        .expect("a malformed address never refuses the boot");
+    let expected: Vec<String> = cases.iter().flat_map(expected_outcome).collect();
+    assert_eq!(env.alert_emails, expected);
+}
