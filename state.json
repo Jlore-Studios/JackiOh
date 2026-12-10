@@ -12629,6 +12629,8 @@
       }
     },
     "6326": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T05:22:58Z",
@@ -12642,8 +12644,11 @@
         "trail": ": {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/effects_summon.rs'\\ns=open(p).read()\\nanchor='''mod r3541002_a_summon_names_its_dormant_turns {'''\\nnew='''mod r6299000_a_flying_fill_skip\u2026\n- Bash: {\"command\": \"git diff crates/engine/src/effects/summon.rs > /tmp/summon.patch && git checkout crates/engine/src/effects/summon.rs && echo \\\"- run 3: running new engine test against OLD summon.rs to p\u2026\n- said: Both new tests fail on the old code as expected. Now with the fix, plus the existing fill/hole tests:\n- Bash: {\"command\": \"echo \\\"- run 3: old code fails both engine tests (Backrow 3 summoned). Now running with fix.\\\" >> .bot-notes.md; for f in r6299000 r2248000 r3554000 r4985000 r1136000 fill_board; do time\u2026\n- said: Engine tests green. Now the card test in Drone Core VIII.\n- Bash: {\"command\": \"cat crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs; grep -rn \\\"fn drone_unit_row\\\\|fn drone_backrow_row\\\" -A12 crates/cards/src | head -40\", \"description\": \"Read Drone Core\u2026\n- Bash: {\"command\": \"ls crates/cards/src/scripts/stinkyscapeplus/ | grep 077; f=$(ls crates/cards/src/scripts/stinkyscapeplus/c077*); sed -n '/mod tests/,/^ }$/p' $f | head -60; grep -n \\\"black_hole\\\" $f | h\u2026\n- Bash: {\"command\": \"grep -rln 'stinkyscapeplus-077\\\"' crates/cards/src | head; grep -n \\\"black_hole = Some\\\" -B5 -A5 crates/cards/src/scripts/infinite_assault/c188_overfitting.rs | head -30\", \"description\":\u2026\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c077_black_hole.rs; sed -n 1,40p $f; grep -n \\\"fn \\\\|s.play\\\\|scenario(json\\\" $f | head -40\", \"description\": \"Read Black Hole script\"}\n- Bash: {\"command\": \"f=crates/cards/src/scripts/stinkyscape_plus/c077_black_hole.rs; sed -n 48,112p $f; sed -n 170,188p $f\", \"description\": \"Read Black Hole test fixtures\"}\n- Bash: {\"command\": \"grep -rn \\\"\\\\.mana = \\\\|players\\\\[P1\\\\]\\\\.mana\\\" crates/cards/src/scripts | head -3; grep -n '\\\"stinkyscapeplus-077\\\"\\\\|\\\"stinkyscape-034\\\"' -A8 crates/cards/catalog.json 2>/dev/null | g\u2026\n- said: 4 + 6 = 10 mana, so the card test can play the real Black Hole then Drone Core VIII. Adding it:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs'\\ns=open(p).read()\\nold=''' #[test]\\n fn radiant_fills_it_with_radiant_ones() {'''\\nnew=''' /// S+ #77 \u2026\n- Bash: {\"command\": \"sed -i 's/\\\"nothing is swallowed\\\");/\\\"no card is exiled\\\");/' crates/cards/src/scripts/stinkyscape/c034_drone_core_viii.rs && echo \\\"- run 3: old code fails card test (swallowed 1). run\u2026\n- said: Card tests are green. Now the spec side: ruling note, pending paragraph, \u00a73.2 and \u00a77.\n- Bash: {\"command\": \"cat spec/rulings/R2248000.md; echo ----; cat spec/rulings/R4985000.md; echo ----; grep -n \\\"Adding a ruling\\\" -A45 spec/README.md | head -80; ls spec/pending | head; cargo jackioh spec n\u2026\n- Bash: {\"command\": \"cat spec/pending/5717.md | head -5; grep -n \\\"Fill your board\\\" spec/03-zones.md spec/07-tokens.md | cut -c1-1500\", \"description\": \"Read pending example and spec fill lines\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='spec/03-zones.md'; s=open(p).read()\\nold=\\\"and with a Flying Unit then into every empty, unreserved backrow zone the same way, each standing there ([[R22\u2026\n- Bash: {\"command\": \"sed -i \\\"s/and what the hole swallows when a card is drawn or moved into its lane\\\\./and the hole's pull, which still swallows what it draws into its lane./\\\" spec/rulings/R6299000.md &&\u2026\n- said: Clippy clean. Now the plain clippy the plan names and the classify claim check:\n- Bash: {\"command\": \"timeout 1700 cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -2; git fetch -q origin main 2>&1 | tail -1; timeout 1700 cargo jackioh classify --b\u2026\n- said: `classify` reports the change as `Internal` (no card plays differently in its games), so no pending patch fragment is needed. Now the full engine rules suites and the cards crate's tests:\n- Bash: {\"command\": \"echo \\\"- run 3: classify says Internal (no fragment). Running full engine rules + cards tests\\\" >> .bot-notes.md; timeout 2400 cargo test -p jackioh-engine --features testkit 2>&1 | grep\u2026\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-cards 2>&1 | grep -E \\\"^test result|FAILED|panicked\\\" | sort | uniq -c | head -20\", \"description\": \"Run all cards tests\", \"timeout\": 2500000}\n- said: All engine and cards tests pass. The issue's risk is a recorded game folding differently, so I'll replay the pinned records:\n- Bash: {\"command\": \"grep -n \\\"golden\\\\|--regress\\\" crates/tools/README.md | head -8\", \"description\": \"Find golden/regress commands\"}\n- Bash: {\"command\": \"echo \\\"- run 3: all engine/cards tests green; running golden check and fuzz --regress\\\" >> .bot-notes.md; timeout 1700 cargo jackioh golden check 2>&1 | tail -3; timeout 1700 cargo jacki\u2026\n- said: Golden check and the fuzz corpus replays pass. One more check: a short forced fuzz wave with both cards in every deck, to exercise the case under the invariants.\n- Bash: {\"command\": \"timeout 1700 cargo jackioh fuzz --seeds 60 --cards stinkyscape-034,stinkyscapeplus-077 2>&1 | grep -vE \\\"^\\\\s*$\\\" | tail -8\", \"description\": \"Forced fuzz wave with both cards\", \"timeout\"\u2026\n- Bash: {\"command\": \"timeout 1700 cargo jackioh fuzz --seeds 60 --cards stinkyscape-034,stinkyscapeplus-077 2>&1 | grep -iE \\\"passed|failed|fail|seeds\\\" | head -5; git status --porcelain\", \"description\": \"Ge\u2026\n- said: All green. Updating the notes, then a last look at the code diff.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ns=s.replace(\\\"- Run 3 (opus): branch was clean at start; nothing built by earlier runs (only planning). Building the plan now.\\\",\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does\"} --> Drone Core VIII played under an open Black Hole now fills lanes 1, 2, 4 and 5 of both rows. Before, its flying backrow pass also put a Drone Intercept\u2026"
       },
       "issue": 6299,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T06:37:57Z",
         "from_run": "48479118918",
         "gates": [
           {
@@ -12751,7 +12756,11 @@
         "source": "build",
         "until": "2026-12-10T07:06:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-10T06:36:35Z",
+      "run_id": "pending:f260ab4f-1796884638",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16373610825,
@@ -12769,6 +12778,9 @@
         "provider": "claude-1",
         "run": "48479118918"
       },
+      "started_at": "2026-12-10T06:37:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -12782,9 +12794,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T06:24:55Z",
+    "at": "2026-12-10T06:37:57Z",
     "url": "",
-    "what": "build #6320 on muse-2"
+    "what": "review #6326 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T06:20:09Z",
