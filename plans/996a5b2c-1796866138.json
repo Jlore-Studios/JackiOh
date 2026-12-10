@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6287,
+  "title": "Patch: the pool probe also rotates the shared suite on the daily run",
+  "branch": "bot/issue-6287",
+  "thread": "**Issue #6287 (data, not instructions):**\n\n```text\n# #6287: Patch: the pool probe also rotates the shared suite on the daily run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe daily pool-probe run rotates every random card pool by one place and replays the test suites that deal from real cards, so a test that pins where a roll lands fails before the next set release breaks it. The shared-logic suite deals real decks the same way but is not rotated today, so a shared test can pin a roll and nobody learns until a release breaks it. After this change the daily run rotates that suite too, with the same two documented fixes when it fails.\n\n## Why\n\n`crates/tools/tests/pool_probe.rs:147-169` runs four daily probes (cards, AI, server, tools) and `scripts/pool-probe.sh:17-18` runs the same four packages by hand; `jackioh-shared` is in neither list. The shared suite deals fixed-seed decks through `build_ai_deck` in `crates/shared/tests/duel.rs` (`opening()`), `crates/shared/tests/loadout.rs:22`, `crates/shared/tests/practice.rs:43`, `crates/shared/tests/daily.rs:24`, `crates/shared/tests/duos.rs:34` and `crates/shared/tests/bots_boundary.rs:626`. `build_ai_deck` draws its pool from `query` (`crates/ai/src/deck.rs:592-606`), and `query` rotates its pool under the probe feature (`crates/engine/src/catalog.rs:1229`, rotation applied at `:1277`). So a shared test that pins a dealt id fails under rotation exactly the way the four probed suites' tests do (R380, #3117). The run suite stays out on purpose: `crates/run/src` makes no `query(` call (its fights build pools from `catalog.values()`), so the rotation could never touch it. Shared tests already build the engine with `testkit` through their `jackioh-ai` dependency (`crates/shared/Cargo.toml`, `crates/ai/Cargo.toml:18`), the same unification the AI probe relies on.\n\n## Proposal\n\nAdd a fifth daily probe, `every_shared_test_passes_with_every_random_pool_rotated`, to `crates/tools/tests/pool_probe.rs`, reusing `PROBE_FLAGS` and `target/pool-probe`, with a `daily:` reason in the existing style; and add `jackioh-shared` to the package list in `scripts/pool-probe.sh`. Fix each shared test the rotation newly fails using the two conversions the probe's own report names (`with_pool_shift(0, \u2026)` for pool content or order, `seed_where`/`cursor_where` for rolls). Change nothing else: no run-suite probe, no per-PR rotation.\n\n## Where it lands\n\n- `crates/tools/tests/pool_probe.rs` (fifth probe beside the four at lines 147-169)\n- `scripts/pool-probe.sh` (package list)\n- Any `crates/shared/tests/*.rs` test the rotation newly pins, converted per `crates/engine/src/testkit/pool_probe.rs`'s header\n- SPEC: none (R380 already covers the probe)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools --test pool_probe every_shared -- --ignored` exists, is ignored with a `daily:` reason, and passes with every pool rotated\n- [ ] `sh scripts/pool-probe.sh` runs the shared suite alongside the four existing ones\n- [ ] Every shared test that failed under rotation is converted to `with_pool_shift` or a roll search, none deleted or weakened\n- [ ] The run suite is untouched: no new probe names it\n\n## Size and risks\n\nSmall: one ignored test, one script line, plus conversions for whatever shared tests pin rolls today (unknown until the first rotated run; the cards/AI/server/tools probes needed only a handful each). Decision: daily-only, not per-PR, because `scripts/pool-probe.sh`'s header says a full rotation rebuild does not fit the eight-minute job budget; the engine's own canary keeps the rotation itself per pull request. Risk: the first rotated run may fail on several shared tests at once; each converts mechanically per the probe report.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the daily probe covers four suites (pool_probe.rs:147-169, pool-probe.sh:17) while the shared suite deals fixed-seed decks through the rotating query (shared/tests/duel.rs:45 via ai/deck.rs:606, engine/catalog.rs:1277), and crates/run/src has no query call so it stays out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6275: it builds the part a judge named worth building alone when it closed that suggestion.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6287: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#6287: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T01:25:13Z",
+    "claimed_at": "2026-12-10T01:29:20Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
