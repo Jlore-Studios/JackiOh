@@ -12799,13 +12799,16 @@
     "what": "review #6326 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-10T06:20:09Z",
+    "at": "2026-12-10T06:32:08Z",
     "notes": [
-      "delivered plan #6320 on muse-2 (run 48485537791): planned",
-      "delivered revise #6306 on claude-7 (run 48480783111): built",
-      "started review #6306 on claude-7 (run 48487025891)",
-      "started build #6320 on muse-2 (run 48487160115)",
+      "delivered review #6322 on muse-4 (run 48485416111): approved",
+      "delivered review #6321 on claude-3 (run 48485294105): approved",
+      "delivered review #6309 on claude-4 (run 48485165337): approved",
+      "delivered build #6299 on claude-1 (run 48479118918): built",
+      "started review #6326 on claude-1 (run 48488931784)",
       "nothing more to start: nothing is queued",
+      "#6325: typed it Task",
+      "#6324: typed it Task",
       "runner gate: started 0 of 6 waiting run(s); 6 wait for room (141 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -13512,7 +13515,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T06:20:09Z",
+  "loop_tick": "2026-12-10T06:32:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
