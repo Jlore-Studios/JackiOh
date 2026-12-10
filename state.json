@@ -14163,6 +14163,13 @@
         "sha": "1775777d76df54dfc5d9488b44390dc39263f358",
         "tiers": {}
       }
+    },
+    "6348": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T08:57:43Z",
+      "issue": 6336,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
