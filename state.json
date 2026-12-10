@@ -17343,7 +17343,8 @@
     "6414": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T20:59:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6415": {
       "owner": "muse-3",
@@ -41880,13 +41881,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T18:23:14Z",
-        "number": 5453,
-        "title": "Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T18:24:50Z",
         "number": 5455,
         "title": "Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding",
@@ -43317,6 +43311,13 @@
         "at": "2026-12-10T20:58:42Z",
         "number": 6413,
         "title": "Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T20:59:28Z",
+        "number": 6414,
+        "title": "Patch: the determinize exclusion list is pinned to the memory it excludes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
