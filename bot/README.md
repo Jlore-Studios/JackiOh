@@ -1696,6 +1696,7 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `handed_off` | added: why it changed subscription (the claim's `owner_why`): `cap`, `time budget`, `person` (`/harness handoff`), `other`, or empty |
 | `model_calls` | added |
 | `opened`, `approved` | added (#6051): of a `suggest` run, how many suggestions it opened and how many its judge would approve (`usage.JudgeApproved`); empty on every other run |
+| `asked` | added (#PRNUM): of a `suggest` run, how many suggestions its plan asked for (the plan's `count`, sized to its window, #6293), which prices `run_costs.suggest.each`; empty on every other run and on a survey delivered before it (the backfill cannot recover it) |
 
 ## The usage issue
 
@@ -1751,7 +1752,7 @@ rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`Suggest
 | `last_hour` is being wasted | `last_hour` | in 3 sessions its last hour lifted the cap with work queued, no run, under a point used | `LastHourWastedSessions` |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over 4+ holds, the median outlasted a handoff's median wait, or over half ran out; 5-minute steps | `HoldMinHolds`, `HoldRanOutShare`, `HoldStep` |
 | the plan load may move | `roles` | a medium subscription hit its weekly cap before day 6 in 2 weeks (plans to Opus), or left 50% unused (plans to it) | `PlanLoadDay`, `PlanLoadWeeks`, `PlanLoadSpare` |
-| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337); none for a survey while `suggest.each` prices its suggestions, since the runs do not record how many each asked for (#6293) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints` |
+| a run's cost has moved | `run_costs.<role>.<difficulty>` | 10+ uncut runs alone on their account whose 75th-percentile 5-hour share is 5 points off (#5337); for a survey priced by its suggestions (#PRNUM), of 10+ such runs that record `asked`, `suggest.each` is the least-squares slope of share on suggestions asked (with 2 or more counts among them; it moves at 2 points off) and `suggest.any` the 75th percentile of each run's share less that slope times what it asked for (read against the committed `each` when every run asked for the same count) | `RunCostMinRuns`, `RunCostPercentile`, `RunCostStepPoints`, `RunCostEachStepPoints`, `RunCostEachAskedValues` |
 
 **Under GitHub's limit.** The body stays under `dashboard.MaxBody` (65,000): it shrinks in named
 steps (`usage.Shrinks`), said under its title, coarsening the hourly then the daily charts, then
