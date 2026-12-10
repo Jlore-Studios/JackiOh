@@ -15571,7 +15571,8 @@
     "6388": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T15:37:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -40045,13 +40046,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T13:09:04Z",
-        "number": 5435,
-        "title": "Patch: a new card tag needs no database migration, since the server's catalog seed checks tags against the engine's own list",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T13:19:43Z",
         "number": 5436,
         "title": "Patch: the AI counts the End of turn ability Post Human Aesthetist grants a Human, on either side, so it removes the player's stealing Human first",
@@ -41481,6 +41475,13 @@
         "at": "2026-12-10T15:37:30Z",
         "number": 6387,
         "title": "Patch: the per-person block checks behind spectator emotes and Recently played run in one query",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:37:41Z",
+        "number": 6388,
+        "title": "Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
