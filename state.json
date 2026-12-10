@@ -17200,6 +17200,8 @@
       }
     },
     "6408": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-10T16:43:50Z",
@@ -17213,8 +17215,11 @@
         "trail": "anged files\"}\n- Bash: {\"command\": \"grep -n \\\"format_table!\\\\[\\\" -A6 crates/engine/src/wire/catalog_types.rs; cargo clippy -p jackioh-engine -p jackioh-ai -p jackioh-shared -p jackioh-wasm-core --all-targets --features jac\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-ai -p jackioh-shared -p jackioh-wasm-core --all-targets --features jackioh-engine/testkit,jackioh-engine/ts -- -D warnings 2>&1 | tail -3; cargo\u2026\n- said: Clippy is clean under both feature sets. Now the WASM constants test, the tools acceptance scan, and the web typecheck.\n- Bash: {\"command\": \"cargo test -p jackioh-wasm-core constants 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|panicke\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | grep -A15 \\\"panicked\\\" | head -30; sed -n '4640,4715p' crates/tools/tests/acceptance.rs\", \"description\": \"Inspect co\u2026\n- Bash: {\"command\": \"git diff -U0 crates/engine/src crates/engine/tests | grep -E \\\"^\\\\+\\\\s*(//|///|//!)\\\" \", \"description\": \"List engine comment lines added\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/wire/catalog_types.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" /// R6368000: the set leaned on in a deck dealt from `format`'s sets: \\\"newest\\\" is the \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/shared/src/formats.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\"//! R6368000: which picks a queue pairs and the format a pair plays (\\u00a79.9), here so the server \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | grep -E \\\"test result|ppm\\\" | head\", \"description\": \"Recheck comment density\", \"timeout\": 1800000}\n- said: The density check passes now. Next, the web typecheck.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: fmt, clippy (engine/ai/shared/wasm-core/tools), wasm-core constants test, web typecheck, classify.\\\",\\\"- Als\u2026\n- said: These errors are only the missing WASM package (`./pkg` isn't built in this worktree). Building it so the typecheck means something.\n- Bash: {\"command\": \"timeout 1500 sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo exit $?; tail -5 /tmp/wasm.log; timeout 900 pnpm --dir apps/web typecheck 2>&1 | tail -8\", \"description\": \"Build wasm the\u2026\n- said: Typecheck is clean. Checking that the WASM build left nothing tracked, then running the changed web tests in the background while I run `classify`.\n- Bash: {\"command\": \"git status --short | grep -v \\\"^ M\\\\|^??\\\" ; git status --short | grep pkg; git rev-parse --verify origin/main 2>&1 | head -1\", \"description\": \"Check git status and origin/main ref\"}\n- Bash: {\"command\": \"timeout 2400 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/vitest.l\u2026\n- Bash: {\"command\": \"timeout 2400 cargo jackioh classify --base origin/main --claims 2>&1 | tail -25\", \"description\": \"Run classify against main with claims\", \"timeout\": 2500000}\n- said: While those run, reviewing the deal's diff once more.\n- Bash: {\"command\": \"git diff crates/ai/src/deck.rs\", \"description\": \"Review deck.rs diff\"}\n- said: The diff reads as planned. Waiting on `classify` and the web tests.\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6368/b7e859db-ac91-4d48-88cc-f6ee6a3db18f/tasks/beltr3h5e.output | tail -30\", \"description\": \"Wait and read classify out\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6368/b7e859db-ac91-4d48-88cc-f6ee6a3db18f/tasks/beltr3h5e.output tail -30. To wait for a conditi\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6368/b7e859db-ac91-4d48-88cc-f6ee6a3db18f/tasks/beltr3h5e.output ] && ! pgrep -f \\\"jackioh classify\\\" >/dev/null; do sleep 5\u2026\n- Bash: {\"command\": \"tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-6368/b7e859db-ac91-4d48-88cc-f6ee6a3db18f/tasks/beltr3h5e.output; tail -15 /tmp/vitest.log\", \"description\": \"Read classify and\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/vitest.log; do sleep 10; done; grep -E \\\"Test Files|Tests |exit |FAIL|Error:|timed out\\\" /tmp/vitest.log | head -20\", \"description\": \"Wait for vitest to fin\u2026\n- said: That killed task was only my stale wait loop on `classify`, which had already finished. While vitest runs, I'm re-running the Rust suites once more after the comment trims.\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai deck:: 2>&1 | grep -E \\\"test result|FAILED\\\"; cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared formats:: 2>&1 | grep -E \\\"t\u2026\n- Bash: {\"command\": \"grep -E \\\"Test Files|Tests |^exit |Test timed out|FAIL \\\" /tmp/vitest.log | head -20\", \"description\": \"Summarize vitest results\"}\n- Bash: {\"command\": \"grep -E \\\"Test Files|^ Tests\\\" /tmp/vitest.log | tail -3; timeout 1200 pnpm exec vitest run --project web src/routes/invite-feedback.test.tsx src/game/Log.test.tsx src/cards/fullArtTiers\u2026\n- Bash: {\"command\": \"timeout 1800 pnpm exec vitest run --project web src/cards/CardFace.test.tsx src/together/FriendsButton.test.tsx 2>&1 | grep -E \\\"Test Files|Tests |FAIL|timed out\\\" | head; grep -E \\\"FAIL\u2026\n- said: All seven files that timed out in the loaded run pass when run alone (485 tests). Final format check and notes update.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; git status --short | wc -l\\npython3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"## State\\\"); j=s.index(\\\"## Log\\\")\\nstate=\\\"\\\"\\\"## State\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 1 of 5): the formats table, and the random deck-builder dealing from one format's sets\"} --> ## What changed This is part 1 of #6367: the formats as data, \u00a79.9's random deck builder dealing from one format's sets, and the pairing and resolution of \u2026"
       },
       "issue": 6368,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T19:45:43Z",
         "from_run": "48596397252",
         "gates": [
           {
@@ -17332,7 +17337,11 @@
         "source": "build",
         "until": "2026-12-10T20:14:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-10T19:44:09Z",
+      "run_id": "pending:8442a3f0-1796931890",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16443814606,
@@ -17350,6 +17359,9 @@
         "provider": "claude-6",
         "run": "48596397252"
       },
+      "started_at": "2026-12-10T19:45:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17363,9 +17375,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T19:30:10Z",
+    "at": "2026-12-10T19:45:43Z",
     "url": "",
-    "what": "plan #6403 on muse-1"
+    "what": "review #6408 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-10T19:17:16Z",
