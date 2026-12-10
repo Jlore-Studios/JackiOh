@@ -495,8 +495,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true
       ]
     },
@@ -615,6 +615,7 @@
     },
     "web tests": {
       "recent": [
+        false,
         false,
         false,
         false,
