@@ -13484,13 +13484,6 @@
     "6342": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48510794998",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T09:12:13Z",
-        "until": "2026-12-10T09:42:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T09:12:02Z",
         "difficulty": "medium",
@@ -13499,6 +13492,17 @@
         "why": "Touches only crates/tools (fuzz.rs, duos_fuzz.rs) plus a test: no engine rules, AI, cross-crate design, migration, or ~40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6173
+        ],
+        "building": [],
+        "ends": "2026-12-10T11:19:09Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-10T09:19:09Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T09:06:30Z",
