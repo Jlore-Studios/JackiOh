@@ -13379,15 +13379,8 @@
       "taken_asks": []
     },
     "6340": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48506091670",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T08:44:33Z",
-        "until": "2026-12-10T09:14:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:44:24Z",
         "difficulty": "medium",
@@ -13406,10 +13399,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-10T08:35:39Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -13422,9 +13414,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-10T08:25:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48506091670",
+      "run_id": "pending:c6af8bd9-1796893178",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:35:39Z",
+      "started_at": "2026-12-10T09:00:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13476,9 +13468,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:59:26Z",
+    "at": "2026-12-10T09:00:14Z",
     "url": "",
-    "what": "build #6339 on claude-7"
+    "what": "build #6340 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
