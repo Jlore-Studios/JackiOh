@@ -153,7 +153,7 @@ export function adminApi(token: TokenSource) {
     rebuildDay: (day: string) => call<{ row: DailyRow }>("/api/admin/stats/daily/rebuild", "POST", { day }),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
-  wallet: () => call<WalletResponse>("/api/wallet"),
+    wallet: () => call<WalletResponse>("/api/wallet"),
     quests: () => call<QuestsResponse>("/api/quests"),
     giveXp: (setId: SetName, xp: number) => call<{ track: unknown }>("/api/dev/xp", "POST", { setId, xp }),
     giveJlore: (jlore: number) => call<{ jlore: number }>("/api/dev/jlore", "POST", { jlore }),
