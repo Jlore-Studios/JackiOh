@@ -16662,6 +16662,13 @@
     "6403": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T19:38:30Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Hard needs engine rules, AI decisions, cross-crate design, a migration, or ~40 files; this is three display-only analysis files with no behavior change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
