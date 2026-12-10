@@ -6462,9 +6462,11 @@
       "file_wait": {
         "behind": [
           6306,
+          6023,
           6335
         ],
         "building": [
+          6023,
           6335
         ],
         "ends": "2026-12-10T09:47:52Z",
@@ -6472,7 +6474,21 @@
           "crates/server/src/api/replays.rs",
           "crates/server/tests/store/mod.rs",
           "crates/server/README.md",
-          "docs/v0.3.0/SURFACE.md"
+          "crates/server/src/app.rs",
+          "crates/server/src/api/admin.rs",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/tests/api/admin.rs",
+          "apps/edge/src/serverRoutes.ts",
+          "docs/v0.3.0/SURFACE.md",
+          "spec/14-economy.md",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/api.test.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/README.md"
         ],
         "since": "2026-12-10T07:47:52Z"
       },
