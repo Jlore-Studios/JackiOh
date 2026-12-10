@@ -10205,6 +10205,13 @@
           "muse": "medium"
         }
       }
+    },
+    "6282": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T23:45:21Z",
+      "issue": 6272,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
