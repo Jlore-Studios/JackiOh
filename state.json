@@ -15562,15 +15562,8 @@
       "taken_asks": []
     },
     "6426": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48663543843",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-10T22:47:11Z",
-        "until": "2026-12-10T23:17:11Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:47:02Z",
         "difficulty": "medium",
@@ -15589,10 +15582,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: single 15-line config edit to .cargo/mutants.toml, not engine rules, AI, cross-crate, migration, or 40 files.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6426 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6426/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-10T22:33:11Z",
       "owner_why": "it plans it",
@@ -15605,9 +15597,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-10T22:21:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48663543843",
+      "run_id": "pending:2b708963-1796943059",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T22:33:11Z",
+      "started_at": "2026-12-10T22:51:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -15796,9 +15788,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T22:50:46Z",
+    "at": "2026-12-10T22:51:53Z",
     "url": "",
-    "what": "build #6424 on muse-1"
+    "what": "build #6426 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T22:17:25Z",
