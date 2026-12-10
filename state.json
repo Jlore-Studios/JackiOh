@@ -42236,7 +42236,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6429": {
+        "at": "2026-12-10T22:23:25Z",
+        "why": "Confirmed on main: admin renders raw counts with no grouping helper (Traffic.tsx:56, section.ts:39) while the site groups via formatNumber (i18n.ts:345), and #6350/#6413 name site surfaces only, so keep this idle-lane polish to counts and leave ids and dates alone."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
