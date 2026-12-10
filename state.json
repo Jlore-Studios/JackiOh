@@ -10353,6 +10353,8 @@
       }
     },
     "6283": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T23:46:20Z",
@@ -10366,8 +10368,11 @@
         "trail": "- Work is complete except for the `cargo jackioh spec check` result, which is still running in the background. What is done:\n- - `crates/wasm/tests/export_parity.rs` is the only file changed: the parity test now compares logical inputs, not just name sets.\n- - `cargo test -p jackioh-wasm --test export_parity`: 8/8 pass.\n- - `cargo fmt --check -p jackioh-wasm`: clean.\n- - `cargo clippy -p jackioh-wasm --all-targets -- -D warnings`: clean (two lints found and fixed along the way).\n- - `.bot-notes.md` State and Log updated.\n- I will write the final pull request message once the spec check result arrives.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6276 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6276/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 6276,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T00:54:37Z",
         "from_run": "48433616870",
         "gates": [
           {
@@ -10459,7 +10464,14 @@
         "source": "build",
         "until": "2026-12-10T01:23:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T00:53:57Z",
+      "run_id": "pending:8230db9b-1796864061",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T00:54:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10473,9 +10485,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-10T00:46:50Z",
+    "at": "2026-12-10T00:54:37Z",
     "url": "",
-    "what": "review #6282 on muse-1"
+    "what": "review #6283 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T00:44:13Z",
