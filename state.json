@@ -12033,7 +12033,16 @@
       "failures": 0,
       "feedback_since": "2026-12-10T03:25:16Z",
       "issue": 6302,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d3548e8c476e756d57ea61dfb80340eb5c25af02",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
