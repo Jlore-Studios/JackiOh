@@ -15041,9 +15041,11 @@
         "by": "`muse` (medium)",
         "sha": "fef2b7dd5a7779aad04655f0a0423ad51730b589"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T11:37:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T12:16:15Z",
         "family": "muse",
@@ -15053,6 +15055,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Awaiting the background verification result; nothing further to do until it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game\"} -->\n- ## What changed\n- - `crates/tools/src/fuzz.rs`: each changed-cards rotation (wave, Radiant, Duos) now plays a widened copy of its `Forcing`. When the base window's `rotation_seeds` exceeds the rotation's cap, the window grows to `ceil(count / cap)`, bounded by `CHANGED_WINDOW_DECK_CEILING` (25, plain and Duos) and `\u2026\n- - New `changed cards dealt none of: {n} ({first ids})` line, printed after each rotation's header whenever a ceiling-bound window leaves cards undealt.\n- - The Radiant `never` list is now dealt-but-never-resolved (intersected with passing-game `coverage.dealt`); never-dealt ids move to the new line.\n- - Module docs updated; `crates/tools/README.md` rotations paragraph updated to match. No spec or ruling change: this is CI dealing strategy, not a game rule.\n- ## How I tested it\n- - `cargo test -p jackioh-tools fuzz_changed_cards`: 20 passed, including the 5 new tests (216 ids at the Duos cap fully covered with window 14; 300 ids at the Radiant cap covered with window 10; 5 and 40 ids pin today's windows and seed counts 20/6/4 and 80/24/16; a 400-id Radiant rotation prints e\u2026\n- - `cargo test -p jackioh-tools fuzz::`: 146 passed, 0 failed.\n- - `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `cargo jackioh fuzz --seeds 200`: passed with 0 failures; the live run exercised the new code (1 changed card on this branch: `resolved Radiant: felinorsvshumans-037; never: none`, Duos `1 forced (1 a seed) over seeds 1..4`).\n- - `cargo jackioh spec check`: ok (3225 rulings, 7528 proofs). Only `fuzz.rs` and `tools/README.md` changed.\n- ## Decisions the issue did not settle\n- - The dealt-none-of wording and its placement right after each rotation's header, reusing the existing `shown_ids`/`CHANGED_IDS_SHOWN` truncation.\n- - Widening applied on copies at the three rotation sites (never inside `from_changed`/`from_cards`), so the `--cards` contract does not move.\n- - Capped detection compares the base-window seed count against the cap; the window is `max(base, ceil(count/cap))` bounded by the ceiling.\n- ## For the reviewer\n- - The Radiant never-list reads passing-game `coverage.dealt`, so a changed card dealt only in failing games appears in neither the resolved/never line nor the dealt-none-of line; by construction the dealt-none-of line only fires past a ceiling, where every seed's window is still reported truthfully.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6343 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6343/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6343,
       "kind": "review",
       "live": "reviewing",
