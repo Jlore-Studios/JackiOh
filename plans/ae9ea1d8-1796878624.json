@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6311,
+  "title": "Patch: a dungeon pack's label names its set, card type, tag and rarity in the reader's language, and the run's end screen groups its numbers as the stats page does",
+  "branch": "bot/issue-6311",
+  "thread": "**Issue #6311 (data, not instructions):**\n\n```text\n# #6311: Patch: a dungeon pack's label names its set, card type, tag and rarity in the reader's language, and the run's end screen groups its numbers as the stats page does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player reading in Chinese who reaches a dungeon reward sees pack buttons like \u7cfb\u5217\uff1aCore or \u7c7b\u578b\uff1aUnit. The words around the value are Chinese, but the set, card type, tag or rarity stays in English. After this fix they read \u7cfb\u5217\uff1a\u6838\u5fc3 and \u7c7b\u578b\uff1a\u5355\u4f4d.\n\nSeparately, a run that ends on 12,345 points shows `Score: 12345` on the run's end screen but `12,345` for the same run on the dungeon stats page. Embers and every run statistic past 999 differ the same way. After this fix both screens print the number the same way, in the reader's own number format.\n\n## Why\n\n- `apps/web/src/dungeon/map/RewardScreens.tsx:104-110` (`packLabel`) puts `kind.set`, `kind.cardType`, `kind.tag` and `kind.rarity` untranslated into `t(\"Set: {set}\")`, `t(\"Type: {type}\")`, `t(\"Tag: {tag}\")` and `t(\"Rarity: {rarity}\")`. The frames have zh-CN entries (`apps/web/src/i18n/zh-CN.json:4139-4147`), and so do the values:\n  - every set name except `Boss-X` (for example `\"Core\": \"\u6838\u5fc3\"`, :992);\n  - in `crates/cards/chinese-terms.json`, all five card types, every rarity and all 54 catalog tags. I checked: no tag is missing.\n- The card detail already translates these same values, with `t(def.set)` and `readerTerms()?.types / .rarities / .tags` (`apps/web/src/cards/inspect/CardDetail.tsx:59-67`). The run rolls its packs from exactly these fields (`crates/run/src/lib.rs`, `roll_packs`).\n- The pack-label test (`apps/web/src/dungeon/map/RunScreen.test.tsx:599-629`, B28) checks English only.\n- `apps/web/src/dungeon/map/RunOverScreen.tsx:74, 82, 85, 121` print the score, turns, Embers and each of the 27 run stats with `String(n)`. `apps/web/src/dungeon/stats/DungeonStats.tsx:198, 202, 226` print the same record's score, Embers and stats with `formatNumber` (`apps/web/src/i18n/i18n.ts:345`, which groups digits by locale).\n- The score easily passes 1,000. It adds a point per damage dealt and per point healed, then multiplies by 150% for each mini-boss and 200% for the final boss (`crates/run/src/config.rs:326-334`). The run-over test (`RunScreen.test.tsx:1067`) uses a score of 130, which has no grouping to show.\n- #6272 fixed the same kind of drift between the run's fight timer and the stats page. It was approved and built.\n\n## Proposal\n\n1. In `packLabel`, translate each value before it goes into its frame, as the card detail does: `t(kind.set)`, and `readerTerms()?.types[kind.cardType]`, `?.tags[kind.tag]` and `?.rarities[kind.rarity]`, each falling back to the English value.\n2. On the run-over screen, print the score, turns, Embers and every stat through `formatNumber`, as `DungeonStats` does.\n3. Add tests in `RunScreen.test.tsx`:\n   - a zh-CN pass of the B28 pack labels, with the Chinese tables loaded through `test/lazyTables.ts`, expecting \u7cfb\u5217\uff1a\u6838\u5fc3, \u7c7b\u578b\uff1a\u5355\u4f4d, the tag in Chinese and \u7a00\u6709\u5ea6\uff1a\u7a00\u6709;\n   - a run-over case with a score and a stat of 1,000 or more, expecting the grouped form.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/RewardScreens.tsx`\n- `apps/web/src/dungeon/map/RunOverScreen.tsx`\n- `apps/web/src/dungeon/map/RunScreen.test.tsx`\n\nIt follows R711000 (the reader's language on every screen). No new zh-CN entries and no spec change.\n\n## Acceptance criteria\n\n- [ ] For a zh-CN reader, the Set, Type, Tag and Rarity pack labels show their value in Chinese.\n- [ ] The English labels are unchanged, and the existing B28 test still passes.\n- [ ] The run-over score, turns, Embers and every stat go through `formatNumber`. A test with a score of 1,000 or more shows grouped digits, the same text `DungeonStats` prints for that record.\n- [ ] `pnpm --dir apps/web test src/dungeon`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` are green.\n\n## Size and risks\n\nSmall: about 10 changed lines in two components, plus two tests.\n\nThe only e2e read of the score is a visibility check (`e2e/cypress/e2e/60-dungeon-run.cy.ts:200`), so grouped digits break no spec. A reader of Chinese whose tables have not loaded yet sees the English value, as on the card detail.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: packLabel (RewardScreens.tsx:104-110) puts the raw set, type, tag and rarity into frames that zh-CN translates (zh-CN.json:4139-4147, Core at :992), and RunOverScreen.tsx:74,82,85,121 prints String(n) where DungeonStats.tsx:198,202,226 uses formatNumber, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6311: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T04:52:56Z",
+    "claimed_at": "2026-12-10T04:57:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
