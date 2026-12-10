@@ -12042,6 +12042,8 @@
       }
     },
     "6309": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T03:25:16Z",
@@ -12055,8 +12057,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 1215,1250p crates/engine/src/play_steps.rs; sed -n 1555,1600p crates/engine/src/play_steps.rs\"}\n- Bash: {\"command\": \"grep -n \\\"announced_zone\\\\|fn card_type_of\\\\|fn enters_giga\\\\|fn first_anchor\\\\|fn is_open\\\\|fn first_free_zone\\\" -r crates/engine/src | head -30; ls crates/engine/tests/rules | head -30\u2026\n- Bash: {\"command\": \"cd crates/engine; grep -n \\\"fn \\\\|giga\\\\|GIGA\\\" tests/rules/draw_limit.rs | grep -in \\\"giga\\\\|r5966\\\" | head -30; sed -n 1285,1310p src/play_steps.rs; sed -n 120,150p src/giga.rs; sed -n\u2026\n- Bash: {\"command\": \"grep -rn \\\"CardAnnounced\\\" crates/engine/src --include=*.rs | grep -v \\\"play_steps\\\" | head; grep -rn \\\"r5966000\\\" crates | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6302; sed -n 515,600p crates/engine/tests/rules/draw_limit.rs; sed -n 1255,1285p crates/engine/src/play_steps.rs; sed -n 10,40p crates/engine/src/gig\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/src/play_steps.rs'\\ns=open(p).read()\\nold=s[s.index(\\\"/// The announced zone: step 1's, or R64's now\\\"):s.index(\\\"/// R4665000: a stacker's zone: its fi\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/engine/tests/rules/draw_limit.rs; grep -n \\\"Summoned\\\" crates/engine/src/wire/events.rs | head -5\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/tests/rules/draw_limit.rs'\\ns=open(p).read()\\ni=s.rindex(\\\"}\\\\n\\\")\\nadd='''\\n /// The unit row empty and a Trap in backrow lane 1: a GIGA needs two lane\u2026\n- Bash: {\"command\": \"sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bk587y1h6.output | tail -20\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bk587y1h6.output tail -20. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bk587y1h6.output; do sleep 5; done; tail -30 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"test result: .*finished\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bk587y1h6.output; do sleep 5; done; \u2026\n- Bash: {\"command\": \"sed -n 620,626p crates/engine/tests/rules/draw_limit.rs; grep -n \\\"GameEvent::Summoned\\\" -B12 crates/engine/src/*.rs | grep -n \\\"lane\\\" | head\"}\n- Bash: {\"command\": \"grep -n \\\"LOG_LANE\\\" crates/engine/tests/rules/fixtures/turn.rs | head -3; sed -i 's| let (announced, summoned) = announced_and_summoned(\\\"announce-giga\\\", true);|&\\\\n eprintln!(\\\"{annou\u2026\n- Bash: {\"command\": \"sed -n 40,120p crates/engine/src/giga.rs\"}\n- Bash: {\"command\": \"sed -i 's| eprintln!(\\\"{announced} {summoned}\\\");| eprintln!(\\\"{announced} {summoned}\\\");\\\\n let (mut dbg, _u) = drawing_with(\\\"dbg\\\", \\\\&[], true);\\\\n put_at(\\\\&mut dbg, \\\\&log_card().i\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/engine/tests/rules/draw_limit.rs'\\ns=open(p).read()\\na=s.index(' eprintln!(\\\"{announced} {summoned}\\\");')\\nb=s.index('\\\\n',s.index('for row in [Row:\u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 600\u2026\n- said: Now fmt, then the full engine tests (golden fold included).\n- Bash: {\"command\": \"cargo fmt && git status --short; cargo test -p jackioh-engine --features testkit 2>&1 | grep \\\"test result\\\\|FAILED\\\\|failed\\\" | head -20\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bhow08g4p.output ] && ! pgrep -f \\\"cargo test -p jackioh-engine\\\" >/dev/null\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6302/9709e4f1-2914-406a-b110-0c8c1cfe899b/tasks/bhow08g4p.output; git status --short\"}\n- Bash: {\"command\": \"pkill -f \\\"until \\\\[\\\" ; grep -rln \\\"state_hash\\\\|replay_hash\\\" crates/engine/src | head; grep -n \\\"events\\\" crates/engine/src/replay*.rs 2>/dev/null | grep -i hash | head\"}\n- Bash: {\"command\": \"grep -rln \\\"hash\\\" crates/tools/src crates/engine/src 2>/dev/null | head; grep -rn \\\"fn .*hash\\\" crates/engine/src | head\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State\\nDone: `cast_zone` helper in play_steps.rs, read by `announced_zone` and step 4; two tests in draw_limit.rs (R5966000 file already in proven_in). f\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cast Unit that enters GIGA is announced in the zone it lands in\"} --> A cast Unit that enters GIGA is now announced in the zone it lands in. Before, `cardAnnounced` named the leftmost single free zone while the card landed on the leftmost four-zone fi\u2026"
       },
       "issue": 6302,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T04:26:32Z",
+      "run_id": "pending:3cb2c097-1796876765",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16366965935,
@@ -12074,6 +12081,9 @@
         "provider": "claude-4",
         "run": "48464230755"
       },
+      "started_at": "2026-12-10T04:26:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -12087,9 +12097,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T04:17:04Z",
+    "at": "2026-12-10T04:26:54Z",
     "url": "",
-    "what": "review #6308 on claude-1"
+    "what": "review #6309 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T04:14:11Z",
