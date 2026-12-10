@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003).
+//! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003, R5680001).
 //! Gain `resources` Resources at its net luck.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};

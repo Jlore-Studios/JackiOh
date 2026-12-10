@@ -58,7 +58,7 @@ use jackioh_engine::{
 };
 use serde::Serialize;
 
-use crate::arena::{paired_interval, wilson_interval};
+use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval, wilson_interval};
 use crate::{golden, sample_size, win_probability};
 
 const SECONDS_DECIMALS: usize = 1;
@@ -804,13 +804,20 @@ fn holder_rate(records: &[GameRecord], card: &str) -> HolderRate {
 }
 
 /// R1284000: the holder's result in each game both sides played, after less before (−1, 0 or 1), as a
-/// mean with its 95% interval (R850000's `paired_interval`).
+/// mean with its 95% interval (R850000's `paired_interval`). R6291000: how many of those games the
+/// change decided, split into the games it turned into wins (after won, before lost) and the games it
+/// turned into losses (after lost, before won); the deal screen's `decided_of` names them by both
+/// games won or lost, but here each pair is one seed on two builds, so they are named by what the
+/// change did.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PairedDifference {
     pub games: usize,
     pub mean: f64,
     pub low: f64,
     pub high: f64,
+    pub decided: usize,
+    pub turned_to_wins: usize,
+    pub turned_to_losses: usize,
 }
 
 /// The games on both sides, by `game_key`, each side's first record; `None` when no game is on both.
@@ -836,11 +843,15 @@ fn paired_difference(before: &[GameRecord], after: &[GameRecord], card: &str) ->
         return None;
     }
     let (mean, low, high) = paired_interval(&edges);
+    let (decided, turned_to_wins, turned_to_losses) = decided_of(&edges);
     Some(PairedDifference {
         games: edges.len(),
         mean,
         low,
         high,
+        decided,
+        turned_to_wins,
+        turned_to_losses,
     })
 }
 
@@ -911,6 +922,8 @@ fn points(share: f64) -> String {
 }
 
 /// R1284000: the comparison as text lines, the card named with the catalog's `name` when it has one.
+/// R6291000: the paired line carries the decided count and its split, and a comparison with fewer
+/// than `SCREEN_MIN_DECIDED` games decided says it is inconclusive (R4319000), keeping the interval.
 pub fn render_compare(comparison: &Comparison, name: Option<&str>) -> String {
     let card = &comparison.card;
     let named = match name {
@@ -931,14 +944,27 @@ pub fn render_compare(comparison: &Comparison, name: Option<&str>) -> String {
     }
     lines.push(match &comparison.paired {
         Some(paired) => format!(
-            "  paired  {} points over the {} games on both sides, 95% interval {} to {}",
+            "  paired  {} points over the {} games on both sides, 95% interval {} to {}, {} decided ({} to wins, {} to losses)",
             points(paired.mean),
             paired.games,
             points(paired.low),
-            points(paired.high)
+            points(paired.high),
+            paired.decided,
+            paired.turned_to_wins,
+            paired.turned_to_losses
         ),
         None => "  paired  no game is on both sides".to_string(),
     });
+    // R6291000: fewer than `SCREEN_MIN_DECIDED` games decided is inconclusive (R4319000), read like
+    // the deal screen's: it neither keeps nor drops the change. The interval above still stands.
+    if let Some(paired) = &comparison.paired
+        && paired.decided < SCREEN_MIN_DECIDED
+    {
+        lines.push(format!(
+            "  inconclusive: only {} of {} games decided (R4319000)",
+            paired.decided, SCREEN_MIN_DECIDED
+        ));
+    }
     let (before_left, after_left) = (comparison.before.left_out, comparison.after.left_out);
     if before_left + after_left > 0 {
         lines.push(format!(
@@ -2336,11 +2362,15 @@ mod tests {
         assert_eq!(compared.shadow, None);
         assert_eq!(
             render_compare(&compared, Some("Alpha")),
-            "test-card Alpha: the win rate of the seat whose deck alone holds it (R1284000)\n\
-             \x20 before  50.0% of 10 games, 95% interval 23.7% to 76.3%\n\
-             \x20 after   72.7% of 11 games, 95% interval 43.4% to 90.3%\n\
-             \x20 paired  +20.0 points over the 10 games on both sides, 95% interval -6.1 to +46.1\n\
-             \x20 left out: 1 game(s) before and 1 after, where no seat or both seats hold test-card"
+            format!(
+                "test-card Alpha: the win rate of the seat whose deck alone holds it (R1284000)\n\
+                 \x20 before  50.0% of 10 games, 95% interval 23.7% to 76.3%\n\
+                 \x20 after   72.7% of 11 games, 95% interval 43.4% to 90.3%\n\
+                 \x20 paired  +20.0 points over the 10 games on both sides, 95% interval -6.1 to +46.1, 2 decided (2 to wins, 0 to losses)\n\
+                 \x20 inconclusive: only 2 of {} games decided (R4319000)\n\
+                 \x20 left out: 1 game(s) before and 1 after, where no seat or both seats hold test-card",
+                SCREEN_MIN_DECIDED
+            )
         );
         assert!(render_compare(&compared, None).starts_with("test-card: the win rate"));
     }
@@ -2375,6 +2405,78 @@ mod tests {
         let apart = compare(&before[..1], &after[1..2], "test-card");
         assert_eq!(apart.paired, None);
         assert!(render_compare(&apart, None).contains("\n  paired  no game is on both sides"));
+    }
+
+    /// R6291000: 40 paired games, 4 turned from losses to wins and 36 level, read 4 decided with
+    /// today's interval (mean +10.0, low just above zero) and an inconclusive line.
+    #[test]
+    fn r6291000_compare_calls_a_forced_comparison_inconclusive_under_the_decided_floor() {
+        let before: Vec<String> = (1..=40).map(|n| forced_game("v0.2.3", n, false)).collect();
+        let after: Vec<String> = (1..=40).map(|n| forced_game("v0.2.3b", n, n <= 4)).collect();
+        let parse = |lines: Vec<String>| parse_game_record_lines(&lines.join("\n")).unwrap();
+        let compared = compare(&parse(before), &parse(after), "test-card");
+        let paired = compared.paired.expect("every game is on both sides");
+        assert_eq!(
+            (
+                paired.games,
+                paired.decided,
+                paired.turned_to_wins,
+                paired.turned_to_losses
+            ),
+            (40, 4, 4, 0)
+        );
+        assert!((paired.mean - 0.1).abs() < 1e-12, "mean {}", paired.mean);
+        let text = render_compare(&compared, None);
+        assert!(
+            text.contains(
+                "  paired  +10.0 points over the 40 games on both sides, 95% interval +0.6 to +19.4, 4 decided (4 to wins, 0 to losses)"
+            ),
+            "{text}"
+        );
+        assert!(text.contains("inconclusive"), "{text}");
+        assert!(text.contains("(R4319000)"), "{text}");
+    }
+
+    /// R6291000: exactly `SCREEN_MIN_DECIDED` decided games print no inconclusive line; one fewer,
+    /// with the last game drawn, does.
+    #[test]
+    fn r6291000_compare_prints_no_inconclusive_line_at_the_floor() {
+        let floor = SCREEN_MIN_DECIDED;
+        let parse = |lines: &[String]| parse_game_record_lines(&lines.join("\n")).unwrap();
+        let before: Vec<String> = (1..=floor)
+            .map(|n| forced_game("v0.2.3", n as i32, false))
+            .collect();
+        let after: Vec<String> = (1..=floor)
+            .map(|n| forced_game("v0.2.3b", n as i32, true))
+            .collect();
+        let compared = compare(&parse(&before), &parse(&after), "test-card");
+        let paired = compared.paired.expect("every game is on both sides");
+        assert_eq!(
+            (
+                paired.games,
+                paired.decided,
+                paired.turned_to_wins,
+                paired.turned_to_losses
+            ),
+            (floor, floor, floor, 0)
+        );
+        assert!(
+            !render_compare(&compared, None).contains("inconclusive"),
+            "{}",
+            render_compare(&compared, None)
+        );
+        let mut short_after: Vec<String> = (1..floor)
+            .map(|n| forced_game("v0.2.3b", n as i32, true))
+            .collect();
+        short_after.push(forced_line("v0.2.3b", floor as i32, "p2", "draw"));
+        let short = compare(&parse(&before), &parse(&short_after), "test-card");
+        let short_paired = short.paired.expect("every game is on both sides");
+        assert_eq!(short_paired.decided, floor - 1);
+        assert!(
+            render_compare(&short, None).contains("inconclusive"),
+            "{}",
+            render_compare(&short, None)
+        );
     }
 
     #[test]

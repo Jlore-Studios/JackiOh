@@ -970,13 +970,13 @@ func (r *dashboardRunners) section() string {
 // `cigate.DeadAfter`) is shown apart, not counted.
 func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
 	r := newDashboardRunners(t)
-	assertIn(t, "🚦 **The runner gate: 58 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 58\n",
+	assertIn(t, "🚦 **The runner gate: 51 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 51\n",
 		r.section())
 	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
 		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
 		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
 	section := r.section()
-	assertIn(t, "🚦 **The runner gate: 58 of 45 job(s) budgeted**, by run 103 Patch", section)
+	assertIn(t, "🚦 **The runner gate: 51 of 45 job(s) budgeted**, by run 103 Patch", section)
 	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
 		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
 	// It reads as the gate does (`cigate.Read`), so a gate that cannot see shows here too (#6037).

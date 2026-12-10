@@ -33,6 +33,21 @@ export const testids = {
   status: "admin-status",
   loadError: "admin-load-error",
 
+  // Tabs.
+  tabs: "admin-tabs",
+  tab: (id: string) => `admin-tab-${id}`,
+
+  // Overview.
+  overview: "admin-overview",
+  overviewTile: (id: string) => `admin-overview-tile-${id}`,
+
+  // Polling.
+  paused: "admin-paused",
+
+  // Chart.
+  chart: "admin-chart",
+  chartValue: "admin-chart-value",
+
   // Account.
   account: "admin-account",
   accountUsername: "admin-account-username",

@@ -638,6 +638,12 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "web", "e2e"]);
   });
 
+  it("#6298 runs the tools' shellcheck lint for a shell script, and keeps the script's other lines", () => {
+    expect(onFor("scripts/worktree.sh")).toEqual(["full", "rust_tools_wasm", "web"]);
+    expect(onFor("crates/server/tests/sql/run.sh")).toEqual(["full", "db", "db_sql", "rust_server", "rust_tools_wasm"]);
+    expect(onFor("bot/selftest.sh")).not.toContain("rust_tools_wasm");
+  });
+
   it("runs the merge queue's fuzz slice, and only it, for its script", () => {
     expect(onFor("scripts/fuzz-slice.sh")).toEqual(["full", "rust_tools_wasm"]);
     expect(onFor("scripts/ci-shards.toml")).toContain("rust_tools_wasm");
@@ -912,6 +918,7 @@ describe("scripts/ci-scope.sh", () => {
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
+    ["scripts/build-wasm.sh", ["rust_tools_wasm"]], // #6298's shellcheck lint
   ];
   const groups = (...files: string[]): Name[] => onFor(...files).filter((name) => (RUST as readonly Name[]).includes(name));
   for (const [file, expected] of GROUPS) {
@@ -928,8 +935,6 @@ describe("scripts/ci-scope.sh", () => {
     "wrangler.jsonc",
     "apps/edge/src/index.ts",
     "infra/versions.tf",
-    // No Rust test reads it: the web's build-wasm-cache.test.ts and `web (wasm c module)` run it.
-    "scripts/build-wasm.sh",
   ])("runs no Rust test group for %s, which no Rust test reads, unless something else turns them on", (file) => {
     expect(groups(file), file).toEqual([]);
     expect(groups(ENGINE, file), `engine + ${file}`).toEqual([...RUST]);

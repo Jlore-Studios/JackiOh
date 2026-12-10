@@ -21,6 +21,7 @@ from jackioh_records import (
     load,
     load_catalog,
     load_generations,
+    loser_draws_reasons,
     load_sweep,
     load_sweep_pass2,
 )
@@ -254,7 +255,7 @@ def test_filters_by_source_mode_patch_and_pilot_and_counts_only_games_with_a_sea
     assert tally(unified, "a", "in_deck")[0] == 7
 
 
-def test_r1451_names_no_pilot_and_reads_a_live_games_human_seats_and_every_seat_of_the_rest(tmp_path):
+def test_r807000_names_no_pilot_and_counts_every_seat_of_every_source(tmp_path):
     path = write_records(
         tmp_path / "bot.jsonl",
         [
@@ -266,17 +267,55 @@ def test_r1451_names_no_pilot_and_reads_a_live_games_human_seats_and_every_seat_
     records = load(path)
 
     live = card_stats(records)
-    assert (live.attrs["games"], live.attrs["decks"]) == (1, 1)
-    assert live.attrs["filter"]["pilot"] == "human"
-    assert list(live["card"]) == ["a", "b"]
-    assert live.equals(card_stats(records, pilot="human"))
-    # The bot's side, asked for.
+    assert (live.attrs["games"], live.attrs["decks"]) == (1, 2)
+    assert live.attrs["filter"]["pilot"] == "unified"
+    assert list(live["card"]) == ["a", "b", "z"]
+    assert live.equals(card_stats(records, pilot="unified"))
+    # One pilot's seats, asked for.
+    human = card_stats(records, pilot="human")
+    assert (human.attrs["decks"], list(human["card"])) == (1, ["a", "b"])
     assert list(card_stats(records, pilot="ai")["card"]) == ["z"]
-    assert card_stats(records, pilot="unified").attrs["decks"] == 2
     # Development data, alone or with the live games, counts every seat unless a pilot is named.
     for source, decks in (("dev", 2), ("all", 4)):
         read = card_stats(records, source=source)
         assert (read.attrs["filter"]["pilot"], read.attrs["decks"]) == ("unified", decks)
+
+
+def test_a_fled_game_scores_its_winner_a_win_and_its_loser_a_draw(tmp_path):
+    path = write_records(
+        tmp_path / "fled.jsonl",
+        [
+            record("f1", seat(["a"]), seat(["b"]), winner="p1", reason="fled"),
+            record("f2", seat(["a"]), seat(["b"]), winner="p1"),
+            record("f3", seat(["a"]), seat(["b"]), winner="draw", reason="fled"),
+        ],
+    )
+    records = load(path)
+    results = {(row.game, row.seat): row.result for row in records.seats.itertuples()}
+    assert (results["f1", "p1"], results["f1", "p2"]) == ("win", "draw")
+    # A game that ended by a hero's death still scores its loser a loss, and a drawn game stays drawn.
+    assert (results["f2", "p1"], results["f2", "p2"]) == ("win", "loss")
+    assert (results["f3", "p1"], results["f3", "p2"]) == ("draw", "draw")
+
+    fled = load(write_records(tmp_path / "one.jsonl", [record("f1", seat(["a"]), seat(["b"]), reason="fled")]))
+    stats = card_stats(fled)
+    assert tally(stats, "a", "in_deck") == (1, 1, 0)
+    assert tally(stats, "b", "in_deck") == (1, 0, 1)
+
+
+def test_loser_draws_reasons_are_read_off_engine_config_ts(tmp_path):
+    assert loser_draws_reasons() == ("fled",)
+    bare = tmp_path / "engineConfig.ts"
+    bare.write_text("export const HAND_CAP = 10;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no LOSER_DRAWS_REASONS"):
+        loser_draws_reasons(bare)
+    empty = tmp_path / "empty.ts"
+    empty.write_text("export const LOSER_DRAWS_REASONS: readonly GameOverReason[] = [];\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="names no reason"):
+        loser_draws_reasons(empty)
+    other = tmp_path / "other.ts"
+    other.write_text('export const LOSER_DRAWS_REASONS: readonly GameOverReason[] = ["a", "b"];\n', encoding="utf-8")
+    assert loser_draws_reasons(other) == ("a", "b")
 
 
 def test_refuses_a_filter_it_does_not_know_rather_than_reading_something_else(tmp_path):

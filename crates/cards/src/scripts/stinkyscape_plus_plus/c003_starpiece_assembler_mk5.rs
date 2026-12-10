@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R1852000, R384, R380, R64, R5682000, R688, R53, R5966000).
+//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R1852000, R384, R380, R64, R5682000, R688, R53, R5966000, R767000).
 //! A random (2) piece attacks an enemy Unit.
 
 use jackioh_engine::effects::{forced_attacks, summon_random_with};
