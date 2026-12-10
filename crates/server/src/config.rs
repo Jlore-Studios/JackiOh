@@ -1340,15 +1340,11 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
-/// §14.10, R6080000: the most accounts `GET /api/admin/players?name=` answers, first by username key; the
-/// answer says whether more matched (`more`) and is never paged, so a longer text narrows it.
+/// §14.10, R6080000: the most accounts `GET /api/admin/players?name=` answers; never paged.
 pub const ADMIN_PLAYERS_PAGE: i64 = 25;
-/// §14.10, R6080000: the page size of `GET /api/admin/players/:profileId/matches`, newest first,
-/// `nextBefore` naming the cursor.
+/// §14.10, R6080000: the page size of `GET /api/admin/players/:profileId/matches`.
 pub const ADMIN_PLAYER_MATCHES_PAGE: i64 = 25;
-/// §14.10, R6080000: the fewest user-perceived characters (of the NFKC base, as a username counts them)
-/// the dashboard's player search takes, so it cannot list every account. A username's own floor: any more
-/// would leave a two-character name unfindable.
+/// §14.10, R6080000: the shortest base the player search takes, a username's own floor.
 pub const ADMIN_PLAYERS_NAME_MIN_LENGTH: usize = USERNAME_MIN_LENGTH;
 /// §14.13, R3074003: the newest posts `GET /api/admin/news` answers, taken down or not.
 pub const NEWS_POSTS_PAGE: i64 = 100;

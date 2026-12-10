@@ -8,8 +8,7 @@
 //! `/api/admin/players/:profileId/matches` (R6080000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
-//! `api::dev` and quest tool does. So are the two reads that show another account's data, the player
-//! search and an account's matches (R6080000); every other read writes none.
+//! `api::dev` and quest tool does, and so are the two player lookups (R6080000).
 
 use std::sync::Arc;
 
@@ -445,18 +444,14 @@ pub async fn get_audit(app: &Arc<App>, req: Req) -> ApiResult {
 
 // ---- Finding a player and their games (R6080000) ----
 
-/// What the player search looks for: a prefix of username keys, or the one account a full username names.
+/// A prefix of username keys, or the one account a full username names.
 #[derive(Debug, PartialEq, Eq)]
 enum NameSearch {
     Prefix(String),
     Exact(String, i64),
 }
 
-/// R6080000: the search a trimmed text asks for, read as a sign-in reads a username (NFKC, then split
-/// at the last `#`): a bare base is a prefix of the keys (R1434's fold, so `STRAS` finds `Straße`), and
-/// `base#n` the one account holding it, since a prefix of `Player` alone would list every default name. A
-/// text over `USERNAME_INPUT_MAX_CHARS`, a `#` with no whole number after it, or a base shorter than
-/// `ADMIN_PLAYERS_NAME_MIN_LENGTH` (counted as a username's, R1432) is refused.
+/// R6080000: read as a sign-in reads a username; a bare base is a prefix of the keys, `base#n` one account.
 fn name_search(text: &str) -> Result<NameSearch, ApiError> {
     if text.chars().count() > USERNAME_INPUT_MAX_CHARS {
         return Err(bad_request(format!(
@@ -478,8 +473,7 @@ fn name_search(text: &str) -> Result<NameSearch, ApiError> {
     })
 }
 
-/// R6080000: an account as the search answers it, field by field: never its email, token or sign-in
-/// method (`Profile` carries the email, so it is never serialized whole).
+/// Field by field: `Profile` carries the email, so it is never serialized whole.
 fn player_view(profile: &Profile, last_seen_at: Option<i64>) -> Value {
     json!({
         "profileId": profile.id,
@@ -494,10 +488,7 @@ fn player_view(profile: &Profile, last_seen_at: Option<i64>) -> Value {
     })
 }
 
-/// `GET /api/admin/players?name=` (R6080000): `{ players, more }`, the people whose username starts with
-/// the text, case ignored, first by name then by tag, at most `ADMIN_PLAYERS_PAGE` (`more` when others
-/// matched: the answer is never paged, a longer text narrows it); a full `name#tag` finds that account
-/// alone. Ladder bots are left out. One audit row, in the read's transaction; a refusal writes none.
+/// `GET /api/admin/players?name=` (R6080000): `{ players, more }`, people only, never paged.
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let name = query_trimmed(&req, "name").unwrap_or_default();
@@ -536,10 +527,7 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, json!({ "players": players, "more": more })))
 }
 
-/// R6080000: one of an account's matches as the dashboard lists it. The other seat is a person or a bot
-/// (R3074002 lets the dashboard alone tell them apart); a seat a deleted account left is the empty id and
-/// name, of no kind. `logKept` is whether the action log is still there (`MATCH_ACTION_RETENTION_DAYS`),
-/// read from the rows, since the purge can run late.
+/// `logKept` is read from the rows, since the purge can run late.
 fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &[Profile]) -> Value {
     let opponent = opponent_of(&row.players, profile_id);
     let found = opponents.iter().find(|found| found.id == opponent);
@@ -561,10 +549,7 @@ fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &[Profile
     })
 }
 
-/// `GET /api/admin/players/:profileId/matches?before=` (R6080000): `{ matches, nextBefore }`, the
-/// account's finished 1v1 matches, newest first, `ADMIN_PLAYER_MATCHES_PAGE` at a time over the keyset
-/// `GET /api/replays` pages by (`before` is the last page's `nextBefore`, null on the last page), with
-/// those whose log is purged. 404 for no such account, and one audit row naming it; a refusal writes none.
+/// `GET /api/admin/players/:profileId/matches?before=` (R6080000): `{ matches, nextBefore }`.
 pub async fn get_player_matches(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let profile_id = req.params.get("profileId").cloned().unwrap_or_default();

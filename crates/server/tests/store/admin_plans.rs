@@ -1,10 +1,5 @@
-//! SPEC §11 R6080000: the dev dashboard's two player lookups each read through the index meant for them,
-//! as R5369000's statistics reads are held (`stats_plans.rs`): planned generically (`explain
-//! (generic_plan)`, Postgres 16), as sqlx's prepared statements may come to be, over tables sized so a
-//! seek and a scan differ, failing on any `Seq Scan` and on an `IS NULL` left in a plan condition. The
-//! player search must walk 0111's `profiles_username_key_c_idx` in its own order, sorting nothing; each
-//! page of an account's matches must walk both seats' indexes of finished matches (0101). Database only
-//! (`DATABASE_URL`, `tests/db/run.sh`); without one it returns.
+//! R6080000: the player lookups' generic plans read through their indexes, as `stats_plans.rs` holds
+//! R5369000's. Database only (`DATABASE_URL`).
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
@@ -15,10 +10,7 @@ use jackioh_server::db::pg::{
 
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
-/// Accounts seeded, each with a username of its own, and matches among the first `PLAYERS` of them (500
-/// in each seat, an account that plays a lot), each with a result, an action, a queue ticket and, for one
-/// in ten, a series: thousands of rows in every relation the reads touch, where the planner prices a scan
-/// above a seek, and an ordered walk of a seat's index above sorting the account's every match.
+/// Matches among few accounts, so a seat's ordered index walk beats sorting.
 const ACCOUNTS: i64 = 5_000;
 const MATCHES: i64 = 20_000;
 const PLAYERS: i64 = 40;

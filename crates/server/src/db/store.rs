@@ -1634,9 +1634,7 @@ impl Tx<'_> {
         dispatch!(self, profiles_get_by_username(key, tag))
     }
 
-    /// R6080000: the people (`kind = human`) whose username key starts with `prefix_key` (already a key,
-    /// `username::username_key`), first by key in byte order, then by tag (a bare name first), at most
-    /// `limit`. Postgres walks 0111's `profiles_username_key_c_idx`.
+    /// R6080000: people whose key starts with `prefix_key`, in byte order, then by tag.
     pub async fn profiles_search_username(
         &mut self,
         prefix_key: &str,
@@ -1994,9 +1992,7 @@ impl Tx<'_> {
         dispatch!(self, replays_list_with_modes(profile_id, limit, before))
     }
 
-    /// R6080000: as `replays_list_with_modes`, but a purged log is listed too (its `actions` is 0): the
-    /// finished matches with a result `profile_id` sat in, newest ended first, at most `limit` strictly
-    /// below `before`.
+    /// R6080000: as `replays_list_with_modes`, purged logs included.
     pub async fn matches_of_profile(
         &mut self,
         profile_id: &str,

@@ -1926,11 +1926,7 @@ pub async fn profiles_get_by_username(
         .transpose()
 }
 
-/// R6080000: `profiles_search_username`'s query, `$1` the prefix key, `$2` the prefix followed by
-/// [`USERNAME_PREFIX_END`], `$3` the limit. The range and the `order by` are 0111's
-/// `profiles_username_key_c_idx`'s own expressions, under the C collation, so the read walks it in order
-/// and sorts nothing; a `like` would seek no index under the database's collation, nor with a bound
-/// pattern in a generic plan.
+/// R6080000: a range and an `order by` on 0111's `profiles_username_key_c_idx`'s own expressions.
 pub const PROFILES_SEARCH_USERNAME_SQL: &str = concat!(
     "select ",
     profile_columns!(),
@@ -1942,8 +1938,7 @@ pub const PROFILES_SEARCH_USERNAME_SQL: &str = concat!(
    limit $3::bigint"
 );
 
-/// R6080000: what follows a prefix to bound its range from above: the last code point, which no key holds,
-/// since a base is BMP only (R1432) and the default's is ASCII.
+/// No key holds it: a base is BMP only (R1432).
 pub const USERNAME_PREFIX_END: char = char::MAX;
 
 pub async fn profiles_search_username(
@@ -3624,8 +3619,6 @@ pub async fn replays_list_with_modes(
     rows.iter().map(replay_list_row).collect()
 }
 
-/// A row of `replays_list_with_modes` or `matches_of_profile`, the mode derived in Rust by
-/// `matches_mode_of`'s precedence.
 fn replay_list_row(row: &PgRow) -> Result<ReplayListRow, StoreError> {
     let p1_portrait: Option<String> = get(row, "p1_portrait")?;
     let p2_portrait: Option<String> = get(row, "p2_portrait")?;
@@ -3674,12 +3667,7 @@ fn replay_list_row(row: &PgRow) -> Result<ReplayListRow, StoreError> {
     })
 }
 
-/// R6080000: `matches_of_profile`'s query, its keyset predicate spliced into each seat's arm: as
-/// `replays_list_with_modes`'s, but a match whose log is purged is listed too (its `actions` 0), and
-/// with no `$3 is null or …` catch-all, which a generic plan cannot seek past (R5369000).
-/// `in_series` counts the series holding the match rather than asking `exists`: a game is in at most one
-/// series, but the planner guesses a containment matches far more rows and so prices an `exists` scan of
-/// `series` as stopping almost at once, choosing it over `series_games_idx`; a count it must read through.
+/// R6080000: no `$3 is null` catch-all (R5369000). `in_series` counts, since an `exists` scans `series`.
 macro_rules! matches_of_profile_sql {
     ($($keyset:tt)*) => {
         concat!(
@@ -3725,12 +3713,8 @@ macro_rules! matches_of_profile_sql {
     };
 }
 
-/// R6080000: an account's first page of matches (`$1` the profile, `$2` the limit), one arm per seat on
-/// `matches_p1_over_ended_idx` and `matches_p2_over_ended_idx`.
 pub const MATCHES_OF_PROFILE_SQL: &str = matches_of_profile_sql!("");
 
-/// R6080000: the page strictly below a cursor (`$3` its `ended_at` in epoch ms, `$4` its match id), on the
-/// same indexes; `ended_at` round-trips exactly, as `replays_list_with_modes` says.
 pub const MATCHES_OF_PROFILE_BEFORE_SQL: &str = matches_of_profile_sql!(
     "
                  and (m.ended_at < ",
