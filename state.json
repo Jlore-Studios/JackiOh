@@ -16375,10 +16375,15 @@
     "what": "suggestions (tests) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T18:44:41Z",
+    "at": "2026-12-10T18:52:32Z",
     "notes": [
-      "delivered review #6395 on muse-1 (run 48615513611): reviewed",
-      "runner gate: started 1 of 12 waiting run(s) (run 48592353842 on bot/issue-6377, 24 job(s)); 11 wait for room (59 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "started suggest on muse-1 (run 48621773151)",
+      "started suggest on muse-2 (run 48621974378)",
+      "started suggest on muse-4 (run 48622167453)",
+      "started suggest on claude-3 (run 48622353442)",
+      "started suggest on claude-4 (run 48622539175)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6024 behind #6363, #6368 (being built now) and #6388 (being built now) (`crates/server/src/api/admin.rs`, `crates/server/src/app.rs`, `crates/server/src/config.rs` and 11 more), until 13:59 at most",
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (80 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -17084,7 +17089,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T18:44:41Z",
+  "loop_tick": "2026-12-10T18:52:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
