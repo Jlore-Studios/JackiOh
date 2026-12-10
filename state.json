@@ -16034,6 +16034,8 @@
       }
     },
     "6435": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:50:46Z",
@@ -16047,8 +16049,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a changed card plays the e2e specs that load its fixture deck by path or through a support helper\"} -->\n- ## What changed\n- - [`e2e/scripts/shard-specs.mjs`](/home/runner/work/_temp/work/item-6424/e2e/scripts/shard-specs.mjs): `reachedSpecs` now searches the spec source plus the `support/` sources it imports directly (non-transitive, via the existing `importedSupport`, with `support ?? {}` for worlds without it). The de\u2026\n- - [`apps/web/src/net/e2e-smoke-selection.test.ts`](/home/runner/work/_temp/work/item-6424/apps/web/src/net/e2e-smoke-selection.test.ts): four `#6424` tests \u2014 09-deckbuilder-b card reaches `09-deckbuilder.cy.ts` as deals; 50-busy-a card reaches `50-busy-board-frames.cy.ts` (plain card as deals, anch\u2026\n- - [`e2e/README.md`](/home/runner/work/_temp/work/item-6424/e2e/README.md): the #5099 paragraph now says a deck counts when the spec quotes it, names `decks/<id>.json`, or imports a helper that names it.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` \u2014 42 passed (38 existing unchanged, 4 new).\n- - `cargo fmt --check` clean; `node --check e2e/scripts/shard-specs.mjs` clean. No crates touched, no ruling added, so no clippy/spec-check scope.\n- - Measured on the tree with the script's own exports over all 1522 catalog cards, old vs new: +76 reached pairs, 0 removed; only specs 09, 50, and 36 gain anything (36 via the known `playthrough.ts` `` `core-001` `` doc comment). All 92 cards of the four decks reach their spec. `core-025`/`core-077\u2026\n- ## Decisions the issue did not settle\n- - The plan had the names case search helper sources for ids **and** catalog names. Probing showed `support/cards.ts` quotes every Core display name, so that literal version reaches 14 specs for every Core card and flips 09-deckbuilder-b from deals to names, breaking the issue's own \"09 as deals\" cr\u2026\n- - The 50 test pins `how` for two cards (non-anchor as deals, anchor as names) rather than asserting bare reach, since probing fixed both values on the real world.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6424 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6424/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6424,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T23:30:39Z",
         "from_run": "48666519587",
         "gates": [
           {
@@ -16156,7 +16161,14 @@
         "source": "build",
         "until": "2026-12-10T23:58:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-10T23:28:22Z",
+      "run_id": "pending:da6dd9c1-1796945387",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T23:30:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -16170,9 +16182,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T23:10:54Z",
+    "at": "2026-12-10T23:30:39Z",
     "url": "",
-    "what": "revise #6395 on claude-8"
+    "what": "review #6435 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T23:18:14Z",
