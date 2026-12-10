@@ -11129,12 +11129,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6305
+          6305,
+          6301
         ],
-        "building": [],
+        "building": [
+          6301
+        ],
         "ends": "2026-12-10T05:05:04Z",
         "paths": [
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "scripts/ci-scope.sh",
+          "apps/web/src/net/ci-scope.test.ts"
         ],
         "since": "2026-12-10T03:05:04Z"
       },
