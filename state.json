@@ -37765,7 +37765,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6341": {
+        "at": "2026-12-10T08:51:52Z",
+        "why": "Confirmed: accepts_stack_card (zones.rs:342-363) refuses Locked, reserved, GIGA-covered and voided zones but never in_hole, unlike is_open (:446), and the listing (play_choices.rs:576-585) and refusal (:2741-2747) both use it, so a Stack card is offered and accepted into the hole, against R3554000."
+      }
+    },
     "auto_approved": [
       "2026-12-09T09:04:55Z",
       "2026-12-09T09:05:37Z",
