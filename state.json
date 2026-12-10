@@ -14818,6 +14818,13 @@
         "sha": "1312dced45d557ba0e5147975ad8ec86e1652455",
         "tiers": {}
       }
+    },
+    "6360": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T10:58:17Z",
+      "issue": 6333,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
