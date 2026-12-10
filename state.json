@@ -41818,6 +41818,10 @@
       "6414": {
         "at": "2026-12-10T20:59:19Z",
         "why": "Confirmed core-098 writes memory.power at c098_heroic_power.rs:186 read by power_of at hero_power.rs:978 and excluded at determinize.rs:278 while the pinning test at config.rs:1682 checks catalog membership only."
+      },
+      "6415": {
+        "at": "2026-12-10T20:59:24Z",
+        "why": "Confirmed _generation_row at jackioh_records/__init__.py:639 drops tree though fixtures and hand.jsonl carry it, leaving generation 14 with null gates without its only build identifier in notebook 03."
       }
     },
     "auto_approved": [
