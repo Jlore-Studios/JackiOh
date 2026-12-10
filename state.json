@@ -16559,7 +16559,7 @@
       "verdict_rounds": 1
     },
     "6402": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T19:58:17Z",
@@ -16597,10 +16597,9 @@
         "reason": "planned on opus",
         "trail": "cate the S++ card spec file\"}\n- tool error: Exit code 2 ls: cannot access 'spec/08-cards/': No such file or directory\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; ls spec/; grep -rln \\\"Strip Miner mk4\\\" spec/ | grep -v history | head\", \"description\": \"Locate spec files naming Strip Miner mk4\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"Miner mk\\\\|Mineral Launcher\\\" spec/08-catalog/8.15-stinkyscape-plus-plus.md | head -20\", \"description\": \"Read the miners' spec rows\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"discounted\\\\|discount_lines\\\\|answers_discount\\\\|free_steps\\\" crates/ai/src/search.rs | head -60\", \"description\": \"Trace the discount\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6402/crates/ai/src/search.rs\", \"offset\": 195, \"limit\": 190}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; sed -n 1,40p crates/cards/src/scripts/stinkyscape_plus_plus/t_water.rs; grep -n \\\"Water\\\" spec/08-catalog/8.15-stinkyscape-plus-plus.md | grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -rn \\\"fn roll_ice_miner\\\\|ICE_MINER_ODDS\\\" crates/engine/src/ | head; grep -n \\\"is_resource\\\\|Resource\\\" spec/08-catalog/8.12*.md 2>/dev/n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"| Resource\\\\|Spell, Resource\\\\|Resource |\\\" spec/08-catalog/8.10-stinkyscape.md | cut -c1-220 | head -20\", \"description\": \"List Stink\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; cat spec/rulings/R6340000.md spec/rulings/R5679001.md; ls spec/pending/ | head -30\", \"description\": \"Read the precedent rulings and pending lis\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; git log --oneline -5 --all -- spec/rulings/R6340000.md; cat spec/pending/6340.md | cut -c1-600\", \"description\": \"Find the R6340000 PR and its p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; git show --stat 4e8e2fcc6 | head -40; git show 4e8e2fcc6 -- spec/09-architecture/9.9-practice-ai.md training/ | head -60\", \"description\": \"See \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"^#\\\\|improve-dev\\\\|deal screen\\\\|400\\\" training/improve.md | head -60; ls spec/rulings/R6402* 2>&1\", \"description\": \"Survey training/\u2026\n- tool error: Exit code 2 1:# Measuring a change to the AI 11:## What a change to the AI leaves alone 25:## How you measure 32:- **The dev set** is for screens: deals `improve-dev:1` to `:200`, the same in every s\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6402/training/improve.md\", \"offset\": 25, \"limit\": 105}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"stinkyscapeplusplus-01[5-8]\\\\|SHADOW_UNBANNED\\\\|stinkyscapeplusplus-005\\\" crates/ai/src/shadow_ban.rs | head -20; grep -rn \\\"stinkysc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; sed -n 50,110p crates/ai/src/shadow_ban.rs; sed -n 1500,1545p crates/ai/src/shadow_ban.rs\", \"description\": \"Read the unban lane and the 015/017\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"\\\\-\\\\-save\\\\|\\\\-\\\\-set improve-dev\\\\|arena\\\" crates/tools/README.md | head -20; sed -n 1590,1630p crates/ai/src/config.rs\", \"descript\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"^| [0-9]* | [^|]* | [^|]* | [5-6] | Unit\\\" spec/08-catalog/8.1-core-1-20.md spec/08-catalog/8.2-core-21-50.md | cut -c1-160 | head -8\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; head -12 spec/08-catalog/8.1-core-1-20.md | cut -c1-200; grep -n \\\"^| 1[0-9] \\\\|^| [0-9] \\\" spec/08-catalog/8.1-core-1-20.md | awk -F'|' '{prin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"pub const AI_BUDGET\\\\|pub const AI_GATE_BUDGET\\\" -A 12 crates/ai/src/config.rs | head -30; grep -n \\\"MAX_MANA\\\\|pub const MANA_CAP\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; awk '/^## Adding a ruling/,/^## [^A]/' spec/README.md | head -60\", \"description\": \"Read the spec README's ruling procedure\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; sed -n '/\\\\[features\\\\]/,/^\\\\[/p' crates/ai/Cargo.toml; ls crates/ai/tests/; grep -n \\\"discount_lines\\\" crates/ai/tests/*.rs crates/ai/tests/ai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; cat crates/ai/Cargo.toml | head -40; head -20 crates/ai/tests/ai.rs; grep -n \\\"ai\\\\b\\\\|\\\\[group\\\\|jackioh-ai\\\" .github/ci/rust-test.toml | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; timeout 60 cargo test -p jackioh-ai --features testkit --no-run 2>&1 | head -5\", \"description\": \"Check whether the issue's test command is vali\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; grep -n \\\"\\\\\\\"--out\\\\\\\"\\\\|out_dir\\\\|default.*out\\\\|bin:\\\" crates/tools/src/arena.rs | head -20\", \"description\": \"Check arena's output dir and b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; sed -n 110,175p crates/tools/src/arena.rs | grep -n \\\"out\\\\|Option<PathBuf>\\\\|default_value\\\" | head\", \"description\": \"Read arena's --out argum\u2026\n- said: `arena` prints its records to stdout unless `--out` is given, and it expands a `bin:~/\u2026` path itself. Last check: that the sweep reports the ruling note will cite exist.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6402; ls training/history/ | grep 2026-12-08; grep -n \\\"stinkyscapeplusplus-01[578]\\\" training/history/sweep-2026-12-08.md | cut -c1-220 | head -8\", \u2026\n- said: I've read enough to write the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6402/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's target stands, with four corrections:\\n- **The test command.** `jackioh-ai` has no `testkit` fe\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 2 (the AI: its search): the change edits crates/ai/src/config.rs's activation_line_def_ids, which the beam in crates/ai/src/search.rs reads to keep lines past its width\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-10T19:49:58Z",
       "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
@@ -16613,9 +16612,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T19:21:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48632797351",
+      "run_id": "pending:e21723f5-1796940420",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T19:49:58Z",
+      "started_at": "2026-12-10T22:07:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -17648,9 +17647,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T22:06:46Z",
+    "at": "2026-12-10T22:07:40Z",
     "url": "",
-    "what": "review #6423 on muse-2"
+    "what": "build #6402 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T21:48:01Z",
