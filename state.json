@@ -15318,13 +15318,6 @@
     "6381": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48578331033",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T15:32:04Z",
-        "until": "2026-12-10T16:02:04Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T15:31:52Z",
         "difficulty": "medium",
@@ -15333,6 +15326,17 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6389
+        ],
+        "building": [],
+        "ends": "2026-12-10T18:03:42Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-10T16:03:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T15:18:56Z",
