@@ -129,6 +129,9 @@ reseeds the database itself. Both steps are idempotent.
   store holds (B53), oldest first, each with when and why it was made, the reporter's and the
   sender's profile ids and the message as stored. A report goes with its message after
   `CHAT_RETENTION_DAYS`, so `docs/compliance.md` §6 reads them weekly.
+- **A reported match.** `match-export <match id> [--out=<file>]` writes one stored match as the file
+  `cargo jackioh replay` folds, as the server folds it, the win-rate snapshot and an All Random deal
+  included ([A match its log does not reproduce](#a-match-its-log-does-not-reproduce)).
 - **Seasons.** `season-start --dry-run` walks R609's season open and soft reset and rolls it back,
   printing the report; without the flag it commits. Re-running is safe.
 
@@ -170,7 +173,7 @@ placeholders (`app::load_server_env`).
 finds in the clear (R5717002), needing the key only when there are some, and checks and rotates the keys of the
 sealed ones. `mint-code`, `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
 `SEED_ACCOUNTS_PROJECT` and `SEED_ACCOUNTS_PASSWORD`); `stats-cards`, `stats-import`, `stats-fold`,
-`stats-export`, `balance-watch` (without `--file`), `timing-backfill`, `timing-fit` and `cosmetics-fit` read `DATABASE_URL`. The client's half is `VITE_*` (`apps/web/.env.example`); `env.rs`'s
+`stats-export`, `match-export`, `balance-watch` (without `--file`), `timing-backfill`, `timing-fit` and `cosmetics-fit` read `DATABASE_URL`. The client's half is `VITE_*` (`apps/web/.env.example`); `env.rs`'s
 `PUBLIC_ENV_VARS` and `SERVER_ONLY_ENV_VARS` are disjoint by design.
 
 ## HTTP surface
@@ -817,40 +820,31 @@ may not, so nothing is filed. A success is logged as `bug.reports.ready` and a r
 `bug.reports.unreachable`. Nothing else reports the token's health: `GET /api/catalog` sends only
 `x-deployed-commit`, so a public answer never says whether the token works.
 
-To read a reported match, export it (Supabase's SQL editor; the log holds both hands, so it stays
-out of the issue):
+To read a reported match, export it (the file holds both hands and the whole log, so it stays out of the
+issue and goes to your terminal or a file; it reads `DATABASE_URL` as `stats-export` does):
 
-```sql
-select jsonb_build_object(
-  'seed', m.seed,
-  'decks', jsonb_build_array(m.p1_deck, m.p2_deck),
-  'lastBoards', jsonb_build_array(m.p1_last_board, m.p2_last_board),
-  'glitchBoards', jsonb_build_array(m.p1_glitch_board, m.p2_glitch_board),
-  'log', (select jsonb_agg(a.action order by a.seq) from public.match_actions a where a.match_id = m.id),
-  'catalogVersion', m.catalog_version,
-  'finalHash', m.final_hash)::text
-from public.matches m where m.id = '<match id>';
+```
+target/release/jackioh-server match-export <match id> --out=match.json
+target/release/jackioh-server match-export <match id> | cargo jackioh replay
 ```
 
-add `"dealt": ["p1", "p2"]` for an All Random match (its `mode`, its room's or its tickets'
-`random`), and fold it: `cargo jackioh replay < match.json` prints the hash and every refused action
-with its reason, and `cargo jackioh think --file match.json --at K` shows the position after K
-actions. A live actor that folded a log out of order rewinds its match, as the text-ordered read of
+`match-export` writes the match as the server folds it (`actor::registry::stored_fold_args`, the one
+function the rebuild, a replay, the reaper and a daily game build their fold from): the seed, the decks,
+the boards, the log, the All Random deal its mode names (R258, R433) and the win-rate snapshot its row
+kept (R3049000), plus its `catalogVersion` and its `finalHash`. A setup field added later reaches the
+export with the fold, so nothing is typed by hand. `cargo jackioh replay < match.json` prints the hash
+(equal to `finalHash` for a finished match) and every refused action with its reason, and `cargo jackioh
+think --file match.json --at K` shows the position after K actions. An id found in neither
+`matches` nor `duos_matches`, and a finished match whose log the retention purge took (R1285000), exit 1
+and name the id. A live actor that folded a log out of order rewinds its match, as the text-ordered read of
 `match_actions` did before `store::contract`'s `reads_a_log_of_ten_or_more_actions_back_in_seq_order`.
 
 The file keeps the catalog version the match was played on (`catalogVersion`), and `replay` and `think`
 fold it under that version's catalog (R767000); a version this build neither is nor carries exits 1 as
 `earlier_patch`, so fold it with a build of that version. Without the key, the match folds under this
-build's catalog, not the one it was played on. A co-op match (`(co-op)` in the title) exports from
-`duos_matches`, its catalog version inside `options`, and `cargo jackioh replay < match.json` prints its
-`duos_hash` and `refusedAt`, the index of the log action its fold refused:
-
-```sql
-select jsonb_build_object(
-  'options', m.options || jsonb_build_object('seed', m.seed),
-  'log', (select jsonb_agg(a.action order by a.seq) from public.duos_match_actions a where a.match_id = m.id))::text
-from public.duos_matches m where m.id = '<match id>';
-```
+build's catalog, not the one it was played on. A co-op match (`(co-op)` in the title) is exported by the
+same command from `duos_matches` as `{options, log}`, its catalog version inside `options`, and
+`cargo jackioh replay` prints its `duos_hash` and `refusedAt`, the index of the log action its fold refused.
 
 ## Alerts
 

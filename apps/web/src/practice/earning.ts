@@ -5,7 +5,7 @@
 import { CATALOG_VERSION } from "@jackioh/cards";
 
 import type { QuestPaid, TrackGain } from "../economy/xp.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { PracticeSeedRequest } from "../net/practice.ts";
 import { presetById } from "./decks.ts";
 import { randomDeckLean, type PracticeStartConfig } from "./protocol.ts";
@@ -72,7 +72,7 @@ export function earningText(earning: PracticeEarning): string {
     case "pending":
       return t("Checking this game on the server…");
     case "paid": {
-      const paid = t("+{jlore} Jlore, +{xp} XP", { jlore: earning.jlore, xp: earning.xp });
+      const paid = t("+{jlore} Jlore, +{xp} XP", { jlore: formatNumber(earning.jlore), xp: formatNumber(earning.xp) });
       // R1483000: what was paid stays in the line; the cap's holdback follows it.
       return earning.jloreCapped ? `${paid} · ${t("Daily Jlore reached")}` : paid;
     }
