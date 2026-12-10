@@ -42254,6 +42254,10 @@
       "6430": {
         "at": "2026-12-10T22:23:30Z",
         "why": "Confirmed on main: the lobby checks each member pair one at a time (lobby/mod.rs:256-260, 270-274, 920-929) with only single-pair blocks_between in the store (store.rs:2852, pg.rs:8139), untouched by #6396/#6387, so batch it into one query with identical refusals and a round-trip count test."
+      },
+      "6431": {
+        "at": "2026-12-10T22:23:35Z",
+        "why": "Confirmed on main: stats counts UTF-16 units while saying bytes (stats.rs:3586-3594) and client-errors counts reserialized JSON bytes (client_errors.rs:51) under unchanged caps, so unify on one documented byte-closest measure and fix the label with boundary tests for ASCII and multibyte bodies."
       }
     },
     "auto_approved": [
