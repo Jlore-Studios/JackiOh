@@ -15575,6 +15575,13 @@
     "6388": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T16:20:46Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No line of the rule holds: no engine or AI change, no migration (the `order by` and its index stay as they are), and about 12 files in the server and one web page, which is one endpoint with a call site rather than a design several crates must agree on."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
