@@ -41789,7 +41789,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6413": {
+        "at": "2026-12-10T20:58:36Z",
+        "why": "Confirmed on main: stats.tsx:2125/:2282 print {card.games} bare next to the Sets table's grouped formatNumber(row.games) (:2491), and the same holds for Players :2626-2630, CreatedPanel :271, RunningPanel :369, CardStatsBlock {stat.games}, showcase.ts recordLine and Collector (1040). No open PR does this."
+      }
+    },
     "auto_approved": [
       "2026-12-09T19:21:57Z",
       "2026-12-09T19:21:57Z",
