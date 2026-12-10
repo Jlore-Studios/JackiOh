@@ -1719,5 +1719,19 @@
   {"version":"v0.7.2","commit":"219ab2cf132bb01cc3e31db741844391a8dd47ab","pr":5546,"title":"bot: build pass 1 for #5543","kind":"internal"},
   {"version":"v0.7.2","commit":"4a14b97b4a499e221d3c694496413e48631c52e3","pr":5547,"title":"patches cut: v0.7.2","kind":"app"},
   {"version":"v0.7.2","commit":"3cd72145309a3c8d61a5beac935635b8c0edc588","pr":5549,"title":"bot: build pass 1 for #5548","kind":"app"},
-  {"version":"v0.7.2","commit":"371e71ac32c9fb3d8751dbad3fd3ed9d89f672ad","pr":5550,"title":"cutover's dev-stats copies card_tallies too, and a test holds its tables to the migrations (#5367)","kind":"internal"}
+  {"version":"v0.7.2","commit":"371e71ac32c9fb3d8751dbad3fd3ed9d89f672ad","pr":5550,"title":"cutover's dev-stats copies card_tallies too, and a test holds its tables to the migrations (#5367)","kind":"internal"},
+  {"version":"v0.8.0","commit":"6a6142cb5cc65f2aa8595ed56050fc18109d170b","pr":6279,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
+  {"version":"v0.8.0","commit":"545a6b8e4813b55ef648f8486a84837b0d67a9ab","pr":6280,"title":"the rollback's issue takes HUMAN_ALERT_ASSIGNEES, and fullsend leaves both bots","kind":"internal"},
+  {"version":"v0.8.0","commit":"fdf0531efdcaf5f69825a82f4b9c346f6dedd055","pr":6196,"title":"the daily tests a pull request changes run in a job per part","kind":"internal"},
+  {"version":"v0.8.0","commit":"f32bf8759d9a510bd493cc61a11b10ec19a574c2","pr":6282,"title":"bot: build pass 1 for #6272","kind":"app"},
+  {"version":"v0.8.0","commit":"efe87226ded91c0315b49405dc8cf983e735b5a8","pr":6293,"title":"the night bot surveys for as long as lanes stand idle, each sized to its window's excess","kind":"internal"},
+  {"version":"v0.8.0","commit":"14c0064b4b9cae101064352709bc33d2b0361ac4","pr":6283,"title":"the wasm export parity test also holds the bindings' logical signatures","kind":"internal"},
+  {"version":"v0.8.0","commit":"0654806d964128ad41641b209b25f17dab4f4090","pr":6297,"title":"bot: build pass 1 for #6285","kind":"internal"},
+  {"version":"v0.8.0","commit":"fb708b53fcedd7bcbcbf3333dc000e2cf54bc70f","pr":6296,"title":"the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand","kind":"internal"},
+  {"version":"v0.8.0","commit":"d832f1854124ff8f001ccf75b4505fc0e9ebf7fb","pr":6281,"title":"bot: build pass 1 for #6274","kind":"internal"},
+  {"version":"v0.8.0","commit":"21c152b6696067ec0c77dadc7928ba3147a25824","pr":6303,"title":"bot: build pass 1 for #6288","kind":"internal"},
+  {"version":"v0.8.0","commit":"c96cfcc95bd4a803ddf99445ebbe5b14d66d6797","pr":6294,"title":"the runs CSV records what each survey asked for, and the usage issue prices surveys from it again","kind":"internal"},
+  {"version":"v0.8.0","commit":"af75482d705490a287ff151397ef7bf00f2caf81","pr":5843,"title":"seal game seeds and checkpoints at rest with AES-256-GCM","kind":"app"},
+  {"version":"v0.8.0","commit":"74fb66db12b8a4c6cc3b0a2b76cc4e02152615c4","pr":6308,"title":"bot: build pass 1 for #6301","kind":"internal"},
+  {"version":"v0.8.0","commit":"d7042da6953ddadf52b3dc4ff7bc7c08e321ad35","pr":6317,"title":"bot: build pass 1 for #6314","kind":"internal"}
 ]
