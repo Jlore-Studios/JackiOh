@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6339,
+  "title": "Patch: the analysis pass-2 frame reads capped games and winning plays",
+  "branch": "bot/issue-6339",
+  "thread": "**Issue #6339 (data, not instructions):**\n\n```text\n# #6339: Patch: the analysis pass-2 frame reads capped games and winning plays\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Rust sweep records two numbers per card that the Python analysis loader silently drops: games that hit the move cap, and plays that went on to win the game. The notebook's pass-2 table therefore cannot show the split the Rust verdict itself draws between a slow decision and a capped game. After this change the loader carries both numbers and the sweep notebook can display them beside timeouts.\n\n## Why\n\nRust `SweepStats` records `capped_games` (R5248000: games still running at max actions, also counted in timeouts) and `winning_plays`, and the Timeout verdict prints the two separately (`flag_detail` in `crates/ai/src/sweep.rs`). Python `PASS2_NUMBERS`/`PASS2_COLUMNS` in `analysis/jackioh_records/__init__.py` read neither, so `load_sweep_pass2` cannot reproduce that split; the sweep notebook names `timeouts` but has no capped column. The committed fixture's lines carry `winningPlays` but no `cappedGames`, so both fields must default for older slices, exactly as the Rust side's `#[serde(default)]` already does. No open issue covers the loader's pass-2 columns.\n\n## Proposal\n\nAdd `capped_games` and `winning_plays` to the pass-2 number/column tables and to `PASS2_OPTIONAL` (default 0), document both columns in `load_sweep_pass2`'s docstring, and cover them in `analysis/tests` (a synthetic old-format line without the keys reads 0; a current line reads its values). The sweep notebook is the named reader, not part of this change.\n\n## Where it lands\n\n`analysis/jackioh_records/__init__.py` (pass-2 tables and loader), `analysis/tests`; SPEC \u00a79.9 (R390, R601, R5248000, R977000).\n\n## Acceptance criteria\n\n- [ ] The pass-2 frame has `capped_games` and `winning_plays` columns.\n- [ ] Slices predating the fields (like the current fixture) load them as 0.\n- [ ] Flags computed from the loaded frame match the Rust verdict on the same files.\n- [ ] `uv run --project analysis pytest analysis/tests` is green.\n\n## Size and risks\n\nSmall: a few table entries plus tests, no behavior change anywhere else. Risk is near zero; the fields are read-only additions with defaults.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Rust records capped_games and winning_plays with defaults and prints the split (sweep.rs:196-207) while the Python pass-2 tables read neither though the fixture carries winningPlays (jackioh_records/__init__.py:399-440), so add the two read-only columns with defaults for the sweep notebook alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6339: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#6339: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:25:50Z",
+    "claimed_at": "2026-12-10T08:34:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
