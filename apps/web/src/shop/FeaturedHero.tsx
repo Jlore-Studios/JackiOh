@@ -11,7 +11,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   getPacks,
   getWallet,
@@ -156,7 +156,7 @@ export default function FeaturedHero({
           {packName(featured)}
         </p>
         <p className="storefront-hero__price" data-testid={featuredHeroTestid.price}>
-          {t("{price} Jlore", { price: info.price })}
+          {t("{price} Jlore", { price: formatNumber(info.price) })}
         </p>
         <div className="account-actions">
           <button
@@ -175,7 +175,7 @@ export default function FeaturedHero({
         </div>
         {short > 0 ? (
           <p className="notice" data-testid={featuredHeroTestid.shortfall}>
-            {t("Short by {shortfall} Jlore", { shortfall: short })}
+            {t("Short by {shortfall} Jlore", { shortfall: formatNumber(short) })}
           </p>
         ) : null}
       </div>

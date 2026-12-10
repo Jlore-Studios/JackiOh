@@ -171,8 +171,9 @@ function goToMatch(matchId: string): void {
 
 /**
  * R2092000: this seat's Play again offer and the two seats' status, read every SERIES_POLL_SECONDS
- * while the result is up, as Rematch.tsx reads the rematch's. The state lives above the panel, so
- * the #1755 fold keeps it; a new path remounts the route (`<Gated key={path}>`).
+ * while the result is up, and on while this seat's replay of it is open (#6331), as Rematch.tsx
+ * reads the rematch's. The state lives above the panel, so the #1755 fold keeps it; a new path
+ * remounts the route (`<Gated key={path}>`).
  */
 function usePlayAgain(matchId: string, reading: boolean): DuosPlayAgain {
   const [status, setStatus] = useState<DuosAgainStatus | null>(null);
@@ -245,7 +246,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const lookup = useCatalogLookup();
   // #965: the result panel's replay is open. Held above the early returns, which a hook may not follow.
   const [watching, setWatching] = useState(false);
-  const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null && !watching);
+  const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null);
 
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
   // shared Cypress commands read (`cy.keepMulligans` waits on it), and a duel move's dispatch.

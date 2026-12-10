@@ -23,6 +23,7 @@ import type { RunAction, RunContent, RunFile, RunSetup, RunState, RunStats, RunU
 
 import { t } from "../i18n/i18n.ts";
 import type { StatusLine } from "../statusLine.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
@@ -777,7 +778,7 @@ function buyNextLevel(): StatusLine | null {
   const { unlocks, embers } = from.progress;
   const cost = runLevelCost(unlocks.level);
   if (cost === null) return { say: () => t("Your starting deck is at its top level.") };
-  if (embers < cost) return { say: () => t("You need {cost} Embers to raise your starting deck.", { cost: String(cost) }) };
+  if (embers < cost) return { say: () => t("You need {cost} Embers to raise your starting deck.", { cost: formatNumber(cost) }) };
   const next: Core = {
     ...from,
     notice: null,

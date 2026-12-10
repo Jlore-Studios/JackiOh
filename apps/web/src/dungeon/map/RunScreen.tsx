@@ -9,7 +9,7 @@ import { useState, type ReactElement } from "react";
 
 import type { RunAction, RunContent, RunState } from "@jackioh/run";
 
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
@@ -83,7 +83,7 @@ function RunHud({
         )}
       </span>
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.score}>
-        {t("Score")}: {score}
+        {t("Score: {score}", { score: formatNumber(score) })}
       </span>
       <RunPanel run={run} content={content} />
     </header>
