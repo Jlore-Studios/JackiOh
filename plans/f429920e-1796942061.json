@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6428,
+  "title": "Patch: a co-op seat whose teammate drops sees how long until the AI plays for them, as the 1v1 board counts down a reconnecting opponent",
+  "branch": "bot/issue-6428",
+  "thread": "**Issue #6428 (data, not instructions):**\n\n```text\n# #6428: Patch: a co-op seat whose teammate drops sees how long until the AI plays for them, as the 1v1 board counts down a reconnecting opponent\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a co-op game, if your teammate's connection drops, the server gives them 60 seconds to come back before the AI takes over their seat. Today the teammate strip just says \"Disconnected\" until the AI steps in, and only then says the AI is playing for them. You have no idea whether to wait a few seconds or to plan for the AI. The 1v1 board already shows \"Opponent reconnecting\" with seconds counting down, and the server already sends the co-op client the same deadline. Once this is built, the teammate strip reads something like \"Disconnected: the AI plays for them in 0:42\", counts down, and switches to the existing \"the AI is playing for them\" line when the time is up. The countdown disappears if the teammate comes back.\n\n## Why\n\n- \u00a79.5 (`spec/09-architecture/9.5-matchmaking-lifecycle.md:8`): \"the grace countdown is stored on the match so both clients show it\". \u00a713.8 puts a co-op disconnect on that same grace (`DISCONNECT_GRACE_SECONDS`, 60 s), and R3731002 gives every person in a 2v2 \"a disconnect grace from the start\" and has the clock frame carry it.\n- The server sends it to the teammate on purpose. `crates/shared/src/host/duos.rs:1095-1103` (`on_disconnected`) starts the grace, then pushes the teammate both a teammate frame and a clock frame. `push_clock` (`:905-918`) puts each seat's grace deadline into that frame.\n- The client parses it and throws it away. `apps/web/src/duos/socket.ts:63-70` types `graceDeadlines`, `:139-150` parses it and `:349` stores it in the snapshot. Nothing else in `apps/web/src` reads it. `useRoundLeft` and `RoundClock` (`duos/DuosRoute.tsx:77-116`) read only `roundDeadline`. The teammate strip's link carries only `{ connected, aiPlaying }` (`duos/LifeStrip.tsx:126`) and prints a bare `t(\"Disconnected\")` (`:168-171`).\n- The 1v1 board does it: `routes/match.tsx:478-481` takes each seat's grace from the clock frame, and `game/Clock.tsx:335-348` (`GraceLine`) draws \"Opponent reconnecting\" with its seconds.\n- The co-op code already treats the grace as something a player sees. The wake probe's comment (`duos/socket.ts:285`) exists \"so a tab switch never flashes the teammate's disconnect grace\". The leave dialog tells the player who leaves \"After {seconds} seconds the AI plays your seat\" (`duos/DuosRoute.tsx:463-465`), but the teammate left behind is never told when.\n\n## Proposal\n\n1. Carry the teammate's grace into the strip. In `DuosRoute.tsx`, read `clock.graceDeadlines[teammateOf(seat)]` (`duos/seats.ts:20`) and turn it into milliseconds left with `remainingMs` (`game/net.ts:47`), re-read on the `DUOS_CLOCK_TICK_MS` interval as `useRoundLeft` does. Hand it to the board through the chrome context beside `teammate` (`:347-348`), for example as a `graceMs` field on the link.\n2. In `TeammateStrip` (`duos/LifeStrip.tsx:168-171`): while the teammate is disconnected, the AI is not yet playing and the grace has time left, print \"Disconnected: the AI plays for them in {time}\" with the 1v1 clock's `formatClock`. Otherwise print the two lines it prints today.\n3. Add the new sentences to `i18n/zh-CN.json`; `i18n.test.ts` already requires an entry.\n4. Record the decision in a ruling note in the issue's block, with a proving `it(\"R<N> \u2026\")`, since \u00a79.5 says \"both clients\" for 1v1. The co-op table shows the teammate's grace on the teammate strip. It does not show an enemy person's grace in a 2v2, because the server pushes a disconnect's clock frame to the teammate alone (`duos.rs:1103`), so an enemy's count would arrive late or not at all.\n\n## Where it lands\n\n- `apps/web/src/duos/DuosRoute.tsx`, `duos/LifeStrip.tsx`, `duos/context.ts` (the link's type), `i18n/zh-CN.json`\n- Tests: `duos/DuosBoard.test.tsx` (the teammate strip) and/or `duos/DuosRoute.test.tsx` (a clock frame with a teammate grace)\n- SPEC \u00a79.5, \u00a713.8, R3731002; a new ruling note `spec/rulings/R<N>.md` and its paragraph in `spec/pending/<N>.md`\n\n## Acceptance criteria\n\n- [ ] With a teammate frame `{ connected: false, aiPlaying: false }` and a clock frame holding the teammate's grace 42 s out, the teammate strip reads the countdown with 42 seconds, and a later tick shows fewer (a test that fails on `main`).\n- [ ] With `aiPlaying: true`, the strip reads \"Disconnected: the AI is playing for them\" and no countdown.\n- [ ] With the teammate connected, or no grace in the frame, the strip shows no countdown and no \"Disconnected\".\n- [ ] Only the teammate's own seat key is read: a grace for the local seat or an enemy seat in the frame draws nothing on the teammate strip.\n- [ ] The new sentences have `zh-CN.json` entries (`i18n.test.ts` green).\n- [ ] `cargo jackioh spec check` passes with the new ruling and its proving test. `pnpm --dir apps/web test src/duos/`, `typecheck` and `eslint` pass.\n\n## Size and risks\n\nSmall to medium: client only, about four source files plus tests, a dictionary entry and one ruling note. The server and the shared host already send everything needed. Risks: the open PR #6392 (display-only clocks pause while the tab is hidden) may touch `useRoundLeft`'s ticking. If it lands first, the new countdown should tick the way it leaves the round clock. A countdown that reads the frame's `now` against its `receivedAt` (as `remainingMs` does) cannot drift with the tab's wall clock.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: duos.rs:1100-1103 starts the grace and pushes the teammate a clock frame, socket.ts:349 stores graceDeadlines, and nothing reads it: the strip prints a bare Disconnected (LifeStrip.tsx:170). \u00a79.5 says both clients show the grace countdown. Keep it to the teammate's seat key only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6428: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:22:51Z",
+    "claimed_at": "2026-12-10T22:35:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
