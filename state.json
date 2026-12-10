@@ -11180,11 +11180,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-10T03:19:46Z",
+        "at": "2026-12-10T03:35:56Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Engine rules: the fix changes the resolution loop in crates/engine/src/ (summon.rs fill_board and zones.rs)"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Engine rules: the fix changes Fill the board's backrow placement in crates/engine/src/effects/summon.rs and zones.rs"
       },
       "failures": 0,
       "forced": false,
