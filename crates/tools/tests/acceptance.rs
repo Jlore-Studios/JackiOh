@@ -1,4 +1,4 @@
-//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/README.md §6) that no crate's own
+//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/SURFACE.md §0) that no crate's own
 //! tests held, read off the repository itself, and the later ones beside them:
 //!
 //!  - V2: the pure crates (engine, cards, ai, run, shared) link nothing but serde, serde_json, indexmap
@@ -26,6 +26,8 @@
 //!    calls `register_all();` on the line above a `scenario(` (#2930);
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
 //!    does not list;
+//!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
+//!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
 //!    of constants together have one row per `pub const` of `crates/run/src/config.rs`, and
 //!    `spec/README.md` maps both notes (#4584);
@@ -49,6 +51,9 @@
 //!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
+//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
+//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -56,7 +61,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use jackioh_engine::wire::SHIPPED_SETS;
+use jackioh_engine::wire::{SHIPPED_SETS, SetName};
 use serde_json::Value;
 
 fn repo() -> PathBuf {
@@ -247,8 +252,11 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
     "crates/cards/tests/cross/radiant_stats.rs",
-    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720) and
-    // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33).
+    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720),
+    // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
+    // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
+    // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
+    // names (#6149).
     "crates/tools/tests/acceptance.rs",
 ];
 
@@ -332,6 +340,56 @@ fn v23_the_scan_finds_each_reader() {
     let text = "a\nreadFileSync(join(HERE, \"SPEC.md\"), \"utf8\")\nconst X: &str = include_str!(\"../x.md\");\nfs::read_to_string(\"notes.json\")\n";
     assert_eq!(markdown_reads(text).len(), 2);
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
+}
+
+/// The comment tag of a skill #6043 removed. Its meaning lived only in that skill's Markdown, so the six
+/// comments that carried it now say their ceiling in plain words, and no source names the tag again
+/// (CLAUDE.md rule 15: a word no check holds is copied, not understood). Spelled in two parts so this
+/// file is not the one place it is left.
+const RETIRED_COMMENT_TAG: &str = concat!("maxi", "-tail");
+
+/// The lines of `text` that name the retired tag, in any letter case.
+fn retired_tag_lines(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| line.to_lowercase().contains(RETIRED_COMMENT_TAG))
+        .map(|(at, _)| at + 1)
+        .collect()
+}
+
+#[test]
+fn no_source_carries_the_removed_skills_comment_tag() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in ["apps", "crates", "e2e"] {
+        sources(&root.join(dir), &mut files);
+    }
+    let mut tagged: Vec<String> = Vec::new();
+    for file in &files {
+        let relative = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let Ok(text) = fs::read_to_string(file) else {
+            continue;
+        };
+        for line in retired_tag_lines(&text) {
+            tagged.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(
+        tagged.is_empty(),
+        "a comment carries the tag of the skill #6043 removed; say what the shortcut does not cover in plain words: {tagged:?}"
+    );
+}
+
+#[test]
+fn the_removed_tag_scan_finds_each_tagged_line() {
+    let shouted = RETIRED_COMMENT_TAG.to_uppercase();
+    let tagged = format!("fn a() {{}}\n// {RETIRED_COMMENT_TAG}: one page\n//! {shouted}: a counter\n");
+    assert_eq!(retired_tag_lines(&tagged), [2, 3]);
+    assert!(retired_tag_lines("// One page, GitHub's largest, is read.\n").is_empty());
 }
 
 /// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
@@ -425,6 +483,140 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     assert!(says_repeats_but_draws_unique(
         "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
     ));
+}
+
+/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
+    "stinkyscape_plus_plus",
+    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+)];
+
+/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
+/// cell, the Engine cell, links (`[[R64]]`).
+fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
+    note.lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let key = *cells.get(1)?;
+            let prefix = match key.parse::<u32>() {
+                Ok(number) => format!("c{number:03}_"),
+                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            };
+            let engine = cells.get(cells.len().checked_sub(2)?)?;
+            let ids = engine
+                .split("[[R")
+                .skip(1)
+                .filter_map(|rest| rest.split_once("]]").map(|(id, _)| format!("R{id}")))
+                .collect();
+            Some((prefix, ids))
+        })
+        .collect()
+}
+
+/// Whether `header` names `id` whole: `R64` in "(R64)", never in "R640" or "SR64".
+fn cites(header: &str, id: &str) -> bool {
+    header.match_indices(id).any(|(at, _)| {
+        let before = header[..at].chars().next_back();
+        let after = header[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|next| next.is_ascii_digit())
+    })
+}
+
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
+fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+    let rows = row_rulings(note);
+    let mut gaps = Vec::new();
+    for (prefix, ids) in &rows {
+        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
+            gaps.push(format!("row {prefix}: no script"));
+            continue;
+        };
+        let header = text
+            .lines()
+            .take_while(|line| line.starts_with("//!"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        for id in ids.iter().filter(|id| !cites(&header, id)) {
+            gaps.push(format!("{name}: its header cites no {id}"));
+        }
+    }
+    for (name, text) in scripts {
+        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+            gaps.push(format!("{name}: no row"));
+        }
+        for (index, line) in text.lines().enumerate() {
+            let item = line
+                .trim_start()
+                .strip_prefix("fn b")
+                .and_then(|rest| rest.split_once('_'));
+            if item
+                .is_some_and(|(digits, _)| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+            {
+                gaps.push(format!("{name}:{}: a test named for a build item", index + 1));
+            }
+        }
+    }
+    gaps
+}
+
+#[test]
+fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
+    let root = repo();
+    for (set, note) in ROW_AUDITED_SETS {
+        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().to_string())
+            .filter(|name| name.ends_with(".rs") && name != "mod.rs")
+            .map(|name| {
+                let text = fs::read_to_string(dir.join(&name)).unwrap_or_default();
+                (name, text)
+            })
+            .collect();
+        scripts.sort();
+        assert!(!scripts.is_empty(), "no scripts in {set}");
+        let gaps = row_audit_gaps(&note_text, &scripts);
+        assert!(
+            gaps.is_empty(),
+            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            gaps.join("\n")
+        );
+    }
+}
+
+#[test]
+fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
+    let note = "| # | Name | Engine |\n| --- | --- | --- |\n| 1 | A | Activate ([[R384]]) into a zone ([[R64]]). |\n| T-water | W | Bounce ([[R692]]). |\n";
+    let script = |header: &str| format!("{header}\n\nfn r64_lands() {{}}\n");
+    let c001 = script("//! SPEC §8.15 S++ #1 A (R384, R64).");
+    let water = script("//! SPEC §8.15 S++ T-water Water (R692).");
+    let scripts = |c001: &str, water_name: &str| {
+        vec![
+            ("c001_a.rs".to_string(), c001.to_string()),
+            (water_name.to_string(), water.clone()),
+        ]
+    };
+    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        vec!["c001_a.rs: its header cites no R64".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(
+            note,
+            &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
+        ),
+        vec!["c001_a.rs:5: a test named for a build item".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        vec![
+            "row t_water.: no script".to_string(),
+            "t_ice.rs: no row".to_string()
+        ]
+    );
 }
 
 #[test]
@@ -737,7 +929,10 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards_lib",
             "rust_cards",
             "rust_server",
-            "rust_tools_wasm"
+            "rust_tools_wasm",
+            // On for every diff past the skip list (#6039).
+            "jackioh_build",
+            "jackioh_checks"
         ]
     );
     for name in ["e2e", "web", "db_deploy", "rust_ai_slow", "clippy"] {
@@ -3443,6 +3638,86 @@ fn preview_no_test_previews_only_sets_that_ship() {
         stale.is_empty(),
         "a preview of sets that all ship opens nothing (R1420): delete it, or keep only the sets `SHIPPED_SETS` does not list: {stale:?}"
     );
+}
+
+/// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
+/// not name yet, whose brief is still its plan.
+const SET_BRIEFS: &[(&str, &[SetName])] = &[
+    ("classic-sets.md", &[SetName::Classic, SetName::ClassicPlus]),
+    ("meditative-set.md", &[SetName::Meditative]),
+    ("meditative-plus-set.md", &[SetName::MeditativePlus]),
+    ("stinkyscape-set.md", &[SetName::Stinkyscape]),
+    ("training-grounds-set.md", &[SetName::TrainingGrounds]),
+    ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
+    ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
+    ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
+    ("vainglorious-set.md", &[]),
+];
+
+/// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
+const BRIEF_SUFFIXES: [&str; 2] = ["-set.md", "-sets.md"];
+
+/// #6054: what the banner of a brief says while its set is a plan, and may not say once the set ships.
+const PLAN_BANNERS: [&str; 2] = ["proposal", "plan of record"];
+
+/// #6054: the lines from a brief's top its title, date and banner are in.
+const BRIEF_BANNER_LINES: usize = 10;
+
+/// The phrases of `PLAN_BANNERS` in `text`'s first `BRIEF_BANNER_LINES` lines, in any case.
+fn plan_banners(text: &str) -> Vec<&'static str> {
+    let top: Vec<&str> = text.lines().take(BRIEF_BANNER_LINES).collect();
+    let top = top.join("\n").to_lowercase();
+    PLAN_BANNERS
+        .into_iter()
+        .filter(|phrase| top.contains(phrase))
+        .collect()
+}
+
+#[test]
+fn briefs_a_shipped_sets_brief_does_not_read_as_a_plan() {
+    let docs = repo().join("docs");
+    let mut on_disk: Vec<String> = fs::read_dir(&docs)
+        .unwrap_or_else(|error| panic!("{}: {error}", docs.display()))
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| BRIEF_SUFFIXES.iter().any(|suffix| name.ends_with(suffix)))
+        .collect();
+    on_disk.sort();
+    let mut listed: Vec<String> = SET_BRIEFS.iter().map(|(name, _)| (*name).to_string()).collect();
+    listed.sort();
+    assert_eq!(
+        on_disk, listed,
+        "docs/'s set briefs and `SET_BRIEFS` (add the brief and its sets)"
+    );
+    let mut stale = Vec::new();
+    for (name, sets) in SET_BRIEFS {
+        if sets.is_empty() || !sets.iter().all(|set| SHIPPED_SETS.contains(set)) {
+            continue;
+        }
+        let text = fs::read_to_string(docs.join(name)).unwrap_or_else(|error| panic!("docs/{name}: {error}"));
+        for phrase in plan_banners(&text) {
+            stale.push(format!("docs/{name}: \"{phrase}\""));
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "a brief whose set shipped says in its first {BRIEF_BANNER_LINES} lines that it is a plan; its banner says the set shipped, in which version, and that spec/ is the source of its rules (#6054): {stale:?}"
+    );
+}
+
+#[test]
+fn briefs_the_scan_finds_each_old_banner_and_passes_the_shipped_one() {
+    let proposal = "# Classic and Classic+\n\n2026-09-30\n\n> **Status: a proposal, not the spec.** SPEC.md is still the only source of rules.\n";
+    assert_eq!(plan_banners(proposal), ["proposal"]);
+    let plan = "# Meditative\n\n2026-10-08\n\n> **Status: the brief, and the Plan of Record.** SPEC is still the only source of rules.\n";
+    assert_eq!(plan_banners(plan), ["plan of record"]);
+    let title = "# Stinkyscape++: the plan of record\n\n> A proposal.\n";
+    assert_eq!(plan_banners(title), ["proposal", "plan of record"]);
+    let shipped = "# Meditative\n\n2026-10-08\n\n> **Meditative shipped in v0.3.0.** `spec/` is the source of its rules.\n";
+    assert_eq!(plan_banners(shipped), Vec::<&str>::new());
+    // Past the banner the brief is the build's record, which may quote what it was.
+    let below = format!("{}the plan of record\n", "line\n".repeat(BRIEF_BANNER_LINES));
+    assert_eq!(plan_banners(&below), Vec::<&str>::new());
 }
 
 #[test]

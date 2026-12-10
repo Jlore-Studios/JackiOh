@@ -243,8 +243,12 @@ another seed.
   strengths unevenly since 2026-10-28 is the new AI itself: generation 14 retired the learned evaluation
   (R4159000), Felinors vs Humans joined the AI's decks (R5223002), and the evaluation changes R5413000,
   R5436000, R5455000, R5460000, R5678000 and R5745000 landed.
-- **Stinkyscape++ is still gated from the AI's decks (R5677000), so a later run follows once its wave 2
-  lifts the gate.** This run does not replace that one.
+- **Stinkyscape++ was already in this run's games, and lifting its gate calls for no new run.** Calibration
+  deals every game through `deal_random_deck` (`crates/server/src/actor/engine.rs`), whose All Random deal
+  passes an empty `gated_sets` and an empty `banned` list (R258): it draws from every shipped set, with no
+  gate and no shadow ban. The AI's own deck gate (`AI_DECK_GATED_SETS`, R5677000) never applied to it, so
+  this run's games dealt Stinkyscape++ while that gate still held it. The gate has since gone (#5976);
+  that changed nothing calibration deals, so this run's rows stand and no later run is owed for it.
 - **`bot-calibrate-live` is still not run, and stays a person's step.**
 
 ### The skill miss (issue #2214)

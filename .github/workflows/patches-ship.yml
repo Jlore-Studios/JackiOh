@@ -88,12 +88,27 @@ permissions:
 
 jobs:
   ship:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *') }}
     name: promote pending fragments
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *' }}
     runs-on: ubuntu-latest
-    # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
-    timeout-minutes: 20
+    # A release build of the CLI first (the cache holds its dependencies, not the crates themselves),
+    # and room for one wait of up to an hour for a rate limit's reset (scripts/patches-ship.sh, #6163).
+    timeout-minutes: 90
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -126,8 +141,7 @@ jobs:
           [ "$EVENT" = schedule ] && mode=production
           [ "$FORCE" = true ] && mode=force
           if [ -z "$mode" ]; then
-            mode=$(gh pr list --state open --base main --json headRefName,body \
-              --jq '[.[] | select(.headRefName | startswith("patches/ship-")) | (.body // "") | capture("<!-- patches-cut: (?<mode>production|force) -->") | .mode] | first // empty')
+            mode=$(bash scripts/patches-ship.sh cut-mode)
           fi
           if [ -z "$mode" ]; then
             echo "No cut on this run."
@@ -141,67 +155,13 @@ jobs:
             cargo jackioh patches cut | tee "$RUNNER_TEMP/cut.log"
           fi
 
+      # scripts/patches-ship.sh is the logic (read its header): it waits out a rate limit once, and a
+      # second ship from the same commit of main pushes nothing it pushed already (#6163).
       - name: open the promotion pull request
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           CUT_MODE: ${{ steps.cut.outputs.mode }}
-        run: |
-          set -euo pipefail
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "Nothing pending and nothing to cut; no promotion to open."
-            exit 0
-          fi
-
-          versions=$(sed -n 's/^patches ship: shipped //p' "$RUNNER_TEMP/ship.log" | paste -sd, - | sed 's/,/, /g')
-          cut=""
-          if [ -f "$RUNNER_TEMP/cut.log" ]; then
-            cut=$(sed -n 's/^patches cut: cut \([^,]*\),.*/\1/p' "$RUNNER_TEMP/cut.log")
-          fi
-          if [ -n "$versions" ] && [ -n "$cut" ]; then
-            title="patches ship: $versions; patches cut: $cut"
-          elif [ -n "$cut" ]; then
-            title="patches cut: $cut"
-          else
-            title="patches ship: $versions"
-          fi
-          head=$(git rev-parse HEAD)
-          branch="patches/ship-$(git rev-parse --short HEAD)${cut:+-cut}"
-          # GraphQL's viewer, not REST's `gh api user`: the bot's token runs out of REST calls for
-          # hours at a time, which stopped two promotions here (#3714), while GraphQL keeps its own
-          # limit and `gh pr create`, `gh pr merge` and `gh pr list` below spend it already.
-          who=$(gh api graphql -f query='{viewer{login databaseId}}' --jq '.data.viewer | "\(.login) \(.databaseId)"')
-          login=${who% *}
-          id=${who#* }
-
-          git checkout -b "$branch"
-          git add -A
-          git -c user.name="$login" -c user.email="$id+$login@users.noreply.github.com" \
-            commit -q -m "$title" \
-            -m "Promotes the pending fragments on main at $head (R646) and cuts the day's patch when one is due (R3944000): snapshots, patches.json, shipped.json, index.json and CATALOG_VERSION."
-          git push -u origin "$branch"
-
-          cut_line=""
-          if [ -n "$cut" ]; then
-            cut_line="\`patches cut\` rolled the micros since the newest major or patch into **$cut**, the day's patch (R3944000): their versions in its \`includes\`, their notes merged, the newest one's snapshot. <!-- patches-cut: $CUT_MODE -->"
-          fi
-          body=$(printf '%s\n' \
-            "Promotes the card patches pending on main at $head (SPEC R646): ${versions:-none}${cut:+, and the daily patch $cut}." \
-            "" \
-            "\`patches ship\` appended the patches in ship order, each snapshot the patch before it with the cards its fragment claims (R1280000), recorded \`shipped.json\`, deleted the fragments and bumped \`CATALOG_VERSION\`. Opened by \`.github/workflows/patches-ship.yml\`; it merges itself once CI passes." \
-            "" \
-            "$cut_line")
-          url=$(gh pr create --base main --head "$branch" --title "$title" --body "$body")
-          gh pr merge "$url" --auto --squash
-
-          # Older promotions still open shipped a subset of what this one ships.
-          gh pr list --state open --base main --json number,headRefName \
-            --jq '.[] | select(.headRefName | startswith("patches/ship-")) | "\(.number) \(.headRefName)"' |
-            while read -r number ref; do
-              [ "$ref" = "$branch" ] && continue
-              gh pr close "$number" --delete-branch --comment "Superseded by $url, which ships everything this one did from a newer main."
-            done
-          echo "### $title" >> "$GITHUB_STEP_SUMMARY"
-          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/patches-ship.sh open
 
       # R1280000: a refused promotion leaves every pending patch unshipped and the catalog version where
       # it was, so it opens one issue (or comments on the one open) with the run, queued for the night
@@ -209,17 +169,28 @@ jobs:
       # that failed in any other step (`ship` passed or never ran) is no refusal: #3714's `ship` shipped
       # and then the bot's token ran out of GitHub API calls at `gh api user`, yet its issue read as a
       # refusal and went to the night bot, which can neither read a run's log nor start a workflow.
-      # That issue says so and goes to people (`human`, as cf-spend.yml's does).
+      # That issue says so and goes to people (`human`, as cf-spend.yml's does), assigned when it
+      # opens to the logins HUMAN_ALERT_ASSIGNEES lists (#6078): #3872 waited 7.3 days and #5711 4.8
+      # with nobody named. A refused BOT_GITHUB_TOKEN reports nothing here: its check opened the issue
+      # titled for it (#6012), and that was #5711's cause (its checkout was refused 2026-12-03 to
+      # 12-06). #3872 held two, both in `open the promotion pull request` and both able to come back:
+      # on 2026-11-13 the promotion had opened and closing the one it superseded failed
+      # (`gh pr close`, deleting its branch: HTTP 403, the bot's REST rate limit, #3714's again), and on
+      # 2026-11-20 `git push` was rejected because a ship from the same commit of main had pushed
+      # `patches/ship-<sha>` already.
       - name: report a refused promotion
-        if: failure()
+        if: failure() && steps.token.outputs.refused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHIP: ${{ steps.ship.outcome }}
           CUT: ${{ steps.cut.outcome }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
         run: |
           set -euo pipefail
+          people=false
           if [ "$CUT" = failure ]; then
             title="patches cut refused to cut the day's patch"
             body=$(printf '%s\n' \
@@ -241,20 +212,31 @@ jobs:
               "" \
               "Once that cause is gone, run this workflow again (Actions -> patches ship -> Run workflow) and close this issue. The night bot can neither read a run's log nor start a workflow, so this is a person's.")
             labels=(--label "human" --label "priority:high")
+            people=true
           fi
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body" "${labels[@]}"
+            url=$(gh issue create --repo "$REPO" --title "$title" --body "$body" "${labels[@]}")
+            echo "opened $url"
+            [ "$people" = true ] || exit 0
+            # One login at a time: a refused one leaves the issue and the others' assignment.
+            : "${ASSIGNEES:=}"
+            for who in ${ASSIGNEES//,/ }; do
+              gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" ||
+                echo "::warning::could not assign $who to $url"
+            done
+            [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           fi
 
   # The threads of the patches this push shipped, retitled with their versions. A push that shipped
   # nothing (a fragment's own merge) changes nothing. The workflow's token: an edit made with it
   # starts no workflow, and nothing fires on a title edit anyway.
   retitle:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'push') }}
     name: retitle what shipped
-    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -283,9 +265,21 @@ jobs:
   # it is on its way or already ran; a log it named is escalated again in an issue of its own, and left
   # to a person once LOG_ESCALATIONS issues have named it. A pull request still running
   # its checks, or green and only waiting to merge, is left alone.
+  #
+  # What the seven alerts of 2026-11-08 to 2026-12-08 were, read from their threads (#6078). None
+  # cleared by waiting: each promotion had a check red on the history it shipped, which nothing runs
+  # again. Five (#3917, #4272, #4321, #5339, #5461) were closed by the fix the night bot built because
+  # the alert queued it, 2.2 to 3.3 hours after it fired; a longer STUCK_AFTER_SECONDS would have moved
+  # each fix later by as much and spared no alert, so the delay stays. The other two (#3921, #5472)
+  # were noise, and the two that waited on a person, 19.3 and 1.6 hours: their promotions (#3919,
+  # #5464) opened while the alert before theirs was still open, so their checks ran without its fix
+  # (#3918, #5469), and they turned 2 hours old after it closed, when nothing was left to build. Such
+  # a promotion gets no issue now: it is shipped again from the newer main, as one an issue named is.
+  # bot/go/tests/human_alert_test.go replays the seven.
   watch:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && ((github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run') }}
     name: escalate a stuck promotion or log
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -301,6 +295,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # How long a promotion or a log may stay open before a red check on it is an alert. A healthy
+          # one merges itself well inside it, and no alert of the seven above came early: all seven
+          # were still red when a fix or a person reached them.
           STUCK_AFTER_SECONDS: "7200"
           # How many issues may name one stuck log before it is left to a person: each closed with its
           # entries still off main opens the next.
@@ -311,7 +308,8 @@ jobs:
           TECHNICAL: crates/cards/patches/technical.json
         run: |
           set -euo pipefail
-          now=$(date -u +%s)
+          # NOW is the tests': the replay of the seven alerts runs this at each one's own hour.
+          now=${NOW:-$(date -u +%s)}
           nl=$'\n'
           main=$(gh api "repos/$REPO/commits/main" --jq .sha)
           # The commits a ref's technical log holds, sorted for `comm`.
@@ -367,10 +365,22 @@ jobs:
               # Whole, so #18's marker is not found in #1832's.
               marker="<!-- stuck #$number -->"
               issues=$(gh issue list --repo "$REPO" --state all --search "in:title \"$TITLE\"" --limit 50 \
-                --json number,title,state,body,comments \
+                --json number,title,state,body,comments,closedAt \
                 --jq "[.[] | select(.title == \"$TITLE\")]")
               open=$(jq -r '[.[] | select(.state == "OPEN")][0].number // empty' <<<"$issues")
               named=$(jq -r --arg marker "$marker" '[.[] | select(((.body // "") | contains($marker)) or ([.comments[].body // ""] | any(contains($marker))))] | length' <<<"$issues")
+
+              # A promotion no issue names, opened before the last stuck issue closed, ran its checks
+              # without that issue's fix: what is red on it may be what was just fixed, and an issue for
+              # it would have nothing to build (#3921 and #5472 each waited on a person to say so). It
+              # is shipped again from the newer main below, as a named one is, and the promotion that
+              # supersedes it opens after the fix, so a check still red there is an alert (#6078).
+              before_fix=""
+              fixed=$(jq -r '[.[] | select(.state == "CLOSED" and .closedAt != null)] | max_by(.closedAt) | select(. != null) | "\(.number) \(.closedAt)"' <<<"$issues")
+              if [ "$kind" = ship ] && [ "$named" -eq 0 ] && [ -z "$open" ] && [ -n "$fixed" ] && [ "$base" != "$main" ] &&
+                [ "$(date -u -d "$created" +%s)" -lt "$(date -u -d "${fixed#* }" +%s)" ]; then
+                before_fix="#${fixed%% *}"
+              fi
 
               # A log every issue naming it closed with its commits still off main (its entries were left
               # out of that fix, as #2395's were of #2402's) is escalated again in an issue of its own.
@@ -378,7 +388,7 @@ jobs:
               if [ "$kind" = log ] && [ "$named" -gt 0 ] && [ -z "$open" ] && [ "$named" -lt "$LOG_ESCALATIONS" ]; then
                 again="An earlier issue named this pull request and closed with these commits still off main, so this is escalation $((named + 1)) of $LOG_ESCALATIONS. Land this pull request's own entries, not only another log's."
               fi
-              if [ "$named" -eq 0 ] || [ -n "$again" ]; then
+              if { [ "$named" -eq 0 ] && [ -z "$before_fix" ]; } || [ -n "$again" ]; then
                 if [ "$kind" = log ]; then
                   note=$(printf '%s\n' \
                     "$marker" \
@@ -435,14 +445,16 @@ jobs:
                 echo "#$number: stuck, its issue closed, but main has not moved since it shipped"
                 continue
               fi
+              why="its issue closed"
+              [ -z "$before_fix" ] || why="it opened before $before_fix closed, so its checks ran without that fix"
               # Once per main: a ship refused there (its own issue above) is not dispatched again on
               # every CI run until main moves.
               active=$(gh run list --repo "$REPO" --workflow patches-ship.yml --event workflow_dispatch --limit 20 \
                 --json status,headSha | jq --arg main "$main" '[.[] | select(.status != "completed" or .headSha == $main)] | length')
               if [ "$active" -gt 0 ]; then
-                echo "#$number: stuck, its issue closed; a ship from main at $main is on its way or already ran"
+                echo "#$number: stuck, $why; a ship from main at $main is on its way or already ran"
                 continue
               fi
               gh workflow run patches-ship.yml --repo "$REPO" --ref main
-              echo "#$number: stuck, its issue closed; shipping again from main at $main"
+              echo "#$number: stuck, $why; shipping again from main at $main"
             done

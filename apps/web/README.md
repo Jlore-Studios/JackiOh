@@ -59,7 +59,7 @@ The logo is `public/brand`: the mark (two fanned cards, a gold J), the wordmark 
 the stacked logo and the mark alone each on the tavern's wood, and opaque app icons, as SVGs, which a screen shows (smaller, and sharp at any size). Their PNGs are in
 the repository's `photos/logo`, which no build reads. `scripts/brand-logo.py` draws them all, outlining
 the wordmark from the self-hosted Alegreya, so no SVG needs a font; run it by hand and commit what it
-writes. The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
+writes. The share image `public/og.png` is rebuilt by the repository's `scripts/og-image.mjs` (`node scripts/og-image.mjs`), by hand, and needs Chrome (`google-chrome` on `PATH`). The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
 at 1x, so an `feDropShadow` blurred the whole mark on a phone (the wood variants' grain and glow, which
 no screen shows, still use filters).
 
@@ -1108,7 +1108,8 @@ lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbi
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
 lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast: a friend's `lobbyInvite`, Open or
-                         Dismiss (R3730005)
+                         Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000), and a
+                         `lobbyInviteGone` drops a non-member's (R5476000)
 lobby/seats.ts           the seats a lobby view shows, whether Start may light, a seat's deck words
 lobby/inviteRefusal.ts   R3874000: a friend's refused invite from the Friends page or drawer, said once on its lobby's screen
 duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' own HP and pools, a

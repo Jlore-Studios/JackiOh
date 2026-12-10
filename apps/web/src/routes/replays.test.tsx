@@ -223,7 +223,7 @@ describe("R768000 /replays", () => {
     signIn();
     serveSteps();
     const gone = listing({ matchId: "m-2", opponent: { profileId: "", username: "" }, mode: null, result: "loss" });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), gone], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), gone], nextBefore: null });
     renderRoute(memorySaveStore());
 
     const first = await screen.findByTestId(replaysTestid.online("m-1"));
@@ -251,7 +251,7 @@ describe("R768000 /replays", () => {
     signIn();
     const viewer = steps[0]?.view.viewer ?? "p1";
     serveSteps(viewer === "p1" ? { p1: "gary", p2: "shredder" } : { p1: "shredder", p2: "gary" });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
     const row = await screen.findByTestId(replaysTestid.online("m-1"));
     fireEvent.click(within(row).getByRole("button", { name: "Watch" }));
@@ -263,7 +263,7 @@ describe("R768000 /replays", () => {
     signIn();
     serveSteps();
     const gone = listing({ matchId: "m-2", opponent: { profileId: "", username: "" }, mode: null, result: "loss" });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), gone], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), gone], nextBefore: null });
     renderRoute(memorySaveStore());
 
     for (const [matchId, name] of [
@@ -300,14 +300,14 @@ describe("R768000 /replays", () => {
   it("R768000 shows older online games a page at a time", async () => {
     signIn();
     vi.mocked(getReplays)
-      .mockResolvedValueOnce({ replays: [listing()], nextOffset: 1 })
-      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextOffset: null });
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
+      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
     renderRoute(memorySaveStore());
 
     await screen.findByTestId(replaysTestid.online("m-1"));
     fireEvent.click(screen.getByTestId(replaysTestid.more));
     expect(await screen.findByTestId(replaysTestid.online("m-older"))).toBeInTheDocument();
-    expect(getReplays).toHaveBeenLastCalledWith(TOKEN, 1);
+    expect(getReplays).toHaveBeenLastCalledWith(TOKEN, "0_m-1");
     expect(screen.getByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
     expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
   });
@@ -315,9 +315,9 @@ describe("R768000 /replays", () => {
   it("R768000 a page of older games that fails keeps the list and its button, says why, and the button tries again", async () => {
     signIn();
     vi.mocked(getReplays)
-      .mockResolvedValueOnce({ replays: [listing()], nextOffset: 1 })
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
       .mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")))
-      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextOffset: null });
+      .mockResolvedValueOnce({ replays: [listing({ matchId: "m-older" })], nextBefore: null });
     renderRoute(memorySaveStore());
     await screen.findByTestId(replaysTestid.online("m-1"));
     fireEvent.click(screen.getByTestId(replaysTestid.more));
@@ -333,7 +333,7 @@ describe("R768000 /replays", () => {
     expect(await screen.findByTestId(replaysTestid.online("m-older"))).toBeInTheDocument();
     expect(screen.getByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
     expect(getReplays).toHaveBeenCalledTimes(3);
-    expect(getReplays).toHaveBeenLastCalledWith(TOKEN, 1);
+    expect(getReplays).toHaveBeenLastCalledWith(TOKEN, "0_m-1");
     expect(screen.queryByTestId(replaysTestid.moreFailed)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId(replaysTestid.more)).toBeNull();
@@ -343,7 +343,7 @@ describe("R768000 /replays", () => {
     await setLocale("zh-CN");
     signIn();
     vi.mocked(getReplays)
-      .mockResolvedValueOnce({ replays: [listing()], nextOffset: 1 })
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: "0_m-1" })
       .mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
     renderRoute(memorySaveStore());
     await screen.findByTestId(replaysTestid.online("m-1"));
@@ -367,7 +367,7 @@ describe("R768000 /replays", () => {
 
   it("R768000 says why a game cannot be shown and keeps its Watch button off", async () => {
     signIn();
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing({ unavailable: "earlier_patch" })], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing({ unavailable: "earlier_patch" })], nextBefore: null });
     renderRoute(memorySaveStore());
 
     const row = await screen.findByTestId(replaysTestid.online("m-1"));
@@ -394,7 +394,7 @@ describe("R768000 /replays", () => {
 
   it("R2108000 signed in with no online game kept, the empty state offers Find a match", async () => {
     signIn();
-    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });
     renderRoute(memorySaveStore());
     const root = expectEmptyState(await screen.findByTestId(replaysTestid.noOnline));
     const link = within(root).getByText("Find a match");
@@ -430,7 +430,7 @@ describe("R4619000 Back closes a replay open on /replays", () => {
     arriveFromPlay();
     signIn();
     serveSteps();
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
     const row = await screen.findByTestId(replaysTestid.online("m-1"));
     fireEvent.click(within(row).getByRole("button", { name: "Watch" }));
@@ -455,7 +455,7 @@ describe("R4619000 Back closes a replay open on /replays", () => {
 describe("R970000 /replays and the consent screen", () => {
   it("R970000 an account that owes the terms sees the practice half, and its online half only once it agrees", async () => {
     signIn({ termsOwed: true });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     vi.mocked(postConsent).mockImplementation(() => {
       signIn();
       return Promise.resolve({ ageCheckOwed: false, termsOwed: false });
@@ -487,7 +487,7 @@ describe("R970000 /replays and the consent screen", () => {
 
   it("R970000 an account that owes nothing is not asked", async () => {
     signIn({ termsOwed: false });
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
     expect(await screen.findByTestId(replaysTestid.online("m-1"))).toBeInTheDocument();
     expect(screen.queryByTestId(replaysTestid.consent)).toBeNull();
@@ -571,7 +571,7 @@ describe("R1141000 Download JSON", () => {
   it("R1141000 an online row saves the server's steps and the match id, never the opponent's account", async () => {
     signIn();
     serveSteps();
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
     const row = await screen.findByTestId(replaysTestid.online("m-1"));
     expect(within(row).getByRole("button", { name: "Watch" }).previousElementSibling).toBe(
@@ -603,7 +603,7 @@ describe("R1141000 Download JSON", () => {
 
   it("R1141000 a row this build cannot show offers no download", async () => {
     signIn();
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing({ unavailable: "rules_changed" })], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing({ unavailable: "rules_changed" })], nextBefore: null });
     renderRoute(memorySaveStore());
     await screen.findByTestId(replaysTestid.online("m-1"));
     expect(screen.queryByTestId(replaysTestid.download("online-m-1"))).toBeNull();
@@ -612,7 +612,7 @@ describe("R1141000 Download JSON", () => {
   it("R1141000 a page that cannot be had saves nothing and says why on the row", async () => {
     signIn();
     vi.mocked(getReplaySteps).mockRejectedValueOnce(new ApiRequestError(410, { code: "gone", message: "purged" }));
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
     const row = await screen.findByTestId(replaysTestid.online("m-1"));
     fireEvent.click(screen.getByTestId(replaysTestid.download("online-m-1")));
@@ -883,7 +883,7 @@ describe("#1568 Try again on /replays", () => {
     signIn();
     vi.mocked(getReplays)
       .mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")))
-      .mockResolvedValueOnce({ replays: [listing()], nextOffset: null });
+      .mockResolvedValueOnce({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
 
     const alert = await screen.findByRole("alert");
@@ -902,7 +902,7 @@ describe("#1691 Try again on /replays' account read", () => {
   it("#1691 an account that could not be read offers Try again, which lists the online games", async () => {
     signIn();
     vi.mocked(getMe).mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
-    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextOffset: null });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
     renderRoute(memorySaveStore());
 
     expect(await screen.findByTestId(replaysTestid.accountError)).toHaveTextContent(API_UNREACHABLE_MESSAGE);

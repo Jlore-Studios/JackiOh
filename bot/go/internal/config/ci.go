@@ -17,8 +17,9 @@ import "strings"
 var CIRed = []string{"failure", "timed_out"}
 
 // CINeeded are the CI jobs a required check needs that are named after none: `changes`, which
-// every check needs, and `e2e component`, which `e2e smoke` needs.
-var CINeeded = []string{"what the change touches", "e2e component"}
+// every check needs, the runner gate's `gate` (`runner gate (N jobs)`, #6038), which every heavy
+// piece needs, and `e2e component`, which `e2e smoke` needs.
+var CINeeded = []string{"what the change touches", "runner gate", "e2e component"}
 
 // RequiredJob is whether a CI job named `name` counts as a required check of `required`: its own
 // job, one it gathers (`rust (test engine)`), or a job of `CINeeded`.

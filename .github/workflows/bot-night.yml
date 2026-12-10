@@ -91,9 +91,10 @@ env:
 
 jobs:
   gate:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!inputs.plan_ref) }}
     name: gate
     # A run the status loop started with its plan needs no gate and no plan (#1455).
-    if: ${{ !inputs.plan_ref }}
     runs-on: ubuntu-latest
     timeout-minutes: 20     # no step waits any more (the quiet wait is retired): reads and a peek
     permissions:
@@ -185,9 +186,10 @@ jobs:
         run: harness quiet
 
   plan:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (needs.gate.outputs.go == 'true')
     name: plan
     needs: gate
-    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # One plan at a time, across every run: claims and the lanes stay consistent. A plan that
@@ -239,6 +241,14 @@ jobs:
         if: steps.halt.outputs.halted != 'true'
         uses: ./.github/actions/harness
 
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        if: steps.halt.outputs.halted != 'true'
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+
       - name: Plan
         id: plan
         if: steps.halt.outputs.halted != 'true'
@@ -284,11 +294,12 @@ jobs:
           overwrite: true
 
   work:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action))) }}
     name: work
     needs: plan
     # After the plan job, or with no gate and no plan job in a run the status loop started with its
     # plan (`plan_ref`, #1455).
-    if: ${{ !cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
     # The subscription's runner (providers.json `runs_on`). On the machine the CLIs, Node, pnpm,
     # each user's Rust and Python are installed already, and a login there never leaves it.
     runs-on: ${{ inputs.plan_ref && inputs.runs_on || needs.plan.outputs.runs_on || 'ubuntu-latest' }}
@@ -319,6 +330,22 @@ jobs:
         if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}
         run: git -C "$GITHUB_WORKSPACE" worktree prune 2>/dev/null || true
 
+      # The checkout below fetches, and prunes, the default branch alone (#6049), so on the machine
+      # the last jobs' other `origin/<branch>` refs would stay: a branch since deleted on GitHub would
+      # still read as there after the harness's own fetch of it failed, and nothing fetched would
+      # ever be collected. Every remote-tracking ref but the default branch's goes first (and
+      # `origin/HEAD`, which points at it: deleted through, it would take the branch's ref with it);
+      # the harness fetches again, by name, each one it reads.
+      - name: Forget the last job's branches
+        if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}
+        env:
+          DEFAULT_REF: refs/remotes/origin/${{ github.event.repository.default_branch || 'main' }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" for-each-ref --format='%(refname)' refs/remotes/origin 2>/dev/null \
+            | grep -Fxv -e "$DEFAULT_REF" -e refs/remotes/origin/HEAD \
+            | sed 's/^/delete /' \
+            | git -C "$GITHUB_WORKSPACE" update-ref --no-deref --stdin 2>/dev/null || true
+
       # On the machine, the job's temporary files go in RUNNER_TEMP, which is emptied when the
       # job ends, not in the /tmp every subscription's jobs share (bot/archive/aws-machine/README.md, Disk).
       # Its Rust builds keep no incremental cache and no debug info: each job builds in a fresh
@@ -335,11 +362,21 @@ jobs:
             echo "CARGO_PROFILE_TEST_DEBUG=0"
           } >> "$GITHUB_ENV"
 
+      # The default branch alone, with all of its history, and all of its tree (#6049). `fetch-depth:
+      # 0` also fetches every other branch and every tag, which was the step's time (128 branches and
+      # 201 tags took 2:25 of 2:27 in run 47989833978), and no run reads them from here: the harness
+      # fetches by name each ref it reads (the item's branch, its tree's branch and parked branches,
+      # `bot/wip/<n>`, the other open pull requests' heads, `_bot-usage`), and nothing reads a tag.
+      # The action has no "all of one branch": its depth is git's `--depth`, and 2147483647 is the
+      # depth git itself sends for `--unshallow`, which the server answers with the whole history
+      # and no shallow commit. Deliver's ancestry checks read that history. No `filter: blob:none`
+      # and no sparse checkout: the blobs were the other branches', and a partial tree puts the
+      # worktrees and the checks at risk for a second.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
+          fetch-depth: 2147483647
           persist-credentials: false
 
       # On GitHub's runners and the machines alike: the machine builds or restores it the same way.
@@ -506,9 +543,10 @@ jobs:
 
   # Not for a run the status loop started (`plan_ref`): the loop delivers that itself (#1537).
   deliver:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
     name: deliver
     needs: [plan, work]
-    if: ${{ always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -517,14 +555,24 @@ jobs:
       pull-requests: write
       actions: write         # start the next run; run CI again after a CI fix's local pass
     steps:
+      # The default branch alone with all of its history, as work's checkout (#6049): deliver's
+      # ancestry checks read the history, and it fetches the item's branch and every other ref it
+      # reads by name.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
+          fetch-depth: 2147483647
           persist-credentials: false
 
       - uses: ./.github/actions/harness
+
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
       - name: Fetch the plan
         uses: actions/download-artifact@v4

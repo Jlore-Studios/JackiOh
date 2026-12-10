@@ -180,6 +180,25 @@ mod tests {
         }
 
         #[test]
+        fn r3569007_the_opponents_exile_counts_nothing() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let exile: Vec<&str> = std::iter::repeat_n(FILLER, 8).collect();
+                let mut s = scenario(json!({
+                    "seed": format!("animosity-deck-enemy-exile-{radiant}"),
+                    "p1": {
+                        "hand": [FILLER],
+                        "library": [FILLER, FILLER, { "def": ID, "radiant": radiant }, FILLER],
+                    },
+                    "p2": { "hand": [FILLER], "library": filler(4), "exile": exile },
+                }));
+                s.end_turn();
+                assert!(in_library(&s), "radiant {radiant}: p2's eight exiled cards cast nothing");
+                assert!(added(&s).is_empty(), "radiant {radiant}");
+            }
+        }
+
+        #[test]
         fn r3569007_radiant_cast_from_the_deck_adds_a_radiant_terminus_card() {
             let s = deck_board("animosity-deck-radiant", true, 7);
             assert!(!in_library(&s));

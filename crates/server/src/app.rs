@@ -56,8 +56,9 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
-    /// R2092000's co-op Play again offers.
-    pub duos_again_offers: crate::duos::again::DuosAgainOffers,
+    /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
+    /// onto its own task ([[R6244000]]).
+    pub duos_again_offers: Arc<crate::duos::again::DuosAgainOffers>,
     /// R1523000: the seat ledger, one game per profile; `serve` boots it before the port opens.
     pub seats: crate::seats::Seats,
     /// SPEC S7: the friend requests' and chat's own allowances (B43, B53).
@@ -581,6 +582,12 @@ pub static ROUTES: &[Route] = &[
         "/api/matches/:matchId/series",
         AuthLevel::Active,
         h!(api::series::match_series),
+    ),
+    (
+        "POST",
+        "/api/runs/finished",
+        AuthLevel::Active,
+        h!(crate::runs::post_finished),
     ),
     (
         "GET",
@@ -1253,7 +1260,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
-        duos_again_offers: crate::duos::again::DuosAgainOffers::default(),
+        duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),
         social: crate::social::Social::default(),
         client_errors: Default::default(),

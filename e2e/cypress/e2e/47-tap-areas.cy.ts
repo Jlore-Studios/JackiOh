@@ -154,7 +154,7 @@ const HISTORY_REPLAYS = {
     portraits: { p1: "gary", p2: "timmy" },
     opponent: { profileId: "p2", username: "Grape#12" },
   })),
-  nextOffset: null,
+  nextBefore: null,
 };
 /** The measure's own probe: this much narrower than the minimum and taller, its ::before no height and this far past each side. */
 const PROBE_PX = 14;

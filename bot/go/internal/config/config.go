@@ -131,11 +131,13 @@ var own = []labelDef{
 	{"suggestion", "d4c5f9", "An improvement the night bot suggests; add bot:build to have it built"},
 	{"cross-review", "0052cc", "A night bot pull request waiting for its final audit (a review run)"},
 	{"needs-plan", "1d76db", "Queued for the night bot: a model of its tier plans it first, into the description"},
+	{"plan-first", "1d76db", "A person reads its plan before the night bot builds it: take this off to have it built"},
 	{"planned", "0075ca", "It has a plan: in its description, which the builder starts from"},
 	{"stuck", "d93f0b", "It failed every review round it had: a comment says why, for a person to review"},
 	{"merging", "0e8a16", "Approved, with auto-merge on: the night bot's pull request is in CI or the merge queue"},
 	{"waiting", "c5def5", "The night bot holds it for the subscription that owns it until that can start again: see its comment"},
 	{"waiting-turn", "c2e0c6", "Approved: the night bot's draft waits for an overlapping pull request ahead of it to merge first"},
+	{"main-red", "f9d0c4", "Red only where main is red too: the night bot holds its CI fix until main is green"},
 }
 
 // modeLabelDefs are the labels of the modes (`identity.MODES`), and of a parent whose sub-issues
@@ -356,6 +358,12 @@ var LabelWaiting = LabelPrefix + "waiting"
 // the same subscription and model (`plan.TakeTurn`).
 var LabelWaitingTurn = LabelPrefix + "waiting-turn"
 
+// LabelMainRed is a bot pull request held because every job it is red on is red on `main` too, at the
+// same step (#6048): no CI fix is queued and no model run starts until those jobs go green there
+// (`events.LiftMainHolds`). Its own label, beside the others: `LabelWaiting` says an item waits for a
+// subscription, and this one waits for `main`.
+var LabelMainRed = LabelPrefix + "main-red"
+
 // LabelTracking is the type label of a tracker, the production countdown and the status issues
 // (#2748): the bot never queues, plans, builds, splits or adopts it (`queue.IsHuman`).
 var LabelTracking string = "tracking"
@@ -519,6 +527,23 @@ type Gate struct {
 	// Machine: runs in a model job on the bot's machine too; `false` leaves it to the pull request's
 	// CI (the machine's two vCPUs are shared by every job on it, GitHub's runners are not).
 	Machine bool
+	// Scope: the gate runs only for what the change turns on (`gates.ForChange`, #6045): a line of
+	// scripts/ci-scope.sh's output (`clippy`, `web`) runs it when that line is on; `rust` runs its
+	// command once for each group of .github/ci/rust-test.toml whose `rust_<group>` line is on,
+	// `{group}` in `run` being the group's `test`, all inside `timeout_minutes`. Empty runs it always.
+	Scope string
+	// Skip is set by `gates.ForChange` on a scoped gate the change leaves off: it is recorded as
+	// skipped and passing, never run. Never read from the config.
+	Skip string
+	// Parts is set by `gates.ForChange` on a `rust` gate: the commands it runs, in order, one a
+	// group. Never read from the config.
+	Parts []GatePart
+}
+
+// GatePart is one command of a gate that runs in parts: a group's name and its command.
+type GatePart struct {
+	Name string
+	Run  string
 }
 
 func NewGate(name, run string, timeoutMinutes int) *Gate {
@@ -634,6 +659,12 @@ type Config struct {
 	OwnReviewRun bool
 	// OwnReviewReserveMinutes: how long the lane stays reserved for that review run (30 when left out).
 	OwnReviewReserveMinutes int
+	// PlanAndBuild: one run plans and builds when the same lane will build (#6046; `plan.go`). Off: a
+	// planning run, then a build in a fresh session.
+	PlanAndBuild bool
+	// CallTimeouts: the calls whose limit is their own and not CallTimeoutMinutes, the limit of every
+	// other (`call_timeout_minutes`, `CallLimitKeys`). Read both through `CallTimeout` (#6086).
+	CallTimeouts map[string]int
 	// UsageHistory: the status loop records every subscription's usage over time on the usage branch
 	// (#2749, `usage.go`, `internal/usage`).
 	UsageHistory bool

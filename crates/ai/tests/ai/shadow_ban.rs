@@ -2122,7 +2122,7 @@ mod drawn_games_r186 {
     }
 }
 
-// V12 (docs/v0.3.0/README.md §6): the table at cutover
+// V12 (docs/v0.3.0/SURFACE.md §0): the table at cutover
 
 const GENERATION_JSON: &str = include_str!("../../generation.json");
 

@@ -231,7 +231,7 @@ func TestEvac_NothingIsCancelledWhileTheQueueStillHoldsIt(t *testing.T) {
 }
 
 // A held bot pull request (a stop, a person's label) is taken out all the same, but gets no fix;
-// another bot's is left to that bot.
+// another bot's is left to that bot. Each still carries the build's record, its one comment (#6042).
 func TestEvac_AHeldPullRequestOrAnotherBotsLeavesTheQueueWithNoFix(t *testing.T) {
 	w := newEvacWorld()
 	flowUpdateItem(w.ctx, 9, pyjson.New("stop_requested", true))
@@ -240,7 +240,9 @@ func TestEvac_AHeldPullRequestOrAnotherBotsLeavesTheQueueWithNoFix(t *testing.T)
 		"took it out of the merge queue and stopped the rest of the build; out of the merge queue, and held, " +
 		"so left alone"})
 	assertEqual(t, w.gh.LabelNames(9), setOf(config.LabelPR))
-	assertEqual(t, w.gh.BotComments(9), []string{})
+	assertEqual(t, len(w.gh.BotComments(9)), 1)
+	assertIn(t, "<!-- queue-build 77 -->\n", w.gh.BotComments(9)[0])
+	assertIn(t, "`e2e smoke (1/2)` kept no failing test.", w.gh.BotComments(9)[0])
 
 	other := newEvacWorld()
 	squishy := config.Others[0]
@@ -251,7 +253,8 @@ func TestEvac_AHeldPullRequestOrAnotherBotsLeavesTheQueueWithNoFix(t *testing.T)
 		"(run 80); took it out of the merge queue and stopped the rest of the build; Squishy's, whose CI event " +
 		"of the build answers it"})
 	assertEqual(t, other.gh.Cancels, []any{80})
-	assertEqual(t, other.gh.BotComments(12), []string{})
+	assertEqual(t, len(other.gh.BotComments(12)), 1)
+	assertIn(t, "<!-- queue-build 80 -->\n", other.gh.BotComments(12)[0])
 }
 
 // One process looks, the runner gate's (the night bot's): Squishy's sweep skips it. Every sweep

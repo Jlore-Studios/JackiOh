@@ -62,7 +62,8 @@
 # Every 30 seconds the loop also ticks the runner gate (bot/go/internal/cigate, bot/README.md "The
 # runner gate"): a pull request's CI, `main`'s and the super run wait in the `ci-runners`
 # environment, holding no runner, and the bot's account, its one required reviewer, approves them
-# once they have a slot: only six CI and CD runs go at once, the merge queue's builds and the deploys
+# once the gate's budget has room: the CI and CD runs going hold at most 45 jobs (#6038), counted from
+# each run's `gate` job, and a run of six jobs or fewer never waits; the merge queue's builds and the deploys
 # first (they never wait), then staging's and production's checks, then `main`'s CI, then pull
 # requests'. Each sweep ticks it too, bot-commands' scheduled one among them, so
 # while this loop is down CI still starts, at the sweep's pace.
@@ -96,6 +97,8 @@ env:
 
 jobs:
   refresh:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: refresh
     runs-on: ubuntu-latest
     timeout-minutes: 345
@@ -112,6 +115,13 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/harness
+
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
       - name: Sweep every five minutes, and rewrite the status issue every two, its runners every one
         working-directory: bot
@@ -144,9 +154,10 @@ jobs:
             --runners-every "${RUNNERS_EVERY_SECONDS}" \
             --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"
 
-      # Not after a cancellation, so a person can stop the loop.
+      # Not after a cancellation, so a person can stop the loop, nor after a refused BOT_GITHUB_TOKEN,
+      # which would start a loop that fails at once, again and again: the hourly schedule tries again.
       - name: Start the next loop
-        if: success() || failure()
+        if: (success() || failure()) && steps.token.outputs.refused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

@@ -84,6 +84,13 @@ mod tests {
             s.attack(ranged.as_str(), ID);
             let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
             assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Ranged attacker reached it");
+            // A Flying attacker reaches it too.
+            let mut s = on_field(radiant, json!(["stand-in (0) 9/9 Flying"]));
+            s.end_turn();
+            let flier = s.unit_at(P2, 1).id;
+            s.attack(flier.as_str(), ID);
+            let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
+            assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Flying attacker reached it");
         }
     }
 

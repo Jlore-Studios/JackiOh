@@ -286,9 +286,30 @@ mod tests {
             s.end_turn();
             s.play(PLAGUE_NUKE, json!({}));
             assert!(s.state().result.is_none());
+            // R5888002: 13/13s shrink to M #94's base 10/10s.
             for lane in 1..=5 {
                 assert_eq!(s.unit_at(P1, lane).def_id, SHRINKING_FELINOR);
+                s.expect_stats(s.unit_at(P1, lane), json!({ "attack": 10, "health": 10 }));
             }
+        }
+
+        #[test]
+        fn r5260000_you_lose_once_the_last_of_the_radiant_fill_s_chain_dies() {
+            let mut s = meowed(
+                true,
+                json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]),
+            );
+            s.end_turn();
+            // 13/13s to 10/10s, 7/7s, 4/4s and 1/1s (R5888002): each death summons the next.
+            for _ in 0..4 {
+                nuke_and_pass(&mut s);
+            }
+            assert!(s.state().result.is_none());
+            assert_eq!(board(&s), vec![Some((SHRINKING_FELINOR.to_string(), false)); 5]);
+            // The 1/1s summon nothing: the last one's death loses p1 the game.
+            s.play(PLAGUE_NUKE, json!({}));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2);
         }
     }
 

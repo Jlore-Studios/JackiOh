@@ -1,8 +1,9 @@
 //! SPEC §8.12 S+ #15 Hull Repairer mk2 (R1420, R3535000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
-//! it fuses into it (R1086), which then takes the End-of-turn trigger (R1852000). The heal is `heal`
-//! with `toFull` (as C #19 Midrange Menace's); the Radiant face then `buff`s its health alone, which
-//! raises current and maximum health together (as S+ #47 Plastanium's), in the text's order.
+//! it fuses into it (R1086), which then takes the End-of-turn trigger, the host a Starship Piece only if it
+//! was one (R1852001). The heal is `heal` with `toFull` (as C #19 Midrange Menace's); the Radiant face then
+//! `buff`s its health alone, which raises current and maximum health together (as S+ #47 Plastanium's), in
+//! the text's order.
 
 use jackioh_engine::prelude::*;
 
@@ -52,15 +53,35 @@ mod tests {
     }
 
     fn equipped(radiant: bool) -> (Scenario, String) {
+        equipped_onto(radiant, radiant)
+    }
+
+    fn equipped_onto(piece: bool, host: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s015-equip",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [{ "def": HOST, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [{ "def": ID, "radiant": piece }], "field": [{ "def": HOST, "radiant": host }], "mana": 10 }),
             json!({ "field": [ENEMY] }),
         );
         let host = s.unit_at(P1, 1).id;
         crate::give_equip(&mut s, ID);
         s.play(ID, json!({ "zone": 1, "equip": true }));
         (s, host)
+    }
+
+    /// R469, R4334000: the Equip fuse passes no Radiant mark, so the piece runs its host's face, whichever
+    /// face the piece itself was: a Radiant piece on a base host gains no max health, a base piece on a
+    /// Radiant host gains 2.
+    #[test]
+    fn r4334000_an_equipped_piece_runs_its_hosts_face() {
+        crate::register_all();
+        for (piece, host_face, gain) in [(true, false, 0), (false, true, MAX_HEALTH_GAIN)] {
+            let (mut s, host) = equipped_onto(piece, host_face);
+            let max = s.stats(host.as_str()).max_health;
+            s.card_mut(host.as_str()).damage = 20;
+            s.end_turn();
+            let max = max + gain;
+            s.expect_stats(host.as_str(), json!({ "health": max, "maxHealth": max }));
+        }
     }
 
     mod base {

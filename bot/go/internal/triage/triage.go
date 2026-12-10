@@ -77,14 +77,13 @@ var Convention = regexp.MustCompile(`^Patch(?: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*)
 
 // AutomatedPull matches the titles tools give the pull requests they open, which the title check
 // passes as they are: `patches ship: v0.3.1`, `patches cut: v0.6.3` (#3944), `patches log:
-// abc1234..def5678` (#1370), `Promote main to production: 28 commit(s) up to 6d44be2` and a
-// training lane's `AI gen 8 (improve): …` (the lanes are retired, #4701; #4702 removes `promote`).
+// abc1234..def5678` (#1370) and `Promote main to production: 28 commit(s) up to 6d44be2`. The
+// retired training lanes' own form (#4701, #4702) fails now (#6053).
 var AutomatedPull = regexp.MustCompile(
 	`^(?:patches ship: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*(?:, v\p{Nd}+\.\p{Nd}+\.\p{Nd}+[a-z]*)*(?:; patches cut: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+)?$` +
 		`|patches cut: v\p{Nd}+\.\p{Nd}+\.\p{Nd}+$` +
 		`|patches log: [0-9a-f]{7,40}\.\.[0-9a-f]{7,40}$` +
-		`|Promote main to production: \p{Nd}+ commit\(s\) up to [0-9a-f]{7,40}$` +
-		`|AI gen \p{Nd}+ \((?:improve|unban|learn)\): ` + py.ReNotS + `)`)
+		`|Promote main to production: \p{Nd}+ commit\(s\) up to [0-9a-f]{7,40}$)`)
 
 var Revert = regexp.MustCompile(`^Revert "(.+)"$`)
 

@@ -81,4 +81,38 @@ mod tests {
             assert_eq!(printed(&new.def_id), cost + 2);
         }
     }
+
+    #[test]
+    fn r1081000_a_unit_standing_in_the_backrow_is_transformed_and_a_field_spell_is_not() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "spacersi-backrow",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": ["core-008"],
+                    "backrow": [MANA_WELL],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": ["core-008"], "library": filler(4) },
+            }));
+            let standing = s.unit_at(P1, 1).id;
+            let cost = printed(&s.card(&standing).def_id);
+            crate::stand_in_backrow(&mut s, &standing, 2);
+            let well = s.backrow(P1, 1).expect("setup: p1's Mana Well").id;
+            s.play(ID, json!({ "zone": 3 }));
+            let step = if radiant { 2 } else { 1 };
+            let new = s.backrow(P1, 2).expect("a Unit stands in the backrow");
+            assert_ne!(new.id, standing, "radiant {radiant}: replaced in place");
+            assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}");
+            assert_eq!(card_type_of(s.state(), &new), CardType::Unit);
+            // "Your other Units" holds no Field Spell: the Mana Well beside it is the same card.
+            assert_eq!(
+                s.backrow(P1, 1).map(|card| card.id),
+                Some(well),
+                "radiant {radiant}: the Field Spell stays"
+            );
+        }
+    }
 }

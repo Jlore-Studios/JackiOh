@@ -35,6 +35,7 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// R2198004: "Fortify Mind" holds "Fortify" and still names itself. R3535001: "Ocean Tsunami" holds
 /// "Tsunami". R4602000: "Infinite Assault card/Unit/Spell" hold "Infinite Assault"; IA #235.1's name holds
 /// IA #235's, which #235's Death names only inside it. R5222000: "Love Bomb" and its plural hold "Bomb".
+/// R6216004: "Ice Miner mk4", which Final Harvest holds, holds S #65 Miner mk4's name.
 const RULES_PHRASES: &[&str] = &[
     "Jade Counter",
     "Fortify Mind",
@@ -45,6 +46,7 @@ const RULES_PHRASES: &[&str] = &[
     "The Prime Generator, Iteration Two",
     "Love Bomb",
     "Love Bombs",
+    "Ice Miner mk4",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.

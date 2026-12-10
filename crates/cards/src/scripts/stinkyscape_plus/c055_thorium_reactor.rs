@@ -240,6 +240,28 @@ mod tests {
         }
 
         #[test]
+        fn r3556005_the_opponents_end_of_turn_never_rolls() {
+            crate::register_all();
+            // Every seed whose own end survives reaches p2's end; were that end rolled too, about 12% of
+            // them would blow up there.
+            let mut reached = 0;
+            for n in 0..100 {
+                let mut s = reactor_only(false, &format!("s55-p2-end-{n}"));
+                s.end_turn();
+                if blew_up(&s) {
+                    continue;
+                }
+                reached += 1;
+                assert_eq!(s.state().active, P2);
+                s.end_turn();
+                assert!(!blew_up(&s), "p2's end of turn never blows the Reactor up");
+                assert_eq!(s.state().players[P1].hero.health, HERO_HEALTH);
+                assert_eq!(s.card(ID).zone.z(), ZoneName::Field, "the Reactor still stands");
+            }
+            assert!(reached > 50, "the premise: most seeds reach p2's end, {reached} of 100");
+        }
+
+        #[test]
         fn r3556005_not_offered_without_a_thorium() {
             let mut s = reactor_only(false, "s55-none");
             s.expect_refused(|s| s.activate(ID, json!({ "ability": THORIUM_ACTIVATE })));

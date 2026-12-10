@@ -428,6 +428,10 @@ pub const POOL_HEARTBEAT_MS: i64 = 4_000;
 
 /// How many finished matches one page of `GET /api/replays` lists, newest first.
 pub const REPLAY_LIST_PAGE: usize = 10;
+/// How far into the future a replays cursor timestamp may reach before it is refused as malformed: a day
+/// tolerates any skew between a match's finish and its listing, and a later one is refused before
+/// Postgres's `to_timestamp` errors (as chat's cursor is, `CHAT_CURSOR_FUTURE_MAX_MS`).
+pub const REPLAY_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 /// How many opened replays (each its folded log's checkpoints, R768) the server keeps in memory; the least
 /// recently used is dropped.
 pub const REPLAY_CACHE_MATCHES: usize = 16;
@@ -1032,6 +1036,9 @@ pub use jackioh_shared::config::BOT_PROMOTION_DEVIATION_BOOST;
 
 /// R1454: how often the server sizes the pool again (and once as it boots).
 pub const BOT_POOL_REFRESH_INTERVAL_SECONDS: i64 = 3600;
+
+/// R6004000: how often the pool looks for the kept win-rate table while bots it dealt lean on none.
+pub const BOT_POOL_WIN_RATES_RETRY_SECONDS: i64 = 300;
 /// R1555000: the rated wins a grinder needs while grinding to step up one strength.
 pub const BOT_GRIND_STEP_GAMES: i32 = 10;
 /// R1555000: the most matches between two bots that are live at once.

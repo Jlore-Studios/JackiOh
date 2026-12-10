@@ -1289,3 +1289,98 @@ mod r1566000_the_account_read_names_the_live_co_op_match {
         }
     }
 }
+
+mod r6244000_a_coop_start_outlives_its_request {
+    //! [[R6244000]]: a co-op start runs on its own task from its seat reserve, so a request cut off
+    //! mid-start still ends with the game started, both seats held, or the join undone, seats free.
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, mpsc};
+    use std::time::Duration;
+
+    use jackioh_server::api::decks::assert_free_to_play;
+    use jackioh_server::app::all_started;
+    use jackioh_server::db::store::StoreError;
+    use jackioh_server::seats::Seat;
+
+    use super::*;
+    use crate::support::store::fake_lock;
+
+    /// The wait on a step that is instant when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    /// Joins a fresh room, cut off while the start's claim transaction waits on the test (failed with
+    /// `fail`); answers the room's code once the start runs to its end.
+    async fn dropped_join(t: &Three, fail: bool) -> String {
+        let code = room(&t.app, &t.host).await;
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let fences = AtomicUsize::new(0);
+        // `freeze` on a random pick does no store I/O and the request-side reads never fence, so the
+        // first fence is the start's claim on its own task.
+        fake_lock(&t.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 0 {
+                entered_tx.send(()).ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
+                if fail {
+                    return Err(StoreError::Other("the database hiccuped".to_string()));
+                }
+            }
+            Ok(())
+        }));
+
+        let (app, token, path) =
+            (Arc::clone(&t.app), t.guest.token.clone(), format!("/api/duos/rooms/{code}/join"));
+        let request =
+            tokio::spawn(async move { api(&app, "POST", &path, &token, json!({ "random": true })).await });
+        entered.recv_timeout(STUCK).expect("the start reached the store");
+        // As a client's timeout or a closing proxy does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the start waits on the test");
+        tokio::time::timeout(STUCK, all_started(&t.app)).await.expect("the start ran to its end");
+        fake_lock(&t.app).await.on_call = None;
+        code
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r6244000_a_coop_join_whose_request_is_dropped_still_starts_its_game() {
+        let t = three().await;
+        dropped_join(&t, false).await;
+
+        // The game started: the guest's way back names it, the row and the actor hold it.
+        let match_id = live(&t.app, &t.guest).await.as_str().expect("the guest's live game").to_string();
+        assert_eq!(live(&t.app, &t.host).await, json!(match_id));
+        let row = store!(t.app, x => x
+            .duos_matches_get(&match_id)
+            .await
+            .expect("duos.matches.get")
+            .expect("the match row"));
+        assert_eq!(row.a1, t.host.id);
+        assert_eq!(row.a2, t.guest.id);
+        assert!(registry(&t.app).has(&match_id), "the actor holds the game");
+        // Both seats stay held: neither profile may enter another game.
+        for who in [&t.host, &t.guest] {
+            assert_eq!(t.app.seats.of(&who.id), Some(Seat::Duos(match_id.clone())));
+            assert!(assert_free_to_play(&t.app, &who.id).await.is_err());
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r6244000_a_coop_join_whose_request_is_dropped_and_whose_start_fails_is_put_back() {
+        let t = three().await;
+        let code = dropped_join(&t, true).await;
+
+        // The join is undone: no match row, both seats free, nobody live.
+        assert!(fake(&t.app).lock().await.tables.duos.matches.is_empty());
+        for who in [&t.host, &t.guest] {
+            assert_eq!(t.app.seats.of(&who.id), None);
+            assert!(assert_free_to_play(&t.app, &who.id).await.is_ok());
+            assert!(live(&t.app, who).await.is_null());
+        }
+        // The room is still open (unlike a 1v1 room, which a join discards): the guest re-joins.
+        let (status, body) = join(&t.app, &t.guest, &code).await;
+        assert_eq!(status, 200, "{body}");
+        assert!(body["matchId"].as_str().is_some(), "{body}");
+    }
+}

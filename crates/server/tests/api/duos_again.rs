@@ -2,6 +2,8 @@
 //! Two seats offering starts one new match; respects TTL, blocks, and active games.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, mpsc};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -10,8 +12,10 @@ use jackioh_engine::LeanPick;
 use jackioh_engine::config::DUOS_HUMAN_TEAM;
 use jackioh_server::actor::engine::{deal_random_deck, lean_of};
 use jackioh_server::actor::ws_server::Socket;
-use jackioh_server::app::{App, now_ms};
+use jackioh_server::api::decks::assert_free_to_play;
+use jackioh_server::app::{App, all_started, now_ms};
 use jackioh_server::config::REMATCH_OFFER_TTL_MS;
+use jackioh_server::db::store::StoreError;
 use jackioh_server::duos::registry::registry;
 use jackioh_server::duos::store::DuosMatch;
 use jackioh_server::seats::Seat;
@@ -19,7 +23,7 @@ use jackioh_server::seats::Seat;
 use crate::support::common::{api, millis};
 use crate::support::deps::{add_user, empty_test_app};
 use crate::support::engine::playable;
-use crate::support::store::{advance, fake, from, store, to_json, uuid};
+use crate::support::store::{advance, fake, fake_lock, from, store, to_json, uuid};
 
 struct Account {
     id: String,
@@ -443,4 +447,64 @@ async fn r2092000_status_on_a_current_two_seat_match_answers_offers_presence_and
     assert_eq!(seen_by_a2["unavailable"], Value::Null);
 
     assert!(live_duos(&app).await.is_empty());
+}
+
+mod r6244000_a_play_again_create_outlives_its_request {
+    //! [[R6244000]]: the Play again create and its publish run on their own task, so a request cut off
+    //! mid-create still ends with the new game made, both seats held, and the id published to both seats.
+    use super::*;
+
+    /// The wait on a step that is instant when the code is right.
+    const STUCK: Duration = Duration::from_secs(20);
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r6244000_a_play_again_create_whose_request_is_dropped_still_publishes_its_game() {
+        let (app, a1, a2) = app_with_pair().await;
+        let finished_id = uuid(200);
+        finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
+
+        // The first offer records and answers null at once; only the completing offer creates.
+        assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
+
+        let (entered_tx, entered) = mpsc::channel::<()>();
+        let (release, release_rx) = mpsc::channel::<()>();
+        let release_rx = Mutex::new(release_rx);
+        let fences = AtomicUsize::new(0);
+        // The request-side checks (`assert_free_to_play`, the block read) never fence, so the first
+        // fence is the create's claim on its own task.
+        fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
+            if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 0 {
+                entered_tx.send(()).ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
+            }
+            Ok(())
+        }));
+
+        // The completing offer, cut off while the create's claim transaction waits on the test.
+        let (task_app, token, id) = (Arc::clone(&app), a2.token.clone(), finished_id.clone());
+        let request = tokio::spawn(async move {
+            api(&task_app, "POST", &format!("/api/duos/matches/{id}/again"), &token, json!({})).await
+        });
+        entered.recv_timeout(STUCK).expect("the create reached the store");
+        // As a client's timeout or a closing proxy does.
+        request.abort();
+        assert!(request.await.is_err(), "the request was not cut off");
+        release.send(()).expect("the create waits on the test");
+        tokio::time::timeout(STUCK, all_started(&app)).await.expect("the create ran to its end");
+        fake_lock(&app).await.on_call = None;
+
+        // The game is made and published: both seats' status names it, the row and the actor hold it.
+        let (_, seen) = status(&app, &a1.token, &finished_id).await;
+        let new_id = seen["matchId"].as_str().expect("the published new game").to_string();
+        assert_eq!(status(&app, &a2.token, &finished_id).await.1["matchId"], json!(new_id));
+        let new = new_match(&app, &new_id).await;
+        assert_eq!(new.a1, a1.id);
+        assert_eq!(new.a2, a2.id);
+        assert!(registry(&app).has(&new_id), "the actor holds the game");
+        // Both seats stay held: neither profile may enter another game.
+        for id in [&a1.id, &a2.id] {
+            assert_eq!(app.seats.of(id), Some(Seat::Duos(new_id.clone())));
+            assert!(assert_free_to_play(&app, id).await.is_err());
+        }
+    }
 }

@@ -18,7 +18,7 @@
 // Cancel first and its close, Confirm last. Open and the chase Buy wait, as the Shop's Buy does,
 // while one of the tab's spends is out (R2378000, `net/spending.ts`), and their handlers check again.
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 
@@ -114,13 +114,15 @@ export default function CosmeticPacks({
   // The points read before the last opening, where the bar plays from; none when it rests.
   const [shardFrom, setShardFrom] = useState<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
   // R2378000: Open and the chase Buy wait while one of the tab's spends is out.
   const spendOut = useSpendOut();
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     Promise.all([getCosmeticPacks(token), getCollection(token), getOwnedCosmetics(token)]).then(
       ([packs, collectionAnswer, ownedAnswer]) => {
         if (!canceled) {
@@ -129,12 +131,12 @@ export default function CosmeticPacks({
           setCollection(collectionAnswer);
           setOwned(ownedAnswer);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptInfo = cachedRead<CosmeticPacksResponse>(token, keptPaths.cosmeticPacks);
           const keptCollection = cachedRead<CollectionResponse>(token, keptPaths.collection);
@@ -153,22 +155,10 @@ export default function CosmeticPacks({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  // R3211000: only the chase choice reads these two (`ShardBar`), so they are read when the bar stands full.
-  const readChoice = (): void => {
-    Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
-      ([nextCollection, nextOwned]) => {
-        setCollection(nextCollection);
-        setOwned(nextOwned);
-      },
-      (cause: unknown) => {
-        setError(messageOf(cause));
-      },
-    );
-  };
-
-  // R3211000: the page settled an opening (a card pack's scene closed): the packs, read once.
+  // R3211000: the page settled an opening (a card pack's scene closed): the packs, read once, and
+  // only the chase choice's two reads with them, when the bar stands full.
   useEffect(() => {
     if (settled === 0) return undefined;
     let canceled = false;
@@ -176,7 +166,18 @@ export default function CosmeticPacks({
       (packs) => {
         if (canceled) return;
         setInfo(packs);
-        if (shardFull(packs.shardBar)) readChoice();
+        if (shardFull(packs.shardBar)) {
+          Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
+            ([nextCollection, nextOwned]) => {
+              if (canceled) return;
+              setCollection(nextCollection);
+              setOwned(nextOwned);
+            },
+            (cause: unknown) => {
+              if (!canceled) setError(messageOf(cause));
+            },
+          );
+        }
       },
       (cause: unknown) => {
         if (!canceled) setError(messageOf(cause));
@@ -208,7 +209,17 @@ export default function CosmeticPacks({
         );
         onChanged?.(next);
         // The collection and owned cosmetics moved too, but only a full bar's choice prices them: read them then.
-        if (shardFull(next.shardBar)) readChoice();
+        if (shardFull(next.shardBar)) {
+          Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
+            ([nextCollection, nextOwned]) => {
+              setCollection(nextCollection);
+              setOwned(nextOwned);
+            },
+            (cause: unknown) => {
+              setError(messageOf(cause));
+            },
+          );
+        }
       },
       (cause: unknown) => {
         setError(messageOf(cause));
@@ -462,7 +473,7 @@ function ShardBar({
   const filled = from !== undefined && from < size && full;
   const [reached, setReached] = useState(!filled);
   const reduced = useReducedMotion();
-  const reveal = useMemo(chaseReveal, []);
+  const [reveal] = useState(chaseReveal);
   const quantities = quantitiesOf(collection);
   const candidates = full && reached ? chaseCandidates(owned, quantities, registry) : [];
   // R2683000: the first press on a Buy asks, in the row's place; `asking` is the cosmetic asked about,

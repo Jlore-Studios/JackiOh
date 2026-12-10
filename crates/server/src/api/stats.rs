@@ -1507,9 +1507,36 @@ async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError>
     Ok(())
 }
 
+/// SPEC §11 R6004000: the key of the win-rate table each load keeps beside its answers (`answers_of`), the
+/// one figure the bot pool and a match start read (`kept_win_rates`, R6004001); no route answers it.
+const WIN_RATES_ANSWER_KEY: &str = "win-rates";
+
+/// R6004000: the win-rate table the last load kept for this catalog version (R3049002); none before one,
+/// and none, logged, when the store fails or the row does not parse.
+pub async fn kept_win_rates(app: &App) -> Option<WinRateTable> {
+    let read = async {
+        let mut tx = app.db.begin(None).await?;
+        let row = tx
+            .stats_answers_get(WIN_RATES_ANSWER_KEY, &app.catalog.version)
+            .await?;
+        tx.commit().await?;
+        Ok::<_, StoreError>(row)
+    };
+    let row = match read.await {
+        Ok(row) => row?,
+        Err(error) => {
+            tracing::warn!(event = "stats.answers.read_failed", message = %error);
+            return None;
+        }
+    };
+    serde_json::from_slice(&row.body)
+        .inspect_err(|error| tracing::warn!(event = "stats.answers.read_failed", message = %error))
+        .ok()
+}
+
 /// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each by its route's
 /// builder: the Cards tab's and game figures' off `Snapshot::shared`, and, with the older play versions
-/// folded in, the Versions tab's two tables.
+/// folded in, the Versions tab's two tables. R6004000: and the win-rate table off the same window.
 fn answers_of(
     answers: &AnswerSource,
     version: &str,
@@ -1519,8 +1546,8 @@ fn answers_of(
     versions: &[String],
 ) -> Result<Vec<StatsAnswerRow>, ApiError> {
     let built_at = now_ms();
-    let row = |answer: StatsAnswer, body: Value| StatsAnswerRow {
-        key: answer.key().to_string(),
+    let row = |key: &str, body: Value| StatsAnswerRow {
+        key: key.to_string(),
         generation,
         catalog_version: version.to_string(),
         build: answers.build.clone(),
@@ -1531,9 +1558,13 @@ fn answers_of(
     if let Some((_, window)) = &snapshot.shared {
         let query = CardsQuery::stored(version, versions);
         let cards = cards_body(&answers.defs, &query, Reader::Anyone, window, window)?;
-        rows.push(row(StatsAnswer::Cards, cards));
+        rows.push(row(StatsAnswer::Cards.key(), cards));
         let games = games_body(&GamesQuery::stored(version), window)?;
-        rows.push(row(StatsAnswer::Games, games));
+        rows.push(row(StatsAnswer::Games.key(), games));
+        // R6004000, R6004001: the win-rate table off this same window, for the bot pool and a match start.
+        let table = serde_json::to_value(win_rates_from_report(&window.report))
+            .map_err(|error| ApiError::internal(format!("the win-rate table: {error}")))?;
+        rows.push(row(WIN_RATES_ANSWER_KEY, table));
     }
     if folds {
         for (answer, scope) in [
@@ -1542,7 +1573,7 @@ fn answers_of(
         ] {
             let (pilot, mode) = (PublicStatsPilot::Merged, PublicStatsMode::All);
             let table = versions_table(&snapshot.totals, pilot, mode, scope);
-            rows.push(row(answer, versions_body(pilot, mode, &table)?));
+            rows.push(row(answer.key(), versions_body(pilot, mode, &table)?));
         }
     }
     Ok(rows)
@@ -2417,27 +2448,11 @@ async fn kept_window(
     Ok(Arc::new(window))
 }
 
-/// R3049000: the win-rate snapshot a match starts with: each card's in-deck wins and games over its own
-/// window at this build's version, as `/api/stats/cards` shows by default (every seat, every mode, R654's
-/// gate), off the same kept report. A store that cannot answer leaves the empty table and logs it.
-pub async fn win_rate_snapshot(app: &App) -> WinRateTable {
-    let history = patch_history();
-    match kept_window(
-        app,
-        &history,
-        &app.catalog.version,
-        SourceParam::Default,
-        PublicStatsPilot::Merged,
-        PublicStatsMode::All,
-    )
-    .await
-    {
-        Ok(kept) => win_rates_from_report(&kept.report),
-        Err(error) => {
-            tracing::warn!(event = "stats.win_rates.unavailable", message = %error.message);
-            WinRateTable::default()
-        }
-    }
+/// SPEC §11 R6004001 (amends R3049000, R5351000): the win-rate snapshot a match starts with,
+/// `/api/stats/cards`'s default (R654's gate) read off the row the last load kept (`kept_win_rates`), never
+/// loaded; empty with none kept or no store (R3869005).
+pub async fn match_win_rates(app: &App) -> WinRateTable {
+    kept_win_rates(app).await.unwrap_or_default()
 }
 
 /// R978000, R654: the patch report for the requested filters and optional drill-downs. Tutorial games are
@@ -3833,9 +3848,9 @@ mod tests {
         );
     }
 
-    /// R5274000: the snapshot is kept six hours from when its load finished, so the reads a match start makes
-    /// every few minutes (`win_rate_snapshot`, R3049000) load nothing; the first read at six hours starts the
-    /// next load. At five minutes, each of those reads past the fifth reloaded `card_totals`.
+    /// R5274000: the snapshot is kept six hours from when its load finished, so a read every few minutes
+    /// loads nothing; the first read at six hours starts the next load. At five minutes, each read past the
+    /// fifth reloaded `card_totals`.
     #[test]
     fn r5274000_a_snapshot_is_kept_six_hours_and_the_reads_within_it_load_nothing() {
         const HOUR_MS: i64 = 3600 * MS_PER_SECOND;

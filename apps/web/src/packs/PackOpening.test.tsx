@@ -61,6 +61,7 @@ import { expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
+import { cosmeticName } from "../shop/shop.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
@@ -88,7 +89,6 @@ import {
   bestRaysCues,
   chargeCues,
   chargeMomentFor,
-  cosmeticName,
   haulEntries,
   haulTally,
   holdMsFor,
@@ -215,6 +215,27 @@ describe("#1308 the pack model", () => {
         0,
       ),
     ).toBe("New cosmetic: not-in-the-registry");
+  });
+
+  it("R711000 a cosmetic slot names its Chinese name for a Chinese reader", async () => {
+    vi.useFakeTimers();
+    await setLocale("zh-CN");
+    const [, , cosmetic] = openedPack().slots;
+    expect(slotOutcome(cosmetic!, 0)).toBe("新外观：赌徒加里全画");
+    expect(
+      slotOutcome(
+        {
+          rarity: "Common",
+          cardId: "core-004",
+          grant: { kind: "cosmetic", cosmeticId: "not-in-the-registry", cosmeticRarity: "Common" },
+        },
+        0,
+      ),
+    ).toBe("新外观：not-in-the-registry");
+    const opened = openedPack();
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    expect(screen.getByTestId(T.outcome(2))).toHaveTextContent("新外观：赌徒加里全画");
   });
 
   it("R1953000 a spent duplicate says the points the server gave each bar", () => {
@@ -1790,14 +1811,15 @@ describe("#1308 the card packs panel", () => {
     expect(server.to("GET", "/api/packs"), "the answer folds, nothing is read").toHaveLength(1);
   });
 
-  it("an empty inventory hides the tray's entry", async () => {
+  it("an empty inventory hides the tray's entry and offers no way on, the packs for sale sitting above", async () => {
     packsServer({ info: { status: 200, body: { ...packsInfo(), unopened: [] } satisfies PacksResponse } });
     render(<PackOpening token={TOKEN} />);
     await screen.findByTestId(T.none);
     expect(screen.queryByTestId(T.trayEntry), "no packs, no entry").toBeNull();
-    const link = screen.getByTestId(T.trayPacks);
-    expect(link).toHaveTextContent("Card packs");
-    expect(link).toHaveAttribute("href", "/shop?c=packs");
+    expect(screen.getByTestId(T.none)).toHaveTextContent("No unopened packs.");
+    const shelf = screen.getByTestId(T.tray);
+    expect(within(shelf).queryByRole("link"), "R2108000: the packs for sale sit above, no link").toBeNull();
+    expect(within(shelf).queryByRole("button"), "no button either").toBeNull();
   });
 
   it("a failed open shows a message and leaves the pack unopened on screen", async () => {

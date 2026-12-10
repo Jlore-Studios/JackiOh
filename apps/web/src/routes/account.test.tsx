@@ -96,7 +96,7 @@ function openSection(section: AccountSection): void {
 }
 
 beforeEach(() => {
-  vi.mocked(getReplays).mockResolvedValue({ replays: [], nextOffset: null });
+  vi.mocked(getReplays).mockResolvedValue({ replays: [], nextBefore: null });
   vi.mocked(getOwnRank).mockResolvedValue(rankBody());
   vi.mocked(getQuests).mockResolvedValue({ quests: [], nextDueAt: null });
 });

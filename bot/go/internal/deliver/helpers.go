@@ -222,17 +222,7 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 	}
 	var results []*gates.GateResult
 	for _, g := range objList(x.Result.Get("gates")) {
-		results = append(results, &gates.GateResult{
-			Name:         py.Str(g.Get("name")),
-			Run:          py.Str(g.Get("run")),
-			OK:           g.Truthy("ok"),
-			ExitCode:     g.Int("exit_code"),
-			Seconds:      g.Float("seconds"),
-			Tail:         py.OrStr(g.Get("tail"), ""),
-			PreExisting:  g.Truthy("pre_existing"),
-			Skipped:      py.OrStr(g.Get("skipped"), ""),
-			Inconclusive: g.Truthy("inconclusive"),
-		})
+		results = append(results, gates.FromDict(g))
 	}
 	parts = append(parts, "", "<details><summary>Rounds and checks</summary>", "")
 	parts = append(parts, rows...)

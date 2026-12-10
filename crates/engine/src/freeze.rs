@@ -99,13 +99,15 @@ pub fn restamp(state: &mut GameState, instance_id: &str) {
 }
 
 /// §2.2 cleanup, beside `modifiers::expire_modifiers`: thaw `player`'s due field Units in lane order, one
-/// dormant under a Stack included.
+/// dormant under a Stack included. R6202000: never a Dormant card (§6.1), which makes no attack or switch to
+/// miss, so its freeze waits, as `active_units_of` already left a Dormant zone top's.
 pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     let thawing: Vec<String> = crate::zones::active_units_of(sink.state, player)
         .into_iter()
         .chain(crate::zones::dormant_units_of(sink.state, player))
         .filter(|unit| unit.controller == player && unit.frozen.is_some_and(|thaw| thaw <= turn))
+        .filter(|unit| !crate::slumber::is_slumbering(unit))
         .map(|unit| unit.id.clone())
         .collect();
     for id in thawing {

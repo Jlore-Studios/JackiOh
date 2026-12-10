@@ -512,7 +512,7 @@ impl Filing {
 pub fn report_of(signature: &Signature, findings: &[Finding]) -> BugReport {
     let first = findings.first().map_or("?", |finding| finding.match_id.as_str());
     let title = format!(
-        "Patch v0.3.Y: match {first} {} ({})",
+        "Patch: match {first} {} ({})",
         signature.found_in.title(),
         signature.text()
     );
@@ -709,7 +709,7 @@ mod tests {
         assert_eq!(recorded.len(), 1, "{recorded:?}");
         assert_eq!(
             recorded[0].title,
-            "Patch v0.3.Y: match m-0 does not rebuild from its log \
+            "Patch: match m-0 does not rebuild from its log \
              (Rebuild/325bb54/v0.3.1/endTurn)"
         );
         for needle in ["### Match `m-0`", "### Match `m-1`", "- Matches: 2"] {
@@ -718,6 +718,31 @@ mod tests {
                 "{needle:?} missing from:\n{}",
                 recorded[0].body
             );
+        }
+    }
+
+    #[test]
+    fn report_titles_use_the_patch_prefix_for_every_found_in() {
+        for found_in in [
+            FoundIn::Rebuild,
+            FoundIn::DuosRebuild,
+            FoundIn::Reaper,
+            FoundIn::FinishedLog,
+            FoundIn::Live,
+            FoundIn::DuosLive,
+        ] {
+            let found = Finding {
+                found_in,
+                ..finding("m-0")
+            };
+            let signature = Signature::of(Some("325bb54"), &found);
+            let title = report_of(&signature, std::slice::from_ref(&found)).title;
+            // Built in parts so the retired-prefix grep stays clean.
+            let retired: String = ["v0.3.", "Y"].concat();
+            assert!(title.starts_with("Patch: "), "{title}");
+            assert!(!title.starts_with("Patch v"), "{title}");
+            assert!(!title.contains(&retired), "{title}");
+            assert!(title.contains(&signature.text()), "{title}");
         }
     }
 
@@ -836,7 +861,7 @@ mod tests {
         let report = report(Some("325bb54"), &found);
         assert_eq!(
             report.title,
-            "Patch v0.3.Y: match 561d159d-a78c-495c-83e2-95357c18b850 does not rebuild from its log \
+            "Patch: match 561d159d-a78c-495c-83e2-95357c18b850 does not rebuild from its log \
              (Rebuild/325bb54/v0.3.1/endTurn)"
         );
         assert!(report.body.contains("| 10 | p1 | `endTurn` |"), "{}", report.body);
@@ -868,7 +893,7 @@ mod tests {
         let live_report = report(None, &live);
         assert_eq!(
             live_report.title,
-            "Patch v0.3.Y: match m-0 panicked on a live action (Live/unknown/v0.3.1/endTurn)"
+            "Patch: match m-0 panicked on a live action (Live/unknown/v0.3.1/endTurn)"
         );
         for needle in ["The engine panicked on a live action", "| 10 | p1 | `endTurn` |"] {
             assert!(

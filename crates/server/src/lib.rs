@@ -44,6 +44,7 @@ pub mod loadout;
 pub mod lobby;
 pub mod loops;
 pub mod notifications;
+pub mod runs;
 pub use jackioh_shared::ranked;
 pub mod seats;
 // Social (SPEC S7).

@@ -91,6 +91,23 @@ mod tests {
         s.pile(P1, "graveyard").into_iter().map(|card| card.id).collect()
     }
 
+    /// R923: a graveyard Unit granted the Felinor tag is the pick, Radiant on the Radiant face.
+    fn a_granted_felinor_tag_counts(radiant: bool) {
+        let mut s = board(radiant, &[], json!([HUMAN]));
+        let human = must(s.pile(P1, "graveyard").into_iter().next(), "the graveyard Human").id;
+        s.card_mut(&human).granted_tags = Some(vec![Tag::Felinor]);
+        s.end_turn();
+        let units = nonempty(summoned(&s), "the Unit it summoned");
+        assert_eq!(ids(&units), [human], "radiant {radiant}");
+        assert_eq!(units[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_felinor_tag_counts() {
+        a_granted_felinor_tag_counts(false);
+        a_granted_felinor_tag_counts(true);
+    }
+
     mod base {
         use super::*;
 

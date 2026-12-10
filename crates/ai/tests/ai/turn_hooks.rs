@@ -112,6 +112,9 @@ fn mana_well_on_curve(tier: Handicap) -> GameState {
     .state()
     .clone();
     state.players[AI].handicap = Some(tier);
+    // Mana Well is Tradable since #6216, and a Trade for a (1) to play beats it here: none is left this turn,
+    // so the choice is the play or holding the well.
+    state.players[AI].trades_per_turn = Some(0);
     state
 }
 

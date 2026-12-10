@@ -85,8 +85,32 @@ mod tests {
             .count()
     }
 
+    /// p1's lane-1 Wall Immune to Spells: no Hat is cast at it, while the Hatter still gets its own.
+    fn an_immune_unit_gets_none(radiant: bool) {
+        let mut s = board(radiant);
+        let mine = s.unit_at(P1, 1).id;
+        s.card_mut(&mine).granted_keywords.push(Keyword::ImmuneToSpells);
+        s.play(ID, json!({ "zone": 2 }));
+        let hatter = s.unit_at(P1, 2).id;
+        assert!(
+            hats_worn(&s, &mine).is_empty(),
+            "radiant {radiant}: no aim, no Hat"
+        );
+        s.expect_stats(&mine, json!({ "attack": 1, "health": 5 }));
+        assert_eq!(
+            hats_worn(&s, &hatter),
+            vec![radiant],
+            "radiant {radiant}: the Hatter wears its own"
+        );
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn a_unit_immune_to_spells_is_no_aim_and_gets_no_hat() {
+            an_immune_unit_gets_none(false);
+        }
 
         #[test]
         fn casts_a_top_hat_at_every_unit_on_both_sides_itself_included() {
@@ -107,6 +131,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn a_unit_immune_to_spells_is_no_aim_and_gets_no_hat() {
+            an_immune_unit_gets_none(true);
+        }
 
         #[test]
         fn casts_a_radiant_top_hat_at_each_of_its_controllers_units_only() {

@@ -131,6 +131,48 @@ mod tests {
             .collect()
     }
 
+    /// R3549004: the cast's card and every turn start's go to its caster; none reaches p2, whose seat holds
+    /// no revolution, on either face.
+    #[test]
+    fn r3549004_nothing_reaches_p2() {
+        crate::register_all();
+        const TURNS: usize = 3;
+        for radiant in [false, true] {
+            let mut s = signed(radiant, &format!("s166-p2-{radiant}"), 0);
+            let from = s.events().len();
+            cast(&mut s);
+            for _turn in 0..TURNS {
+                next_turn(&mut s);
+            }
+            let events = &s.events()[from..];
+            let to_p1 = events
+                .iter()
+                .filter(|event| match event {
+                    GameEvent::AddedToHand { player: P1, def_id, .. } => in_pool(def_id),
+                    _ => false,
+                })
+                .count();
+            // The cast's card and each turn start's; a chain a card added brings may add more.
+            assert!(to_p1 >= (1 + TURNS) * CARDS as usize, "radiant {radiant}: {to_p1} reached p1");
+            let to_p2: Vec<&GameEvent> = events
+                .iter()
+                .filter(|event| match event {
+                    GameEvent::AddedToHand { player: P2, def_id, .. } => in_pool(def_id),
+                    GameEvent::Burned { owner: P2, def_id, .. } => in_pool(def_id),
+                    _ => false,
+                })
+                .collect();
+            assert!(to_p2.is_empty(), "radiant {radiant}: {to_p2:?}");
+            assert!(
+                !s.hand(P2).iter().any(|card| in_pool(&card.def_id)),
+                "radiant {radiant}: p2's hand holds no Mindustrial card"
+            );
+            let revolution = |m: &&PlayerModifier| matches!(m.kind, ModifierKind::StartOfTurnEffect { .. });
+            let revolutions = s.state().players.p2.mods.iter().filter(revolution).count();
+            assert_eq!(revolutions, 0, "radiant {radiant}: p2 holds no revolution");
+        }
+    }
+
     mod base {
         use super::*;
 

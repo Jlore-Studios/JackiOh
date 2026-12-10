@@ -9,7 +9,11 @@ import type { ReactElement } from "react";
 import type { PlayerView } from "@jackioh/shared";
 import { DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS } from "@jackioh/server-config";
 
-import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { setAudioEngineForTests } from "../audio/engine.ts";
+import { resetAudioSettingsForTests } from "../audio/settings.ts";
+import { fakeAudioEngine, fakeScope, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
+import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
+import { MS_PER_SECOND, TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { PLAY_LEAN_SET_KEY } from "../game/playLean.ts";
@@ -17,14 +21,18 @@ import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { tokenFromProtocols } from "../net/socketProtocols.ts";
+import { HAPTIC_PATTERNS, resetSharedHapticsForTests } from "../haptics/haptics.ts";
+import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
+import { __resetSettingsForTests } from "../settings/store.ts";
 import { writeSettings } from "../settings/index.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
 import { baseView, duosTeamView, duosView, pendingFor } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
-import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { readSheet, resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, must, refusal, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import type { DuosAgainStatus } from "../net/duos.ts";
+import { DUOS_CLOCK_TICK_MS } from "./config.ts";
 import { DuosRoute } from "./DuosRoute.tsx";
 import { duosTestid } from "./testids.ts";
 
@@ -697,5 +705,251 @@ describe("R2973000 leaving a live co-op game asks first, and names the teammate 
     expect(window.location.pathname).toBe(paths.duos("dm-2"));
     expect(screen.queryByTestId(leaveMatchTestid.dialog)).toBeNull();
     expect(screen.getByTestId("elsewhere")).toHaveTextContent(paths.duos("dm-2"));
+  });
+});
+
+describe("R6224000 the co-op round clock's last 30 seconds", () => {
+  const NOW = 5_000_000;
+  const OWED = {
+    turn: 0,
+    phase: "mulligan" as const,
+    mulligan: { youReady: false, opponentReady: false },
+    pending: pendingFor("mulligan", [], { min: 0, max: 0 }),
+  };
+  const ANSWERED = {
+    turn: 0,
+    phase: "mulligan" as const,
+    mulligan: { youReady: true, opponentReady: false, kept: [] },
+    pending: { forYou: false as const, pendingFor: "p2" as const },
+  };
+  let engine: FakeAudioEngine;
+  let vibrate: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    const noop = (): void => undefined;
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      media: query,
+      matches: query === COARSE_POINTER_QUERY,
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    }));
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+    resetAudioSettingsForTests();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    setAudioEngineForTests(null);
+    Reflect.deleteProperty(navigator, "vibrate");
+    resetHapticsSettingsForTests();
+    resetSharedHapticsForTests();
+    resetAudioSettingsForTests();
+    __resetSettingsForTests();
+  });
+
+  function open(): void {
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+  }
+  function push(view: DuosView): void {
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "view", view, legal: [] }) });
+    });
+  }
+  function a1(round: number, own: Partial<PlayerView>, ended: boolean[] = [false, false]): DuosView {
+    return { ...duosView(round), own: baseView(own), team: { ...duosTeamView("a"), ended } };
+  }
+  /** A `clock` frame whose round deadline is `ms` from now. */
+  function clockFrame(ms: number): void {
+    act(() => {
+      latest().onmessage?.({
+        data: JSON.stringify({
+          type: "clock",
+          now: NOW,
+          roundDeadline: NOW + ms,
+          graceDeadlines: { a1: null, a2: null, b1: null, b2: null },
+        }),
+      });
+    });
+  }
+  /** One render per tick, so the alarm reads each reading as a player's page would. */
+  function run(ms: number): void {
+    for (let elapsed = 0; elapsed < ms; elapsed += DUOS_CLOCK_TICK_MS) {
+      act(() => {
+        vi.advanceTimersByTime(DUOS_CLOCK_TICK_MS);
+      });
+    }
+  }
+  function scopes(): ReturnType<typeof fakeScope>[] {
+    return engine.scope.mock.results.map((result) => result.value as ReturnType<typeof fakeScope>);
+  }
+  /** The clock alarm's beats: a scope's `playSfx` calls marked `alarm: true`. */
+  function alarmBeats(): { scope: ReturnType<typeof fakeScope>; id: string }[] {
+    return scopes().flatMap((scope) =>
+      scope.playSfx.mock.calls
+        .filter((call) => call[3]?.alarm === true)
+        .map((call) => ({ scope, id: String(call[0]) })),
+    );
+  }
+  function start(view: DuosView, ms: number): void {
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(view);
+    clockFrame(ms);
+  }
+  const urgency = (): string | null => screen.getByTestId(duosTestid.clock).getAttribute("data-urgency");
+
+  it.each([false, true])(
+    "R6224000 reads none at 31 s, final at 30 s and last10 at 10 s, for a seat that has ended its turn: %s",
+    (ended) => {
+      start(a1(3, {}, [ended, false]), TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+      const clock = screen.getByTestId(duosTestid.clock);
+      expect(clock).toHaveAttribute("data-urgency", "none");
+      expect(clock).toHaveAttribute("data-motion", "full");
+      run(MS_PER_SECOND);
+      expect(urgency()).toBe("final");
+      run(TURN_CLOCK_FINAL_MS - TURN_CLOCK_LAST_MS);
+      expect(urgency()).toBe("last10");
+    },
+  );
+
+  it("R6224000 reads data-motion reduced under Reduce motion", () => {
+    writeSettings({ reduceMotion: true });
+    start(a1(3, {}), 20 * MS_PER_SECOND);
+    expect(screen.getByTestId(duosTestid.clock)).toHaveAttribute("data-motion", "reduced");
+    expect(urgency()).toBe("final");
+  });
+
+  it("R6224000 beats once for each second of the last 30 on the seat's running turn", () => {
+    start(a1(3, {}), TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+    run(TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+    const ids = alarmBeats().map((beat) => beat.id);
+    expect(ids).toHaveLength(30);
+    expect(ids.slice(0, 20).every((id) => id === "heartbeat")).toBe(true);
+    expect(ids.slice(20).every((id) => id === "clockTick")).toBe(true);
+    expect(engine.playSfx.mock.calls.filter((call) => call[3]?.alarm === true)).toHaveLength(0);
+  });
+
+  it("R6224000 plans no beat once the seat ends its turn, nor for a seat that had ended", () => {
+    start(a1(3, {}), TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+    run(11 * MS_PER_SECOND);
+    const before = alarmBeats().length;
+    expect(before).toBeGreaterThan(0);
+    push(a1(3, {}, [true, false]));
+    run(20 * MS_PER_SECOND);
+    expect(alarmBeats()).toHaveLength(before);
+    cleanup();
+    engine.scope.mockClear();
+    sockets = [];
+    start(a1(3, {}, [true, false]), TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+    run(TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
+    expect(alarmBeats()).toHaveLength(0);
+    expect(urgency()).toBe("last10");
+  });
+
+  it("R6224000 round 0 beats while the mulligan is owed and stops once it is answered; waiting on the other duel is silent", () => {
+    start(a1(0, OWED), 12 * MS_PER_SECOND);
+    run(2 * MS_PER_SECOND);
+    const before = alarmBeats().length;
+    expect(before).toBeGreaterThan(0);
+    push(a1(0, ANSWERED));
+    run(10 * MS_PER_SECOND);
+    expect(alarmBeats()).toHaveLength(before);
+    cleanup();
+    engine.scope.mockClear();
+    sockets = [];
+    start(a1(0, { turn: 0 }), 12 * MS_PER_SECOND);
+    run(12 * MS_PER_SECOND);
+    expect(alarmBeats()).toHaveLength(0);
+  });
+
+  it("R6224000 beats for a prompt the seat holds but does not buzz for it", () => {
+    start(
+      a1(3, { active: "p2", pending: pendingFor("discover", [{ key: "mode:core-043", label: "Flood", defId: "core-043" }]) }),
+      12 * MS_PER_SECOND,
+    );
+    run(12 * MS_PER_SECOND);
+    expect(alarmBeats().length).toBeGreaterThan(0);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("R6224000 buzzes once as the own running round crosses 10 s, never in round 0 nor after the seat ended", () => {
+    start(a1(3, {}), 12 * MS_PER_SECOND);
+    run(1750);
+    expect(vibrate).not.toHaveBeenCalled();
+    run(250);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+    run(10 * MS_PER_SECOND);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    cleanup();
+    sockets = [];
+    start(a1(0, OWED), 12 * MS_PER_SECOND);
+    run(12 * MS_PER_SECOND);
+    cleanup();
+    sockets = [];
+    start(a1(3, {}, [true, false]), 12 * MS_PER_SECOND);
+    run(12 * MS_PER_SECOND);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it("R6224000 flipping the shown duel inside the last 30 s plays no second beat for a second, and leaving cuts the rest", () => {
+    const { unmount } = render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(a1(3, {}));
+    clockFrame(15_300);
+    run(5 * MS_PER_SECOND);
+    fireEvent.click(screen.getByTestId(duosTestid.portal));
+    run(11 * MS_PER_SECOND);
+    const beats = alarmBeats();
+    expect(beats).toHaveLength(15);
+    const scope = must(beats[0], "a beat").scope;
+    expect(beats.every((beat) => beat.scope === scope)).toBe(true);
+    expect(scope.close).not.toHaveBeenCalled();
+    unmount();
+    expect(scope.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("R6224000 leaving the board plays no beat after it", () => {
+    start(a1(3, {}), 15_300);
+    run(5 * MS_PER_SECOND);
+    const scope = must(alarmBeats()[0], "a beat").scope;
+    cleanup();
+    expect(scope.close).toHaveBeenCalled();
+    const before = alarmBeats().length;
+    run(10 * MS_PER_SECOND);
+    expect(alarmBeats()).toHaveLength(before);
+  });
+
+  it("R6224000 a new round's view hides the old frame until its own clock arrives", () => {
+    start(a1(3, {}), 20 * MS_PER_SECOND);
+    run(MS_PER_SECOND);
+    const before = alarmBeats().length;
+    push(a1(4, {}));
+    expect(screen.queryByTestId(duosTestid.clock)).toBeNull();
+    run(12 * MS_PER_SECOND);
+    expect(vibrate).not.toHaveBeenCalled();
+    expect(alarmBeats()).toHaveLength(before);
+    clockFrame(90 * MS_PER_SECOND);
+    expect(urgency()).toBe("none");
+  });
+
+  it("R6224000 duos.css declares the urgent rules", () => {
+    const sheet = readSheet("src/duos/duos.css");
+    expect(sheet).toContain('.duos-clock[data-urgency="final"]');
+    expect(sheet).toContain('[data-urgency="last10"]');
   });
 });

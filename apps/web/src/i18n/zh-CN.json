@@ -1082,6 +1082,7 @@
   "More Call to Chaos": "更多混沌召唤",
   "Other Call to Chaos": "其他混沌召唤",
   "Unique {n} — {words}": "独有 {n} — {words}",
+  "{group} — {words}": "{group} — {words}",
   "1 outcome from another edition hidden": "已隐藏 1 个来自其他版本的结果",
   "{count} outcomes from other editions hidden": "已隐藏 {count} 个来自其他版本的结果",
   "Rolled effects": "随机效果",
@@ -4940,5 +4941,8 @@
   "your shared replays": "好友分享给你的回放",
   "Could not check {lists}.": "无法检查{lists}。",
   "Checking your tokens…": "正在检查你的代币…",
-  "Your tokens could not be read.": "无法读取你的代币。"
+  "Your tokens could not be read.": "无法读取你的代币。",
+  "This lobby is full.": "这个大厅已满。",
+  "no player has that username": "没有玩家使用这个用户名",
+  "a new server is taking over; try again": "新的服务器正在接管，请重试。"
 }

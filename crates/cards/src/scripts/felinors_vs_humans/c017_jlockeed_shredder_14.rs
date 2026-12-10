@@ -123,6 +123,17 @@ mod tests {
         }
 
         #[test]
+        fn r62_the_opponents_end_of_turn_is_silent() {
+            let mut s = scenario(json!({
+                "p1": { "field": [VANILLA], "hand": [FILLER], "library": filler(2) },
+                "p2": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": filler(2) },
+            }));
+            s.end_turn();
+            assert!(hits(s.last_events()).is_empty());
+            s.expect_health(P1, 30);
+        }
+
+        #[test]
         fn its_pierce_reaches_play() {
             let s = shredder_board(true);
             assert!(unit_has(s.state(), s.card(ID), KeywordKind::Pierce));

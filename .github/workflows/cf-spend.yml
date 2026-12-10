@@ -1,35 +1,82 @@
-# Warns before Cloudflare's usage bill runs away. Cloudflare has no spend cap: past what the Workers
-# Paid plan includes, every container hour and request is billed (docs/deploy-cloudflare.md section 6).
-# Its own budget alerts (Notifications -> Budget Alert) email the owner; this opens an issue, labelled
-# `human`, so it is seen in the repository as well. Once a day it reads the current billing period's
-# usage-based charges, the Billable Usage dashboard's figures (`GET /accounts/{id}/billable-usage`,
-# which Cloudflare fills once a day for the day before), and opens the issue once the period's spend,
-# or its projection (the spend so far spread over the whole period), reaches ALERT_DOLLARS. The plan's
-# own $5 is not usage and never counts. One issue at a time: while it is open, a run that finds the
-# spend still that high adds nothing.
+# Warns when a container stops sleeping, and before Cloudflare's usage bill runs away. Cloudflare has
+# no spend cap: past what the Workers Paid plan includes, every container hour and request is billed
+# (docs/deploy-cloudflare.md section 6). Its own budget alerts (Notifications -> Budget Alert) email the
+# owner; this opens an issue, labelled `human`, so it is seen in the repository as well. Once a day:
 #
-# Needs CLOUDFLARE_BILLING_TOKEN, an API token with the account's Billing: Read and nothing else (My
-# Profile -> API Tokens -> Create Custom Token). While it is unset the run says so and is green; a
-# request that fails fails its run, so a broken check is seen rather than silent.
+#   awake hours   each site's container, from the container metrics (GraphQL
+#                 `containersMetricsAdaptiveGroups`, one sample for every SAMPLE_SECONDS a container is
+#                 awake, by application). A site whose container was awake more than AWAKE_ALERT_HOURS
+#                 a day, averaged over the last AWAKE_DAYS whole days, gets an issue that names it
+#                 (#6009, R6009000). A container is what the bill is made of and a site is what a
+#                 person can act on; the bill's rows carry no site.
+#   dollars       the backstop: the current billing period's usage-based charges, the Billable Usage
+#                 dashboard's figures (`GET /accounts/{id}/billable-usage`, which Cloudflare fills once
+#                 a day for the day before). The issue opens once the period's spend, or its projection
+#                 (the spend so far spread over the whole period), reaches what every site's container
+#                 costs awake BACKSTOP_AWAKE_PERCENT of the month. The plan's own $5 is not usage and
+#                 never counts. The figure is the whole account's, the Workers there that are not this
+#                 project's included, which is why the hours alert comes first.
+#
+# One issue of each kind at a time: while it is open, a run that finds the same thing adds nothing.
+# Each run also writes its figures to the data branch (.github/ci/pipeline_data.py, hosts/usage.json):
+# a row a day for each site's awake hours and one for the account's dollars, so the history is
+# readable without the Actions API and the dev dashboard can chart it (#6028).
+#
+# What it costs: two or three GET or read-only GraphQL requests to Cloudflare's API a day, which are
+# not billed, and one small commit a day to the data branch. It starts no container and reads no
+# database.
+#
+# Needs two tokens (My Profile -> API Tokens -> Create Custom Token), each read-only:
+#   CLOUDFLARE_BILLING_TOKEN     the account's Billing: Read and nothing else, for the dollars
+#   CLOUDFLARE_ANALYTICS_TOKEN   the account's Account Analytics: Read, for the awake hours, and
+#                                Containers: Read so each application's name, and so its site, can be
+#                                read; without the second permission the alert names the application
+#                                by its id
+# While either is unset its half says so and is green; a request that fails fails its run, so a
+# broken check is seen rather than silent.
 name: cf spend
 
 on:
   schedule:
     - cron: "23 15 * * *"
   workflow_dispatch:
+    inputs:
+      alert_awake_hours:
+        description: "Test only: open the awake-hours issue past this many hours a day instead of AWAKE_ALERT_HOURS"
+        type: string
+        default: ""
+      alert_dollars:
+        description: "Test only: open the dollars issue at this many dollars instead of the backstop"
+        type: string
+        default: ""
 
 env:
   # promote-production.yml's and deploy-staging.yml's account.
   CLOUDFLARE_ACCOUNT_ID: 3c0495fcdd2622a08e1a91b8de248b46
-  # The issue opens once the period's usage spend, or its projection, reaches this many dollars: set when
-  # both sites ran `basic` containers, about what both would cost if neither ever slept. Since 2026-11-28
-  # they run `standard-1` (about $27 a month each awake), so a production that rarely sleeps reaches it.
-  ALERT_DOLLARS: "15"
+  # Each site and its container application, by the name wrangler.jsonc gives it.
+  SITE_CONTAINERS: "production=jackioh-server staging=jackioh-staging-server"
+  # A site's issue opens when its container was awake more than this many hours a day, averaged over
+  # AWAKE_DAYS whole days: a container sleeps after five idle minutes (`SLEEP_AFTER`,
+  # apps/edge/src/index.ts), so one awake longer than its players are there has a caller to find.
+  AWAKE_ALERT_HOURS: "4"
+  AWAKE_DAYS: "3"
+  # The container metrics hold one sample for every this many seconds a container is awake (checked
+  # against the allocated memory's byte-seconds on 2026-12-09: 7,092 samples, 19.7 hours).
+  SAMPLE_SECONDS: "10"
+  # What one `standard-1` container costs awake for a whole month, in dollars: 4 GiB of memory and
+  # 8 GB of disk by the second (wrangler.jsonc's `instance_type`; docs/deploy-cloudflare.md section 6).
+  CONTAINER_DOLLARS_A_MONTH: "27"
+  # The dollars issue opens at what every site's container costs awake this much of the month: with
+  # two sites, 13.50. Six hours a day each, half as much again as the hours alert, so the hours alert
+  # speaks first and this one only when it was missed or the spend is not a container's.
+  BACKSTOP_AWAKE_PERCENT: "25"
   # A projection counts only once this many days of the period have usage behind them; before then a
   # single busy first day would project a month of it.
   PROJECT_AFTER_DAYS: "3"
 
+# The data branch's row needs contents: write; the issues, issues: write.
 permissions:
+  contents: write
   issues: write
 
 concurrency:
@@ -38,21 +85,153 @@ concurrency:
 
 jobs:
   check:
-    name: warn when Cloudflare's usage spend nears its alert
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: vars.PIPELINE_OWNER != 'false'
+    name: warn when a container stops sleeping or Cloudflare's usage spend nears its backstop
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: read the billing period's usage, and open an issue when it is near the alert
+      # The data branch's script alone, from the default branch.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+      - name: read each site's awake hours, and open an issue for a container that stopped sleeping
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          CLOUDFLARE_BILLING_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_TOKEN }}
+          # Who an issue for a person is assigned to as it opens (#6078; the Actions variables' table).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
+          TEST_ALERT_HOURS: ${{ inputs.alert_awake_hours }}
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rows"
+          if [ -z "$CLOUDFLARE_ANALYTICS_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_ANALYTICS_TOKEN is not set, so the containers' awake hours are not read (docs/repository-secrets.md)"
+            exit 0
+          fi
+          alert=${TEST_ALERT_HOURS:-$AWAKE_ALERT_HOURS}
+          api=https://api.cloudflare.com/client/v4
+
+          # The last AWAKE_DAYS whole days (UTC): today's is not over.
+          to=$(date -ud yesterday +%F)
+          from=$(date -ud "$to -$(( AWAKE_DAYS - 1 )) days" +%F)
+          # shellcheck disable=SC2016 # The variables are GraphQL's, not the shell's.
+          query='query($account: string!, $from: Date!, $to: Date!) { viewer { accounts(filter: {accountTag: $account}) { containersMetricsAdaptiveGroups(limit: 1000, filter: {date_geq: $from, date_leq: $to}) { count dimensions { date applicationId } } } } }'
+          response=$(jq -n --arg query "$query" --arg account "$CLOUDFLARE_ACCOUNT_ID" --arg from "$from" --arg to "$to" \
+              '{query: $query, variables: {account: $account, from: $from, to: $to}}' |
+            curl -sS --retry 3 --max-time 60 -w '\n%{http_code}' -X POST \
+              -H "Authorization: Bearer $CLOUDFLARE_ANALYTICS_TOKEN" -H "Content-Type: application/json" \
+              --data @- "$api/graphql")
+          status=${response##*$'\n'}
+          metrics=${response%$'\n'*}
+          if [ "$status" != 200 ] || [ "$(jq -r '(.errors == null or .errors == []) and .data.viewer.accounts[0] != null' <<<"$metrics" 2>/dev/null)" != true ]; then
+            echo "::error::the container metrics answered $status: $(jq -c '.errors // .' <<<"$metrics" 2>/dev/null || head -c 300 <<<"$metrics")"
+            exit 1
+          fi
+
+          # Each application's name, to tell the sites apart. A token without Containers: Read still
+          # gets its hours, by application id.
+          response=$(curl -sS --retry 3 --max-time 60 -w '\n%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_ANALYTICS_TOKEN" \
+            "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/containers/applications")
+          status=${response##*$'\n'}
+          applications=${response%$'\n'*}
+          if [ "$status" = 200 ] && [ "$(jq -r '.success // false' <<<"$applications" 2>/dev/null)" = true ]; then
+            applications=$(jq -c '[.result[] | {id, name}]' <<<"$applications")
+          else
+            echo "::warning::the container applications answered $status, so each is named by its id: give CLOUDFLARE_ANALYTICS_TOKEN Containers: Read to name the sites"
+            applications=null
+          fi
+
+          # Each site: its days' awake hours and their mean. Without the names, each application of
+          # the metrics is its own site, named by its id.
+          sites=$(jq -cn --argjson metrics "$metrics" --argjson applications "$applications" \
+              --arg want "$SITE_CONTAINERS" --arg from "$from" \
+              --argjson days "$AWAKE_DAYS" --argjson sample "$SAMPLE_SECONDS" '
+            ($metrics.data.viewer.accounts[0].containersMetricsAdaptiveGroups // []) as $groups
+            | [range(0; $days) | ($from | strptime("%Y-%m-%d") | mktime) + . * 86400 | strftime("%Y-%m-%d")] as $dates
+            | (if $applications == null
+               then [$groups[].dimensions.applicationId] | unique | map({site: ., name: ., id: .})
+               else $want | split(" ") | map(split("=") | {site: .[0], name: .[1]} as $w
+                 | $w + {id: ($applications | map(select(.name == $w.name)) | .[0].id // null)})
+               end)
+            | map(. as $site | . + {days: [$dates[] as $date | {day: $date, hours: (([$groups[]
+                  | select(.dimensions.applicationId == $site.id and .dimensions.date == $date) | .count] | add // 0)
+                  * $sample / 3600 * 10 | round / 10)}]})
+            | map(. + {mean: ((.days | map(.hours) | add) / $days * 10 | round / 10)})')
+          missing=$(jq -r 'map(select(.id == null) | .name) | join(", ")' <<<"$sites")
+          if [ -n "$missing" ]; then
+            echo "::error::no container application is named $missing: SITE_CONTAINERS no longer matches wrangler.jsonc"
+            exit 1
+          fi
+          jq -c '[.[] | .site as $site | .days[] | {day, site: $site, awake_hours: .hours}]' <<<"$sites" > "$RUNNER_TEMP/rows/awake.json"
+
+          jq -c '.[]' <<<"$sites" | while read -r site; do
+            name=$(jq -r .site <<<"$site")
+            mean=$(jq -r .mean <<<"$site")
+            echo "$name's container was awake $mean hours a day from $from to $to ($(jq -r '.days | map("\(.hours)") | join(", ")' <<<"$site")); the alert is past $alert" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$(awk -v m="$mean" -v a="$alert" 'BEGIN { print (m > a) ? 1 : 0 }')" -eq 0 ]; then
+              continue
+            fi
+            export PREFIX="Cloudflare: $name's container was awake over "
+            open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$PREFIX\"" \
+              --json number,title --jq 'map(select(.title | startswith(env.PREFIX))) | .[0].number // empty')
+            if [ -n "$open" ]; then
+              echo "#$open is open already"
+              continue
+            fi
+            days=$(jq -r '.days[] | "| \(.day) | \(.hours) |"' <<<"$site")
+            month=$(awk -v m="$mean" -v d="$CONTAINER_DOLLARS_A_MONTH" 'BEGIN { printf "%.2f", m / 24 * d }')
+            body=$(printf '%s\n' \
+              "The \`$name\` site's container (\`$(jq -r .name <<<"$site")\`) was awake **$mean hours a day** from $from to $to, past the $alert hours this alert allows. A container sleeps after five idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake this long has a caller. At this rate it costs about \$$month a month of the \$$CONTAINER_DOLLARS_A_MONTH a \`standard-1\` container costs awake all month." \
+              "" \
+              "| Day (UTC) | Awake hours |" \
+              "|---|---|" \
+              "$days" \
+              "" \
+              "Where to look: Workers & Pages -> the site's Worker -> Metrics and Logs, for what kept the container awake: an open tab's presence beat, a monitor, a scheduled wake, or traffic to \`/api\` or \`/ws\`. The site Worker's activity log names each wake's cause (\`apps/edge/README.md\`)." \
+              "" \
+              "One of these, then close this issue:" \
+              "- Stop what keeps the container awake." \
+              "- Or accept the hours, and raise \`AWAKE_ALERT_HOURS\` in \`.github/workflows/cf-spend.yml\`." \
+              "" \
+              "A run that finds the container still awake this long after the issue is closed opens a new one." \
+              "" \
+              "---" \
+              "_Posted by \`.github/workflows/cf-spend.yml\`._")
+            url=$(gh issue create --repo "$REPO" --title "${PREFIX}$alert hours a day" --label human --body "$body")
+            # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+            : "${ASSIGNEES:=}"
+            for who in ${ASSIGNEES//,/ }; do
+              gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+            done
+            [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
+            echo "opened $url"
+          done
+
+      # Also after a failure above, so a broken half does not hide the other.
+      - name: read the billing period's usage, and open an issue when it is near the backstop
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078; the Actions variables' table).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+          CLOUDFLARE_BILLING_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_TOKEN }}
+          TEST_ALERT_DOLLARS: ${{ inputs.alert_dollars }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rows"
           if [ -z "$CLOUDFLARE_BILLING_TOKEN" ]; then
             echo "::notice::CLOUDFLARE_BILLING_TOKEN is not set, so Cloudflare's spend is not read"
             exit 0
           fi
+          # Every site's container awake BACKSTOP_AWAKE_PERCENT of the month.
+          # shellcheck disable=SC2086 # SITE_CONTAINERS is several words on purpose.
+          set -- $SITE_CONTAINERS
+          backstop=$(awk -v n="$#" -v d="$CONTAINER_DOLLARS_A_MONTH" -v p="$BACKSTOP_AWAKE_PERCENT" 'BEGIN { printf "%.2f", n * d * p / 100 }')
+          alert=${TEST_ALERT_DOLLARS:-$backstop}
 
           response=$(curl -sS --retry 3 --max-time 60 -w '\n%{http_code}' \
             -H "Authorization: Bearer $CLOUDFLARE_BILLING_TOKEN" \
@@ -74,8 +253,10 @@ jobs:
               services: (group_by(.ServiceName) | map({name: .[0].ServiceName, cost: (map(.BilledCost // 0) | add)}) | sort_by(-.cost))
             }' <<<"$body")
           rows=$(jq -r .rows <<<"$summary")
+          today=$(date -u +%F)
           if [ "$rows" -eq 0 ]; then
             echo "No usage-based charges yet this billing period" | tee -a "$GITHUB_STEP_SUMMARY"
+            jq -cn --arg day "$today" '[{day: $day, site: "account", usage_dollars: 0}]' > "$RUNNER_TEMP/rows/dollars.json"
             exit 0
           fi
           spent=$(jq -r .spent <<<"$summary")
@@ -87,21 +268,24 @@ jobs:
           end_s=$(date -ud "$end" +%s)
 
           # spent, projected, days behind it, over (1 or 0), each to two places.
-          read -r spent projected days over < <(awk -v s="$spent" -v a="$ALERT_DOLLARS" -v k="$PROJECT_AFTER_DAYS" \
+          read -r spent projected days over < <(awk -v s="$spent" -v a="$alert" -v k="$PROJECT_AFTER_DAYS" \
             -v t0="$start_s" -v t="$through" -v t1="$end_s" 'BEGIN {
               days = (t - t0) / 86400
               p = (days >= k) ? s * (t1 - t0) / (t - t0) : s
               printf "%.2f %.2f %.1f %d\n", s, p, days, (s >= a || p >= a) ? 1 : 0
             }')
-          line="Cloudflare usage from $start to $(date -ud "@$through" +%F): $spent $currency, on course for $projected $currency by $end ($days days of usage behind it); the alert is at $ALERT_DOLLARS $currency"
+          line="Cloudflare usage from $start to $(date -ud "@$through" +%F): $spent $currency, on course for $projected $currency by $end ($days days of usage behind it); the backstop is at $alert $currency"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+          # The period's spend so far, as read today.
+          jq -cn --arg day "$today" --argjson spent "$spent" '[{day: $day, site: "account", usage_dollars: $spent}]' > "$RUNNER_TEMP/rows/dollars.json"
           if [ "$over" -eq 0 ]; then
             exit 0
           fi
 
-          export TITLE="Cloudflare: this billing period's usage spend is on course for over \$$ALERT_DOLLARS"
+          # One dollars issue at a time, whatever threshold its title was opened at.
+          export PREFIX="Cloudflare: this billing period's usage spend is on course for over \$"
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"Cloudflare: this billing period\"" \
-            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+            --json number,title --jq 'map(select(.title | startswith(env.PREFIX))) | .[0].number // empty')
           if [ -n "$open" ]; then
             echo "#$open is open already"
             exit 0
@@ -110,21 +294,44 @@ jobs:
           services=$(jq -r '.services[] | [.name, .cost] | @tsv' <<<"$summary" |
             awk -F '\t' -v c="$currency" '{ printf "| %s | %.2f %s |\n", $1, $2, c }')
           body=$(printf '%s\n' \
-            "Cloudflare's usage-based charges for the billing period that started on $start are **$spent $currency so far, on course for $projected $currency by $end**, past the $ALERT_DOLLARS $currency alert. The Workers Paid plan's own \$5 is not counted. Cloudflare has no spend cap, so this keeps growing until something changes." \
+            "Cloudflare's usage-based charges for the billing period that started on $start are **$spent $currency so far, on course for $projected $currency by $end**, past the $alert $currency backstop: what every site's container costs awake $BACKSTOP_AWAKE_PERCENT% of the month. The Workers Paid plan's own \$5 is not counted. Cloudflare has no spend cap, so this keeps growing until something changes." \
             "" \
             "| Service | So far |" \
             "|---|---|" \
             "$services" \
             "" \
+            "The figure is the whole account's, the Workers there that are not this project's included. Each site's container has an alert of its own, on its awake hours, which opens first when a container is the cause; if none is open, look at the other services in the table." \
+            "" \
             "Where to look: the account's Billable Usage dashboard (Manage Account -> Billing -> Billable Usage) for the days that grew, then Workers & Pages -> \`jackioh\` or \`jackioh-staging\` -> Metrics and Logs for what kept a container awake. A container sleeps after five idle minutes (\`SLEEP_AFTER\`, \`apps/edge/src/index.ts\`), so one awake all day has a caller: an open tab's presence beat, a monitor, or traffic to \`/api\` or \`/ws\`." \
             "" \
             "One of these, then close this issue:" \
             "- Stop what keeps a container awake, or lower \`instance_type\` or \`max_instances\` in \`wrangler.jsonc\` (docs/deploy-cloudflare.md section 6)." \
-            "- Or accept the spend, and raise \`ALERT_DOLLARS\` in \`.github/workflows/cf-spend.yml\`." \
+            "- Or accept the spend, and raise \`BACKSTOP_AWAKE_PERCENT\` in \`.github/workflows/cf-spend.yml\`." \
             "" \
             "A run that finds the spend still this high after the issue is closed opens a new one." \
             "" \
             "---" \
             "_Posted by \`.github/workflows/cf-spend.yml\`._")
-          url=$(gh issue create --repo "$REPO" --title "$TITLE" --label human --body "$body")
+          url=$(gh issue create --repo "$REPO" --title "${PREFIX}$alert" --label human --body "$body")
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "opened $url"
+
+      # The day's rows, whatever each half found: hosts/usage.json on the data branch.
+      - name: record the day's figures on the data branch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/rows/*.json)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no figure was read, so nothing is recorded"
+            exit 0
+          fi
+          jq -cs 'add' "${files[@]}" | python3 .github/ci/pipeline_data.py rows hosts/usage.json

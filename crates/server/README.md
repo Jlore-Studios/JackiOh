@@ -250,6 +250,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET`, `POST` | `/api/matches/:matchId/rematch` | active | rematch offers (R672), which swap the finished match's seats: its P2 takes P1 (R1989000); 409 `update_required` for a match played on another catalog version (R1638000); an offer past `REMATCH_OFFER_TTL_MS` of the match's end lapses silently, recording nothing (R2685000); the made game's id is answered only once both seats are flagged in it, and the create outlives its request (R5296000) |
 | `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
 | `GET`, `PUT` | `/api/tutorial`, `/api/settings` | active | the account's tutorial progress (R320) and settings (R633, R634), merged; friends may always watch, so the settings carry no watching switch (R2615000); a `cosmetics` group's six picks must each be of its kind, or the write is 400 `bad_request` (R1834001); a pick the account does not own is left out of the write, keeping the stored one (R4403000) |
+| `POST` | `/api/runs/finished` | active | R6027000: a finished Dungeon run or Infinite Assault attempt, `{ mode, floor, won, catalog }` (`mode` is `dungeon` or `assault`; `floor` 0 to `RUN_MAP_ROWS` for a Dungeon run, 1 to `ASSAULT_LEVELS` for an attempt); 204 once the day's `run_daily` row holds one more. No account, deck, seed or time is kept. A floor out of range or a malformed body is 400, a catalog version not the server's is 409 `update_required`. The client sends it only while its social socket is live, so the counts are a floor |
 | `GET` | `/api/stats/cards`, `/api/stats/cards/:id`, `/api/stats/players` | none | public card and player statistics, a player's with their `profileId` and `username` (R654, R1436); each card over its own window, through the engine's `windowed_card_stats` (R1367000); every window and history is cut from one snapshot of every patch's totals, kept `CARD_STATS_CACHE_TTL_SECONDS` (six hours, R5274000) and loaded once, while a browser may reuse an answer `CARD_STATS_MAX_AGE_SECONDS` (five minutes), and a patch the server does not ship reads only its own totals and is never kept (R3067000); the snapshot is kept from when its load finished, and once figures are held a read past their time answers with them while one refresh runs beside it (R5245000); anyone's `?mode=all` read of the cards, while the server holds none of its figures (after a boot), answers the answer the last load kept in `stats_answers` under this catalog version at once, and starts one refresh beside it when the totals' generation moved or the build changed since (R5364000); anyone but a dev account reads the newest patches alone, a patch past them 403 `patch_dev_only` and the patch list and the drill-down's history cut to them, and a dev account's answer, told by its token, is `private, no-store` (R4677000); `/api/stats/cards`'s `cost=x` lists the X-cost cards, which no number lists (R5694000), and each card and Created row carries `traits`, its text's (`card_traits`) and the Extended stats sections the drill-down would show it on that face and patch, Choices, Outputs with a relevant row and Outcomes (R5694001); both card routes take `face=all\|normal\|radiant`, All when missing, reading one face against its own field and band, and the drill-down answers the card's Normal and Radiant figures and their gap at its `patch=`, past the caller's patches 403 `patch_dev_only` (R4673000, R4673001); the drill-down answers `variants`, the card's choices by kind (`mode`, `x`, `embiggen`), each row's share, adjusted rate, range and tier read against the card's other choices of its kind, in a field of every card's choices on that face and patch (R4676000, R5695000); and `outputs`, each card it made or offered, read against its other outputs, with `offered` and `pickRate` for a pick (R4679000) and `relevant`, whether Relevant only shows it (R5697000); and `rolled`, each outcome its plays rolled by kind (`effect`, `coin`, `die`), its `expected` share beside its `share`, read against its other outcomes (R4707001), with `relevant` (the card's own, not an edition its Recursion cast) and a Call to Chaos entry's `group` and `unique` number (R5698000) |
 | `GET` | `/api/stats/loading` | none | what the card statistics' kept snapshot's load is doing, for `/stats`' progress bar: `loading`, its `step` of `steps`, `elapsedMs`, and `expectedMs`, how long the last load took (null before one has finished since the server started), and `loadedAgoMs`, how long ago the kept snapshot finished loading (null before the first load since the server started; R5481000); it never waits on a load, the load runs on a task of its own so a read that gives up leaves it to finish, and no cache keeps it (`Cache-Control: no-store`, R5186000) |
 | `GET` | `/api/stats/play-rates` | none | each card's play rate, the share of the human seats of every live game that played it, for cards `PLAY_RATES_MIN_GAMES` seats held; kept `PLAY_RATES_REFRESH_SECONDS` (R1583000); each load keeps its answer in `stats_answers`, which a server holding no play rates answers at once, refreshing beside it when the totals moved (R5364000) |
@@ -695,7 +696,16 @@ it is cut from, answers the row kept under its catalog version at once (`Tx::sta
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
 again. With no row it waits for a load, as before. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
-(`Tx::stats_answers_clear`). The bot pool's refresh at boot (R3049002) still loads the snapshot once.
+(`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
+`win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
+(`api::stats::kept_win_rates`) and never loads the snapshot, so a boot reads no card total for it. With no row
+for the catalog it deals leaning on nothing, looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals
+those bots again once a load has kept one (R6004000). A match start reads the same row
+(`api::stats::match_win_rates`): the queue's sweep, a room join, a series game and `registry::prepare_match`
+take the game's snapshot (R3049000) from it and never from the snapshot of the statistics, so no match start
+loads a card total or waits on a load; with no row for the catalog the game starts on the empty table
+(R6004001). So nothing but a statistics read (`/stats`, a deploy's `check-stats`) and Fetch live loads the
+snapshot.
 
 `stats-cards` takes `--source=live|dev|all` (live unless told otherwise), `--mode=bo1|bo3|random`,
 `--patch=<version>`, `--pilot=human|ai|unified`, `--card=<id>` and `--json`. With no `--pilot` it
@@ -778,7 +788,7 @@ fold refuses an action the log holds, the match goes on as before (a rebuild kee
 folded to, a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
 alert `bug.found` and, with `CREATE_ISSUES_TOKEN` set, files one GitHub issue for the night bot
 per failure signature (`bug_reports::Signature`: where it was found, the build, the catalog and
-the first refused action's type), titled `Patch v0.3.Y: match <first id> … (<signature>)` and
+the first refused action's type), titled `Patch: match <first id> … (<signature>)` and
 labeled `BUG_REPORT_LABELS` (`patch`, `bot:build`, `difficulty:hard`, `priority:high`). A later
 match with the signature is added to that issue's body, once per match per process, up to
 `BUG_REPORT_LISTED_MATCHES`; a process opens at most `BUG_REPORTS_PER_WINDOW` issues in
@@ -1554,7 +1564,7 @@ levels and ledger rows over one account, the Legacy card and the re-apply.
 
 Migration 0085 adds `win_rates` to `matches` (R3049000) and rewrites no row: the win-rate snapshot a match
 started with, as the game kept it (`{ patch, source, cards: [{ id, wins, games }] }`), which `registry::start`
-takes off the cached card stats (`api::stats::win_rate_snapshot`) and every fold of the match is handed (a
+takes off the row the card statistics' last load kept (`api::stats::match_win_rates`, R6004001) and every fold of the match is handed (a
 rebuild, the reaper, a replay, telemetry, a game record's summary). NULL on a match handed none and on every
 match from before it, which folds against its version's frozen table (R1266000). `matches_win_rates_check`
 holds it to a jsonb object. `tests/sql/50_match_win_rates.sql` checks the column, the shapes refused and the
@@ -1601,7 +1611,8 @@ R3727008). Both stores read an emptied seat back as `""` (`remove_daily_rows` em
 Migration 0101 only adds five indexes (#4712), for three reads that read rows they threw away, and the reaper
 gets a read of its own. `replays_list_with_modes` (`GET /api/replays`, `GET /api/friends/recent`) finds its page
 first, one arm per seat, each walking `matches_p1_over_ended_idx` or `matches_p2_over_ended_idx` (a seat, then
-the list's `order by`, partial on `status = 'over'`) in order and stopping after `limit + offset` rows, and joins
+the list's `order by`, partial on `status = 'over'`) in order, keeping the rows strictly below the page's
+keyset cursor (`ended_at`, then `id`) and stopping after `limit` rows, and joins
 only the page; it answers `ReplayListRow`, the seats, catalog version, ranked flag, portraits, result, log length
 and mode the two routes read, never a deck, board, loadout or win-rate snapshot (a change to that `order by`
 needs a migration that rebuilds both indexes). `results_record_for` (`GET /api/auth/me`) sums one count per seat,
@@ -1683,7 +1694,7 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
-`rust (test server …)` groups split the suite by test name (.github/ci/rust-test.toml says how), so only
+server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with
 `tower`'s `oneshot`;

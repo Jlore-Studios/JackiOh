@@ -225,6 +225,16 @@ pub const CENSUS: &[SetCensus] = &[
             "T-terminus-starship-farthest-shore",
             "T-terminus-starship-nightfall-covenant",
             "T-terminus-starship-vacuum-psalm",
+            "T-terminus-starship-last-light",
+            "T-terminus-starship-ashen-skiff",
+            "T-terminus-starship-final-ferry",
+            "T-terminus-starship-dusk-tender",
+            "T-terminus-starship-cinder-barge",
+            "T-terminus-starship-grave-horizon",
+            "T-terminus-starship-long-goodbye",
+            "T-terminus-starship-cold-sun",
+            "T-terminus-starship-final-harvest",
+            "T-terminus-starship-starless-hymn",
             "T-AI-1",
             "T-AI-2",
             "T-AI-3",
@@ -454,8 +464,9 @@ pub fn tag_count(tag: Tag) -> usize {
         // to #162; S #89 Spice too (R5524000). S++ T-water, T-heavy-water.
         Tag::Resource => stinkyscape(7) + stinkyscape_plus(1) + stinkyscape_plus_plus(2),
         Tag::Faction => stinkyscape(5),
-        // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships.
-        Tag::Starship => stinkyscape(1) + stinkyscape_plus(10),
+        // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships. The twenty
+        // Terminus Starships (R6216004).
+        Tag::Starship => stinkyscape(1) + stinkyscape_plus(20),
         // R3535002: the Stinkyscape+ set's family tags (counts from SP6).
         Tag::Mindustrial => stinkyscape_plus(77) + stinkyscape_plus_plus(1),
         Tag::Mineral => stinkyscape_plus(7),

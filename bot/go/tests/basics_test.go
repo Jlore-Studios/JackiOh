@@ -34,7 +34,7 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	assertEqual(t, cfg.Repo, "jgoetzmann/JackiOh")
 	first := cfg.Pool.Get("claude-1")
 	assertEqual(t, []string{first.ID, first.CLI, first.Model, first.Effort, first.Secret},
-		[]string{"claude-1", "claude", "claude-opus-5-5", "xhigh", "CLAUDE_CODE_OAUTH_TOKEN"})
+		[]string{"claude-1", "claude", "opus", "xhigh", "CLAUDE_CODE_OAUTH_TOKEN"})
 	// Plans at xhigh, builds at high (#5841).
 	assertEqual(t, first.BuildEffort, "high")
 	assertEqual(t, []string{first.Schedule.Start, first.Schedule.End}, []string{"21:00", "07:00"})
@@ -595,7 +595,7 @@ func TestBasics_AnExceptionTakesAPathBackOut(t *testing.T) {
 	}{{".harness", true}, {".squishy", false}} {
 		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, c.home, "config.json")))
 		forbidden := pyjson.Strings(raw.Get("forbidden_paths"))
-		assertEqual(t, git.Matches(".claude/skills/maxi-tail/SKILL.md", forbidden), c.skillsForbidden, c.home)
+		assertEqual(t, git.Matches(".claude/skills/handoff/SKILL.md", forbidden), c.skillsForbidden, c.home)
 		for _, path := range []string{".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/x.sh"} {
 			assertTrue(t, git.Matches(path, forbidden), c.home, " ", path)
 		}

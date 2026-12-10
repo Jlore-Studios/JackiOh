@@ -23,6 +23,15 @@
 # request that changes the tooling runs twenty mutants of the run crate and of a card set (whose
 # scripts only scripts/mutants.sh's copy of the tree lets cargo-mutants find) and the Worker's, so a
 # broken setting shows before it merges.
+#
+# A scheduled run is red for one of two things, and only the second is news (#6034): an area job that
+# measured nothing, or `report`'s floor naming an area under its line. The first four (weeks 2967 to
+# 2970) were red for the first every week, each cause fixed in scripts/mutants.sh's sizes and caps:
+# shards past the step's five hours (ai at 118 and 70, tools at 120 and 30), test binaries over their
+# data cap (engine at 4 GiB, server at 8 GiB), web runners out of memory or heap (lost runners at
+# four Stryker runners, every web job at a 3,072 MiB heap), and a red `main` (tools' acceptance test
+# in week 2967, the web's voice lines in 2970), which fails a shard's unmutated first run as it fails
+# CI. Weeks 2968 and 2969 were also red for the second: edge at 89.8% and 86.4%, under its 90.
 name: mutants
 
 on:
@@ -69,6 +78,8 @@ env:
 
 jobs:
   plan:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -123,6 +134,8 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
 
   areas:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: the areas
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -147,9 +160,10 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   rust:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.rust != '[]')
     name: cargo-mutants (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.rust != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -186,9 +200,10 @@ jobs:
           retention-days: 30
 
   web:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.web != '[]')
     name: stryker (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.web != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -224,9 +239,10 @@ jobs:
           retention-days: 30
 
   report:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (always())
     name: report
     needs: [plan, rust, web]
-    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The week's issue (below): its jobs read, the issue filed and handed over.

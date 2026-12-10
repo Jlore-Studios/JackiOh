@@ -145,6 +145,29 @@ mod tests {
         }
     }
 
+    /// R63: Cleave is the target and the Units beside it; over five walls aimed at lane 3, lanes 1 and 5 are
+    /// neither hit nor Burned.
+    #[test]
+    fn cleave_over_five_walls_hits_lanes_2_to_4_only() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = on_field(radiant, json!([WALL, WALL, WALL, WALL, WALL]));
+            let lanes = [1, 2, 3, 4, 5].map(|lane| s.unit_at(P2, lane).id);
+            s.attack(ID, lanes[2].as_str());
+            for (index, id) in lanes.iter().enumerate() {
+                let lane = index + 1;
+                let (lost, burned) = if (2..=4).contains(&lane) {
+                    (ATTACK[usize::from(radiant)], burns(radiant))
+                } else {
+                    (0, 0)
+                };
+                let health = s.stats(id.as_str()).health;
+                assert_eq!(health, 60 - lost, "radiant {radiant}, lane {lane}");
+                assert_eq!(burn_of(&s, id.as_str()), burned, "radiant {radiant}, lane {lane}");
+            }
+        }
+    }
+
     #[test]
     fn r5382004_a_spell_reaches_it_since_issue_5382() {
         crate::automa::checks::r5382004_a_spell_reaches_it(ID);

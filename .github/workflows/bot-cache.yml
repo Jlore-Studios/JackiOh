@@ -48,6 +48,8 @@ concurrency:
 
 jobs:
   warm:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: warm the night bot's build cache
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -104,6 +106,8 @@ jobs:
         run: sh scripts/build-wasm.sh
 
   mergiraf:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: build the night bot's Mergiraf
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -282,6 +282,33 @@ describe("the container sleeps five minutes after the last client request", () =
     expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: 300, open: 0, causes: {} }]);
   });
 
+  it("#6076 after the object's own asks, each left unread: the image check, the hourly sweep and a refresh", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    // A deploy restarted the object over a running container, so its first ask checks the image.
+    ctx.container.running = true;
+    library.answer = (request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === DAILY_NEXT_PATH) return Promise.resolve(Response.json({ nextDueAt: null }));
+      return Promise.resolve(new Response("ok", { headers: { "x-deployed-commit": "abc123" } }));
+    };
+
+    expect(await server.sweepDaily()).toBe(200);
+    await server.fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"));
+    await settle();
+    expect(library.inflightRequests).toBe(0);
+    expect((server as unknown as { activity: Activity }).activity.size).toBe(0);
+    const asked = Date.now();
+
+    await waitFor(library, SLEEP_AFTER_MS - 1);
+    expect(ctx.container.running).toBe(true);
+    await waitFor(library, 1);
+    expect(library.stops).toEqual([asked + SLEEP_AFTER_MS]);
+    expect(events("server.activity.renewed").map((fields) => fields["cause"])).toEqual(
+      expect.arrayContaining(["image-check", "cron", "api", "next-due"]),
+    );
+    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: 300, open: 0, causes: {} }]);
+  });
+
   it("after a socket closes, and not while it is open", async () => {
     const { server, library, ctx } = await sleepingServer();
     const [containerEnd, serverSide] = fakePair();
