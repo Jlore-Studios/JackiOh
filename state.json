@@ -13609,15 +13609,8 @@
       "taken_asks": []
     },
     "6344": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48513476480",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T09:28:05Z",
-        "until": "2026-12-10T09:58:05Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T09:27:54Z",
         "difficulty": "medium",
@@ -13636,10 +13629,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6344/e2e/scripts/shard-specs.mjs\", \"offset\": 300, \"limit\": 130}\n- Grep: {\"pattern\": \"component-changed|component-new|JACKIOH_SMOKE_DIFF|GIT_DIR|--new\", \"path\": \"/home/runner/work/_temp/work/item-6344/apps/web/src/net/e2e-smoke-selection.test.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6344/apps/web/src/net/e2e-smoke-selection.test.ts\", \"offset\": 195, \"limit\": 80}\n- Grep: {\"pattern\": \"changedPaths\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6344/e2e/scripts/shard-specs.mjs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6344/e2e/scripts/shard-specs.mjs\", \"offset\": 430, \"limit\": 20}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6344/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Every consumer of `changedPaths` must handle `null`.** There are three call sites in `e2e/scripts/\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Touches one CI script and its test file, with no engine, AI, cross-crate, migration or 40-file change, so none of the rule's five lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-10T09:20:09Z",
       "owner_why": "it plans it",
@@ -13652,9 +13644,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-10T08:52:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48513476480",
+      "run_id": "pending:bd9c11ec-1796895192",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T09:20:09Z",
+      "started_at": "2026-12-10T09:34:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13889,9 +13881,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:32:55Z",
+    "at": "2026-12-10T09:34:07Z",
     "url": "",
-    "what": "build #6277 on claude-6"
+    "what": "build #6344 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T09:11:11Z",
