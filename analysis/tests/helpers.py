@@ -38,7 +38,7 @@ def seat(
     return summary
 
 
-def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", pilots=("human", "human")):
+def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", pilots=("human", "human"), reason=None):
     return {
         "id": id,
         "source": source,
@@ -48,7 +48,7 @@ def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", p
         "game": {
             "first": "p1",
             "winner": winner,
-            "reason": "turn-cap" if winner == "draw" else "hero-death",
+            "reason": reason or ("turn-cap" if winner == "draw" else "hero-death"),
             "turns": 9,
             "seats": {"p1": p1, "p2": p2},
         },
