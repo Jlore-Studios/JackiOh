@@ -13110,6 +13110,32 @@
     "6334": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-10T09:14:36Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-11T09:14:36Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "muse-spark-1.3-contributor",
+        "options": [
+          {
+            "change": "Keep the render-time write and its suppressions entry, and close the issue as won't-fix.",
+            "tradeoff": "The suppressions list does not shrink, and the render-phase write the issue wanted gone stays, but every pinned behavior and the issue's own no-test-edit limit hold."
+          },
+          {
+            "change": "Relax the R3407002 test's turning-off case to bless post-commit sync (a person edits the test, with a ruling-note tweak if needed), then land this tree's change.",
+            "tradeoff": "Weakens a timing pin the Midway helper was built to hold, and accepts a render-to-layout-effect window where signals read the previous commit, in exchange for a lint-clean layer."
+          }
+        ],
+        "problem": "I made exactly the change the plan prescribes, and the lint is clean, but one proving test now fails and I am not allowed to touch it. The plan claims every reader of the ref runs after commit, so no signal can see a stale value. That claim is false: the suite's Midway helper enqueues a runner signal during the same render pass, before commit, and the subscribed handler reads the ref synchronously. With the render-time write the handler sees the new settings; with the layout-effect write it sees the previous commit. The R3407002 test pins the render-time behavior by name, so lint-clean and tests-green cannot both hold.",
+        "provider": "muse-4",
+        "question": "Does the R3407002 test's 'in the render that turns it on or off' timing pin stand? If it stands, the render-time write stays and this issue closes with the suppression kept. If it can be relaxed, say so and edit the test, and the change already in this tree lands with it.",
+        "why": "it stays inside the issue's own limits (no test edits, nothing else touched) and the test proves the render-time write is load-bearing, so removing it trades a pinned behavior for lint-cleanliness, which needs a person's explicit call."
+      },
       "difficulty_by": {
         "at": "2026-12-10T08:48:52Z",
         "difficulty": "medium",
@@ -13141,6 +13167,7 @@
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse-4",
+      "question": "Does the R3407002 test's 'in the render that turns it on or off' timing pin stand? If it stands, the render-time write stays and this issue closes with the suppression kept. If it can be relaxed, say so and edit the test, and the change already in this tree lands with it.",
       "queued_at": "2026-12-10T08:23:46Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "48509385399",
