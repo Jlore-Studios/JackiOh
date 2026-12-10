@@ -13336,15 +13336,8 @@
       "taken_asks": []
     },
     "6339": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48505928965",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-10T08:45:18Z",
-        "until": "2026-12-10T09:15:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:45:08Z",
         "difficulty": "medium",
@@ -13363,10 +13356,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"PASS2|pass2\", \"path\": \"/home/runner/work/_temp/work/item-6339/analysis\", \"output_mode\": \"content\", \"glob\": \"!*.ipynb\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/analysis/jackioh_records/__init__.py\", \"offset\": 385, \"limit\": 220}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/analysis/tests/test_card_stats.py\", \"offset\": 500, \"limit\": 260}\n- Grep: {\"pattern\": \"capped_games|winning_plays|cappedGames|winningPlays\", \"path\": \"/home/runner/work/_temp/work/item-6339/crates/ai/src/sweep.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/crates/ai/src/sweep.rs\", \"offset\": 185, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/crates/ai/src/sweep.rs\", \"offset\": 955, \"limit\": 80}\n- Bash: {\"command\": \"grep -o '\\\"winningPlays\\\":[0-9]*\\\\|\\\"cappedGames\\\":[0-9]*' analysis/fixtures/sweep-small.jsonl | sort | uniq -c; grep -rn \\\"raw_timeouts\\\\|PASS2_COLUMNS\\\" analysis --include=*.py --inclu\u2026\n- Bash: {\"command\": \"grep -n \\\"raw_timeouts\\\\|losing_plays\\\" analysis/README.md analysis/tests/test_notebooks.py; grep -o 'raw_timeouts[^\\\"]\\\\{0,80\\\\}' analysis/notebooks/03-ai-sweep-and-generations.ipynb | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6339/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Key names.** Rust's `SweepStats` is `rename_all = \\\"camelCase\\\"`, so the JSON keys are `cappedGame\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only the Python analysis loader, its tests and its README change; none of the engine, AI, cross-crate, migration or 40-file lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-10T08:34:40Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -13379,9 +13371,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-10T08:25:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48505928965",
+      "run_id": "pending:b999834f-1796893128",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:34:40Z",
+      "started_at": "2026-12-10T08:59:26Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13484,9 +13476,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:58:34Z",
+    "at": "2026-12-10T08:59:26Z",
     "url": "",
-    "what": "build #6338 on claude-7"
+    "what": "build #6339 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
