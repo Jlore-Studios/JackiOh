@@ -10489,7 +10489,8 @@
     "6285": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T01:24:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6286": {
       "owner": "muse-2",
@@ -34657,14 +34658,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T06:47:01Z",
-        "number": 5010,
-        "reason": "confirmed. `Marketplace.tsx:98-99` renders a greyed Buy natively `disabled`, with the engine's reason only in its `title`, so on a phone the button takes no press and its reason can't be reached. `TradeControl.tsx` uses `aria-disabled` and answers a press with the reason, as R3768000 has every greyed board control do. It's a touch-only dead end in a shop players use, and the fix is one component that reads the view's own `reason`.",
-        "title": "Patch: a greyed Marketplace Buy answers a press with the engine's reason",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T04:59:03Z",
         "number": 4998,
         "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
@@ -36100,6 +36093,13 @@
         "at": "2026-12-10T00:04:09Z",
         "number": 6277,
         "title": "Patch: a Defense Position card stays sideways while it shakes when it is hit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T01:24:15Z",
+        "number": 6285,
+        "title": "Patch: the pool probe rotates the shared suite on the daily run",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
