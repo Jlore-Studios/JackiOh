@@ -15860,7 +15860,16 @@
       "failures": 0,
       "feedback_since": "2026-12-10T22:51:53Z",
       "issue": 6426,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "59ff80001b0061c2f228bdb18b90152a3e4d4205",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
