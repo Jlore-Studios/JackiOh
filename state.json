@@ -10167,9 +10167,11 @@
         "by": "`muse` (medium)",
         "sha": "d891c390abfc6de34dd17125c4bbab29ec7e3cef"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T23:45:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T00:35:30Z",
         "family": "muse",
@@ -10179,6 +10181,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a lint refuses a committed focused test in the e2e and client suites\"} -->\n- ## What changed\n- - [eslint.config.js](/home/runner/work/_temp/work/item-6274/eslint.config.js): appended an error-level `no-restricted-syntax` entry refusing `it.only` / `describe.only` / `context.only` / `test.only` inside the existing web/admin test block (after the #1490 wait entry) and inside the existing e2e b\u2026\n- - [apps/web/src/net/eslint-config.test.ts](/home/runner/work/_temp/work/item-6274/apps/web/src/net/eslint-config.test.ts): appended `[\"No focused tests\", { code: 'it.only(\"probe\", () => {});\\n' }]` to `SYNTAX_FIXTURES`.\n- No ruling or spec note: this changes no game rule.\n- ## How tested\n- - `pnpm exec eslint apps/web apps/edge apps/admin e2e` \u2014 passes clean (exit 0), confirming zero `.only` hits on the tree.\n- - Scratch probe: wrote `e2e/cypress/e2e/zz-only-probe.cy.ts` with `it.only(\"probe\", () => {});` \u2192 eslint fails with the new message (`No focused tests in a committed spec: ... (#6274)`); rewrote without `.only` \u2192 passes; deleted the file (confirmed gone).\n- - Extra: `describe.only` in a web test file fails with the same message; `describe.skip` + plain `it` passes.\n- - Legitimate skips still clean: `pnpm exec eslint e2e/cypress/e2e/99-online-smoke.cy.ts apps/web/src/net/check-assets.test.ts apps/web/src/net/first-load.test.ts` \u2014 exit 0.\n- - `pnpm --dir apps/web test src/net/eslint-config.test.ts` \u2014 3/3 pass (covers the two new entries under web, admin, and both e2e probe paths).\n- - `cargo fmt --check` \u2014 clean. `git status` shows only the two intended files modified.\n- ## Decisions\n- None the issue left open; the plan's selector, message, and fixture were used exactly. The only known gap, per the plan, is that `apps/edge` test globs are not named by the client test block, so the ban does not cover them there \u2014 deliberately left alone to avoid widening the #1490 ban's scope; a p\u2026\n- ## Reviewer notes\n- Check the `no-restricted-syntax` selector string in both blocks matches the fixture key prefix (`No focused tests`), and that entries were appended inside existing blocks rather than as new blocks.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6274 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6274/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6274,
       "kind": "review",
       "live": "reviewing",
