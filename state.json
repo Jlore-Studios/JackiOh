@@ -15377,7 +15377,7 @@
       "verdict_rounds": 0
     },
     "6381": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T15:31:52Z",
@@ -15411,10 +15411,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; sed -n 95,140p crates/ai/src/shadow_ban.rs; grep -n \\\"FIXTURE_BANNED_IDS\\\" -r crates | head -20; ls crates/ai/tests/ai | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; sed -n 1590,1680p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; grep -n \\\"fn \\\\|SHADOW_BAN\\\\b\\\\|SHADOW_UNBANNED\\\\|SHADOW_WATCH\\\\|^use\\\\|sorted\\\" crates/ai/tests/ai/shadow_ban.rs | head -80; sed -n 1560,1592p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; sed -n 56,112p crates/ai/tests/ai/shadow_ban.rs; sed -n 40,58p crates/ai/src/shadow_ban.rs; grep -rn \\\"R5678004\\\" spec/rulings | head -3; ls sp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; cat spec/rulings/R5678004.md | head -30; grep -rn \\\"r5678004\\\" crates | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6381; cat > .bot-plan.md <<'EOF'\\n## Goal\\n\\nTwo facts in the issue are stale: `FIXTURE_BANNED_IDS` (`crates/ai/src/shadow_ban.rs:107`) holds **17** \u2026\n- said: Rating: this is a test-only addition with no change to the AI's decisions or search, so it is medium. The plan is in `.bot-plan.md`. It adds one test to `crates/ai/src/config.rs`. The issue is slightly stale: `FIXTURE_BANNED_IDS` holds 17 ids today, not 19, and `SHADOW_BAN` is empty, so the \"stays \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-10T15:16:59Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -15427,9 +15426,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-10T15:09:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48578331033",
+      "run_id": "pending:7b9259c9-1796926139",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T15:16:59Z",
+      "started_at": "2026-12-10T18:09:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16541,9 +16540,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T18:08:44Z",
+    "at": "2026-12-10T18:09:57Z",
     "url": "",
-    "what": "build #6382 on claude-7"
+    "what": "build #6381 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T17:55:31Z",
