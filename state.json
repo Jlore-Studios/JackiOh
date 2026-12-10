@@ -17198,13 +17198,6 @@
     "6414": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48649923121",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-10T21:29:22Z",
-        "until": "2026-12-10T21:59:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T21:29:12Z",
         "difficulty": "hard",
@@ -17213,6 +17206,19 @@
         "why": "Rule 2 (the AI): the change lands in crates/ai/src/config.rs and pins the determinize sampling pool's exclusion list; the bot already rated it hard, and a rating may not go lower"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407,
+          6400,
+          6389
+        ],
+        "building": [],
+        "ends": "2026-12-10T23:31:43Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-10T21:31:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T21:23:13Z",
