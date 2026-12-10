@@ -15174,6 +15174,13 @@
     "6378": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T15:34:31Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "medium: a client-only dedup of one ~10-line formatter across 4 web files, which matches none of the hard rule's lines (no engine rules, AI, cross-crate design, migration, or 40+ files)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
