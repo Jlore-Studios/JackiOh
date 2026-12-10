@@ -15179,7 +15179,8 @@
     "6379": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T15:07:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -39628,13 +39629,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T20:53:19Z",
-        "number": 5353,
-        "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T21:57:37Z",
         "number": 5352,
         "title": "Patch: a room join or challenge accept cut off midway still starts its game or gives the room back",
@@ -41064,6 +41058,13 @@
         "at": "2026-12-10T15:08:08Z",
         "number": 6378,
         "title": "Patch: quests and Infinite Assault share one countdown helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:08:17Z",
+        "number": 6379,
+        "title": "Patch: display-only clocks and stats-load reads pause while the tab is hidden",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
