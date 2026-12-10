@@ -14827,14 +14827,14 @@
     "what": "build #6342 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-10T11:05:00Z",
+    "at": "2026-12-10T11:15:55Z",
     "notes": [
-      "delivered review #6356 on claude-7 (run 48529136635): approved",
-      "delivered review #6355 on claude-3 (run 48525820715): approved",
-      "delivered build #6340 on claude-8 (run 48510069260): built",
-      "started review #6357 on claude-8 (run 48532458843)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
-      "runner gate: started 0 of 6 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered build #6337 on muse-1 (run 48526039004): built",
+      "started review #6358 on muse-1 (run 48534136761)",
+      "started build #6342 on claude-8 (run 48534320283)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6343 behind #6173 and #6342 (being built now) (`crates/tools/src/fuzz.rs`), until 05:33 at most",
+      "#6350: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (99 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15540,7 +15540,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T11:05:00Z",
+  "loop_tick": "2026-12-10T11:15:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
