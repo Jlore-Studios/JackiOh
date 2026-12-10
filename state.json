@@ -11859,12 +11859,10 @@
     "what": "revise #6289 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T03:45:57Z",
+    "at": "2026-12-10T03:56:01Z",
     "notes": [
-      "delivered build #6295 on claude-7 (run 48459353785): built",
-      "started review #6306 on claude-7 (run 48467187477)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6305 (`crates/tools/README.md`), until 22:04 at most; #6298 behind #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most; #6299 behind #6301 (being built now) (`spec/07-tokens.md`), until 23:38 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (128 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "started revise #6289 on muse-4 (run 48468323923)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6291 behind #6305 (`crates/tools/README.md`), until 22:04 at most; #6298 behind #6301 (being built now) and #6305 (`crates/tools/README.md`, `scripts/ci-scope.sh`, `apps/web/src/net/ci-scope.test.ts`), until 23:05 at most; #6299 behind #6301 (being built now) (`spec/07-tokens.md`), until 23:38 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12568,7 +12566,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T03:45:57Z",
+  "loop_tick": "2026-12-10T03:56:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
