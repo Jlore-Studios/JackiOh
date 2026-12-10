@@ -15833,13 +15833,6 @@
     "6431": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48667392211",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-10T23:04:22Z",
-        "until": "2026-12-10T23:34:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T23:04:12Z",
         "difficulty": "medium",
@@ -15848,6 +15841,22 @@
         "why": "none of the hard lines hold: this touches only crates/server (one helper, two call sites, tests), with no engine, AI, migration or cross-crate change, and about 6 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6417,
+          6410,
+          6363,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-11T01:10:42Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/src/api/stats.rs",
+          "crates/server/tests/api/stats.rs"
+        ],
+        "since": "2026-12-10T23:10:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T22:58:01Z",
