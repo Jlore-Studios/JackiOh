@@ -3725,41 +3725,6 @@
     "5868": {
       "action": "build",
       "asks": [],
-      "decision": {
-        "asked_at": "2026-12-09T12:40:21Z",
-        "assigned": [
-          "jgoetzmann",
-          "MaxGoetzmann"
-        ],
-        "default": 1,
-        "ends": "2026-12-10T12:40:21Z",
-        "filed": [
-          6364,
-          6365
-        ],
-        "hours": 24,
-        "kind": "build",
-        "model": "claude-opus-5-5",
-        "options": [
-          {
-            "change": "Average the shipyard's fuse and launch prices over several random pieces (say 3 to 4 probes) instead of one, then add the plan's fuse count and beam keep on top and rerun the scene search, sweep and screen.",
-            "tradeoff": "Each extra probe spends search nodes, and only on decisions where a shipyard is in play. It needs a new probe-count setting and a ruling amending R3575402's one-piece approximation."
-          },
-          {
-            "change": "Price a shipyard's fuse from a fixed figure (for example, the average worth of a Starship Piece) instead of from a probed piece, keeping the plan's fuse count and beam keep.",
-            "tradeoff": "Cheap and steady, but it ignores which piece actually fuses in. It is a new hand-set number with no screen behind it yet."
-          },
-          {
-            "change": "Accept a weaker proof: ship the plan as written at 6.0 with the (3) 3/3 scene, which plays on 3 of 6 seeds and 0 of 6 on main, and take the sweep as the evidence.",
-            "tradeoff": "It does not meet the plan's 6-of-6 scene, and Hard would still often pass the card up."
-          }
-        ],
-        "problem": "I built the plan's two changes exactly as written. The Dormant shipyard now counts its fuse once for each piece still to come (`yard_launch_pieces`), and the beam keeps one shipyard line past its width (`yard_lines`). It compiled, and all 11 tests in starship_equip passed, including the three new r5868000_ ones. Then I ran step 6's search for a scene. The plan says to stop there if no scene works, and none did. Hard never plays the shipyard reliably on any of the eight candidate open boards (the AI holds 4 mana and an empty board, with the shipyard and the listed cards in hand). At 4.0 it played on 0 of 6 seeds on every board, at both budgets. At the plan's one fallback, 6.0, the (3) 3/3 board reached 3 of 6, the (4) 3/3 board 1 of 6, and every other board 0. The plan needs 6 of 6.\n\nThe probes show why, and it is not what the plan assumed. In these scenes the beam is not what drops the shipyard line. Before the reply it leads: -20.40 against -22.80 for a (4) 3/3. After the reply, on the first sampled world, it wins too: -17.45 against -21.60. It loses on the average over the other sampled worlds.\n\nThe reason is that the shipyard's fuse and launch prices are worked out once per decision, from a single random piece fused in by one probe (`decision_prices` on `probe_world`). Over 20 scenario seeds that fuse price ranged from 0.5 to 6.5 and the launch price from 1.5 to 10.0, depending on which piece was drawn. After the reply the shipyard line beat the 3/3 in 9 of 20 worlds at 4.0 and in 12 of 20 at 6.0. A multiplier on a price taken from one noisy sample cannot make the choice reliable, and raising it further would be fishing for a number.\n\nAs the plan says for this case, I reverted every edit and ship nothing. The tree is clean.",
-        "provider": "claude-8",
-        "question": "How should the AI value a just-played Phantom Shipyard, given that its fuse and launch prices come from one random piece each decision?",
-        "went_ahead": "2026-12-10T12:42:03Z",
-        "why": "the probes show the noise in that one random piece, not the fuse count or the beam, is what decides the choice, and averaging attacks that cause directly within the AI crate's existing pricing"
-      },
       "died": 0,
       "failures": 0,
       "forced": false,
