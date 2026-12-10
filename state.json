@@ -11931,6 +11931,13 @@
     "6312": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T05:12:11Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "web-only locale memo and choice-shape fix, no engine/AI/cross-crate/migration/40-file rule holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
