@@ -25,10 +25,6 @@ use jackioh_engine::{DuosReplayInput, GameState, ShippedCatalog, catalog_for, du
 #[derive(clap::Args, Debug)]
 pub struct Args {}
 
-/// `cargo jackioh hash-state`: no options; one state object comes on stdin.
-#[derive(clap::Args, Debug)]
-pub struct HashStateArgs {}
-
 /// `cargo jackioh replay-check`: no options; the recorded game and the browser's state come on stdin.
 #[derive(clap::Args, Debug)]
 pub struct ReplayCheckArgs {}
@@ -97,18 +93,8 @@ pub(crate) fn hash_state_json(input: Value) -> Result<Value> {
     Ok(json!({ "hash": hash_state(&state) }))
 }
 
-pub fn run_hash_state(_args: HashStateArgs) -> Result<()> {
-    let mut text = String::new();
-    std::io::stdin()
-        .read_to_string(&mut text)
-        .context("reading stdin")?;
-    let input: Value = serde_json::from_str(&text).context("stdin is not JSON")?;
-    println!("{}", serde_json::to_string(&hash_state_json(input)?)?);
-    Ok(())
-}
-
 /// Folds `{seed, decks, log, state, handicaps?, dealt?}` for the e2e `replayHash` task (#4925): `state`
-/// is hashed as `hash-state` does, the rest folded as `replay`; `{"replayHash", "browserHash", "errors"}`.
+/// is hashed by the engine's `hash_state`, the rest folded as `replay`; `{"replayHash", "browserHash", "errors"}`.
 pub(crate) fn replay_check_json(mut input: Value) -> Result<Value> {
     if input.get("options").is_some() {
         bail!(

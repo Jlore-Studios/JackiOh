@@ -6641,22 +6641,6 @@ pub async fn play_telemetry_outcomes(t: &mut PgTx<'_>) -> Result<Vec<SignalOutco
         .collect()
 }
 
-pub async fn play_telemetry_unfolded(t: &mut PgTx<'_>) -> Result<Vec<String>, StoreError> {
-    run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select m.id from public.matches m
-          where m.status = 'over'
-            and (m.p1_profile_id is not null or m.p2_profile_id is not null)
-            and exists (select 1 from public.match_actions a where a.match_id = m.id)
-            and not exists (select 1 from public.action_timings s where s.match_id = m.id)
-          order by m.ended_at, m.id",
-    )
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
-    rows.iter().map(|row| uuid_text(row, "id")).collect()
-}
-
 // Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
 // writes are upserts or one-statement idempotent writes.
 
@@ -10295,7 +10279,7 @@ mod tests {
 //    fake also skips banned ids (§9.4 L6), which the database grants.
 //  * action timestamps. `app.append_match_action` stamps `at` with the database clock (`match_actions` is
 //    append-only), so `MatchActionRow.at` is not the caller's. `seq` order is unaffected; only a replay tool
-//    and `timing-backfill` (R1442) read `at`, their think times running commit to commit.
+//    reads `at`.
 //  * rooms. No `rooms` table: a room is an `open` `public.matches` row, `Room.expires_at` in `ceiling_at`
 //    (0004: meaningless while open), `rooms_claim` rewriting its id to the minted match id. `Room.mode` /
 //    `Room.host_trio` are `room_mode` / `room_trio` (0008); a row with no mode (before 0008, or from 0004's

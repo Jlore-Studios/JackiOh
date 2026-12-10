@@ -16,11 +16,11 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 use tokio::sync::{Mutex, MutexGuard};
 
+use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::stats::{
     CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
     StatsTotals, TotalsKey, record_matches, sources_of,
 };
-use jackioh_engine::wire::{PLAYER_IDS, PlayerId};
 
 use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
 use crate::bots::cosmetics::BotCosmetics;
@@ -3049,37 +3049,6 @@ pub fn play_telemetry_outcomes(f: &mut FakeTx<'_>) -> Result<Vec<SignalOutcomeRo
             .then(a.signal.seat.cmp(&b.signal.seat))
     });
     Ok(rows)
-}
-
-/// As `Tx::play_telemetry_unfolded`, a missing end last, as Postgres sorts a null.
-pub fn play_telemetry_unfolded(f: &mut FakeTx<'_>) -> Result<Vec<String>, StoreError> {
-    call(f, "playTelemetry.unfolded")?;
-    let tables = f.tables();
-    let mut unfolded: Vec<&MatchRow> = tables
-        .matches
-        .iter()
-        .filter(|row| {
-            row.status == MatchStatus::Finished
-                && PLAYER_IDS
-                    .iter()
-                    .any(|seat| telemetry_seat_held(tables, &row.id, *seat))
-                && tables
-                    .match_actions
-                    .iter()
-                    .any(|action| action.match_id == row.id)
-                && !tables
-                    .action_timings
-                    .iter()
-                    .any(|timing| timing.match_id == row.id)
-        })
-        .collect();
-    unfolded.sort_by(|a, b| {
-        a.finished_at
-            .unwrap_or(i64::MAX)
-            .cmp(&b.finished_at.unwrap_or(i64::MAX))
-            .then_with(|| a.id.cmp(&b.id))
-    });
-    Ok(unfolded.into_iter().map(|row| row.id.clone()).collect())
 }
 
 // Player statistics on the account (SPEC §9.11, R639, R654)

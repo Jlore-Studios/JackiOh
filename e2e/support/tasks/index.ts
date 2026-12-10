@@ -2,7 +2,6 @@
 
 import { awaitServer, type AwaitServerCommand } from "./awaitServer.ts";
 import { tutorialLessons } from "./lessons.ts";
-import { onlineReset } from "./onlineReset.ts";
 import { replayHash, type ReplayHashPayload } from "./replay.ts";
 import { stayQueued, stopQueued, type StayQueuedCommand } from "./stayQueued.ts";
 import { wsPlayer, type WsPlayerCommand } from "./wsPlayer.ts";
@@ -31,10 +30,6 @@ export function registerTasks(
     /** Specs 22 and 23: the tutorial's lessons as apps/web's source states them. */
     tutorialLessons() {
       return tutorialLessons(config.projectRoot);
-    },
-    /** 99-online-smoke only; inert unless `E2E_DATABASE_URL` is set (CI never). */
-    onlineReset() {
-      return onlineReset();
     },
     /** Surface a message in the terminal (Cypress swallows console.log from the browser). */
     log(message: unknown) {
