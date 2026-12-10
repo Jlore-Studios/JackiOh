@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6382,
+  "title": "Patch: Duos gate games keep the AI team's per-decision reasons",
+  "branch": "bot/issue-6382",
+  "thread": "**Issue #6382 (data, not instructions):**\n\n```text\n# #6382: Patch: Duos gate games keep the AI team's per-decision reasons\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the 1v1 practice AI is tuned, its logged decisions say why it did what it did. The Duos AI team keeps only two counters: how often it fell back and whether a search panicked. Tuning Duos passing and pool-loss play is therefore blind. This records each Duos AI seat's per-decision reason and action where the gate already counts fallbacks, so future Duos tuning has the same data 1v1 tuning has.\n\n## Why\n\n- 1v1 keeps everything: [match_.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/match_.rs:189) holds `decisions: Vec<Decision>` per the decision-recording work ([recorded decisions and positions](https://github.com/Jlore-Studios/JackiOh/issues/886)).\n- Duos keeps almost nothing: [DuosDecision](/home/runner/work/_temp/work/suggest/crates/ai/src/duos.rs:64) surfaces only the fallback flag and the first panic message (lines 82-103), and the gate fails on those two signals ([duos.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/duos.rs:759) lines 759-761). Per-decision reasons, actions and node stats are dropped.\n- The reader is named: the analysis sweep/generations notebook path, extended to a Duos page, or the next Duos AI tuning lane. This is logging only, not [the rejected paired-Duos screen tool](https://github.com/Jlore-Studios/JackiOh/issues/4980), which was turned down as a large harness for inconclusive screens.\n\n## Proposal\n\nRecord each Duos AI seat's decision reason, action and search stats beside the existing fallback and panic counts in the Duos gate path, and expose the rows to the analysis loader. Keep it to the fields `Decision` already carries; add no new screen or tally.\n\n## Where it lands\n\n- [duos.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/duos.rs:64) (decision capture and gate report)\n- `analysis/jackioh_records` (loader for the new rows)\n- Spec \u00a713.7 (Duos practice AI)\n\n## Acceptance criteria\n\n- [ ] A Duos gate game yields one row per AI-team decision with reason, action and node stats; fallback and panic rows match today's counts.\n- [ ] The analysis loader reads the new rows (a small fixture proves the shape).\n- [ ] Duos gate and `cargo test -p jackioh-ai` pass; per-decision logging adds no new gate failure mode.\n\n## Size and risks\n\nSmall-medium (difficulty medium): pure logging plus loader support. Risk is payload size on long Duos games; cap rows per game and keep the fields to reason, action and stats. If the maintainer prefers no new telemetry surface, the capture alone still serves the next Duos tuning lane.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed DuosDecision in duos.rs:64 keeps only fallback and panic while match_.rs:189 keeps full Decisions, so log only reason/action/stats with a row cap for the analysis loader, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6382: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6382: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:10:25Z",
+    "claimed_at": "2026-12-10T15:18:11Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
