@@ -42229,15 +42229,6 @@
         "run_id": "48574030948",
         "taken_asks": []
       },
-      "4": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-10T14:57:49Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "48574254963",
-        "taken_asks": []
-      },
       "5": {
         "area": "tests",
         "count": 4,
