@@ -15777,7 +15777,7 @@
       "verdict_rounds": 1
     },
     "6388": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T16:20:46Z",
@@ -15816,10 +15816,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating comes first, so I'm reading the code the change touches.\n- Bash: {\"command\": \"sed -n 3590,3680p crates/server/src/api/stats.rs && sed -n 7760,7830p crates/server/src/db/pg.rs && grep -n \\\"PlayerStatsListOptions\\\" -r crates apps --include=*.rs --include=*.ts --incl\u2026\n- Bash: {\"command\": \"grep -n \\\"ReplayCursor\\\" -r crates --include=*.rs | head -30; grep -rn \\\"stats/players\\\" apps/web/src apps/edge/src --include=*.ts --include=*.tsx | head -20\"}\n- Bash: {\"command\": \"sed -n 255,300p crates/server/src/api/replays.rs; sed -n 625,645p crates/server/src/db/store.rs; sed -n 1370,1390p crates/server/src/db/store.rs; sed -n 3235,3290p crates/server/src/db/f\u2026\n- Bash: {\"command\": \"grep -n \\\"playerPage\\\\|setPlayerPage\\\" apps/web/src/routes/stats.tsx | head -40; sed -n 1105,1160p apps/web/src/routes/stats.tsx; grep -n \\\"PlayerStatsListOptions\\\\|playerStats.listPubli\u2026\n- Bash: {\"command\": \"grep -rn \\\"stats/players\\\" spec/*.md docs/v0.3.0/SURFACE.md crates/server/README.md 2>/dev/null | head; grep -rln \\\"PLAYER_STATS_PAGE_LIMIT\\\" crates apps --include=* 2>/dev/null | head; \u2026\n- Bash: {\"command\": \"sed -n 1580,1600p crates/server/README.md; grep -rn \\\"player_stats\\\" crates/server/migrations | grep -i index | head; grep -n \\\"PLAYER_STATS_PAGE_LIMIT\\\" crates/server/tests/sql/01_schem\u2026\n- Bash: {\"command\": \"grep -rn \\\"9.11\\\" spec/README.md | head -3; grep -ln \\\"^## 9.11\\\\|### 9.11\\\" spec/*.md; cat spec/pending/6286.md | head -20; sed -n 1,12p spec/rulings/R6190000.md; grep -n \\\"count_number\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6388/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Ruling.** This decides something \\u00a79.11 does not (the cursor's shape, which wins over `page`),\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: no engine or AI change, no migration (the `order by` and its index stay as they are), and about 12 files in the server and one web page, which is one endpoint with a call site rather than a design several crates must agree on.\"} \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-10T16:11:32Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -15832,9 +15831,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-10T15:37:44Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48589617950",
+      "run_id": "pending:232042b2-1796927735",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T16:11:32Z",
+      "started_at": "2026-12-10T18:36:38Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16351,9 +16350,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T18:35:20Z",
+    "at": "2026-12-10T18:36:38Z",
     "url": "",
-    "what": "build #6386 on claude-4"
+    "what": "build #6388 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-10T18:17:22Z",
