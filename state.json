@@ -15207,13 +15207,9 @@
     "what": "revise #6362 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T13:33:29Z",
+    "at": "2026-12-10T13:43:27Z",
     "notes": [
-      "#6362 no longer waits its turn",
-      "delivered review #6355 on claude-3 (run 48554559259): approved",
-      "started revise #6362 on muse-4 (run 48558169437)",
-      "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (43 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 3 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15919,7 +15915,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T13:33:29Z",
+  "loop_tick": "2026-12-10T13:43:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
