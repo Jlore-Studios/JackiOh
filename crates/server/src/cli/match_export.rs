@@ -8,8 +8,8 @@
 //!
 //! Reads through the store (DATABASE_URL). A 1v1 or daily match (`public.matches`) is written as the
 //! `ReplayInput` the rebuild folds (`actor::registry::stored_fold_args`: the boards, the All Random deal
-//! R258/R433 and the win-rate snapshot R3049000 included), plus its `catalogVersion` and its `finalHash`
-//! when the row has one. A co-op match (`public.duos_matches`) is written as `{options, log}`, as the
+//! R258/R433 and the win-rate snapshot R3049000 included), plus its `catalogVersion`, its `versions` marker
+//! (R1371000) and its `finalHash` when the row has one. A co-op match (`public.duos_matches`) is written as `{options, log}`, as the
 //! co-op rebuild folds it. The file holds both hands and the whole log, so it goes to the person's terminal
 //! or a file and never into an issue. Without `--out` it is printed on stdout.
 //!
@@ -21,7 +21,9 @@ use std::path::PathBuf;
 use anyhow::{anyhow, bail};
 use serde_json::{Value, json};
 
+use jackioh_cards::versions::VERSIONS_KEY;
 use jackioh_engine::DuosReplayInput;
+use jackioh_engine::config::VERSIONS_SCHEME;
 
 use crate::actor::contracts::one_tx;
 use crate::actor::registry::stored_fold_args;
@@ -125,6 +127,8 @@ pub async fn export(db: &Db, match_id: &str) -> anyhow::Result<Value> {
             let mut file = serde_json::to_value(&args)?;
             if let Some(object) = file.as_object_mut() {
                 object.insert("catalogVersion".to_string(), json!(row.catalog_version));
+                // R1371000: a file without the marker names its versions by the pre-retcon scheme.
+                object.insert(VERSIONS_KEY.to_string(), json!(VERSIONS_SCHEME));
                 if let Some(final_hash) = &row.final_hash {
                     object.insert("finalHash".to_string(), json!(final_hash));
                 }
@@ -157,6 +161,9 @@ pub async fn export(db: &Db, match_id: &str) -> anyhow::Result<Value> {
             // `DuosCreateOptions` has no catalog version, but `cargo jackioh replay` pins a co-op file by
             // `options.catalogVersion` (as the co-op rebuild pins by the row's): without it the file folds
             // under this build's catalog. `DuosReplayInput` ignores the extra key.
+            if let Some(object) = file.as_object_mut() {
+                object.insert(VERSIONS_KEY.to_string(), json!(VERSIONS_SCHEME));
+            }
             if let Some(options) = file.get_mut("options").and_then(Value::as_object_mut) {
                 options.insert("catalogVersion".to_string(), json!(row.options.catalog_version));
             }

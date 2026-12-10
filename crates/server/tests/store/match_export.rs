@@ -147,6 +147,11 @@ async fn exports_an_all_random_match_that_folds_to_its_final_hash() {
     let file = export(&app.db, MATCH_ID).await.expect("the export");
     assert_eq!(file["finalHash"], json!(final_hash));
     assert_eq!(file["catalogVersion"], json!(TEST_CATALOG_VERSION));
+    assert_eq!(
+        jackioh_cards::versions::scheme_of(&file),
+        jackioh_engine::config::VERSIONS_SCHEME,
+        "R1371000: `cargo jackioh replay` reads an unmarked file's catalogVersion as a pre-retcon name"
+    );
     assert_eq!(file["dealt"], json!(["p1", "p2"]), "All Random deals both decks");
     assert!(file["winRates"]["cards"].as_array().is_some_and(|cards| !cards.is_empty()));
     assert_eq!(file["log"].as_array().map(Vec::len), Some(PLAYED_ACTIONS + 1));
@@ -184,7 +189,7 @@ async fn the_rebuild_and_the_export_share_one_helper() {
     };
     let args = stored_fold_args(&row, log, Some(QueueMode::Random));
     let mut file = export(&app.db, MATCH_ID).await.expect("the export");
-    for key in ["catalogVersion", "finalHash"] {
+    for key in ["catalogVersion", "finalHash", "versions"] {
         file.as_object_mut().expect("an object").remove(key);
     }
     assert_eq!(
@@ -313,7 +318,12 @@ async fn exports_a_co_op_match_as_options_and_log() {
     }
     let file = export(&app.db, &row.id).await.expect("the export");
     let keys: Vec<&String> = file.as_object().expect("an object").keys().collect();
-    assert_eq!(keys, ["log", "options"], "{{options, log}} and nothing else");
+    assert_eq!(keys, ["log", "options", "versions"], "{{options, log}} and the R1371000 marker");
+    assert_eq!(
+        jackioh_cards::versions::scheme_of(&file),
+        jackioh_engine::config::VERSIONS_SCHEME,
+        "R1371000: the co-op file is marked too"
+    );
     assert_eq!(file["options"]["seed"], json!(row.seed), "the seed rides in the options");
     assert_eq!(
         file["options"]["catalogVersion"],
