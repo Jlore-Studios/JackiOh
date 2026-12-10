@@ -10743,9 +10743,23 @@
     "what": "plan #6288 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-10T01:16:54Z",
+    "at": "2026-12-10T01:23:05Z",
     "notes": [
-      "#6282: closed, so `bot:merging` is off"
+      "#6021 needs a plan",
+      "delivered suggest on muse-2 (run 48446027720): suggested",
+      "delivered suggest on muse-1 (run 48445955312): suggested",
+      "delivered build #6277 on muse-4 (run 48437996058): built",
+      "started review #6289 on muse-4 (run 48448491211)",
+      "started plan #6021 on muse-1 (run 48448565942)",
+      "started plan #6285 on muse-2 (run 48448641508)",
+      "started plan #6286 on claude-3 (run 48448720176)",
+      "started plan #6287 on claude-7 (run 48448798224)",
+      "started plan #6288 on claude-1 (run 48448878468)",
+      "nothing more to start: nothing is queued",
+      "#6288: typed it Task",
+      "#6287: typed it Task",
+      "#6286: typed it Task",
+      "#6285: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11449,7 +11463,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T01:16:54Z",
+  "loop_tick": "2026-12-10T01:23:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
