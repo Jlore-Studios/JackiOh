@@ -14827,14 +14827,15 @@
     "what": "revise #6346 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-10T11:35:04Z",
+    "at": "2026-12-10T11:44:02Z",
     "notes": [
-      "started review #6173 on claude-6 (run 48537136001)",
-      "started build #6343 on muse-4 (run 48537261662)",
+      "#6346: `rust (test tools, wasm 3/4)` red in CI run 48523774755; its other early jobs have until 2026-12-10T11:46:53Z to report",
+      "delivered review #6357 on claude-8 (run 48532458843): approved",
+      "delivered build #6080 on claude-4 (run 48521742179): built",
+      "started review #6359 on claude-4 (run 48538887639)",
+      "started revise #6346 on claude-1 (run 48539016048)",
       "nothing more to start: nothing is queued",
-      "#6352: closed, so `bot:merging` is off",
-      "#6351: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (77 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (51 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15540,7 +15541,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T11:35:04Z",
+  "loop_tick": "2026-12-10T11:44:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
