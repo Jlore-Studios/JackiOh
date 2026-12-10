@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #21 Hydrax (R62, R65, §2.4): start of turn, `spices` Spices (S #89) at (0).
+//! SPEC §8.15 S++ #21 Hydrax (R62, R65, §2.4, R783002): start of turn, `spices` Spices (S #89) at (0).
 
 use jackioh_engine::prelude::*;
 

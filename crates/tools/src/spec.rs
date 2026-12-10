@@ -15,7 +15,7 @@
 //! ---
 //! ```
 //!
-//! `check` holds ten rules:
+//! `check` holds eleven rules:
 //!
 //! 1. every ruling note's `id` matches its file name (`R195` is `R0195.md`), and ids are unique;
 //! 2. every note has a `proven_in` path, and each exists and holds a test of the id that runs (#1718,
@@ -34,7 +34,9 @@
 //! 8. every ruling marker in §2 to §10 links a ruling before its sentence ends (REVIEW A2.3, #2048);
 //! 9. no note is over `NOTE_MAX_BYTES`, what one read of a file returns, but the generated index;
 //! 10. every ruling note's body is on the template and at most `RULING_BODY_MAX_BYTES`, but those
-//!     `UNREWRITTEN_PATH` lists (R5324000).
+//!     `UNREWRITTEN_PATH` lists (R5324000);
+//! 11. every card script the branch changed since its merge base with `main` cites, in its header, each
+//!     `r<n>` a test of its is named for and the catalog label of its card (R6286000).
 //!
 //! It reads ids, file names, headings, test names and `cards`' references, never the wording but rule
 //! 7's and rule 8's markers (#133). `index` rewrites `spec/INDEX.md` from the notes and `spec/CARDS.md`
@@ -51,7 +53,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use jackioh_engine::wire::{SET_TABLE, set_row};
 
-use crate::patches::repo_root;
+use crate::comments::changed_files;
+use crate::patches::{git, repo_root};
 
 /// `jackioh spec check | index`.
 #[derive(clap::Args)]
@@ -1678,6 +1681,9 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
     let unrewritten = fs::read_to_string(root.join(UNREWRITTEN_PATH)).unwrap_or_default();
     problems.extend(template_problems(&texts, &unrewritten));
 
+    // 11. Touched card scripts: header and test names agree (R6286000).
+    problems.extend(script_header_problems(root, &touched_scripts(root)));
+
     Ok((
         problems,
         SpecCounts {
@@ -1688,6 +1694,154 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
             links,
         },
     ))
+}
+
+/* touched card scripts (R6286000) */
+
+/// Where the card scripts live, relative to the repository root.
+const SCRIPTS_DIR: &str = "crates/cards/src/scripts/";
+
+/// The card scripts changed since the merge base of `main` and HEAD, in the working tree and untracked:
+/// `.rs` files under `SCRIPTS_DIR` that still exist and carry a `pub const ID`. A tree with no git, no
+/// `main` or no merge base has none, so the rule is silent there.
+fn touched_scripts(root: &Path) -> Vec<String> {
+    if !root.join(".git").exists() {
+        return Vec::new();
+    }
+    let Some(merge_base) = ["origin/main", "main"].into_iter().find_map(|base| {
+        git(root, &["merge-base", base, "HEAD"], &[])
+            .ok()
+            .map(|out| out.trim().to_string())
+            .filter(|out| !out.is_empty())
+    }) else {
+        eprintln!(
+            "spec check: rule 11 (a touched card script's header) skipped: no merge base with origin/main or main \
+             (a shallow checkout?); fetch full history to enforce it"
+        );
+        return Vec::new();
+    };
+    let Ok(changed) = changed_files(root, &merge_base) else {
+        eprintln!(
+            "spec check: rule 11 (a touched card script's header) skipped: git could not list the changed files"
+        );
+        return Vec::new();
+    };
+    changed
+        .into_iter()
+        .filter(|path| path.starts_with(SCRIPTS_DIR) && path.ends_with(".rs"))
+        .filter(|path| {
+            fs::read_to_string(root.join(path))
+                .is_ok_and(|source| crate::classify::script_id(&source).is_some())
+        })
+        .collect()
+}
+
+/// The `//!` lines that open `source`, each without its marker, in order.
+fn header_lines(source: &str) -> Vec<&str> {
+    source
+        .lines()
+        .map(str::trim)
+        .take_while(|line| line.is_empty() || line.starts_with("//"))
+        .filter_map(|line| line.strip_prefix("//!"))
+        .collect()
+}
+
+/// Every ruling `header` cites: each `R<n>`, and every number from `R<a>` to `R<b>` where the text reads
+/// `R<a>–R<b>` (or `R<a>-R<b>`).
+fn cited_rulings(header: &str) -> BTreeSet<u64> {
+    let found = citations(header);
+    let mut cited = BTreeSet::new();
+    for (at, (offset, number)) in found.iter().enumerate() {
+        cited.insert(*number);
+        let end = offset + 1 + number.to_string().len();
+        if let Some((next, upper)) = found.get(at + 1)
+            && matches!(header.get(end..*next), Some("–" | "-"))
+            && upper > number
+            && upper - number <= RANGE_CITATION_MAX
+        {
+            cited.extend(*number..=*upper);
+        }
+    }
+    cited
+}
+
+/// The widest `R<a>–R<b>` a header may cite as a range; a wider one covers nothing it does not list.
+const RANGE_CITATION_MAX: u64 = 1000;
+
+/// Whether `needle` is in `text` between two non-word characters (`+` and a dot or dash that continues an
+/// index count as word characters, so `S #1` is not in `S+ #1` and `#75` is not in `#75.1`).
+fn has_label(text: &str, needle: &str) -> bool {
+    text.match_indices(needle).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let mut after = text[at + needle.len()..].chars();
+        let next = after.next();
+        let continues = matches!(next, Some('.' | '-')) && after.next().is_some_and(char::is_alphanumeric);
+        !before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '+')
+            && !next.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '+')
+            && !continues
+    })
+}
+
+/// The labels a header may give a card in the first two lines of its header (the spellings the sets use:
+/// `S++ #1`, `Stinkyscape #57`, `C #1`, `#26`, `S T-narcor`): none matches when the card is not in the
+/// catalog.
+fn label_spellings(id: &str) -> Option<Vec<String>> {
+    let def = jackioh_cards::CATALOG.get(id)?;
+    let row = set_row(def.set);
+    let index = &def.index;
+    if !index.starts_with(|c: char| c.is_ascii_digit()) {
+        return Some(vec![index.clone()]);
+    }
+    let mut spellings = vec![format!("#{index}")];
+    if let Some(abbreviation) = row.abbreviation {
+        spellings = vec![
+            format!("{abbreviation} #{index}"),
+            format!("{abbreviation} {index}"),
+            format!("{} #{index}", row.set.as_str()),
+            format!("{} {index}", row.set.as_str()),
+        ];
+    }
+    Some(spellings)
+}
+
+/// Rule 11 (R6286000): for each of `touched` (paths relative to `root`), every test whose name holds
+/// `r<n>` has `R<n>` in the script's header, and the header's first two lines name the card the script's
+/// `ID` is in the catalog. A test with no such token is never read, so a legacy name passes.
+fn script_header_problems(root: &Path, touched: &[String]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for path in touched {
+        let Ok(source) = fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        let lines = header_lines(&source);
+        let cited = cited_rulings(&lines.join(" "));
+        let Some(id) = crate::classify::script_id(&source) else {
+            continue;
+        };
+        match label_spellings(&id) {
+            None => problems.push(format!("{path}: `ID` {id} is not in the catalog")),
+            Some(spellings) => {
+                let opening = lines.iter().take(2).copied().collect::<Vec<_>>().join(" ");
+                if !spellings.iter().any(|spelling| has_label(&opening, spelling)) {
+                    problems.push(format!(
+                        "{path}: the header's first lines do not name the card of `ID` {id}; write `{}` (R6286000)",
+                        spellings[0]
+                    ));
+                }
+            }
+        }
+        for item in rust_item_names(&source).into_iter().filter(|item| item.runs) {
+            for number in name_tokens(&item.name) {
+                if !cited.contains(&number) {
+                    problems.push(format!(
+                        "{path}:{}: test `{}` is named for R{number}, which the header does not cite: cite R{number} in the `//!` header (a range `R<a>–R<b>` covers what lies between), or rename the test if it does not prove R{number}",
+                        item.line, item.name
+                    ));
+                }
+            }
+        }
+    }
+    problems
 }
 
 fn check(root: &Path) -> Result<()> {
@@ -3404,5 +3558,163 @@ mod tests {
             &out[INDEX_HEADER.len()..],
             "| R2 | Two | [R0002](rulings/R0002.md) |  |\n| R10 | a \\| b | [R0010](rulings/R0010.md) | #7 \\| #8 |\n"
         );
+    }
+
+    /// A temp tree holding one card script, `src`, at the scripts directory's path `name`.
+    fn script_tree(label: &str, name: &str, src: &str) -> (PathBuf, Vec<String>) {
+        let root = std::env::temp_dir().join(format!("jackioh-spec-script-{label}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let path = format!("{SCRIPTS_DIR}{name}");
+        fs::create_dir_all(root.join(&path).parent().unwrap()).unwrap();
+        fs::write(root.join(&path), src).unwrap();
+        (root, vec![path])
+    }
+
+    const S_PP_1: &str = "pub const ID: &str = \"stinkyscapeplusplus-001\";\n";
+
+    #[test]
+    fn r6286000_a_touched_script_with_a_test_named_after_an_uncited_ruling_fails() {
+        let src = format!(
+            "//! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R384).\n{S_PP_1}#[cfg(test)]\nmod tests {{\n    #[test]\n    fn r64_it_summons() {{}}\n}}\n"
+        );
+        let (root, touched) = script_tree("uncited", "stinkyscape_plus_plus/c001.rs", &src);
+        let found = script_header_problems(&root, &touched);
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(found.len(), 1, "{found:?}");
+        let message = &found[0];
+        assert!(message.starts_with(&format!("{}:6:", touched[0])), "{message}");
+        assert!(message.contains("`r64_it_summons`"), "{message}");
+        assert!(message.contains("cite R64"), "{message}");
+    }
+
+    #[test]
+    fn r6286000_a_ruling_cited_in_the_header_or_inside_a_range_passes() {
+        let src = format!(
+            "//! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R384, R380,\n//! R64, R1852003–R1852006).\n{S_PP_1}#[cfg(test)]\nmod tests {{\n    #[test]\n    fn r64_wrapped() {{}}\n    #[test]\n    fn r1852005_in_a_range() {{}}\n    #[test]\n    fn r1852007_past_the_range() {{}}\n}}\n"
+        );
+        let (root, touched) = script_tree("range", "stinkyscape_plus_plus/c001.rs", &src);
+        let found = script_header_problems(&root, &touched);
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("`r1852007_past_the_range`"), "{found:?}");
+    }
+
+    #[test]
+    fn r6286000_a_test_listed_by_a_test_macro_is_read_as_a_test() {
+        let src = format!(
+            "//! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R384).\n{S_PP_1}macro_rules! both {{\n    ($($name:ident),*) => {{ $( #[test] fn $name() {{}} )* }};\n}}\nfn r64_listed() {{}}\n#[ignore = \"slow\"]\n#[test]\nfn r380_ignored() {{}}\nboth!(r64_listed);\n"
+        );
+        let (root, touched) = script_tree("macro", "stinkyscape_plus_plus/c001.rs", &src);
+        let found = script_header_problems(&root, &touched);
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("`r64_listed`"), "{found:?}");
+    }
+
+    #[test]
+    fn r6286000_a_header_row_that_misses_the_catalog_label_fails() {
+        let check = |label: &str, header: &str, id: &str| {
+            let src = format!("{header}\npub const ID: &str = \"{id}\";\n");
+            let (root, touched) = script_tree(label, "x/c.rs", &src);
+            let found = script_header_problems(&root, &touched);
+            let _ = fs::remove_dir_all(&root);
+            found
+        };
+        let wrong = check(
+            "wrong",
+            "//! SPEC §8.15 S++ #2 Starpiece Assembler mk3 (R384).",
+            "stinkyscapeplusplus-001",
+        );
+        assert_eq!(wrong.len(), 1, "{wrong:?}");
+        assert!(
+            wrong[0].contains("stinkyscapeplusplus-001") && wrong[0].contains("S++ #1"),
+            "{wrong:?}"
+        );
+        let other_set = check(
+            "set",
+            "//! SPEC §8.15 S+ #1 Starfruit.",
+            "stinkyscapeplusplus-001",
+        );
+        assert_eq!(other_set.len(), 1, "{other_set:?}");
+        let longer = check("longer", "//! S++ #10 Other.", "stinkyscapeplusplus-001");
+        assert_eq!(longer.len(), 1, "{longer:?}");
+        let unknown = check("unknown", "//! S++ #1 Nothing.", "stinkyscapeplusplus-99999");
+        assert_eq!(unknown.len(), 1, "{unknown:?}");
+        assert!(unknown[0].contains("not in the catalog"), "{unknown:?}");
+        assert_eq!(
+            check(
+                "name",
+                "//! Meditative+ #21 Harmony Spirit (R1).",
+                "meditativeplus-021"
+            ),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            check("abbreviation", "//! M+ #21 Harmony Spirit.", "meditativeplus-021"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            check(
+                "token",
+                "//! S T-gellium Gellium (SPEC §7).",
+                "stinkyscape-t-gellium"
+            ),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            check("core", "//! SPEC §8.1 #1 Big D-fender.", "core-001"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn r6286000_an_untouched_script_is_never_flagged() {
+        let src = format!(
+            "//! No row here.\n{S_PP_1}#[test]\nfn r64_it_summons() {{}}\n#[test]\nfn b1_legacy() {{}}\n"
+        );
+        let (root, touched) = script_tree("untouched", "stinkyscape_plus_plus/c001.rs", &src);
+        let untouched = script_header_problems(&root, &[]);
+        let touched_found = script_header_problems(&root, &touched);
+        let legacy = format!(
+            "//! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R384).\n{S_PP_1}#[test]\nfn b1_legacy() {{}}\n"
+        );
+        fs::write(root.join(&touched[0]), legacy).unwrap();
+        let legacy_found = script_header_problems(&root, &touched);
+        let _ = fs::remove_dir_all(&root);
+        assert!(untouched.is_empty(), "{untouched:?}");
+        assert_eq!(touched_found.len(), 2, "{touched_found:?}");
+        assert!(legacy_found.is_empty(), "{legacy_found:?}");
+    }
+
+    #[test]
+    fn r6286000_the_stinkyscape_plus_plus_scripts_pass_when_touched() {
+        let root = repo_root();
+        let dir = root.join(SCRIPTS_DIR).join("stinkyscape_plus_plus");
+        let mut touched: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| relative(&root, &entry.unwrap().path()))
+            .filter(|path| path.ends_with(".rs") && !path.ends_with("mod.rs"))
+            .collect();
+        touched.sort();
+        assert!(touched.len() > 40, "{touched:?}");
+        let found = script_header_problems(&root, &touched);
+        assert!(found.is_empty(), "{found:#?}");
+    }
+
+    #[test]
+    fn r6286000_no_git_base_skips_the_rule() {
+        let root = passing_tree(&format!("jackioh-spec-nogit-{}", std::process::id()));
+        let scripts = root.join(SCRIPTS_DIR);
+        fs::create_dir_all(&scripts).unwrap();
+        fs::write(
+            scripts.join("bad.rs"),
+            format!("//! Nothing.\n{S_PP_1}#[test]\nfn r3_bad() {{}}\n"),
+        )
+        .unwrap();
+        let skipped = touched_scripts(&root);
+        let (found, _) = problems(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(found.is_empty(), "{found:?}");
     }
 }
