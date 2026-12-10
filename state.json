@@ -6294,8 +6294,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2026-12-10T09:35:05Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner_since": "2026-12-10T13:06:47Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6346, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T07:31:09Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -14551,12 +14551,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6023,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-10T10:48:51Z",
+      "queued_at": "2026-12-10T13:06:47Z",
       "run_id": "48529136635",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -14576,9 +14576,17 @@
         "provider": "claude-7",
         "run": "48516054955"
       },
+      "source": "conflict",
       "started_at": "2026-12-10T10:50:04Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-10T13:06:47Z",
+        "until": "2026-12-10T13:36:47Z",
+        "why": "it waited 120 minutes for #6346, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -14598,17 +14606,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6346
-        ],
-        "ends": "2026-12-10T13:06:14Z",
-        "from_run": "48529136635",
-        "head": "bcdae6bb3bda9f7956844e4d9b7d309f6b3900a5",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-10T11:06:14Z"
       }
     },
     "6357": {
