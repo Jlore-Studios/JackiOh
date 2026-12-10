@@ -1,0 +1,111 @@
+{
+  "action": "build",
+  "number": 6422,
+  "title": "Patch: the read-where-played scan holds the run's constants too",
+  "branch": "bot/issue-6422",
+  "thread": "**Issue #6422 (data, not instructions):**\n\n```text\n# #6422: Patch: the read-where-played scan holds the run's constants too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFor players and designers, nothing changes. For the bot and future card work, one more silent guarantee: every number in the dungeon run's config has to be read where its rule is played, so a typo'd, stale, or abandoned tuning number fails a test instead of sitting unread. It reuses the exact scan that already does this for the engine's numbers.\n\n## Why\n\n`config_every_engine_constant_is_read_where_its_rule_is_played` (`crates/tools/tests/acceptance.rs:1521`, BUILD section 2, #1640) reads `crates/engine/src/config.rs` and fails on any constant no code reads, reusing `config_constants` (:1495) and `unread_constants` (:1509). Nothing equivalent covers `crates/run/src/config.rs`, even though the run's constants already have a two-way hold to the spec tables (`dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it`, :3773). Measured today: 91 `pub const` in the run config, zero unread across the crates that use them. So the scan starts green and stays a cheap tripwire. No open issue or pull request proposes it.\n\n## Proposal\n\nAdd one acceptance test mirroring the engine one: collect the run config's constants with `config_constants`, collect readers the same way, and fail on `unread_constants`. Scope the readers as the engine test does (every crate's sources, so tools like the assault sim count). No new helpers unless the run config's shape needs one.\n\n## Where it lands\n\n`crates/tools/tests/acceptance.rs` only; no spec or game-code change.\n\n## Acceptance criteria\n\n- [ ] The new test passes on main.\n- [ ] Adding a temporary unread `pub const` to `crates/run/src/config.rs` fails it (reviewer-verifiable), then removing it greens it again.\n- [ ] The acceptance test binary stays green, plus `cargo fmt --check`.\n\n## Size and risks\n\nTiny: one test reusing two existing helpers, running inside the existing acceptance binary in seconds, with no new CI job. Per-change cost is near zero since run constants are read where played by construction. It is a guard against a failure that has not happened yet, kept cheap as the plan guidance asks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed acceptance.rs:1521 holds the engine read-where-played scan reusing the :1495 and :1509 helpers, no run equivalent exists, and the run config starts green with zero unread constants, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-1` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48659501185)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_is_played`, `crates/tools/tests/acceptance.rs:1521`): every `crates/*/src` via `rust_sources`, plus each crate's `build.rs`, minus `crates/run/src/config.rs` itself. Leave out `crates/engine/tests/export_config.rs`: it exports the engine's numbers and reads none of the run's. The run's other `src` files and `crates/tools/src` (the assault sim) are in the set. A constant that only a `#[cfg(test)]` module elsewhere reads counts as read, as for the engine; don't narrow that.\n- **Do not add a shared helper or touch the engine test.** The file-collection loop is about ten lines. Repeat it in the new test rather than refactor the engine one (rule 6 of the night bot: no rewrites the task doesn't need). `config_constants` and `unread_constants` are used as they are.\n- **The run config's shape fits the helpers.** I checked by grep: all 91 `pub const` sit at line start (`config_constants` matches `pub const ` as a line prefix). `config_code` cuts at the first `\\n#[cfg(test)]` (line 404), so the test-only walk constants below it are neither collected nor required to be read. A crude per-name search found none of the 91 unread outside `config.rs`, so the test should start green. If the builder's run finds one unread, report it and don't weaken the scan.\n- **Sanity floor.** Assert `readers.len() > 500` as the engine test does (it measures the whole `crates/` tree, so the same number holds) and `config_constants(&config).len() > 40`, the floor the spec-table test at :3773 already uses. Do not copy the engine's `> 200`.\n- **Name.** `config_every_run_constant_is_read_where_its_rule_is_played`, placed right after the engine test, with a failure message that names `crates/run/src/config.rs` and BUILD \u00a72 / #1640.\n- **No ruling, no spec, no pending fragment, no wire change.** This is a test-only change in `crates/tools/tests/`. `config_the_scan_finds_each_unread_constant` already proves the scan finds an unread constant, so no further helper test is needed.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/tools/tests/acceptance.rs` | change | Add the one new test after `config_every_engine_constant_is_read_where_its_rule_is_played`. |\n\n## Acceptance\n\n- `config_every_run_constant_is_read_where_its_rule_is_played` in `crates/tools/tests/acceptance.rs`: `cargo test -p jackioh-tools --test acceptance config_every_run_constant`.\n- Done-check: temporarily append an unread `pub const` to `crates/run/src/config.rs`, confirm the test fails naming it, then remove it (leave no trace in the diff).\n- `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay green.\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "## Decisions\n\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_is_played`, `crates/tools/tests/acceptance.rs:1521`): every `crates/*/src` via `rust_sources`, plus each crate's `build.rs`, minus `crates/run/src/config.rs` itself. Leave out `crates/engine/tests/export_config.rs`: it exports the engine's numbers and reads none of the run's. The run's other `src` files and `crates/tools/src` (the assault sim) are in the set. A constant that only a `#[cfg(test)]` module elsewhere reads counts as read, as for the engine; don't narrow that.\n- **Do not add a shared helper or touch the engine test.** The file-collection loop is about ten lines. Repeat it in the new test rather than refactor the engine one (rule 6 of the night bot: no rewrites the task doesn't need). `config_constants` and `unread_constants` are used as they are.\n- **The run config's shape fits the helpers.** I checked by grep: all 91 `pub const` sit at line start (`config_constants` matches `pub const ` as a line prefix). `config_code` cuts at the first `\\n#[cfg(test)]` (line 404), so the test-only walk constants below it are neither collected nor required to be read. A crude per-name search found none of the 91 unread outside `config.rs`, so the test should start green. If the builder's run finds one unread, report it and don't weaken the scan.\n- **Sanity floor.** Assert `readers.len() > 500` as the engine test does (it measures the whole `crates/` tree, so the same number holds) and `config_constants(&config).len() > 40`, the floor the spec-table test at :3773 already uses. Do not copy the engine's `> 200`.\n- **Name.** `config_every_run_constant_is_read_where_its_rule_is_played`, placed right after the engine test, with a failure message that names `crates/run/src/config.rs` and BUILD \u00a72 / #1640.\n- **No ruling, no spec, no pending fragment, no wire change.** This is a test-only change in `crates/tools/tests/`. `config_the_scan_finds_each_unread_constant` already proves the scan finds an unread constant, so no further helper test is needed.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/tools/tests/acceptance.rs` | change | Add the one new test after `config_every_engine_constant_is_read_where_its_rule_is_played`. |\n\n## Acceptance\n\n- `config_every_run_constant_is_read_where_its_rule_is_played` in `crates/tools/tests/acceptance.rs`: `cargo test -p jackioh-tools --test acceptance config_every_run_constant`.\n- Done-check: temporarily append an unread `pub const` to `crates/run/src/config.rs`, confirm the test fails naming it, then remove it (leave no trace in the diff).\n- `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay green.",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6422: its owner `claude-1` keeps it: one lane, one owner. its planner builds it on `claude-1` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-10T22:11:50Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "## Decisions\n\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_is_played`, `crates/tools/tests/acceptance.rs:1521`): every `crates/*/src` via `rust_sources`, plus each crate's `build.rs`, minus `crates/run/src/config.rs` itself. Leave out `crates/engine/tests/export_config.rs`: it exports the engine's numbers and reads none of the run's. The run's other `src` files and `crates/tools/src` (the assault sim) are in the set. A constant that only a `#[cfg(test)]` module elsewhere reads counts as read, as for the engine; don't narrow that.\n- **Do not add a shared helper or touch the engine test.** The file-collection loop is about ten lines. Repeat it in the new test rather than refactor the engine one (rule 6 of the night bot: no rewrites the task doesn't need). `config_constants` and `unread_constants` are used as they are.\n- **The run config's shape fits the helpers.** I checked by grep: all 91 `pub const` sit at line start (`config_constants` matches `pub const ` as a line prefix). `config_code` cuts at the first `\\n#[cfg(test)]` (line 404), so the test-only walk constants below it are neither collected nor required to be read. A crude per-name search found none of the 91 unread outside `config.rs`, so the test should start green. If the builder's run finds one unread, report it and don't weaken the scan.\n- **Sanity floor.** Assert `readers.len() > 500` as the engine test does (it measures the whole `crates/` tree, so the same number holds) and `config_constants(&config).len() > 40`, the floor the spec-table test at :3773 already uses. Do not copy the engine's `> 200`.\n- **Name.** `config_every_run_constant_is_read_where_its_rule_is_played`, placed right after the engine test, with a failure message that names `crates/run/src/config.rs` and BUILD \u00a72 / #1640.\n- **No ruling, no spec, no pending fragment, no wire change.** This is a test-only change in `crates/tools/tests/`. `config_the_scan_finds_each_unread_constant` already proves the scan finds an unread constant, so no further helper test is needed.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/tools/tests/acceptance.rs` | change | Add the one new test after `config_every_engine_constant_is_read_where_its_rule_is_played`. |\n\n## Acceptance\n\n- `config_every_run_constant_is_read_where_its_rule_is_played` in `crates/tools/tests/acceptance.rs`: `cargo test -p jackioh-tools --test acceptance config_every_run_constant`.\n- Done-check: temporarily append an unread `pub const` to `crates/run/src/config.rs`, confirm the test fails naming it, then remove it (leave no trace in the diff).\n- `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay green.",
+    "provider": "claude-1",
+    "reason": "planned on sonnet",
+    "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6422/crates/tools/tests/acceptance.rs\", \"offset\": 1470, \"limit\": 100}\n- Bash: {\"command\": \"grep -n \\\"run/src/config.rs\\\\|fn rs_files\\\\|fn all_rust_sources\\\\|fn crate_sources\\\" crates/tools/tests/acceptance.rs | head -30; grep -c \\\"pub const\\\" crates/run/src/config.rs; grep -n \u2026\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"^pub const\\\" config.rs | sed 's/pub const \\\\([A-Z_0-9a-z]*\\\\).*/\\\\1/' | cut -d: -f2 | while read n; do c=$(grep -rwl \\\"$n\\\" /home/runner/work/_temp/work/item\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6422/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_i\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change to crates/tools/tests/acceptance.rs that reuses two existing helpers; none of the hard rule's lines (engine rules, AI, multi-crate design, migration, 40+ files) holds.\"} -->"
+  },
+  "journal": "# Journal of #6422\n\nEvery night-bot run on #6422, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 22:18 UTC \u00b7 plan #6422 \u00b7 `claude-1` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48659501185) on `claude-1` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.4 model minutes.\nTokens: 8 in / 2602 out / 98972 cached, $0.12.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6422 goes on from it.\nIts work ended at `2f491dfb7b54` on `bot/issue-6422`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 22:11 | start | from `origin/main` |  | at `2f491dfb7b54` |\n| 2 | 22:11 | plan (`sonnet`) | plan the item before anyone builds it | 0.4 min, 2610 tok, $0.12 | ended, 5 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\n## Decisions\n\n- **Reader set.** Copy the engine test's scope (`config_every_engine_constant_is_read_where_its_rule_is_played`, `crates/tools/tests/acceptance.rs:1521`): every `crates/*/src` via `rust_sources`, plus each crate's `build.rs`, minus `crates/run/src/config.rs` itself. Leave out `crates/engine/tests/export_config.rs`: it exports the engine's numbers and reads none of the run's. The run's other `src` files and `crates/tools/src` (the assault sim) are in the set. A constant that only a `#[cfg(test)]` module elsewhere reads counts as read, as for the engine; don't narrow that.\n- **Do not add a shared helper or touch the engine test.** The file-collection loop is about ten lines. Repeat it in the new test rather than refactor the engine one (rule 6 of the night bot: no rewrites the task doesn't need). `config_constants` and `unread_constants` are used as they are.\n- **The run config's shape fits the helpers.** I checked by grep: all 91 `pub const` sit at line start (`config_constants` matches `pub const ` as a line prefix). `config_code` cuts at the first `\\n#[cfg(test)]` (line 404), so the test-only walk constants below it are neither collected nor required to be read. A crude per-name search found none of the 91 unread outside `config.rs`, so the test should start green. If the builder's run finds one unread, report it and don't weaken the scan.\n- **Sanity floor.** Assert `readers.len() > 500` as the engine test does (it measures the whole `crates/` tree, so the same number holds) and `config_constants(&config).len() > 40`, the floor the spec-table test at :3773 already uses. Do not copy the engine's `> 200`.\n- **Name.** `config_every_run_constant_is_read_where_its_rule_is_played`, placed right after the engine test, with a failure message that names `crates/run/src/config.rs` and BUILD \u00a72 / #1640.\n- **No ruling, no spec, no pending fragment, no wire change.** This is a test-only change in `crates/tools/tests/`. `config_the_scan_finds_each_unread_constant` already proves the scan finds an unread constant, so no further helper test is needed.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/tools/tests/acceptance.rs` | change | Add the one new test after `config_every_engine_constant_is_read_where_its_rule_is_played`. |\n\n## Acceptance\n\n- `config_every_run_constant_is_read_where_its_rule_is_played` in `crates/tools/tests/acceptance.rs`: `cargo test -p jackioh-tools --test acceptance config_every_run_constant`.\n- Done-check: temporarily append an unread `pub const` to `crates/run/src/config.rs`, confirm the test fails naming it, then remove it (leave no trace in the diff).\n- `cargo test -p jackioh-tools --test acceptance`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` stay green.\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:04:40Z",
+    "claimed_at": "2026-12-10T22:27:17Z",
+    "previous_provider": "claude-1",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "pruned the state file: dropped 0 closed item(s), lightened 99",
+    "dropped #6173's kept session: #6173 is closed",
+    "dropped #6264's kept session: #6264 is closed",
+    "dropped #6267's kept session: #6267 is closed",
+    "dropped #6271's kept session: #6271 is closed",
+    "dropped #6273's kept session: #6273 is closed",
+    "dropped #6278's kept session: #6278 is closed",
+    "dropped #6303's kept session: #6303 is closed",
+    "dropped #6305's kept session: #6305 is closed",
+    "dropped #6306's kept session: #6306 is closed",
+    "dropped #6308's kept session: #6308 is closed",
+    "dropped #6309's kept session: #6309 is closed",
+    "dropped #6315's kept session: #6315 is closed",
+    "dropped #6317's kept session: #6317 is closed",
+    "dropped #6321's kept session: #6321 is closed",
+    "dropped #6326's kept session: #6326 is closed",
+    "dropped #6345's kept session: #6345 is closed",
+    "dropped #6347's kept session: #6347 is closed",
+    "dropped #6348's kept session: #6348 is closed",
+    "dropped #6349's kept session: #6349 is closed",
+    "dropped #6352's kept session: #6352 is closed",
+    "dropped #6354's kept session: #6354 is closed",
+    "dropped #6355's kept session: #6355 is closed",
+    "dropped #6356's kept session: #6356 is closed",
+    "dropped #6357's kept session: #6357 is closed",
+    "dropped #6361's kept session: #6361 is closed",
+    "dropped #6394's kept session: #6394 is closed",
+    "dropped #6396's kept session: #6396 is closed",
+    "#6028 has no open bot PR any more",
+    "#6424 needs a plan",
+    "#6425 needs a plan",
+    "#6426 needs a plan",
+    "#6427 needs a plan",
+    "#6428 needs a plan",
+    "#6429 needs a plan",
+    "#6430 needs a plan",
+    "#6431 needs a plan",
+    "#6421: not built yet, waits behind #6407, which edits the same files (`analysis/jackioh_records/__init__.py`), until 18:27 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
