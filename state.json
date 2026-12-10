@@ -13156,6 +13156,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-10T08:30:02Z",
