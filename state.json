@@ -12462,6 +12462,8 @@
       "suggestion": true
     },
     "6321": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T05:19:51Z",
@@ -12475,8 +12477,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 680,790p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^async fn try_pair\\\\|^pub async fn try_pair\\\\|fn try_pair\\\" -A6 crates/server/src/api/queue.rs | head -20; grep -n \\\"one_tx\\\" crates/server/src/api/queue.rs | head; cat spec/ru\u2026\n- said: Now the existing R897000 tests for style.\n- Bash: {\"command\": \"grep -n \\\"mod r897000\\\" -A75 crates/server/tests/api/queue.rs | head -140; ls spec/pending | tail -3; grep -n \\\"Rejected\\\" spec/rulings/R5159000.md | head -1; ls spec/rulings | grep R63\"}\n- Bash: {\"command\": \"sed -n 170,260p crates/server/src/api/queue.rs; ls spec/pending\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/queue.rs'\\ns=open(p).read()\\nold=s[s.index(\\\" let canceled: Result<(), StoreError> = async {\\\"):s.index(\\\" // A newer server holds the seats: \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/queue.rs'\\ns=open(p).read()\\na=s.index(\\\"/// One pairing sweep. R166\\\")\\nb=s.index(\\\"/// Cancels one open ticket in its own\\\")\\nc=s.index(\\\"pu\u2026\n- said: Now the ruling, pending note, and test.\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- spec next 6313 2>&1 | tail -3\\ncat > spec/rulings/R6313000.md <<'EOF'\\n---\\nid: R6313000\\ntitle: \\\"A queue sweep cancels a stale ticket under t\u2026\n- Bash: {\"command\": \"sleep 100; ls spec/rulings/R6313000.md spec/pending/6313.md; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: ls spec/rulings/R6313000.md spec/pending/6313.md tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/t\u2026\n- Bash: {\"command\": \"ls spec/rulings/R6313000.md spec/pending/6313.md; git status --short\"}\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output; do sleep 3; done; tail -15 /tmp\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until [ -f spec/pending/6313.md ]; do sleep 3; done'; ls spec/pending; git status --short\"}\n- Bash: {\"command\": \"timeout 115 bash -c 'until [ -f spec/pending/6313.md ]; do sleep 3; done'; ls spec/pending; ps aux | grep -c \\\"[c]argo\\\\|[r]ustc\\\"\"}\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output; do sleep 3\u2026\n- Bash: {\"command\": \"timeout 118 bash -c 'until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output; do sleep \u2026\n- said: Still compiling the test binary; checking again.\n- Bash: {\"command\": \"timeout 118 bash -c 'until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output; do sleep \u2026\n- Bash: {\"command\": \"grep -c r6313000 /tmp/claude-1001/-home-runner-work--temp-work-item-6313/ab6b5fca-2004-4eae-91cf-44893f102fce/tasks/b4d3bmab4.output; cargo fmt --check && echo fmt ok; cargo run --releas\u2026\n- Bash: {\"command\": \"grep -n r6313000 crates/server/tests/api/queue.rs; head -12 spec/rulings/R5324000.md; grep -n \\\"Decision\\\" spec/rulings/R5159000.md spec/README.md | head\"}\n- Bash: {\"command\": \"cat > spec/rulings/R6313000.md <<'EOF'\\n---\\nid: R6313000\\ntitle: \\\"A queue sweep cancels a stale ticket under the seat epoch's fence, so a draining older server leaves it to the newer o\u2026\n- said: Now confirm the test fails without the fence (temporarily), then clippy.\n- Bash: {\"command\": \"cp crates/server/src/api/queue.rs /tmp/queue.rs.bak\\npython3 - <<'EOF'\\np='crates/server/src/api/queue.rs'\\ns=open(p).read()\\ns=s.replace(\\\" tx.seats_fence(app.seats.epoch()).await?;\\\\n \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does\"} --> The sweep's stale-ticket cancel now takes the seat epoch's fence, as the catalog cancel does. A server that a newer one has replaced leaves\u2026"
       },
       "issue": 6313,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T06:10:56Z",
         "from_run": "48478713456",
         "gates": [
           {
@@ -12581,7 +12586,11 @@
         "source": "build",
         "until": "2026-12-10T06:37:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-10T06:07:33Z",
+      "run_id": "pending:b54bd0fd-1796883017",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16372240154,
@@ -12599,6 +12608,9 @@
         "provider": "claude-3",
         "run": "48478713456"
       },
+      "started_at": "2026-12-10T06:10:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -12739,9 +12751,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T06:10:02Z",
+    "at": "2026-12-10T06:10:56Z",
     "url": "",
-    "what": "review #6309 on claude-4"
+    "what": "review #6321 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T05:54:05Z",
