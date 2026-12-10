@@ -11335,6 +11335,8 @@
       }
     },
     "6304": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T01:42:48Z",
@@ -11348,8 +11350,11 @@
         "trail": "- Still waiting on the two background checks: full web unit suite and `spec check` are both active. Since my last message I confirmed the wasm build output is gitignored, so the delivered tree holds only the intended change, and updated the todo list to reflect that testids/README/e2e are done with o\u2026\n- Remaining: collect those two results, then run e2e spec 49 once by hand against a seeded server, re-confirm admin checks, and write the final PR description.\n- `spec check` is green: 3217 rulings, 7516 proofs, 85841 citations \u2014 ok. Still waiting on the full web unit suite; will report it when it lands, then run spec 49 by hand.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6021 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6021/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 6021,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T03:03:18Z",
         "from_run": "48450647277",
         "gates": [
           {
@@ -11450,7 +11455,14 @@
         "source": "build",
         "until": "2026-12-10T03:31:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-10T03:01:41Z",
+      "run_id": "pending:b6f2f24f-1796871754",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T03:03:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -11464,9 +11476,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T02:48:38Z",
+    "at": "2026-12-10T03:03:18Z",
     "url": "",
-    "what": "plan #6298 on muse-2"
+    "what": "review #6304 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-10T02:42:43Z",
