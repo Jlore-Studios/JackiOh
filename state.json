@@ -15251,13 +15251,6 @@
     "6420": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48663057898",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-10T22:49:21Z",
-        "until": "2026-12-10T23:19:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:49:12Z",
         "difficulty": "hard",
@@ -15266,6 +15259,23 @@
         "why": "Rule 2 (The AI: its decisions or its search): the change edits AI_SEARCH.activation_line_def_ids in crates/ai/src/config.rs, which decides which lines the beam keeps past its width."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407,
+          6400,
+          6389,
+          6402
+        ],
+        "building": [
+          6402
+        ],
+        "ends": "2026-12-11T00:50:35Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/discount_lines.rs"
+        ],
+        "since": "2026-12-10T22:50:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T22:35:42Z",
