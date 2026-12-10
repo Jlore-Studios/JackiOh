@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 6384,
+  "title": "Patch: the fuzz monitor fails a settled board holding a live card in the open Black Hole's lane",
+  "branch": "bot/issue-6384",
+  "thread": "**Issue #6384 (data, not instructions):**\n\n```text\n# #6384: Patch: the fuzz monitor fails a settled board holding a live card in the open Black Hole's lane\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo recent patches each fixed one way a card could end up standing in the Black Hole's lane, and neither was caught by the fuzz monitor because it never looks there. After this change any fuzz game whose settled board still holds a live card in the open hole's lane fails, so the third way is caught the week it ships instead of by a reader. Players notice nothing directly; the bot stops shipping this class of bug.\n\n## Why\n\nThe spec says anything standing in the open hole's lane is exiled and no play enters; the engine exiles reachers in the pull and swallows the lane on open, sparing only Dormant piles. Yet a Dormant Starship grew in the hole's lane (#6315) and a flying Fill the board filled its backrow (#6326): two fixes in the same class within days, both found outside the monitor, which mentions the Black Hole nowhere. This check is the settled-state complement to open #6341, which judges offered plays; Fill-the-board and growth create occupancy with no offer, so that check cannot see them. Dormant piles stay legal, matching the pass-by rule.\n\n## Proposal\n\nAdd a settled-state invariant judged after each action: with an open hole, every field card in its lane must belong to a pile holding a Dormant card; anything else fails the game naming the card, lane and action. Reuse the existing in-lane helper. Cover both rows for both seats plus GIGA-spanned occupants, and pin it with monitor unit tests (Dormant pile in the lane passes, a grown Starship and a filled backrow fail).\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs` (new settled-state check beside the I8/I9 pile checks)\n- `crates/engine/src/geometry.rs` (existing lane helper and swallow/pull semantics, cited unchanged)\n- SPEC \u00a76.3 Open a Black Hole row, R3554000/R3561000/R4524000 (cited, unchanged)\n\n## Acceptance criteria\n\n- [ ] A fuzz game settling a non-Dormant card in the open hole's lane fails with the card and lane named\n- [ ] A Dormant pile passed by in the lane still passes; a closed hole judges nothing\n- [ ] Open #6341's offered-play cases still fail exactly as before (no double-count change)\n- [ ] Engine rules tests with `--features testkit`, fmt and clippy green; fuzz gate stays within its seed budget\n\n## Size and risks\n\nSmall: one monitor check plus unit tests (difficulty:hard, engine rules; priority:low). Cost per later change is one settled-state scan reusing existing helpers. Risk is a false positive if some legal effect parks a live card in the lane at settle; rejected judging mid-action states for exactly that reason, and the pull-then-swallow ordering was checked: reachers are exiled, so settle is clean. If a legal parker turns up, the check names it and the ruling decides.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: testkit/invariants.rs has no settled hole-lane check (hole only swallowed at :1517) while R3554000:9-11 exiles anything standing there; two same-class fixes just shipped outside the monitor and open #6341 judges only offered plays, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-7` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48579108671)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRating it hard, with no plan written, as the rule says for a hard item.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard for engine rules; torn between the two, take the harder.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rating it hard, with no plan written, as the rule says for a hard item.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard for engine rules; torn between the two, take the harder.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6384: its owner `claude-7` keeps it: one lane, one owner. its planner builds it on `claude-7` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-10T15:21:57Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rating it hard, with no plan written, as the rule says for a hard item.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard for engine rules; torn between the two, take the harder.\"} -->",
+    "provider": "claude-7",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rating it hard, with no plan written, as the rule says for a hard item. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard fo\u2026"
+  },
+  "journal": "# Journal of #6384\n\nEvery night-bot run on #6384, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 15:29 UTC \u00b7 plan #6384 \u00b7 `claude-7` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48579108671) on `claude-7` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 295 out / 22026 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6384 goes on from it.\nIts work ended at `448451bc55cb` on `bot/issue-6384`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 15:21 | start | from `origin/main` |  | at `448451bc55cb` |\n| 2 | 15:21 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 297 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRating it hard, with no plan written, as the rule says for a hard item.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the change lands in crates/engine/src/ (testkit/invariants.rs, judged against the Black Hole rulings R3554000/R3561000/R4524000), and the issue itself rates it difficulty:hard for engine rules; torn between the two, take the harder.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:10:45Z",
+    "claimed_at": "2026-12-10T16:03:56Z",
+    "previous_provider": "claude-7",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#6381: not built yet, waits behind #6389, which edits the same files (`crates/ai/src/config.rs`), until 12:03 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
