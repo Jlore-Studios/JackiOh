@@ -15244,14 +15244,26 @@
     "6368": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48566007919",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-10T14:37:48Z",
-        "until": "2026-12-10T15:07:48Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6363,
+          6359,
+          6173,
+          5868
+        ],
+        "building": [
+          5868
+        ],
+        "ends": "2026-12-10T16:40:23Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "crates/ai/tests/ai/deck.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-10T14:40:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T14:27:46Z",
