@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6429,
+  "title": "Patch: the dev dashboard groups its counts' digits",
+  "branch": "bot/issue-6429",
+  "thread": "**Issue #6429 (data, not instructions):**\n\n```text\n# #6429: Patch: the dev dashboard groups its counts' digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard prints its numbers plain, so a maintainer reading traffic or live games sees long digit runs and has to count places by hand. Once built, the dashboard's counts read grouped the way the player site's counts already do, with nothing else about the pages changing.\n\n## Why\nThe player site groups its amounts through one helper and holds that with scans: the Jlore pill and the Sets table grouped first, then the Shop, dungeon, practice, stats and landing counts (#6350, #6413). The admin dashboard never joined in: it has no grouping helper at all, and its tables render raw counts. Traffic bytes, requests, visits, Worker invocations, errors, 404s under /api/, container awake hours and dollars, live online and socket counts, queue depth, turns and watcher counts, leaderboard games, wins, losses, draws and positions, and quest Jlore and XP targets all print without grouping (apps/admin/src/Traffic.tsx:56, :75, :95, :115, :197-199, :226-227; apps/admin/src/Live.tsx:142, :147, :155, :188, :191; apps/admin/src/Leaderboard.tsx:103-104; apps/admin/src/Holdings.tsx:70). Bytes and request counts are the ones that grow long enough to misread. No open issue or pull request covers the admin app's numbers: #6350 and #6413 name site surfaces only.\n\n## Proposal\nAdd one small grouping helper to the admin app (its own module, no new dependency on the site's i18n), use it at the count sites above, and add a unit test that pins a grouped rendering. Keep the change to counts: dates, match ids, modes, statuses and data-* attributes stay as they are, and small single-digit fields may keep their plain rendering where the helper would add noise. Measure nothing: this keeps behaviour identical apart from digit separators.\n\n## Where it lands\napps/admin/src (Traffic.tsx, Live.tsx, Leaderboard.tsx, Holdings.tsx, one new helper plus its test). No SPEC section: presentation only, matching the site's existing grouped-amount behaviour.\n\n## Acceptance criteria\n- [ ] A new helper test renders a count above 999 with digit separators and leaves small counts readable.\n- [ ] Traffic, Live, Leaderboard and Holdings tables route their counts through the helper; dates, ids, modes, statuses and data attributes are untouched.\n- [ ] The admin app's touched test files pass.\n- [ ] No site file changes.\n\n## Size and risks\nSmall to medium: about five files plus one test. Risk is cosmetic only; the one thing to watch is not to group fields that are identifiers or codes (match ids, day labels, country codes), which the acceptance list holds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: admin renders raw counts with no grouping helper (Traffic.tsx:56, section.ts:39) while the site groups via formatNumber (i18n.ts:345), and #6350/#6413 name site surfaces only, so keep this idle-lane polish to counts and leave ids and dates alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6429: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6429: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:23:43Z",
+    "claimed_at": "2026-12-10T22:36:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
