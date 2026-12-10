@@ -16029,9 +16029,11 @@
         "by": "`muse` (medium)",
         "sha": "e83127881188f7d365c699b65cf030f36c6f31f0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T16:05:12Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T16:39:44Z",
         "family": "muse",
@@ -16041,6 +16043,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: quests and Infinite Assault share one countdown helper\"} -->\n- Both countdown copies now call one shared helper, with no visible change.\n- What changed and why: `countdownWords` (the quests body verbatim, with its non-negative clamp and floor) now lives in [cooldown.ts](/absolute/home/runner/work/_temp/work/item-6378/apps/web/src/auth/cooldown.ts) beside `useSecondsUntil`, which both screens already import. The local copies in [Quests\u2026\n- How tested: `pnpm --dir apps/web test src/routes/QuestsPanel.test.tsx src/assault/day/DayScreen.test.tsx` passes (26 tests), including the kept `0:00:00`, `1:02:05`, `25:01:01` expectations against the helper, the new `-5` to `0:00:00` and `3725.5` to `1:02:05` edge cases, and the unchanged `Next A\u2026\n- Decisions the issue did not settle: none beyond the plan, which was followed unchanged. A search confirms no file outside the helper defines its own `H:MM:SS` countdown.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6378 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6378/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6378,
       "kind": "review",
       "live": "reviewing",
