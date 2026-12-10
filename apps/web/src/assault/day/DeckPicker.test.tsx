@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { DECK_SIZE } from "@jackioh/engine/config";
 
+import { CHINESE } from "../../cards/chinese.ts";
+import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 import { PRACTICE_PRESETS, savedDeckRefusal } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { assaultTestid } from "../testids.ts";
@@ -18,6 +20,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   bindingFixtures.assaultDayDeck.mockClear();
+  resetLocaleForTests();
 });
 
 it("a refused saved deck is disabled with its reason, and the chosen deck shows its cards and curve", () => {
@@ -48,4 +51,41 @@ it("the three named presets and the day's deck are offered", () => {
 
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ source: "preset" }));
+});
+
+it("R711000 a language switch redraws the preview cards and the deck headings, keeping the pick", async () => {
+  const first = PRACTICE_PRESETS[0];
+  if (first === undefined) throw new Error("a practice preset is missing");
+  const saved: SavedDecks = { kind: "ready", decks: [{ name: "My Deck", cards: [...first.cards] }] };
+  const onChange = vi.fn();
+  const { rerender } = render(<DeckPicker date={DAY.date} saved={saved} choice={dayDeckChoice(DAY.date)} onChange={onChange} />);
+
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
+  expect(screen.getByRole("list", { name: /Today's Assault deck/ })).toHaveTextContent("Big D-fender");
+
+  // Picking the first preset reports key, cards and source only: no stored translated name.
+  fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
+  expect(onChange).toHaveBeenCalledWith({ key: `preset:${first.id}`, cards: first.cards, source: "preset" });
+  const picked = onChange.mock.calls[0]?.[0] as AssaultDeckChoice;
+  rerender(<DeckPicker date={DAY.date} saved={saved} choice={picked} onChange={onChange} />);
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  // The same preset stays picked; its heading, the day heading and the preview read Chinese.
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+  expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("人类先锋");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("今日突袭牌组");
+  expect(screen.getByRole("list", { name: /人类先锋/ })).toHaveTextContent(CHINESE["core-001"]?.name ?? "missing core-001 name");
+  // A saved deck keeps its owner's own name, never translated.
+  expect(screen.getByTestId(assaultTestid.option("saved", 0)).closest("label")).toHaveTextContent("My Deck");
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
+  expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("Human Vanguard");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
+  expect(screen.getByRole("list", { name: /Human Vanguard/ })).toHaveTextContent("Big D-fender");
 });

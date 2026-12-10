@@ -42,8 +42,10 @@ catalog = load_catalog()  # id → name, set, rarity, cost, type, tags, off crat
 ```
 
 `card_stats` is R377 and takes `stats-cards`' flags with its defaults: live games unless `source` is `dev` or
-`all` (R378), every mode and patch unless named, and unless `pilot` names `human`, `ai` or `unified`, the human
-seats of live games (a ladder bot's side is read only when asked for) and every seat of the rest (R1451). Each
+`all` (R378), every mode and patch unless named, and unless `pilot` names `human`, `ai` or `unified`, every
+seat of every source (R807000, which amends R1451; a ladder bot's side of a live game counts, as on the statistics
+page and in `stats report`). The loser of a game that ended by a reason in `LOSER_DRAWS_REASONS` (R1843004) reads
+`draw`, as the engine scores it; the loader reads the list off `apps/web/src/wire/engineConfig.ts`. Each
 deck counts once per game, a draw is a game not won, and the played delta is the played win rate minus the
 drawn-but-not-played win rate in percentage points. The drawn delta is the drawn win rate (played and
 drawn but not played together) minus the never-drawn win rate in percentage points (R2427000). A card an effect

@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #20 Zubron (R62, R65, §2.4, R6216006): start of turn, a Spice (S #89) at (0).
+//! SPEC §8.15 S++ #20 Zubron (R62, R65, §2.4, R6216006, R783002): start of turn, a Spice (S #89) at (0).
 
 use jackioh_engine::prelude::*;
 

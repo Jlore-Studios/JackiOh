@@ -1,5 +1,5 @@
 //! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R1852000, R384, R380, R64, R5236010, R5682000, R688,
-//! R53, R5966000).
+//! R53, R5966000, R767000).
 //! A Fragile (1) piece attacks.
 
 use jackioh_engine::effects::{forced_attacks, summon_random_with};

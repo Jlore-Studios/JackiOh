@@ -28,7 +28,7 @@
 # Exit status is the gate: non-zero if any step or any test fails.
 set -e
 
-REPO=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
+REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 HERE="$REPO/crates/server/tests/db"
 CONTAINER=jackioh-pg-store-test
 PORT=${DB_PORT:-55433}

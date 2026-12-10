@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// The probe's shared flags: the package's tests at `cards lib`'s opt-levels (.github/ci/rust-test.toml),
-/// every one run whatever fails, offline, uncoloured; all four probes share one `target/pool-probe` build.
+/// every one run whatever fails, offline, uncoloured; all five probes share one `target/pool-probe` build.
 const PROBE_FLAGS: &[&str] = &[
     "--features",
     "jackioh-engine/pool-probe",
@@ -175,7 +175,7 @@ fn every_tools_test_passes_with_every_random_pool_rotated() {
 }
 
 #[test]
-#[ignore = "daily: rebuilds the shared suite under the pool-probe feature and runs it; the engine's pool_probe canary keeps the rotation itself per pull request"]
-fn every_shared_test_passes_under_a_rotated_pool() {
+#[ignore = "daily: rebuilds the shared logic's tests under the pool-probe feature and runs them; the engine's pool_probe canary keeps the rotation itself per pull request"]
+fn every_shared_test_passes_with_every_random_pool_rotated() {
     run_probe("jackioh-shared", "shared's");
 }

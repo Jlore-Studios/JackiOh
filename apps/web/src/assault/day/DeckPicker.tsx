@@ -12,6 +12,7 @@ import { t, useLocale } from "../../i18n/i18n.ts";
 import {
   PRACTICE_PRESETS,
   isPlayableSavedDeck,
+  presetById,
   savedDeckRefusal,
   type PracticeSavedDeck,
 } from "../../practice/decks.ts";
@@ -21,13 +22,34 @@ import { assaultTestid } from "../testids.ts";
 
 export type AssaultDeckChoice = {
   key: string;
-  name: string;
   cards: readonly string[];
   source: AssaultDeckSource;
 };
 
 export function dayDeckChoice(date: string): AssaultDeckChoice {
-  return { key: `day:${date}`, name: t("Today's Assault deck"), cards: assaultDayDeck(date), source: "dayDeck" };
+  return { key: `day:${date}`, cards: assaultDayDeck(date), source: "dayDeck" };
+}
+
+const PRESET_KEY_PREFIX = "preset:";
+const SAVED_KEY_PREFIX = "saved:";
+
+/**
+ * The deck's heading as the reader reads it, worked out when it is drawn, never stored: a stored
+ * translated name would go stale on a language switch (R711000, #6312). The day and preset decks
+ * translate; a saved deck's name is the owner's own words and never passes through `t()`.
+ */
+function deckChoiceName(choice: AssaultDeckChoice, saved: SavedDecks): string {
+  if (choice.source === "dayDeck") return t("Today's Assault deck");
+  if (choice.source === "preset") {
+    const preset = presetById(choice.key.slice(PRESET_KEY_PREFIX.length));
+    return preset === undefined ? choice.key : t(preset.name);
+  }
+  const index = Number(choice.key.slice(SAVED_KEY_PREFIX.length));
+  if (saved.kind === "ready" && Number.isInteger(index)) {
+    const deck = saved.decks[index];
+    if (deck !== undefined) return deck.name;
+  }
+  return choice.key;
 }
 
 type DeckPickerProps = {
@@ -57,7 +79,6 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
             const reason = savedReason(deck);
             const option: AssaultDeckChoice = {
               key: `saved:${String(index)}`,
-              name: deck.name,
               cards: deck.cards,
               source: "saved",
             };
@@ -115,9 +136,11 @@ function curveColumn(cost: number | "X"): Cost {
   return String(cost) as Cost;
 }
 
-function DeckPreview({ choice }: { choice: AssaultDeckChoice }): ReactElement {
-  useLocale();
+function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: SavedDecks }): ReactElement {
+  const locale = useLocale();
   const preview = useMemo(() => {
+    // `locale`: the names read in the reader's language, so a switch rebuilds them (R711000, #6312).
+    void locale;
     const defs = registeredCatalog();
     const columns = Object.keys(aiConstants().AI_DECK.curve) as Cost[];
     const counts = Object.fromEntries(columns.map((column) => [column, 0])) as Record<Cost, number>;
@@ -128,10 +151,11 @@ function DeckPreview({ choice }: { choice: AssaultDeckChoice }): ReactElement {
       return { key: `${id}-${String(index)}`, name: def === undefined ? id : readerName(def), cost };
     });
     return { cards, columns, counts };
-  }, [choice]);
+  }, [choice, locale]);
+  const name = deckChoiceName(choice, saved);
   return (
     <section className="assault-block assault-deck-preview">
-      <h2>{choice.name}</h2>
+      <h2>{name}</h2>
       <div className="assault-curve" data-testid={assaultTestid.curve}>
         {preview.columns.map((column) => (
           <span key={column} data-cost={column} data-count={preview.counts[column]}>
@@ -139,7 +163,7 @@ function DeckPreview({ choice }: { choice: AssaultDeckChoice }): ReactElement {
           </span>
         ))}
       </div>
-      <ol className="assault-card-list" aria-label={t("{name}: {count} cards", { name: choice.name, count: String(choice.cards.length) })}>
+      <ol className="assault-card-list" aria-label={t("{name}: {count} cards", { name, count: String(choice.cards.length) })}>
         {preview.cards.map((card) => (
           <li key={card.key}>
             <span>{card.cost}</span> {card.name}
@@ -151,6 +175,8 @@ function DeckPreview({ choice }: { choice: AssaultDeckChoice }): ReactElement {
 }
 
 export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): ReactElement {
+  // The deck names below translate when they are drawn, so the picker follows a language switch.
+  useLocale();
   const day = useMemo(() => dayDeckChoice(date), [date]);
   return (
     <section className="assault-picker">
@@ -162,7 +188,6 @@ export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): 
           {PRACTICE_PRESETS.map((preset, index) => {
             const option: AssaultDeckChoice = {
               key: `preset:${preset.id}`,
-              name: t(preset.name),
               cards: preset.cards,
               source: "preset",
             };
@@ -196,12 +221,12 @@ export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): 
             }}
           />
           <span>
-            <span>{day.name}</span>
+            <span>{deckChoiceName(day, saved)}</span>
             <span className="assault-deck-reason">{t("The same deck for everyone today.")}</span>
           </span>
         </label>
       </fieldset>
-      <DeckPreview choice={choice} />
+      <DeckPreview choice={choice} saved={saved} />
     </section>
   );
 }

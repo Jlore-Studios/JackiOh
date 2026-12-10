@@ -6,8 +6,8 @@
 //!   R1852002, R2618000). A discard or mill fuses nothing.
 //! - **The hull.** `DORMANT_STARSHIP_DEF_ID`, a 0/0 Dormant Unit remembering its pieces
 //!   (`CardInstance.starship`, R1852005), summoned into the backrow middle first, else the unit row
-//!   (R2249000), else onto the lane-3 unit zone; the copy fuses at once, so no check sees it at 0/0. A Fuse
-//!   never makes it a piece (R1852001).
+//!   (R2249000), else onto the lane-3 unit zone, never the Black Hole's lane (R6300000); the copy fuses at
+//!   once, so no check sees it at 0/0. A Fuse never makes it a piece (R1852001).
 //! - **The launch.** While Dormant, its one ability is the engine's launch (`STARSHIP_LAUNCH_COST`,
 //!   R1852006); any hull's awakening launches it: a random name (R1852004), `starshipLaunched`, fused Cries
 //!   as a triggered Cry's (R467), then "When launched" (R1852003). No keyword: the layers read its tag as
@@ -172,7 +172,9 @@ fn piece_copy(state: &mut GameState, snapshot: &CardInstance) -> CardInstance {
 }
 
 /// R2249000: where a new Dormant Starship goes and whether it stacks: middle first, backrow before unit row,
-/// open before empty Locked (R688); with both rows full, on their lane-3 unit zone (R1852000).
+/// open before empty Locked (R688); with both rows full, on their lane-3 unit zone (R1852000). R6300000:
+/// never the Black Hole's lane: no Locked zone there, and the stack takes the first lane of
+/// `STARSHIP_LANE_ORDER` outside it.
 fn starship_zone(state: &GameState, player: PlayerId) -> (ZoneSlot, bool) {
     let in_order = |row: Row| {
         STARSHIP_LANE_ORDER
@@ -184,21 +186,27 @@ fn starship_zone(state: &GameState, player: PlayerId) -> (ZoneSlot, bool) {
         .iter()
         .flat_map(|row| in_order(*row))
         .find(|slot| is_open(state, *slot));
+    // R6300000: the hole's lane is no entry zone (R3554000), Locked or stacked.
+    let outside_hole = |slot: &ZoneSlot| !crate::geometry::in_hole(state, *slot);
     let locked = || {
         rows.iter()
             .flat_map(|row| in_order(*row))
-            .find(|slot| takes_move(state, *slot))
+            .find(|slot| takes_move(state, *slot) && outside_hole(slot))
+    };
+    let stack = || {
+        let full_row = ZoneSlot {
+            player,
+            row: Row::Units,
+            lane: STARSHIP_FULL_ROW_LANE,
+        };
+        std::iter::once(full_row)
+            .chain(in_order(Row::Units))
+            .find(outside_hole)
+            .unwrap_or(full_row)
     };
     match open.or_else(locked) {
         Some(slot) => (slot, false),
-        None => (
-            ZoneSlot {
-                player,
-                row: Row::Units,
-                lane: STARSHIP_FULL_ROW_LANE,
-            },
-            true,
-        ),
+        None => (stack(), true),
     }
 }
 
