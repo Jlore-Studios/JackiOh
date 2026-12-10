@@ -35001,7 +35001,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6290": {
+        "at": "2026-12-10T01:40:59Z",
+        "why": "Confirmed: SWEEP_COLUMNS and _sweep_row (analysis/jackioh_records/__init__.py:253-296) skip playableTurns and losingPlays, but sweep.rs:369 flags on playable_turns; notebook 03 cell 4 divides by affordable_turns, and its intro says shadow_ban.rs is filled by hand, which shadow_ban.rs:6-9 contradicts."
+      }
+    },
     "auto_approved": [
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
