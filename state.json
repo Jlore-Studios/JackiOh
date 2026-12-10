@@ -17028,6 +17028,8 @@
       }
     },
     "6409": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T19:27:13Z",
@@ -17041,8 +17043,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; git log --oneline -3; grep -n \\\"setError(t(\\\" apps/web/src/lobby/LobbyPanel.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6399/apps/web/src/auth/LinkedAccounts.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"useLocale\\\\|i18n\\\" apps/web/src/lobby/LobbyPanel.tsx | head; sed -n 130,170p eslint.config.js; sed -n 1,80p apps/web/src/net/eslint-config.test.ts; sed -n 1,120p apps/web/src/a\u2026\n- Bash: {\"command\": \"sed -n 120,220p apps/web/src/auth/LinkedAccounts.test.tsx; sed -n 80,400p apps/web/src/net/eslint-config.test.ts; sed -n 575,640p apps/web/src/lobby/LobbyScreen.test.tsx; grep -n \\\"That \u2026\n- Bash: {\"command\": \"grep -n \\\"R711000\\\" -A22 apps/web/src/lobby/LobbyScreen.test.tsx | head -60; grep -n \\\"i18n\\\" apps/web/src/lobby/LobbyScreen.test.tsx | head -5; grep -n \\\"AuthError\\\" apps/web/src/net/au\u2026\n- said: Now edit the component.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/auth/LinkedAccounts.tsx'\\ns=open(p).read()\\ns=s.replace('import { t } from \\\"../i18n/i18n.ts\\\";','import { t, useLocale } from \\\"../i18n/i18n.ts\\\";')\\ns=\u2026\n- Bash: {\"command\": \"ls apps/web/src/i18n/; grep -rn \\\"NewsPanel\\\" apps/web/src/i18n/*.ts | head; sed -n 160,175p apps/web/src/routes/NewsPanel.tsx; grep -n \\\"refus\\\" apps/web/src/routes/NewsPanel.tsx | head\u2026\n- Bash: {\"command\": \"grep -n \\\"zh-CN.json\\\\|keys\\\\|unused\\\\|literal\\\" apps/web/src/i18n/i18n.test.ts | head -30\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='eslint.config.js'\\ns=open(p).read()\\nold=''' \\\"No new Function: a player's text must never become code (#4016).\\\",\\n },\\n'''\\nnew=old+''' {\\n // #6399: a language swi\u2026\n- said: Now the LinkedAccounts test.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/auth/LinkedAccounts.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { cleanup, fireEvent,','import { act, cleanup, fireEvent,',1)\\ns=s.replace('import {\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web apps/edge apps/admin e2e 2>&1 | tail -20\"}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6399/3c67bf12-6b4b-48ee-847b-3750757e646e/tasks/bt4d53vgl.output ] && ! pgrep -f \\\"eslint apps/web\\\" >/dev/null; do sleep 5;\u2026\n- Bash: {\"command\": \"cd /tmp/claude-1001/-home-runner-work--temp-work-item-6399/3c67bf12-6b4b-48ee-847b-3750757e646e/tasks/; echo eslint:; cat bt4d53vgl.output | tail; echo tests:; tail -30 bg7pdu0go.output;\u2026\n- Bash: {\"command\": \"cd apps/web && timeout 580 pnpm exec vitest run src/i18n/i18n.test.ts 2>&1 | tail -8; timeout 300 pnpm typecheck 2>&1 | tail -5; cd ..; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6399 && cd apps/web && timeout 300 pnpm exec vitest run src/i18n/i18n.test.ts 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"; cd ../..; timeout 200 cargo r\u2026\n- tool error: Exit code 143 Test Files 1 passed (1) Tests 14 passed (14) Terminated timeout 200 cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -5\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6399 && timeout 590 cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'E'\\n## State\\n\\nBuilt (run 2): LinkedAccounts.tsx keeps English in state, draws t(notice)/t(error), useLocale(); lint entry in the #4016 block of eslint.config\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state\"} --> The link notice and refusals on the account screen now follow a language switch, and a new lint rule refus\u2026"
       },
       "issue": 6399,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T20:13:35Z",
         "from_run": "48628303883",
         "gates": [
           {
@@ -17150,7 +17155,11 @@
         "source": "build",
         "until": "2026-12-10T20:42:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-10T20:12:13Z",
+      "run_id": "pending:ae0dfdcf-1796933572",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16449823689,
@@ -17168,6 +17177,9 @@
         "provider": "claude-3",
         "run": "48628303883"
       },
+      "started_at": "2026-12-10T20:13:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -17181,9 +17193,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T20:02:41Z",
+    "at": "2026-12-10T20:13:35Z",
     "url": "",
-    "what": "build #6024 on claude-8"
+    "what": "review #6409 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T20:11:32Z",
