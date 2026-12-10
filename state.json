@@ -34597,7 +34597,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6285": {
+        "at": "2026-12-10T01:24:08Z",
+        "why": "Shared duel tests deal fixed-seed decks through the rotating query (crates/shared/tests/duel.rs:42, crates/ai/src/deck.rs:606), and no open issue or PR probes the shared suite, so the daily self-probe fills a live gap."
+      }
+    },
     "auto_approved": [
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
