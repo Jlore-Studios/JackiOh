@@ -15133,13 +15133,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "823f2ac44456b7726aca43ca9b4becef43ce4664",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "48545000160",
+            "tier": "strong"
+          }
+        ],
+        "sha": "415c5f371532ecb451d291f816a9846c68563536",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "6368": {
