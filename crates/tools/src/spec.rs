@@ -1714,9 +1714,16 @@ fn touched_scripts(root: &Path) -> Vec<String> {
             .map(|out| out.trim().to_string())
             .filter(|out| !out.is_empty())
     }) else {
+        eprintln!(
+            "spec check: rule 11 (a touched card script's header) skipped: no merge base with origin/main or main \
+             (a shallow checkout?); fetch full history to enforce it"
+        );
         return Vec::new();
     };
     let Ok(changed) = changed_files(root, &merge_base) else {
+        eprintln!(
+            "spec check: rule 11 (a touched card script's header) skipped: git could not list the changed files"
+        );
         return Vec::new();
     };
     changed
