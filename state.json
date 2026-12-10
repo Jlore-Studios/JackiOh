@@ -11245,15 +11245,8 @@
       "taken_asks": []
     },
     "6301": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48461872168",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T03:18:21Z",
-        "until": "2026-12-10T03:48:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T03:18:09Z",
         "difficulty": "medium",
@@ -11272,10 +11265,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It edits spec prose, adds a cards test and edits a CI scope script. It touches no engine rules, AI or migration, and it changes about 4 files. Next I'll read the code.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/spec/01-overview.md\", \"limit\": 6}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/spec/07-tokens.md\", \"limit\": 8}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/spec/07-tokens.md\", \"offset\": 160, \"limit\": 8}\n- Grep: {\"pattern\": \"spec/07-tokens|spec/01-overview\", \"path\": \"/home/runner/work/_temp/work/item-6301/scripts/ci-scope.sh\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"r1177001|R1177001\", \"path\": \"/home/runner/work/_temp/work/item-6301/crates/cards/tests/cross/catalog.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/scripts/ci-scope.sh\", \"offset\": 85, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/scripts/ci-scope.sh\", \"offset\": 143, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/scripts/ci-scope.sh\", \"offset\": 468, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/crates/cards/src/census.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/crates/cards/tests/cross/catalog.rs\", \"offset\": 4440, \"limit\": 90}\n- Grep: {\"pattern\": \"spec/|\\\\.md\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-6301/scripts/ci-scope.sh\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"ci-scope.sh\", \"head_limit\": 60}\n- Grep: {\"pattern\": \"ci-scope|01-overview|07-tokens\", \"path\": \"/home/runner/work/_temp/work/item-6301/crates/tools/tests\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"^use |^fn entries|include_str\", \"path\": \"/home/runner/work/_temp/work/item-6301/crates/cards/tests/cross/catalog.rs\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 30}\n- Grep: {\"pattern\": \"07-tokens\", \"path\": \"/home/runner/work/_temp/work/item-6301\", \"glob\": \"!spec/**\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 30}\n- Bash: {\"command\": \"grep -n \\\"ten Terminus\\\\|thirty-nine\\\\|twenty-two\\\\|217\\\\|Two hundred\\\" spec/07-tokens.md spec/01-overview.md | cut -c1-200; grep -rn \\\"Terminus Starships\\\" spec/07-tokens.md | cut -c1-1\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/apps/web/src/net/ci-scope.test.ts\", \"offset\": 865, \"limit\": 30}\n- Bash: {\"command\": \"grep -n \\\"spec/01-overview\\\\|01-overview\\\" scripts/ci-scope.sh apps/web/src/net/ci-scope.test.ts bot/go/internal/gates/*.go | head; sed -n 150,170p bot/go/internal/gates/scope_test.go\"}\n- Bash: {\"command\": \"ls spec/rulings | grep R6216 | head; ls spec/pending 2>/dev/null | head -3; grep -c \\\"\\\" /dev/null; sed -n 200,215p docs/issues-and-patches.md | cut -c1-200 | head -3\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6301/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **No new ruling.** The spec makes no new call here: the prose catches up with the census (R6216004 a\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule of the hard list holds: the change edits two spec sentences, adds one cards test and adds ci-scope map entries, about 5 files and no engine, AI, migration or cross-crate design.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T03:07:12Z",
       "owner_why": "it plans it",
@@ -11288,9 +11280,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T02:59:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48461872168",
+      "run_id": "pending:0b5116b4-1796873013",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T03:07:12Z",
+      "started_at": "2026-12-10T03:24:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11726,9 +11718,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T03:23:18Z",
+    "at": "2026-12-10T03:24:17Z",
     "url": "",
-    "what": "review #6305 on claude-3"
+    "what": "build #6301 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T02:55:58Z",
