@@ -12128,24 +12128,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "48485165337",
-            "tier": "strong"
-          }
-        ],
-        "sha": "a51ed55d8da540d8bca7bb8e299d43568627659a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "93a95ddafefd992feabb087fd96a429932e3593d",
+        "tiers": {}
       }
     },
     "6311": {
