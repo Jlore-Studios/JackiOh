@@ -6220,7 +6220,7 @@
       "verdict_rounds": 4
     },
     "6023": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -6252,25 +6252,24 @@
         "reason": "planned on opus",
         "trail": "d /home/runner/work/_temp/work/item-6023; grep -n \\\"admin\\\" eslint.config.js | head; grep -n \\\"set-state-in-effect\\\\|refs\\\\b\\\\|react-hooks/\\\" eslint.config.js | head\", \"description\": \"C\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; grep -n \\\"admin\\\" apps/edge/src/routing.ts | head -10; grep -rn \\\"serverRoutes\\\" apps/edge/src/*.ts | grep -v \\\"^apps/edge/src/serverRoutes.ts\\\u2026\n- said: The survey agent is still running; I'll wait for its findings on sockets, presence, duos and daily games before finishing the plan.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; grep -n \\\"pub social\\\\|pub duos\\\\|pub matches\\\\|pub hub\\\\|pub presence\\\" src/app.rs | head\", \"description\": \"List App fields for \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; sed -n 25,95p src/app.rs\", \"description\": \"Read App struct fields\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; sed -n 1200,1270p src/api/queue.rs\", \"description\": \"Read queue readout code\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; grep -n \\\"KeptReadout\\\\|struct QueuePresence\\\\|fn readout\\\\|R1996000\\\" src/api/queue.rs | head -20\", \"description\": \"Find queue r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; sed -n 165,260p src/api/queue.rs; sed -n 1485,1560p src/api/queue.rs\", \"description\": \"Read QueuePresence, KeptReadout and readou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; grep -n \\\"PRESENCE\\\" src/config.rs | head\", \"description\": \"Find presence constants in config\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; sed -n 1080,1092p src/config.rs; grep -rn \\\"PRESENCE_TTL_MS\\\" src --include=*.rs | grep -v config.rs | head\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; sed -n 1,30p src/social/presence.rs; sed -n 210,235p src/social/presence.rs\", \"description\": \"Read social presence header and onl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; grep -n \\\"presence_\\\\|\\\\.seen\\\\|let seen\\\" src/social/presence.rs | head -20; grep -n \\\"pub async fn presence_\\\" src/db/store.rs\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server; grep -n \\\"pub async fn presence_last_seen\\\" -A 22 src/db/pg.rs; grep -n \\\"pub fn presence_last_seen\\\" -A 15 src/db/fake.rs; grep \u2026\n- said: I didn't edit anything. Paths below are relative to `/home/runner/work/_temp/work/item-6023/crates/server/` unless they start with `crates/shared`. **Main gaps for `/api/admin/live`:** - **Actor fields are private.** `MatchActor` hides its match row, so ranked, mode, bots and `created_at` can't be \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates; grep -rn \\\"presence.lastSeen\\\\|\\\\\\\"presence_last_seen\\\\\\\"\\\\|presence_last_seen\\\" --include=*.rs --include=*.txt --include=*.json --inclu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/src; sed -n 95,145p duos/store.rs; sed -n 55,110p duos/registry.rs; sed -n 55,120p social/live.rs\", \"description\": \"Verify duos ro\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/src; grep -n \\\"DuosActionRow {\\\\|append_actions\\\\|fn is_finished\\\\|fn finished_at\\\\|fn has_open_socket\\\\|fn watcher_count\\\\|struct\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/tests; grep -rn \\\"pub async fn start_duos\\\\|async fn start_duos\\\\|fn duos_match(\\\\|pub async fn live_duos\\\\|async fn started_duos\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/tests; sed -n 75,110p api/friends.rs; sed -n 1,60p actor/social_live.rs | grep -n \\\"fn \\\\|use \\\" | head -20\", \"description\": \"Read\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/tests; cat server.rs | head -20; cat server_store.rs | head -10; grep -n \\\"macro_rules! both_stores\\\\|both_stores!\\\" store/contrac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; ls spec/rulings | grep -c \\\"^R6023\\\"; ls spec/pending/6023.md 2>/dev/null; grep -n \\\"R640002\\\" spec/rulings/R640002.md | head -2; grep -o \\\"no \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; sed -n 1,12p spec/rulings/R640002.md | cut -c1-600\", \"description\": \"Read R640002 head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023/crates/server/src; sed -n 540,565p actor/registry.rs; sed -n 505,520p duos/actor.rs\", \"description\": \"Check rebuild's log handoff and duos appen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; grep -rn \\\"ceiling\\\" crates/tools/tests/acceptance.rs | head -8\", \"description\": \"Check for comment ceiling checks\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; grep -rln \\\"comment ceiling\\\\|COMMENT_CEILING\\\\|comment_ratio\\\\|comments_per\\\" crates/tools/ scripts/ 2>/dev/null | head\", \"description\": \"Sear\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; sed -n 40,50p crates/tools/tests/acceptance.rs; grep -n \\\"server\\\\|admin\\\" crates/tools/comment-density.json | head\", \"description\": \"Read comm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; grep -n \\\"fn .*density\\\\|fn .*comment\\\" crates/tools/tests/acceptance.rs | head -5; grep -n \\\"comments report\\\" crates/tools/README.md | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6023; grep -n \\\"R1452\\\\|R3074002\\\" crates/tools/tests/acceptance.rs crates/server/tests/api/*.rs | grep -v \\\"^crates/server/tests/api/admin.rs\\\" | he\u2026\n- said: Survey done. Writing the plan now. Main corrections to the issue: daily games never run as actors, and seat usernames need a profile read.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6023/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue, both from the code:\\n\\n- **No `daily` mode.** A daily game never runs in memo\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-10T07:17:42Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-10T09:35:05Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T07:31:09Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-10T01:22:38Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "48494421049",
+      "run_id": "pending:fe89ff8e-1796895264",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T07:17:42Z",
+      "started_at": "2026-12-10T09:35:05Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -13881,9 +13880,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T09:34:07Z",
+    "at": "2026-12-10T09:35:05Z",
     "url": "",
-    "what": "build #6344 on claude-8"
+    "what": "build #6023 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T09:11:11Z",
