@@ -284,6 +284,8 @@ struct Core {
     card_picks_sent: PerPlayer<BTreeSet<(PlayerId, String)>>,
     /// R3213000: the newest series `version` the seats were sent, so an older read never follows it.
     series_told: Option<i64>,
+    /// R6023000: the newest logged action's `at`, or the match's start.
+    last_action_at: i64,
 }
 
 struct Shared {
@@ -377,6 +379,7 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
     let seats = seats_of(&match_row);
 
     let next_seq = log.iter().fold(0, |highest, row| highest.max(row.seq)) + 1;
+    let last_action_at = log.iter().map(|row| row.at).max().unwrap_or(match_row.created_at);
     let acked: Vec<(String, PlayerId, i64)> = log
         .iter()
         .map(|row| (row.action.nonce.clone(), row.action.player_id, row.seq))
@@ -431,6 +434,7 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         spectate: Spectate::new(),
         card_picks_sent: PerPlayer::new(BTreeSet::new(), BTreeSet::new()),
         series_told: None,
+        last_action_at,
     };
 
     let (inbox, inbox_rx) = mpsc::unbounded_channel();
@@ -754,6 +758,9 @@ impl MatchActor {
                     && seq % MATCH_CHECKPOINT_MIN_ACTIONS == 0;
                 let outputs = {
                     let mut core = self.lock();
+                    if outcome == jackioh_shared::host::LogOutcome::Written {
+                        core.last_action_at = core.last_action_at.max(at);
+                    }
                     self.step_in(&mut core, DuelEvent::Logged { outcome })
                 };
                 self.exec(outputs, answers).await;
@@ -1750,11 +1757,110 @@ impl MatchActor {
         self.lock().host.finished_at()
     }
 
+    /// R6023000: the dev dashboard's summary of the match.
+    pub fn live_summary(&self) -> LiveSummary {
+        let core = self.lock();
+        let shared = &self.shared;
+        let bots = &shared.bots;
+        let (p1, p2) = &shared.match_row.players;
+        let seat = |home: PlayerId, profile_id: &str| LiveSeat {
+            profile_id: profile_id.to_string(),
+            kind: if bots[home].is_some() {
+                LiveSeatKind::Bot
+            } else {
+                LiveSeatKind::Person
+            },
+            socket_open: core.sockets[home].as_ref().is_some_and(Socket::is_open),
+        };
+        let mode = if bots.p1.is_some() && bots.p2.is_some() {
+            LiveMode::BotVsBot
+        } else if shared.match_row.ranked == Some(true) {
+            LiveMode::Ranked
+        } else {
+            LiveMode::Casual
+        };
+        LiveSummary {
+            match_id: shared.match_row.id.clone(),
+            mode,
+            seats: vec![seat(PlayerId::P1, p1), seat(PlayerId::P2, p2)],
+            turn: core.host.game().turn,
+            started_at: shared.match_row.created_at,
+            last_action_at: core.last_action_at,
+            watchers: core
+                .spectate
+                .watchers
+                .iter()
+                .filter(|watcher| watcher.socket.is_open())
+                .map(|watcher| watcher.profile_id.clone())
+                .collect(),
+            finished: core.host.finished_at().is_some(),
+        }
+    }
+
     pub fn downgrade(&self) -> WeakMatchActor {
         WeakMatchActor {
             shared: Arc::downgrade(&self.shared),
         }
     }
+}
+
+/// R6023000: how a game in memory reads on the dev dashboard's Live tab.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LiveMode {
+    Ranked,
+    Casual,
+    BotVsBot,
+    Duos,
+}
+
+impl LiveMode {
+    pub fn literal(self) -> &'static str {
+        match self {
+            LiveMode::Ranked => "ranked",
+            LiveMode::Casual => "casual",
+            LiveMode::BotVsBot => "botVsBot",
+            LiveMode::Duos => "duos",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LiveSeatKind {
+    Person,
+    Bot,
+    Ai,
+}
+
+impl LiveSeatKind {
+    pub fn literal(self) -> &'static str {
+        match self {
+            LiveSeatKind::Person => "person",
+            LiveSeatKind::Bot => "bot",
+            LiveSeatKind::Ai => "ai",
+        }
+    }
+}
+
+/// One seat: its account (empty for a co-op AI team) and whether its socket is open.
+#[derive(Clone, Debug)]
+pub struct LiveSeat {
+    pub profile_id: String,
+    pub kind: LiveSeatKind,
+    pub socket_open: bool,
+}
+
+/// R6023000: a game in memory as the dev dashboard reads it, holding no game state.
+#[derive(Clone, Debug)]
+pub struct LiveSummary {
+    pub match_id: String,
+    pub mode: LiveMode,
+    pub seats: Vec<LiveSeat>,
+    pub turn: i32,
+    pub started_at: i64,
+    pub last_action_at: i64,
+    /// Each open watching socket's account.
+    pub watchers: Vec<String>,
+    pub finished: bool,
 }
 
 /// `MatchActor::downgrade`. Everything else that outlives a call holds the actor this way too, and `Shared`

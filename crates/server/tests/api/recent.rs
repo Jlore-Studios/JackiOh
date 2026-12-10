@@ -12,9 +12,9 @@ use jackioh_server::app::App;
 use jackioh_server::config::{RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_SCAN};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ResultRow};
 
-use crate::support::common::app_with_accounts;
+use crate::support::common::{app_with_accounts, record_store_calls};
 use crate::support::deps::call;
-use crate::support::store::{Account, account, befriend, from, q, to_json};
+use crate::support::store::{Account, account, befriend, fake, from, q, to_json};
 
 /// Unit conversion, not configuration.
 const MINUTE_MS: i64 = 60_000;
@@ -164,4 +164,43 @@ async fn r3732000_caps_the_list_newest_first() {
     let newest: Vec<String> =
         opponents.iter().rev().take(RECENT_OPPONENTS_MAX).map(|opponent| opponent.id.clone()).collect();
     assert_eq!(ids(&list), newest);
+}
+
+#[tokio::test]
+async fn r3732000_asks_for_the_blocks_once_and_a_blocked_opponent_takes_no_place_in_the_cap() {
+    let (app, [ada]) = app_with_accounts(["Ada"]).await;
+    let games = RECENT_OPPONENTS_MAX + 5;
+    assert!(
+        i64::try_from(games).expect("a small count") <= RECENT_OPPONENTS_SCAN,
+        "premise: every game is inside the scan"
+    );
+    let mut opponents: Vec<Account> = Vec::new();
+    for n in 0..games {
+        let opponent = account(&app, u32::try_from(n + 2).expect("a small id"), &format!("Opp{n}")).await;
+        finished(&app, &format!("m-{n}"), &ada, &opponent, false, i64::try_from(n).expect("a small n")).await;
+        opponents.push(opponent);
+    }
+    // The newest two are blocked, one each way: the list still holds the cap's worth.
+    for (who, whom) in [(&ada, &opponents[games - 1]), (&opponents[games - 2], &ada)] {
+        let (status, _headers, body) =
+            call(&app, "POST", "/api/blocks", Some(&who.token), json!({ "profileId": whom.id })).await;
+        assert_eq!(status, 204, "{body}");
+    }
+    let calls = record_store_calls(&app).await;
+
+    let list = recent(&app, &ada).await;
+
+    fake(&app).lock().await.on_call = None;
+    let asked = calls.lock().expect("the call log").clone();
+    assert_eq!(asked.iter().filter(|method| *method == "blocks.with").count(), 1, "{asked:?}");
+    assert!(!asked.iter().any(|method| method == "blocks.between"), "{asked:?}");
+    let expected: Vec<String> = opponents
+        .iter()
+        .rev()
+        .skip(2)
+        .take(RECENT_OPPONENTS_MAX)
+        .map(|opponent| opponent.id.clone())
+        .collect();
+    assert_eq!(expected.len(), RECENT_OPPONENTS_MAX);
+    assert_eq!(ids(&list), expected);
 }

@@ -3,12 +3,12 @@
 //! atop a Nerf or Buff. R2657001, R2657002, R2657004: `may_attack_again_sick.rs`, `effects_statuses.rs`, the
 //! card files. Fixtures `fx-` from 26570 (BUILD §0).
 
-use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, set_number, tune_once};
+use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, set_number};
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{spell_def, unit_def};
-use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
+use crate::rules::fixtures::harness::{both, run_effect, setup_catalog, tune};
 
 /// A 2/2 with Can't Defend.
 fn defender() -> CardDef {
@@ -96,19 +96,6 @@ fn board(seed: &str, p1: Value) -> Scenario {
     s.state_mut().players.p1.auto_end_turn = Some(false);
     s.state_mut().players.p2.auto_end_turn = Some(false);
     s
-}
-
-/// One Buff or Nerf on `id`, drawn at the cursor.
-fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
-    let card = s.card(id).clone();
-    let state = s.state_mut();
-    let (mut events, mut rng) = events_and_rng(state);
-    {
-        let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        let mut ctx = make_context(&mut sink, None, HookOptions::default());
-        tune_once(&mut ctx, &card, direction, true);
-    }
-    state.rng_cursor = rng.cursor();
 }
 
 /// Its keyword kinds now, tuning included.

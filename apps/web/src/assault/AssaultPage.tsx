@@ -4,8 +4,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
 import { getDecks, type DecksResponse } from "../net/api.ts";
+import type { StatusLine } from "../statusLine.ts";
 import { readFailureOf, useAccount, type Account } from "../net/gate.ts";
 import type { SavedDecks } from "../practice/PracticeSetup.tsx";
 import { savedDecksFor } from "../practice/savedDecks.ts";
@@ -72,10 +73,12 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
 }
 
 export default function AssaultPage(): ReactElement {
+  // Re-render on a live language change (R711000), so the refusal below follows it.
+  useLocale();
   const assault = useAssault();
   const saved = useSavedDecks(useAccount());
   const [afterLevel, setAfterLevel] = useState<number | null>(null);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   /** R4582001: the fight its Menu left (`attempt-level`), which waits where it stood until Resume. */
   const [away, setAway] = useState<string | null>(null);
   const { state } = assault;
@@ -135,7 +138,7 @@ export default function AssaultPage(): ReactElement {
   return (
     <div className="assault" data-testid={assaultTestid.page}>
       {screen}
-      {refusal === null ? null : <p className="notice" role="alert">{refusal}</p>}
+      {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.refusal}>{refusal.say()}</p>}
     </div>
   );
 }

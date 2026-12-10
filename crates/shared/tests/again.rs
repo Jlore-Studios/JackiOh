@@ -1,5 +1,5 @@
-//! Play again after a finished co-op match (fullsend SPEC §13.9, R2092000, R1398000), pure: the host's book.
-//! The HTTP round trip is `crates/server/tests/api/duos_again.rs`'s.
+//! Play again after a finished co-op match (SPEC §13.9, R2092000, R1398000): the host's book. The HTTP round
+//! trip is `crates/server/tests/api/duos_again.rs`'s.
 
 use jackioh_engine::LeanPick;
 use jackioh_engine::wire::DuosSeat::{A1, A2};
@@ -19,25 +19,17 @@ fn r1398000_the_window_runs_from_the_end_to_the_ttl_inclusive() {
 #[test]
 fn r2092000_one_seat_waits_and_the_offer_that_completes_the_pair_makes_the_game_with_both_leans() {
     let mut book = AgainBook::default();
-    assert_eq!(
-        book.claim(FINISHED, A1, Some(LeanPick::Newest), END),
-        AgainClaim::Done { answered: None }
-    );
+    assert_eq!(book.claim(FINISHED, A1, Some(LeanPick::Newest), END), AgainClaim::Done { answered: None });
     let AgainClaim::Make { creating, leans } = book.claim(FINISHED, A2, None, END + 1) else {
         panic!("the offer that completes the pair makes the game")
     };
     assert_eq!(leans, (Some(LeanPick::Newest), None));
-    assert_eq!(
-        book.claim(FINISHED, A1, None, END + 2),
-        AgainClaim::Wait { creating }
-    );
+    assert_eq!(book.claim(FINISHED, A1, None, END + 2), AgainClaim::Wait { creating });
     book.made(FINISHED, creating, "new-match", END + 3);
     book.release(FINISHED, creating);
     assert_eq!(
         book.claim(FINISHED, A1, None, END + 4),
-        AgainClaim::Done {
-            answered: Some("new-match".to_string())
-        }
+        AgainClaim::Done { answered: Some("new-match".to_string()) }
     );
     let seen = book.seen(FINISHED, A2, END + 4);
     assert!(seen.you_offered && seen.teammate_offered);
@@ -54,10 +46,7 @@ fn a_create_whose_claim_is_given_back_lets_the_next_offer_make_the_game_itself()
     book.release(FINISHED, creating + 1);
     assert_eq!(book.claim(FINISHED, A1, None, END), AgainClaim::Wait { creating });
     book.release(FINISHED, creating);
-    assert!(matches!(
-        book.claim(FINISHED, A1, None, END),
-        AgainClaim::Make { .. }
-    ));
+    assert!(matches!(book.claim(FINISHED, A1, None, END), AgainClaim::Make { .. }));
 }
 
 #[test]
@@ -69,12 +58,7 @@ fn a_game_made_after_its_entry_was_swept_remakes_the_entry() {
     };
     assert_eq!(book.sweep(END + REMATCH_OFFER_TTL_MS + 1, |_| false), 1);
     book.made(FINISHED, creating, "g", END + REMATCH_OFFER_TTL_MS + 2);
-    assert_eq!(
-        book.seen(FINISHED, A1, END + REMATCH_OFFER_TTL_MS + 2)
-            .match_id
-            .as_deref(),
-        Some("g")
-    );
+    assert_eq!(book.seen(FINISHED, A1, END + REMATCH_OFFER_TTL_MS + 2).match_id.as_deref(), Some("g"));
 }
 
 #[test]
@@ -82,10 +66,7 @@ fn r1398000_a_stale_offer_cannot_meet_a_new_one_and_a_lapsed_offer_keeps_only_a_
     let mut book = AgainBook::default();
     book.claim(FINISHED, A1, None, END);
     let late = END + REMATCH_OFFER_TTL_MS + 1;
-    assert_eq!(
-        book.claim(FINISHED, A2, None, late),
-        AgainClaim::Done { answered: None }
-    );
+    assert_eq!(book.claim(FINISHED, A2, None, late), AgainClaim::Done { answered: None });
     assert!(!book.seen(FINISHED, A1, late).teammate_offered || book.seen(FINISHED, A2, late).you_offered);
     assert_eq!(book.lapse(FINISHED), None);
     assert!(book.is_empty());
@@ -113,10 +94,7 @@ fn the_book_reads_back_from_json() {
     let mut book = AgainBook::default();
     book.claim(FINISHED, A1, Some(LeanPick::Newest), END);
     let json = serde_json::to_string(&book).expect("serializes");
-    assert_eq!(
-        serde_json::from_str::<AgainBook>(&json).expect("reads back"),
-        book
-    );
+    assert_eq!(serde_json::from_str::<AgainBook>(&json).expect("reads back"), book);
 }
 
 /// R2092000: the book counts the finished matches it holds an entry for; a sweep at the offers' time keeps
@@ -132,8 +110,7 @@ fn r2092000_the_book_counts_its_matches_and_a_fresh_offer_survives_a_sweep() {
     assert_eq!(book.len(), 2);
 }
 
-/// R1398000, R2092000: an unanswered offer pairs at exactly REMATCH_OFFER_TTL_MS and lapses a millisecond
-/// later, so the teammate's offer starts afresh.
+/// R1398000, R2092000: an unanswered offer pairs at exactly REMATCH_OFFER_TTL_MS and lapses 1 ms later.
 #[test]
 fn r1398000_an_unanswered_offer_still_pairs_at_the_ttl() {
     let mut book = AgainBook::default();
@@ -146,8 +123,7 @@ fn r1398000_an_unanswered_offer_still_pairs_at_the_ttl() {
     assert!(matches!(past, AgainClaim::Done { answered: None }), "{past:?}");
 }
 
-/// R2092000: publishing a claim's game keeps the entry holding the claim; a create whose claim the entry no
-/// longer holds remakes it, at the publishing time.
+/// R2092000: publishing keeps the entry holding the claim; a create whose claim it lost remakes it then.
 #[test]
 fn r2092000_made_keeps_the_entry_its_claim_holds_and_remakes_any_other() {
     let entry_at =

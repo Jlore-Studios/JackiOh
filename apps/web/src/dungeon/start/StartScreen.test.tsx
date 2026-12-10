@@ -3,10 +3,11 @@
 // whose verbs record what the screen sends them; the store's own behavior is `../store.test.ts`'s.
 // Time is frozen at a known UTC day so the daily seed is the one the fixtures' `runDailySeed` makes.
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DUNGEON_PROGRESS_KEY } from "../config.ts";
+import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import {
   CARD_POOL,
   DB_EMPTY,
@@ -83,6 +84,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   __resetDungeonForTests();
+  resetLocaleForTests();
 });
 
 describe("B14 the modes", () => {
@@ -312,7 +314,7 @@ describe("B16 the starting deck", () => {
     wasmBindings.runCheckSetup.mockImplementation((setup) =>
       setup.starter.length === 10 ? null : `a starting deck holds 10 cards, not ${String(setup.starter.length)}`,
     );
-    const start = vi.fn<Dungeon["start"]>(() => "Finish or abandon the run in progress first.");
+    const start = vi.fn<Dungeon["start"]>(() => ({ say: () => "Finish or abandon the run in progress first." }));
     const onEnter = vi.fn();
     show(dungeonOf({ start }), onEnter);
     pick();
@@ -439,7 +441,7 @@ describe("B18 the starting deck's level", () => {
   });
 
   it("B18 a purchase the store refuses says why, and the top level has nothing more to buy", () => {
-    const buyLevel = vi.fn<Dungeon["buyLevel"]>(() => "You need 10 Embers to raise your starting deck.");
+    const buyLevel = vi.fn<Dungeon["buyLevel"]>(() => ({ say: () => "You need 10 Embers to raise your starting deck." }));
     const view = render(<StartScreen dungeon={dungeonOf({ buyLevel })} onEnter={vi.fn()} />);
 
     fireEvent.click(byId(dungeonTestid.buyLevel));
@@ -516,7 +518,7 @@ describe("B19 a run in progress", () => {
 
 describe("R3496000 the patch notice", () => {
   it("R3496000 a run the patch ended is said in one line", () => {
-    show(dungeonOf({ notice: "The patch ended your last run as lost. What you had extracted is kept." }));
+    show(dungeonOf({ notice: "patchEndedRun" }));
 
     const notice = byId(dungeonTestid.notice);
     expect(notice).toHaveTextContent("The patch ended your last run as lost. What you had extracted is kept.");
@@ -527,5 +529,28 @@ describe("R3496000 the patch notice", () => {
     show();
 
     expect(screen.queryByTestId(dungeonTestid.notice)).toBeNull();
+  });
+
+  it("R711000 a language switch re-words the patch notice and a refused level raise", async () => {
+    // The store words refusals when drawn; the fake does the same, so the switch re-words it.
+    const buyLevel = vi.fn<Dungeon["buyLevel"]>(() => ({ say: () => t("You need {cost} Embers to raise your starting deck.", { cost: "10" }) }));
+    show(dungeonOf({ notice: "patchEndedRun", buyLevel }));
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(buyLevel).toHaveBeenCalledTimes(1);
+    expect(byId(dungeonTestid.buyRefusal)).toHaveTextContent("You need 10 Embers to raise your starting deck.");
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("The patch ended your last run as lost.");
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.buyRefusal)).toHaveTextContent("升级起始牌组需要 10 余烬。");
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("版本更新结束了你的上次探险");
+
+    await act(async () => {
+      await setLocale("en");
+    });
+    expect(byId(dungeonTestid.buyRefusal)).toHaveTextContent("You need 10 Embers to raise your starting deck.");
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("The patch ended your last run as lost.");
   });
 });

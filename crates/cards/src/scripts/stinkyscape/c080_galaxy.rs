@@ -91,10 +91,19 @@ mod tests {
         "stinkyscapeplusplus-018",
     ];
 
+    /// `MINERS[..ONE_RESOURCE_MINERS]`, S #62 to #66, are the Miners whose Activate gains one Resource
+    /// (R1872000): S++ #15 and #16 gain several and S++ #13 and #14 Discover one.
+    const ONE_RESOURCE_MINERS: usize = 5;
+
     /// p1 plays the Galaxy into lane 4, its three Vanillas the Tribute.
     fn played(radiant: bool) -> (Scenario, String) {
+        played_on("s080", radiant)
+    }
+
+    /// `played` on `seed`.
+    fn played_on(seed: &str, radiant: bool) -> (Scenario, String) {
         let mut s = weapon_board(
-            "s080",
+            seed,
             json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
             json!({}),
         );
@@ -156,7 +165,23 @@ mod tests {
 
     #[test]
     fn r1872003_its_cry_discovers_two_radiant_miners_in_turn_and_equips_each() {
-        let (mut s, host) = played(false);
+        // The Miners offered are the roll's (R380), and `"mine"` is the first fused Miner's Activate
+        // (`activation_decls`), so the seed is one whose picks below each gain one Resource.
+        let one_resource = &MINERS[..ONE_RESOURCE_MINERS];
+        let seed = seed_where("s080", |seed| {
+            let (mut s, _) = played_on(seed, false);
+            (0..PICKS).all(|_| {
+                let Some(first) = s.prompt_modes().first().cloned() else {
+                    return false;
+                };
+                if !one_resource.contains(&first.as_str()) {
+                    return false;
+                }
+                s.answer(json!(first));
+                true
+            })
+        });
+        let (mut s, host) = played_on(&seed, false);
         let mut held: Vec<String> = Vec::new();
         for _ in 0..PICKS {
             let pending = s.state().pending.clone().expect("a Discover is open");

@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::{big_body, plain};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, mode_options, new_game, put_at, slot};
 
 /// Its prompt re-opens when answered, so no `endTurn` is offered: it proves the playout guard.
 fn endless_question() -> CardDef {
@@ -89,21 +89,6 @@ fn inert_resume() -> Resume {
         instance_id: None,
         data: IndexMap::new(),
     }
-}
-
-fn mode_options(options: &[&str]) -> Vec<PromptOption> {
-    options
-        .iter()
-        .map(|option| PromptOption {
-            key: format!("mode:{option}"),
-            label: option.to_string(),
-            selection: Selection::Mode {
-                option: option.to_string(),
-            },
-            cost: None,
-            radiant: None,
-        })
-        .collect()
 }
 
 fn target_prompt(player: PlayerId, prompt: &str, options: &[&str]) -> OpenPromptArgs {

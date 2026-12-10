@@ -26,6 +26,7 @@ import { modifierListTestid } from "../../game/ModifierList.tsx";
 import { baseView, emptySide, opponentModifiers, yourModifiers } from "../../test/fixtures.ts";
 import { stubPhoneBar } from "../../test/phoneBar.ts";
 import { settle } from "../../test/settle.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import type { Dungeon } from "../store.ts";
 import { FightScreen } from "./FightScreen.tsx";
 import { fightTestid } from "./testids.ts";
@@ -180,7 +181,7 @@ function fightHost(
 }
 
 function fakeDungeon(
-  act: Mock<(action: RunAction) => string | null>,
+  act: Mock<(action: RunAction) => StatusLine | null>,
   elapsedMs: number | null = 65_000,
   holdReport: Mock<(action: RunAction) => void> = vi.fn(),
 ): Dungeon {
@@ -370,7 +371,7 @@ describe("R3912000 a fight's rail lists the live modifiers (R169)", () => {
 describe("B25, B26 the fight's end goes to the run", () => {
   it("B25 when the game ends the page asks the worker for runReport, and Continue sends its FightOver to the run", async () => {
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     expect(host.reports()).toBe(0);
@@ -391,7 +392,7 @@ describe("B25, B26 the fight's end goes to the run", () => {
 
   it("B26 a lost fight sends the run a lost FightOver, and there is no Play again: one game, then the run", async () => {
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -409,7 +410,7 @@ describe("B25, B26 the fight's end goes to the run", () => {
 
   it("B25 a report the worker could not read shows why, and Retry asks again", async () => {
     const host = fightHost(["error"]);
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -428,7 +429,7 @@ describe("B25, B26 the fight's end goes to the run", () => {
   });
 
   it("B25 the run's refusal of the report shows, and Continue may be pressed again", async () => {
-    const act = vi.fn<(action: RunAction) => string | null>(() => "the run is not in a fight");
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => ({ say: () => "the run is not in a fight" }));
     renderFight(fightHost(), fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -446,7 +447,7 @@ describe("B25, B26 the fight's end goes to the run", () => {
 describe("R4852000 a fight a Glitch voided is dealt again, never reported", () => {
   it("R4852000 a voided fight asks for no report, offers no Continue, and Deal it again deals the same fight fresh from its seed", async () => {
     const host = fightHost([], false, "failed", 0, {}, { winner: "draw", reason: "voided" });
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     const holdReport = vi.fn<(action: RunAction) => void>();
     renderFight(host, fakeDungeon(act, 65_000, holdReport));
     await screen.findByTestId(fightTestid.screen);
@@ -475,7 +476,7 @@ describe("R4852000 a fight a Glitch voided is dealt again, never reported", () =
   it("R4852000 Menu after a void goes to Play and sends the run nothing", async () => {
     at(paths.dungeon);
     const host = fightHost([], false, "failed", 0, {}, { winner: "draw", reason: "voided" });
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -580,7 +581,7 @@ describe("R2972000 leaving a fight in progress asks first", () => {
 
   it("R2972000 once the fight has its result nothing is held", async () => {
     at(paths.dungeon);
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(fightHost(), fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -666,7 +667,7 @@ describe("R3932000 a dungeon fight has a Menu button that asks before it leaves"
 describe("R4733000 a finished fight keeps its result when the player leaves before Continue", () => {
   it("R4733000 the report is held on arrival, before Continue", async () => {
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     const holdReport = vi.fn<(action: RunAction) => void>();
     renderFight(host, fakeDungeon(act, 65_000, holdReport));
     await screen.findByTestId(fightTestid.screen);
@@ -686,7 +687,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
   it("R4733000 Menu after the report sends the report first, then goes to Play", async () => {
     at(paths.dungeon);
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -705,7 +706,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
 
   it("R4733000 unmounting after the report applies it once, without Continue", async () => {
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();
@@ -722,7 +723,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
 
   it("R4733000 Continue then unmount applies nothing more", async () => {
     const host = fightHost();
-    const act = vi.fn<(action: RunAction) => string | null>(() => null);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
     renderFight(host, fakeDungeon(act));
     await screen.findByTestId(fightTestid.screen);
     concedeOnBoard();

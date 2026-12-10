@@ -86,6 +86,17 @@ impl LiveSockets {
         }
     }
 
+    /// R6023000: the open social sockets, and how many of them are `id`'s.
+    pub fn open_counts(&self, id: &str) -> (usize, usize) {
+        let by_account = lock(&self.by_account);
+        let open = |account: &str| {
+            by_account.get(account).map_or(0, |sockets| {
+                sockets.iter().filter(|socket| socket.is_open()).count()
+            })
+        };
+        (by_account.keys().map(|account| open(account)).sum(), open(id))
+    }
+
     fn of(&self, id: &str) -> Vec<Socket> {
         lock(&self.by_account)
             .get(id)
@@ -360,4 +371,26 @@ async fn session_holds(app: &App, token: &str, id: &str) -> Result<(), UpgradeFa
         return Err(signed_out());
     };
     assert_active(&profile).map_err(|error| UpgradeFailure::refused(WS_CLOSE.forbidden, &error.message))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r6023000_open_counts_leave_out_closed_sockets_and_count_the_callers_apart() {
+        let live = LiveSockets::default();
+        let (mine, _mine_frames) = Socket::channel();
+        let (theirs, _theirs_frames) = Socket::channel();
+        let (closed, _closed_frames) = Socket::channel();
+        assert!(live.try_add("dev", &mine));
+        assert!(live.try_add("other", &theirs));
+        assert!(live.try_add("other", &closed));
+        assert_eq!(live.open_counts("dev"), (3, 1));
+        closed.close(None, None);
+        assert_eq!(live.open_counts("dev"), (2, 1));
+        assert_eq!(live.open_counts("nobody"), (2, 0));
+        live.remove("dev", &mine);
+        assert_eq!(live.open_counts("dev"), (1, 0));
+    }
 }

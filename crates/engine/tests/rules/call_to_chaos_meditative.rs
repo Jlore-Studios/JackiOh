@@ -22,7 +22,8 @@ use crate::rules::fixtures::call_to_chaos_meditative::{
 };
 use crate::rules::fixtures::call_to_chaos_plus::{chaos_plus_catalog, core95, immutable, plus, trap};
 use crate::rules::fixtures::harness::{
-    act_ok, events_of_type, ids_of, in_hand, json_of, live, new_game, put_at, set_library, slot,
+    act_ok, events_of_type, field_of, ids_of, in_hand, index_of, json_of, labels_of, live, new_game, put_at,
+    set_library, slot,
 };
 
 fn scripts(cry: Hook) -> CardScripts {
@@ -121,13 +122,6 @@ fn names_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String
         .collect()
 }
 
-fn labels_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String> {
-    effects
-        .iter()
-        .map(|effect| effect.borrow().label.to_string())
-        .collect()
-}
-
 fn seed_where(radiant: bool, accept: impl Fn(&[String]) -> bool, tag: &str) -> String {
     jackioh_engine::testkit::seed_where(tag, |seed| {
         accept(&names_of(&roll_chaos_effects(
@@ -138,27 +132,11 @@ fn seed_where(radiant: bool, accept: impl Fn(&[String]) -> bool, tag: &str) -> S
     })
 }
 
-fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value> {
-    events_of_type(events, kind)
-        .iter()
-        .map(|event| json_of(event)[field].clone())
-        .collect()
-}
-
 fn strings_of(values: &[Value]) -> Vec<String> {
     values
         .iter()
         .map(|value| value.as_str().unwrap_or_default().to_string())
         .collect()
-}
-
-/// -1 when absent.
-fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
-    types
-        .iter()
-        .position(|each| *each == kind)
-        .map(|at| at as i64)
-        .unwrap_or(-1)
 }
 
 fn sorted(mut ids: Vec<String>) -> Vec<String> {

@@ -1,5 +1,4 @@
-//! Conquest series pure rules (`src/series.rs`, SPEC §9.5, R330–R337, R259–R263).
-//! Verifies state transitions, secret deck privacy in projections, and refusal reasons.
+//! Conquest series rules (`src/series.rs`, SPEC §9.5, R330–R337, R259–R263): transitions, privacy, refusals.
 
 use jackioh_engine::validator::TRIO_DECKS;
 use jackioh_engine::{GameOverReason, PlayerId, Winner};
@@ -16,14 +15,13 @@ fn to_json<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a serializable value")
 }
 
-/// Every key `expected` names holds the same value in `actual` (objects partially, arrays element for
-/// element); nothing else is compared (#2160).
+/// Every key `expected` names holds its value in `actual` (objects in part, arrays by element) (#2160).
 fn assert_match(actual: &Value, expected: &Value) {
     fn matches(actual: &Value, expected: &Value) -> bool {
         match (actual, expected) {
-            (Value::Object(have), Value::Object(want)) => want
-                .iter()
-                .all(|(key, value)| have.get(key).is_some_and(|got| matches(got, value))),
+            (Value::Object(have), Value::Object(want)) => {
+                want.iter().all(|(key, value)| have.get(key).is_some_and(|got| matches(got, value)))
+            }
             (Value::Array(have), Value::Array(want)) => {
                 have.len() == want.len() && have.iter().zip(want).all(|(got, value)| matches(got, value))
             }
@@ -43,27 +41,16 @@ const P2: PlayerId = PlayerId::P2;
 const SEATS: [PlayerId; 2] = [PlayerId::P1, PlayerId::P2];
 
 fn last(array: &Value) -> Value {
-    array
-        .as_array()
-        .and_then(|items| items.last())
-        .cloned()
-        .unwrap_or(Value::Null)
+    array.as_array().and_then(|items| items.last()).cloned().unwrap_or(Value::Null)
 }
 
 fn map(array: &Value, f: impl Fn(&Value) -> Value) -> Value {
-    Value::Array(
-        array
-            .as_array()
-            .map(|items| items.iter().map(&f).collect())
-            .unwrap_or_default(),
-    )
+    Value::Array(array.as_array().map(|items| items.iter().map(&f).collect()).unwrap_or_default())
 }
 
 fn keys(object: &Value) -> Vec<String> {
-    let mut keys: Vec<String> = object
-        .as_object()
-        .map(|map| map.keys().cloned().collect())
-        .unwrap_or_default();
+    let mut keys: Vec<String> =
+        object.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
     keys.sort();
     keys
 }
@@ -113,8 +100,7 @@ fn fresh() -> SeriesRow {
     new_series(&input, NOW)
 }
 
-/// Both sides pick (unless the game is under way), then the game ends. A side whose pick the rules
-/// already made (R332) is not asked again.
+/// Both sides pick (unless under way), then the game ends; a pick the rules made (R332) is not asked.
 fn play(series: &SeriesRow, slots: [i64; 2], winner: Winner, next_match_id: &str) -> SeriesRow {
     let now = NOW;
     let mut row = series.clone();
@@ -135,11 +121,7 @@ fn play(series: &SeriesRow, slots: [i64; 2], winner: Winner, next_match_id: &str
             }
         }
     }
-    let reason = if winner == Winner::Draw {
-        GameOverReason::TurnCap
-    } else {
-        GameOverReason::HeroDeath
-    };
+    let reason = if winner == Winner::Draw { GameOverReason::TurnCap } else { GameOverReason::HeroDeath };
     game_ended(&row, winner, reason, now, next_match_id).expect("the game ends")
 }
 
@@ -200,18 +182,12 @@ mod r330_conquest_a_win_with_every_deck {
         let after_game1 = play(&fresh(), [0, 1], Winner::P1, "match-2");
         assert_eq!(to_json(&after_game1)["status"], "picking");
         assert_eq!(to_json(&won_slots(P1, &after_game1.games)), json!([0]));
-        assert_eq!(
-            to_json(&unwon_slots(&after_game1, P1, &after_game1.games)),
-            json!([1, 2])
-        );
+        assert_eq!(to_json(&unwon_slots(&after_game1, P1, &after_game1.games)), json!([1, 2]));
         assert_eq!(
             refusal_of(pick_deck(&after_game1, P1, int(0), NOW, None)),
             Some(SeriesRefusalReason::SlotWon)
         );
-        assert_eq!(
-            to_json(&unwon_slots(&after_game1, P2, &after_game1.games)),
-            json!([0, 1, 2])
-        );
+        assert_eq!(to_json(&unwon_slots(&after_game1, P2, &after_game1.games)), json!([0, 1, 2]));
         assert_eq!(refusal_of(pick_deck(&after_game1, P2, int(1), NOW, None)), None);
 
         let alice = view_of(&after_game1, ALICE);
@@ -232,12 +208,7 @@ mod r330_conquest_a_win_with_every_deck {
     #[test]
     fn r330_the_side_that_has_won_with_all_three_decks_takes_the_series_decided() {
         let sweep = play(
-            &play(
-                &play(&fresh(), [0, 0], Winner::P1, "m2"),
-                [1, 0],
-                Winner::P1,
-                "m3",
-            ),
+            &play(&play(&fresh(), [0, 0], Winner::P1, "m2"), [1, 0], Winner::P1, "m3"),
             [2, 0],
             Winner::P1,
             "unused",
@@ -254,18 +225,12 @@ mod r330_conquest_a_win_with_every_deck {
         row = play(&row, [1, 0], Winner::P2, "m3");
         row = play(&row, [1, 1], Winner::P1, "m4");
         row = play(&row, [2, 2], Winner::P2, "m5");
-        assert_eq!(
-            map(&to_json(&row)["sides"], |side| side["wins"].clone()),
-            json!([2, 2])
-        );
+        assert_eq!(map(&to_json(&row)["sides"], |side| side["wins"].clone()), json!([2, 2]));
         // Both sides on their last deck: game 5 began by itself (R332).
         assert_eq!(to_json(&row)["status"], "playing");
         assert_eq!(last(&to_json(&row)["games"])["slots"], json!([2, 1]));
         row = play(&row, [2, 1], Winner::P1, "unused");
-        assert_match(
-            &to_json(&row),
-            &json!({ "status": "over", "winner": "p1", "endReason": "decided" }),
-        );
+        assert_match(&to_json(&row), &json!({ "status": "over", "winner": "p1", "endReason": "decided" }));
         assert_eq!(row.games.len(), 2 * SERIES_WINS_NEEDED as usize - 1);
         assert_eq!(view_of(&row, BOB)["result"]["outcome"], "loss");
         assert_eq!(view_of(&row, ALICE)["result"]["outcome"], "win");
@@ -296,15 +261,9 @@ mod r330_conquest_a_win_with_every_deck {
                 assert!(game["winner"].is_null(), "a game is under way");
                 for (index, seat) in SEATS.into_iter().enumerate() {
                     let before = &row.games[..row.games.len().saturating_sub(1)];
-                    let slot = if game["slots"][index].is_null() {
-                        json!(-1)
-                    } else {
-                        game["slots"][index].clone()
-                    };
-                    assert!(
-                        !has(&to_json(&won_slots(seat, before)), &slot),
-                        "a locked deck is never played"
-                    );
+                    let slot =
+                        if game["slots"][index].is_null() { json!(-1) } else { game["slots"][index].clone() };
+                    assert!(!has(&to_json(&won_slots(seat, before)), &slot), "a locked deck is never played");
                 }
                 let roll = random();
                 let winner = if roll < 0.45 {
@@ -314,11 +273,8 @@ mod r330_conquest_a_win_with_every_deck {
                 } else {
                     Winner::Draw
                 };
-                let reason = if winner == Winner::Draw {
-                    GameOverReason::TurnCap
-                } else {
-                    GameOverReason::HeroDeath
-                };
+                let reason =
+                    if winner == Winner::Draw { GameOverReason::TurnCap } else { GameOverReason::HeroDeath };
                 let next_match_id = format!("m-{}", row.games.len() + 1);
                 row = game_ended(&row, winner, reason, NOW, &next_match_id).expect("the game ends");
                 for (index, seat) in SEATS.into_iter().enumerate() {
@@ -338,13 +294,7 @@ mod r330_conquest_a_win_with_every_deck {
             if to_json(&row)["endReason"] == "decided" {
                 let wins = to_json(&row)["sides"]
                     .as_array()
-                    .map(|sides| {
-                        sides
-                            .iter()
-                            .filter_map(|side| side["wins"].as_i64())
-                            .max()
-                            .unwrap_or(0)
-                    })
+                    .map(|sides| sides.iter().filter_map(|side| side["wins"].as_i64()).max().unwrap_or(0))
                     .unwrap_or(0);
                 assert_eq!(wins, SERIES_WINS_NEEDED as i64);
             }
@@ -443,10 +393,7 @@ mod r331_the_sealed_pick {
 
         assert_eq!(to_json(&series)["status"], "playing");
         assert!(to_json(&series)["pickDeadline"].is_null());
-        assert_eq!(
-            map(&to_json(&series)["sides"], |side| side["pick"].clone()),
-            json!([null, null])
-        );
+        assert_eq!(map(&to_json(&series)["sides"], |side| side["pick"].clone()), json!([null, null]));
         assert_eq!(
             to_json(&series)["games"],
             json!([{ "gameNo": 1, "matchId": "match-1", "slots": [1, 2], "first": "p1", "winner": null, "reason": null }]),
@@ -496,10 +443,7 @@ mod r331_the_sealed_pick {
             refusal_of(pick_deck(&series, P1, int(0), NOW + PICK_MS, None)),
             Some(SeriesRefusalReason::PickClosed),
         );
-        assert_eq!(
-            refusal_of(pick_deck(&series, P1, int(0), NOW + PICK_MS - 1, None)),
-            None
-        );
+        assert_eq!(refusal_of(pick_deck(&series, P1, int(0), NOW + PICK_MS - 1, None)), None);
 
         let after_game1 = play(&series, [0, 1], Winner::P2, "match-2");
         assert_eq!(
@@ -509,32 +453,18 @@ mod r331_the_sealed_pick {
         assert_eq!(refusal_of(pick_deck(&after_game1, P1, int(0), NOW, None)), None);
         assert_eq!(refusal_of(pick_deck(&after_game1, P1, int(1), NOW, None)), None);
 
-        let playing = pick_deck(
-            &pick_deck(&series, P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&series, P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         assert_eq!(
             refusal_of(pick_deck(&playing, P1, int(1), NOW, None)),
             Some(SeriesRefusalReason::NotPicking)
         );
-        assert_eq!(
-            refusal_of(begin_game(&playing, NOW)),
-            Some(SeriesRefusalReason::NotPicking)
-        );
-        assert_eq!(
-            refusal_of(begin_game(&series, NOW)),
-            Some(SeriesRefusalReason::PicksMissing)
-        );
+        assert_eq!(refusal_of(begin_game(&playing, NOW)), Some(SeriesRefusalReason::NotPicking));
+        assert_eq!(refusal_of(begin_game(&series, NOW)), Some(SeriesRefusalReason::PicksMissing));
 
         let over = forfeit_series(&series, P1, NOW).expect("the forfeit applies");
-        assert_eq!(
-            refusal_of(pick_deck(&over, P1, int(0), NOW, None)),
-            Some(SeriesRefusalReason::Over)
-        );
+        assert_eq!(refusal_of(pick_deck(&over, P1, int(0), NOW, None)), Some(SeriesRefusalReason::Over));
     }
 }
 
@@ -543,17 +473,9 @@ mod r332_the_last_deck_is_picked_for_you {
 
     #[test]
     fn r332_a_side_with_one_deck_left_that_has_not_won_has_it_picked_when_the_pick_phase_opens() {
-        let two_wins = play(
-            &play(&fresh(), [0, 0], Winner::P1, "m2"),
-            [1, 0],
-            Winner::P1,
-            "m3",
-        );
+        let two_wins = play(&play(&fresh(), [0, 0], Winner::P1, "m2"), [1, 0], Winner::P1, "m3");
         assert_eq!(to_json(&two_wins)["status"], "picking");
-        assert_eq!(
-            map(&to_json(&two_wins)["sides"], |side| side["pick"].clone()),
-            json!([2, null])
-        );
+        assert_eq!(map(&to_json(&two_wins)["sides"], |side| side["pick"].clone()), json!([2, null]));
         let alice = view_of(&two_wins, ALICE);
         assert_eq!(alice["you"]["pick"], json!(2));
         assert_eq!(alice["you"]["autoPick"], json!(true));
@@ -593,10 +515,7 @@ mod r332_the_last_deck_is_picked_for_you {
     #[test]
     fn r332_a_side_with_two_or_three_decks_left_still_picks_for_itself() {
         let after_game1 = play(&fresh(), [0, 0], Winner::P1, "m2");
-        assert_eq!(
-            map(&to_json(&after_game1)["sides"], |side| side["pick"].clone()),
-            json!([null, null])
-        );
+        assert_eq!(map(&to_json(&after_game1)["sides"], |side| side["pick"].clone()), json!([null, null]));
         assert_eq!(view_of(&after_game1, ALICE)["you"]["autoPick"], json!(false));
     }
 }
@@ -607,22 +526,14 @@ mod r333_the_pick_clock {
     #[test]
     fn r333_each_pick_phase_runs_series_pick_seconds_from_when_it_opens() {
         assert_eq!(to_json(&fresh())["pickDeadline"].as_i64(), Some(NOW + PICK_MS));
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         let later = NOW + 10 * PICK_MS;
         let next = game_ended(&playing, Winner::P1, GameOverReason::HeroDeath, later, "match-2")
             .expect("the game ends");
         assert_eq!(to_json(&next)["pickDeadline"].as_i64(), Some(later + PICK_MS));
-        assert_eq!(
-            view_of(&next, ALICE)["pickDeadline"].as_i64(),
-            Some(later + PICK_MS)
-        );
+        assert_eq!(view_of(&next, ALICE)["pickDeadline"].as_i64(), Some(later + PICK_MS));
     }
 
     #[test]
@@ -634,31 +545,17 @@ mod r333_the_pick_clock {
         assert_eq!(to_json(&started)["games"][0]["slots"], json!([0, 2]));
 
         let after_game1 = play(&fresh(), [0, 1], Winner::P1, "match-2");
-        assert_eq!(
-            to_json(&first_unwon(&after_game1, P1, &after_game1.games)),
-            json!(1)
-        );
-        assert_eq!(
-            to_json(&first_unwon(&after_game1, P2, &after_game1.games)),
-            json!(0)
-        );
+        assert_eq!(to_json(&first_unwon(&after_game1, P1, &after_game1.games)), json!(1));
+        assert_eq!(to_json(&first_unwon(&after_game1, P2, &after_game1.games)), json!(0));
         let alice_picked = pick_deck(&after_game1, P1, int(2), NOW, None).expect("the pick applies");
         let game2 = timeout_picks(&alice_picked, NOW + PICK_MS).expect("the clock settles");
         assert_eq!(to_json(&game2)["games"][1]["slots"], json!([2, 0]));
-        assert_eq!(
-            to_json(&game_seats(&game2).expect("a game is in play").seats)[0]["profileId"],
-            BOB
-        );
+        assert_eq!(to_json(&game_seats(&game2).expect("a game is in play").seats)[0]["profileId"], BOB);
     }
 
     #[test]
     fn r333_a_pick_made_for_a_player_counts_the_other_is_given_a_deck_and_the_game_starts() {
-        let two_wins = play(
-            &play(&fresh(), [0, 0], Winner::P1, "m2"),
-            [1, 0],
-            Winner::P1,
-            "m3",
-        );
+        let two_wins = play(&play(&fresh(), [0, 0], Winner::P1, "m2"), [1, 0], Winner::P1, "m3");
         let deadline = to_json(&two_wins)["pickDeadline"].as_i64().unwrap_or(0);
         let game3 = timeout_picks(&two_wins, deadline + 1).expect("the clock settles");
         assert_eq!(to_json(&game3)["status"], "playing");
@@ -680,10 +577,7 @@ mod r333_the_pick_clock {
         );
         assert_eq!(score(&abandoned), None);
         assert_match(
-            &to_json(&rate_series(
-                &abandoned,
-                Some(rating_move((1200.0, 1000.0), (1210.0, 990.0))),
-            )),
+            &to_json(&rate_series(&abandoned, Some(rating_move((1200.0, 1000.0), (1210.0, 990.0))))),
             &json!({ "ratingBefore": null, "ratingAfter": null }),
         );
         assert_eq!(
@@ -705,14 +599,9 @@ mod r333_the_pick_clock {
             refusal_of(timeout_picks(&fresh(), NOW + PICK_MS - 1)),
             Some(SeriesRefusalReason::PickOpen)
         );
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         assert_eq!(
             refusal_of(timeout_picks(&playing, NOW + 10 * PICK_MS)),
             Some(SeriesRefusalReason::NotPicking),
@@ -727,26 +616,14 @@ mod r334_draws_the_game_cap_and_forfeits {
     fn r334_a_drawn_game_counts_for_neither_side_and_locks_neither_deck() {
         let series = play(&fresh(), [0, 1], Winner::Draw, "match-2");
         assert_eq!(to_json(&series)["status"], "picking");
-        assert_eq!(
-            map(&to_json(&series)["sides"], |side| side["wins"].clone()),
-            json!([0, 0])
-        );
-        assert_match(
-            &to_json(&series)["games"][0],
-            &json!({ "winner": "draw", "reason": "turn-cap" }),
-        );
+        assert_eq!(map(&to_json(&series)["sides"], |side| side["wins"].clone()), json!([0, 0]));
+        assert_match(&to_json(&series)["games"][0], &json!({ "winner": "draw", "reason": "turn-cap" }));
         assert_eq!(refusal_of(pick_deck(&series, P1, int(0), NOW, None)), None);
         assert_eq!(refusal_of(pick_deck(&series, P2, int(1), NOW, None)), None);
 
         let alice = view_of(&series, ALICE);
-        assert_eq!(
-            map(&alice["you"]["decks"], |deck| deck["won"].clone()),
-            json!([false, false, false])
-        );
-        assert_eq!(
-            map(&alice["you"]["decks"], |deck| deck["games"].clone()),
-            json!([1, 0, 0])
-        );
+        assert_eq!(map(&alice["you"]["decks"], |deck| deck["won"].clone()), json!([false, false, false]));
+        assert_eq!(map(&alice["you"]["decks"], |deck| deck["games"].clone()), json!([1, 0, 0]));
         assert_eq!(alice["games"][0]["result"], "draw");
     }
 
@@ -785,57 +662,35 @@ mod r334_draws_the_game_cap_and_forfeits {
             row = play(&row, [0, 0], Winner::Draw, &format!("m{}", game + 1));
         }
         row = play(&row, [2, 1], Winner::P2, "unused");
-        assert_match(
-            &to_json(&row),
-            &json!({ "status": "over", "winner": "p2", "endReason": "exhausted" }),
-        );
-        assert_eq!(
-            map(&to_json(&row)["sides"], |side| side["wins"].clone()),
-            json!([0, 1])
-        );
+        assert_match(&to_json(&row), &json!({ "status": "over", "winner": "p2", "endReason": "exhausted" }));
+        assert_eq!(map(&to_json(&row)["sides"], |side| side["wins"].clone()), json!([0, 1]));
         assert_eq!(score(&row), Some(0.0));
         assert_eq!(view_of(&row, BOB)["result"]["outcome"], "win");
     }
 
     #[test]
     fn r334_a_concede_or_a_disconnect_loses_the_game_not_the_series_r261() {
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         let conceded =
             game_ended(&playing, Winner::P2, GameOverReason::Concede, NOW, "m2").expect("the game ends");
         assert_eq!(to_json(&conceded)["status"], "picking");
         assert!(to_json(&conceded)["winner"].is_null());
-        let playing = pick_deck(
-            &pick_deck(&conceded, P1, int(1), NOW, None).expect("p1 picks"),
-            P2,
-            int(1),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&conceded, P1, int(1), NOW, None).expect("p1 picks"), P2, int(1), NOW, None)
+                .expect("p2 picks");
         let disconnected =
             game_ended(&playing, Winner::P1, GameOverReason::Disconnect, NOW, "m3").expect("the game ends");
         assert_eq!(to_json(&disconnected)["status"], "picking");
-        assert_eq!(
-            map(&to_json(&disconnected)["sides"], |side| side["wins"].clone()),
-            json!([1, 1])
-        );
+        assert_eq!(map(&to_json(&disconnected)["sides"], |side| side["wins"].clone()), json!([1, 1]));
     }
 
     #[test]
     fn r334_between_games_a_player_may_forfeit_the_series_and_the_other_side_wins_it_r261() {
-        let before_any_game = forfeit_series(
-            &pick_deck(&fresh(), P1, int(1), NOW, None).expect("p1 picks"),
-            P2,
-            NOW + 1,
-        )
-        .expect("the forfeit applies");
+        let before_any_game =
+            forfeit_series(&pick_deck(&fresh(), P1, int(1), NOW, None).expect("p1 picks"), P2, NOW + 1)
+                .expect("the forfeit applies");
         assert_match(
             &to_json(&before_any_game),
             &json!({
@@ -865,35 +720,18 @@ mod r334_draws_the_game_cap_and_forfeits {
 
     #[test]
     fn r334_a_forfeit_is_refused_while_a_game_is_being_played_and_after_the_series() {
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
-        assert_eq!(
-            refusal_of(forfeit_series(&playing, P1, NOW)),
-            Some(SeriesRefusalReason::NotPicking)
-        );
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
+        assert_eq!(refusal_of(forfeit_series(&playing, P1, NOW)), Some(SeriesRefusalReason::NotPicking));
         let over = forfeit_series(&fresh(), P1, NOW).expect("the forfeit applies");
-        assert_eq!(
-            refusal_of(forfeit_series(&over, P2, NOW)),
-            Some(SeriesRefusalReason::Over)
-        );
+        assert_eq!(refusal_of(forfeit_series(&over, P2, NOW)), Some(SeriesRefusalReason::Over));
         assert_eq!(
             refusal_of(game_ended(&over, Winner::P1, GameOverReason::Concede, NOW, "x")),
             Some(SeriesRefusalReason::Over),
         );
         assert_eq!(
-            refusal_of(game_ended(
-                &fresh(),
-                Winner::P1,
-                GameOverReason::Concede,
-                NOW,
-                "x"
-            )),
+            refusal_of(game_ended(&fresh(), Winner::P1, GameOverReason::Concede, NOW, "x")),
             Some(SeriesRefusalReason::NotPlaying),
         );
     }
@@ -920,15 +758,9 @@ mod r335_seats_and_seeds {
             }
             let first = last(&to_json(&row)["games"])["first"].clone();
             firsts.push(if first.is_null() { json!("p1") } else { first });
-            assert_eq!(
-                game_seats(&row).expect("a game is in play").seed,
-                format!("seed-base:{}", index + 1)
-            );
-            let reason = if outcome == Winner::Draw {
-                GameOverReason::TurnCap
-            } else {
-                GameOverReason::HeroDeath
-            };
+            assert_eq!(game_seats(&row).expect("a game is in play").seed, format!("seed-base:{}", index + 1));
+            let reason =
+                if outcome == Winner::Draw { GameOverReason::TurnCap } else { GameOverReason::HeroDeath };
             row = game_ended(&row, outcome, reason, NOW, &format!("m{}", index + 2)).expect("the game ends");
         }
         assert_eq!(Value::Array(firsts), json!(["p1", "p2", "p1", "p2", "p1"]));
@@ -1050,12 +882,7 @@ mod r336_what_each_side_sees {
     #[test]
     fn r336_the_projection_has_exactly_the_fields_of_the_clients_series_view() {
         let over = play(
-            &play(
-                &play(&fresh(), [0, 0], Winner::P1, "m2"),
-                [1, 1],
-                Winner::P1,
-                "m3",
-            ),
+            &play(&play(&fresh(), [0, 0], Winner::P1, "m2"), [1, 1], Winner::P1, "m3"),
             [2, 2],
             Winner::P1,
             "unused",
@@ -1078,24 +905,11 @@ mod r336_what_each_side_sees {
         ];
         expected.sort_unstable();
         assert_eq!(keys(&view), expected);
-        assert_eq!(
-            keys(&view["you"]),
-            ["autoPick", "decks", "pick", "seat", "trioName", "wins"]
-        );
-        assert_eq!(
-            keys(&view["you"]["decks"][0]),
-            ["cards", "games", "name", "slot", "won"]
-        );
+        assert_eq!(keys(&view["you"]), ["autoPick", "decks", "pick", "seat", "trioName", "wins"]);
+        assert_eq!(keys(&view["you"]["decks"][0]), ["cards", "games", "name", "slot", "won"]);
         assert_eq!(keys(&view["opponent"]["decks"][0]), ["slot", "won"]);
-        let mut game_keys = vec![
-            "gameNo",
-            "matchId",
-            "opponentSlot",
-            "reason",
-            "result",
-            "youWentFirst",
-            "yourSlot",
-        ];
+        let mut game_keys =
+            vec!["gameNo", "matchId", "opponentSlot", "reason", "result", "youWentFirst", "yourSlot"];
         game_keys.sort_unstable();
         assert_eq!(keys(&view["games"][0]), game_keys);
         let mut result_keys = vec!["endReason", "outcome", "ranked"];
@@ -1140,18 +954,11 @@ mod r337_a_series_begun_before_conquest {
         let after =
             game_ended(&legacy, Winner::P1, GameOverReason::HeroDeath, NOW, "m4").expect("the game ends");
         assert_eq!(to_json(&after)["status"], "picking");
-        assert_eq!(
-            map(&to_json(&after)["sides"], |side| side["wins"].clone()),
-            json!([2, 1])
-        );
-        assert_eq!(
-            map(&to_json(&after)["sides"], |side| side["pick"].clone()),
-            json!([1, null])
-        );
+        assert_eq!(map(&to_json(&after)["sides"], |side| side["wins"].clone()), json!([2, 1]));
+        assert_eq!(map(&to_json(&after)["sides"], |side| side["pick"].clone()), json!([1, null]));
         assert_eq!(to_json(&unwon_slots(&after, P2, &after.games)), json!([1, 2]));
         assert_eq!(
-            map(&view_of(&after, ALICE)["you"]["decks"], |deck| deck["won"]
-                .clone()),
+            map(&view_of(&after, ALICE)["you"]["decks"], |deck| deck["won"].clone()),
             json!([true, false, true])
         );
     }
@@ -1181,11 +988,7 @@ mod r259_r260_r261_what_stands_of_the_best_of_3_rulings {
             }),
         );
         assert_eq!(
-            map(&to_json(&series)["sides"], |side| json!([
-                side["profileId"],
-                side["wins"],
-                side["pick"]
-            ])),
+            map(&to_json(&series)["sides"], |side| json!([side["profileId"], side["wins"], side["pick"]])),
             json!([[ALICE, 0, null], [BOB, 0, null]]),
         );
         assert_eq!(to_json(&series)["sides"][0]["trio"], to_json(&trio("alice")));
@@ -1206,14 +1009,9 @@ mod r259_r260_r261_what_stands_of_the_best_of_3_rulings {
 
     #[test]
     fn r261_a_concede_loses_the_game_and_never_the_series_by_itself_now_r334() {
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         let row =
             game_ended(&playing, Winner::P1, GameOverReason::Concede, NOW, "m2").expect("the game ends");
         assert_eq!(to_json(&row)["status"], "picking");
@@ -1226,35 +1024,19 @@ mod r262_how_a_series_is_rated {
     #[test]
     fn r262_a_series_scores_once_for_series_p1_1_0_5_or_0_and_not_at_all_while_it_runs() {
         assert_eq!(score(&fresh()), None);
-        let playing = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         assert_eq!(score(&playing), None);
-        assert_eq!(
-            score(&forfeit_series(&fresh(), P1, NOW).expect("the forfeit applies")),
-            Some(0.0)
-        );
-        assert_eq!(
-            score(&forfeit_series(&fresh(), P2, NOW).expect("the forfeit applies")),
-            Some(1.0)
-        );
+        assert_eq!(score(&forfeit_series(&fresh(), P1, NOW).expect("the forfeit applies")), Some(0.0));
+        assert_eq!(score(&forfeit_series(&fresh(), P2, NOW).expect("the forfeit applies")), Some(1.0));
     }
 
     #[test]
     fn r262_the_one_move_is_recorded_on_the_ending_row_without_a_second_write_and_its_rating_never_reaches_a_player_r612()
      {
         let decided = play(
-            &play(
-                &play(&fresh(), [0, 0], Winner::P2, "m2"),
-                [1, 1],
-                Winner::P2,
-                "m3",
-            ),
+            &play(&play(&fresh(), [0, 0], Winner::P2, "m2"), [1, 1], Winner::P2, "m3"),
             [2, 2],
             Winner::P2,
             "unused",
@@ -1274,18 +1056,12 @@ mod r262_how_a_series_is_rated {
             json!({ "outcome": "loss", "endReason": "decided", "ranked": true })
         );
         let alice = view_of(&rated, ALICE).to_string();
-        assert!(
-            !alice.contains("1180.5") && !alice.contains("1200") && !alice.contains("1019.5"),
-            "{alice}"
-        );
+        assert!(!alice.contains("1180.5") && !alice.contains("1200") && !alice.contains("1019.5"), "{alice}");
         // R604: a room's series is unranked, and its row records no move.
         let mut room = to_json(&decided);
         room["ranked"] = json!(false);
         let room: SeriesRow = serde_json::from_value(room).expect("a SeriesRow");
-        assert_match(
-            &view_of(&rate_series(&room, None), BOB)["result"],
-            &json!({ "ranked": false }),
-        );
+        assert_match(&view_of(&rate_series(&room, None), BOB)["result"], &json!({ "ranked": false }));
         // The flag rides on the view from the start, so a mid-series screen can show it.
         assert_eq!(view_of(&fresh(), BOB)["ranked"], json!(true));
         let mut unranked = to_json(&fresh());
@@ -1339,14 +1115,9 @@ mod r263_a_series_is_written_by_compare_and_set {
             &to_json(&forfeit_series(&fresh(), P1, NOW + 9).expect("the forfeit applies")),
             &json!({ "version": 2, "updatedAt": NOW + 9 }),
         );
-        let picked = pick_deck(
-            &pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"),
-            P2,
-            int(0),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let picked =
+            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
+                .expect("p2 picks");
         assert_eq!(to_json(&picked)["version"], json!(3));
     }
 
@@ -1355,14 +1126,9 @@ mod r263_a_series_is_written_by_compare_and_set {
         let next = play(&fresh(), [0, 0], Winner::P1, "match-2");
         assert_eq!(to_json(&next)["nextMatchId"], "match-2");
         assert!(view_of(&next, ALICE)["currentMatchId"].is_null());
-        let playing = pick_deck(
-            &pick_deck(&next, P1, int(1), NOW, None).expect("p1 picks"),
-            P2,
-            int(1),
-            NOW,
-            None,
-        )
-        .expect("p2 picks");
+        let playing =
+            pick_deck(&pick_deck(&next, P1, int(1), NOW, None).expect("p1 picks"), P2, int(1), NOW, None)
+                .expect("p2 picks");
         assert_eq!(to_json(&playing)["games"][1]["matchId"], "match-2");
         assert_eq!(view_of(&playing, ALICE)["currentMatchId"], "match-2");
     }
@@ -1379,10 +1145,7 @@ mod r263_a_series_is_written_by_compare_and_set {
         assert_eq!(closed["status"], "playing");
         assert!(closed["currentMatchId"].is_null());
         assert_eq!(view(&playing, true)["currentMatchId"], "match-2");
-        assert_eq!(
-            view(&playing, true),
-            to_json(&project_series(&playing, ALICE, NOW).expect("a view"))
-        );
+        assert_eq!(view(&playing, true), to_json(&project_series(&playing, ALICE, NOW).expect("a view")));
         for joinable in [false, true] {
             assert!(view(&picking, joinable)["currentMatchId"].is_null());
         }

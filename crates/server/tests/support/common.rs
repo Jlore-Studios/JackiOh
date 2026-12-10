@@ -360,6 +360,21 @@ pub async fn start_live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: 
     }
 }
 
+/// S6: a Duos room hosted by `host` and joined by `guest`; answers the match id.
+pub async fn duos_match(app: &Arc<App>, host: &Account, guest: &Account) -> String {
+    jackioh_cards::register_all();
+    let (status, created) =
+        api(app, "POST", "/api/duos/rooms", &host.token, json!({ "difficulty": "easy", "random": true }))
+            .await;
+    assert_eq!(status, 201, "{created}");
+    let code = created["code"].as_str().expect("a room code").to_string();
+    let (status, joined) =
+        api(app, "POST", &format!("/api/duos/rooms/{code}/join"), &guest.token, json!({ "random": true }))
+            .await;
+    assert_eq!(status, 200, "{joined}");
+    joined["matchId"].as_str().expect("a match id").to_string()
+}
+
 /// A closure that POSTs its body to `path` as `token` and answers `(status, body)`, for a test that
 /// sends one route many bodies.
 pub fn poster(

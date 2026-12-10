@@ -69,8 +69,6 @@ pub struct App {
     pub engine_thread: actor::engine::EngineThread,
     /// Files a match its log does not reproduce for the night bot (`CREATE_ISSUES_TOKEN`).
     pub bug_reports: crate::bug_reports::BugReports,
-    /// R1935000: the daily super run's last runs, from GitHub, for `/stats`.
-    pub ci_runs: api::ci_runs::CiRuns,
     /// §14.12, R1310000: whether the economy pays out (`config::ECONOMY_LIVE`); only a test changes it.
     pub economy_live: bool,
     /// §14.8: permits for the practice claims verified at once.
@@ -369,7 +367,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::quests::dev_complete_quest),
     ),
-    // The dev dashboard (R3074000-R3074003)
+    // The dev dashboard (R3074000-R3074003, R6023000)
     ("GET", "/api/admin/me", AuthLevel::Active, h!(api::admin::get_me)),
     (
         "GET",
@@ -418,6 +416,12 @@ pub static ROUTES: &[Route] = &[
         "/api/admin/audit",
         AuthLevel::Active,
         h!(api::admin::get_audit),
+    ),
+    (
+        "GET",
+        "/api/admin/live",
+        AuthLevel::Active,
+        h!(api::admin::get_live),
     ),
     ("GET", "/api/news", AuthLevel::Active, h!(api::news::get_news)),
     (
@@ -693,12 +697,6 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "GET",
-        "/api/stats/ci",
-        AuthLevel::None,
-        h!(api::ci_runs::get_ci_runs),
-    ),
-    (
-        "GET",
         "/api/stats/player",
         AuthLevel::Active,
         h!(api::stats::get_player),
@@ -808,7 +806,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::replays::get_replay),
     ),
-    // SPEC S7. `/api/chat/unread` precedes `/api/chat/:friendId`, which would take it as a friend's id.
+    // SPEC S7.
     (
         "GET",
         "/api/friends",
@@ -895,12 +893,6 @@ pub static ROUTES: &[Route] = &[
         h!(crate::social::challenges::create),
     ),
     (
-        "GET",
-        "/api/challenges",
-        AuthLevel::Active,
-        h!(crate::social::challenges::list),
-    ),
-    (
         "POST",
         "/api/challenges/:id/decline",
         AuthLevel::Active,
@@ -911,12 +903,6 @@ pub static ROUTES: &[Route] = &[
         "/api/challenges/:id",
         AuthLevel::Active,
         h!(crate::social::challenges::cancel),
-    ),
-    (
-        "GET",
-        "/api/chat/unread",
-        AuthLevel::Active,
-        h!(crate::social::chat::get_unread),
     ),
     (
         "POST",
@@ -1239,7 +1225,6 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     };
 
     let bug_reports = crate::bug_reports::BugReports::from_env(&env);
-    let ci_runs = api::ci_runs::CiRuns::from_env(&env);
     let news = crate::economy::news::shipped().map_err(|error| anyhow!("news.json: {error}"))?;
     let daily = crate::daily::DailyState::from_env(&env);
     let app = Arc::new(App {
@@ -1271,7 +1256,6 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         client_errors: Default::default(),
         engine_thread: actor::engine::registered_thread,
         bug_reports,
-        ci_runs,
         economy_live: crate::config::ECONOMY_LIVE,
         practice_verifications: tokio::sync::Semaphore::new(crate::config::PRACTICE_VERIFY_CONCURRENCY),
         practice_settles: tokio::sync::watch::Sender::new(0),

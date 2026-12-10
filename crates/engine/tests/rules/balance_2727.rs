@@ -10,7 +10,7 @@ use jackioh_engine::zones::is_locked;
 
 use super::fixtures::catalog::spell_def;
 use super::fixtures::harness::{
-    act, act_result, apply_now, both, events_of_type, live, put_at, set_library, slot,
+    act, act_result, apply_now, both, cloak, events_of_type, live, put_at, set_library, slot,
 };
 use super::fixtures::keywords_783::{
     cloak_units, cloaked_unit, crater_field, crater_trap, crater_unit, plain_spell, plain_unit,
@@ -87,24 +87,6 @@ fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> 
         .map(|play| serde_json::to_value(play).expect("a play serializes"))
         .filter(|play| play.get("faceDown").is_some_and(|timing| !timing.is_null()))
         .collect()
-}
-
-/// Sets it face-down by Cloaked in this backrow lane: the set card.
-fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
-    *state = act(
-        state,
-        json!({
-            "type": "play",
-            "instanceId": id,
-            "zone": { "row": "backrow", "lane": lane },
-            "faceDown": "cloaked",
-            "playerId": "p1",
-        }),
-    );
-    must(
-        state.players.p1.backrow[(lane - 1) as usize].clone(),
-        "the set card in its backrow zone",
-    )
 }
 
 /// The set card's Activate: Reveal (R783006).

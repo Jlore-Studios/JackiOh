@@ -18,7 +18,7 @@ gold over a #3a1f0c edge. The colors are the palette's (src/palette.css) and the
     jackioh-logo-wood.*     the mark above the wordmark on the tavern's wood, opaque, as the loading screens show it
     jackioh-mark.*          the mark alone, 1024 and 256 px (transparent)
     jackioh-mark-wood.*     the mark alone on the tavern's wood, opaque, square
-    jackioh-card-back.*     the J and its star alone, transparent, a card's shape: the Jlorious card back's art
+    jackioh-card-back.svg   the J and its star alone, transparent, a card's shape: the Jlorious card back's art
     jackioh-mark-small.*    the front card alone, for 16 to 48 px, where the back card is noise
     jackioh-icon.*          the mark on the tavern's dark wood, opaque, for app and avatar icons
 """
@@ -310,7 +310,7 @@ def main():
             "jackioh-logo-wood": (wood, [(ww, wh, "")]),
             "jackioh-mark": (mark(), [(1024, 1024, ""), (256, 256, "-256")]),
             "jackioh-mark-wood": (mark_on_wood, [(mw, mh, "")]),
-            "jackioh-card-back": (card_back_art(), [(410, 560, "")]),
+            "jackioh-card-back": (card_back_art(), []),
             "jackioh-mark-small": (mark_small(), [(32, 32, "-32")]),
             "jackioh-icon": (app_icon(), [(512, 512, "-512"), (180, 180, "-180")])}
     jobs = []

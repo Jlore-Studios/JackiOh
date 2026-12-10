@@ -19,7 +19,8 @@ import type {
 } from "@jackioh/run";
 
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
-import { formatNumber, resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import { PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
@@ -215,8 +216,9 @@ function fakeDungeon(
   refusal: string | null = null,
   timeMs: number | null = null,
   trail: readonly number[] = [],
-): { dungeon: Dungeon; act: Mock<(action: RunAction) => string | null>; abandon: Mock<() => void> } {
-  const act = vi.fn((_action: RunAction): string | null => refusal);
+): { dungeon: Dungeon; act: Mock<(action: RunAction) => StatusLine | null>; abandon: Mock<() => void> } {
+  // Like the store: the English refusal is worded when drawn, so a switch re-words it.
+  const act = vi.fn((_action: RunAction): StatusLine | null => (refusal === null ? null : { say: () => t(refusal) }));
   const abandon = vi.fn((): void => {});
   const dungeon = {
     content: CONTENT,
@@ -867,6 +869,34 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
     expect(screen.getByTestId(dungeonMapTestid.refusal)).toHaveTextContent(refusal);
     fireEvent.click(screen.getByTestId(dungeonMapTestid.extractArtifactChoice(1)));
     expect(act).toHaveBeenCalledWith({ type: "extract", index: 1 });
+  });
+
+  it("R711000 a language switch re-words a refused run action", async () => {
+    // "The run is over." has a zh-CN entry; the fake words it when drawn, as the store does.
+    const { dungeon, act } = fakeDungeon(
+      runWith(
+        {
+          phase: "shop",
+          stock: [{ good: { type: "card", id: "core-004" }, price: 50, sold: false }],
+        },
+        { coins: 900, tickets: 90 },
+      ),
+      "The run is over.",
+    );
+    render(<RunScreen dungeon={dungeon} />);
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopBuy(0)));
+    expect(act).toHaveBeenCalledWith({ type: "buy", index: 0 });
+    expect(screen.getByTestId(dungeonMapTestid.refusal)).toHaveTextContent("The run is over.");
+
+    await flush(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(screen.getByTestId(dungeonMapTestid.refusal)).toHaveTextContent("这场探险已经结束");
+
+    await flush(async () => {
+      await setLocale("en");
+    });
+    expect(screen.getByTestId(dungeonMapTestid.refusal)).toHaveTextContent("The run is over.");
   });
 });
 

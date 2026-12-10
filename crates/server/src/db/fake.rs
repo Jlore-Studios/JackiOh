@@ -9,17 +9,18 @@
 //! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
 //! synchronous free function of the same name, taking the transaction first.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
 use tokio::sync::{Mutex, MutexGuard};
 
+use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::stats::{
     CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
     StatsTotals, TotalsKey, record_matches, sources_of,
 };
-use jackioh_engine::wire::{PLAYER_IDS, PlayerId};
 
 use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
 use crate::bots::cosmetics::BotCosmetics;
@@ -3004,37 +3005,6 @@ pub fn play_telemetry_outcomes(f: &mut FakeTx<'_>) -> Result<Vec<SignalOutcomeRo
     Ok(rows)
 }
 
-/// As `Tx::play_telemetry_unfolded`, a missing end last, as Postgres sorts a null.
-pub fn play_telemetry_unfolded(f: &mut FakeTx<'_>) -> Result<Vec<String>, StoreError> {
-    call(f, "playTelemetry.unfolded")?;
-    let tables = f.tables();
-    let mut unfolded: Vec<&MatchRow> = tables
-        .matches
-        .iter()
-        .filter(|row| {
-            row.status == MatchStatus::Finished
-                && PLAYER_IDS
-                    .iter()
-                    .any(|seat| telemetry_seat_held(tables, &row.id, *seat))
-                && tables
-                    .match_actions
-                    .iter()
-                    .any(|action| action.match_id == row.id)
-                && !tables
-                    .action_timings
-                    .iter()
-                    .any(|timing| timing.match_id == row.id)
-        })
-        .collect();
-    unfolded.sort_by(|a, b| {
-        a.finished_at
-            .unwrap_or(i64::MAX)
-            .cmp(&b.finished_at.unwrap_or(i64::MAX))
-            .then_with(|| a.id.cmp(&b.id))
-    });
-    Ok(unfolded.into_iter().map(|row| row.id.clone()).collect())
-}
-
 // Player statistics on the account (SPEC §9.11, R639, R654)
 
 /// A counter as the summary counts it: a positive safe integer, or 0.
@@ -4421,6 +4391,24 @@ pub fn blocks_between(f: &mut FakeTx<'_>, x: &str, y: &str) -> Result<bool, Stor
         .any(|row| joins(&row.blocker, &row.blocked, x, y)))
 }
 
+pub fn blocks_with(
+    f: &mut FakeTx<'_>,
+    blocker: &str,
+    candidates: &[String],
+) -> Result<BTreeSet<String>, StoreError> {
+    call(f, "blocks.with")?;
+    let blocks = &f.tables().social.blocks;
+    Ok(candidates
+        .iter()
+        .filter(|id| {
+            blocks
+                .iter()
+                .any(|row| joins(&row.blocker, &row.blocked, blocker, id))
+        })
+        .cloned()
+        .collect())
+}
+
 pub fn blocks_add(f: &mut FakeTx<'_>, blocker: &str, blocked: &str, at: i64) -> Result<(), StoreError> {
     call(f, "blocks.add")?;
     if blocker.eq_ignore_ascii_case(blocked) {
@@ -4471,6 +4459,12 @@ pub fn presence_last_seen(
         .iter()
         .filter_map(|id| presence.get(id).map(|seen| (id.clone(), *seen)))
         .collect())
+}
+
+pub fn presence_count_since(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
+    call(f, "presence.countSince")?;
+    let presence = &f.tables().social.presence;
+    Ok(presence.values().filter(|seen| **seen >= since).count() as i64)
 }
 
 pub fn presence_in_series(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {

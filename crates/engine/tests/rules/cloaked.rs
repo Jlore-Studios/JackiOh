@@ -4,7 +4,9 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_ok, act_result, apply_now, live, put, put_at, slot};
+use super::fixtures::harness::{
+    act, act_ok, act_result, apply_now, cloak, hero_health, live, put, put_at, slot,
+};
 use super::fixtures::keywords_783::{
     REVEAL_ECHO, board_783 as playing, cloak_spells, cloak_units, cloaked_asker, cloaked_bolt,
     cloaked_charger, cloaked_echo, cloaked_field, cloaked_field_trap, cloaked_mourner, cloaked_rusher,
@@ -15,10 +17,6 @@ use super::fixtures::prompt_harness::{answer_keys, cast_now, open_as, round_trip
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
-}
 
 fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Hand { player });
@@ -36,24 +34,6 @@ fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> 
 
 fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
-}
-
-/// Cloak it into this backrow lane.
-fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
-    *state = act(
-        state,
-        json!({
-            "type": "play",
-            "instanceId": id,
-            "zone": { "row": "backrow", "lane": lane },
-            "faceDown": "cloaked",
-            "playerId": "p1",
-        }),
-    );
-    must(
-        state.players.p1.backrow[(lane - 1) as usize].clone(),
-        "the set card in its backrow zone",
-    )
 }
 
 fn reveal_body(id: &str, player: &str) -> Value {
@@ -271,7 +251,6 @@ mod r783005_cloaked_price {
         );
     }
 
-    /// R783005: a Cloaked set neither uses nor spends a Trap and Field Trap discount, left for the next Trap.
     #[test]
     fn r783005_cloaking_neither_uses_nor_spends_the_next_trap_discount() {
         let mut state = playing("r783005-discount");

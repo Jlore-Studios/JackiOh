@@ -310,7 +310,7 @@ it("R4581000 a start sent from a day screen left open past UTC midnight is refus
   vi.setSystemTime(new Date("2026-11-24T00:01:00Z"));
   const refused = press(() => assault.current.start({ date: "2026-11-23", deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
 
-  expect(refused).toBe("A new day's Assault has begun. Look it over and start again.");
+  expect(refused?.say()).toBe("A new day's Assault has begun. Look it over and start again.");
   expect(assault.current.day.date).toBe("2026-11-24");
   expect(assault.current.state).toBeNull();
   expect(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY)).toBeNull();

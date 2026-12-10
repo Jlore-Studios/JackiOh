@@ -21,6 +21,7 @@ import { useMemo, useSyncExternalStore } from "react";
 
 import type { RunAction, RunContent, RunFile, RunSetup, RunState, RunStats, RunUnlocks } from "@jackioh/run";
 
+import type { StatusLine } from "../statusLine.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
@@ -95,20 +96,23 @@ export type Dungeon = {
   /** The finished run's time in ms, as its record holds it (B20); null while the run is on its way. */
   timeMs: number | null;
   /** R3496000: why the kept run ended without being played, shown once on the start screen. */
-  notice: string | null;
-  /** The refusal, or null. */
-  start(setup: RunSetup): string | null;
-  /** The refusal, or null. */
-  act(action: RunAction): string | null;
+  notice: DungeonNotice | null;
+  /** The refusal, worded when it is drawn (R711000), or null. */
+  start(setup: RunSetup): StatusLine | null;
+  /** The refusal, worded when it is drawn (R711000), or null. */
+  act(action: RunAction): StatusLine | null;
   /**
    * R4733000: hold a finished fight's report beside the kept run, for the fight screen's arrival
    * effect. Silent unless a run stands on a fight: only the fight's own `fightOver` is ever held.
    */
   holdReport(action: RunAction): void;
   abandon(): void;
-  /** The refusal, or null. */
-  buyLevel(): string | null;
+  /** The refusal, worded when it is drawn (R711000), or null. */
+  buyLevel(): StatusLine | null;
 };
+
+/** R3496000: the start screen's patch notice: the kept run ended as lost because a patch moved on. */
+export type DungeonNotice = "patchEndedRun";
 
 // What the device keeps
 
@@ -146,7 +150,7 @@ type Core = {
   daily: DailyCount | null;
   history: RunRecord[];
   live: Live | null;
-  notice: string | null;
+  notice: DungeonNotice | null;
 };
 
 /** Nothing yet: the first level, no extracted card or relic, no Embers, and no account's collection to hold to. */
@@ -403,8 +407,9 @@ function loadCore(): Core {
         removeStored(DUNGEON_RUN_KEY);
         // R4733000: the run is gone, so nothing stands on the held report's fight.
         clearHeldReport();
-        // The key is gone, so the notice shows once.
-        return { ...settled, notice: t("The patch ended your last run as lost. What you had extracted is kept.") };
+        // The key is gone, so the notice shows once. The sentence is worded when the
+        // start screen draws it (R711000), so a stored sentence cannot go stale on a switch.
+        return { ...settled, notice: "patchEndedRun" };
       } else {
         live = folded;
         // R4733000: a held report for this fight is the fight's result, left before Continue sent
@@ -415,7 +420,7 @@ function loadCore(): Core {
           if (live.run.phase.phase === "fight" && live.run.row === held.row && live.run.col === held.col) {
             const applied = step({ progress, daily, history, live: null, notice: null }, live, held.action);
             clearHeldReport();
-            if (typeof applied !== "string") return { ...applied, notice: null };
+            if (!("say" in applied)) return { ...applied, notice: null };
           } else {
             clearHeldReport();
           }
@@ -641,16 +646,19 @@ function settle(from: Core, live: Live, now: number): Core {
   };
 }
 
-function startRun(setup: RunSetup): string | null {
+function startRun(setup: RunSetup): StatusLine | null {
   const from = current();
-  if (from.live !== null && !runFinished(from.live.run)) return t("Finish or abandon the run in progress first.");
+  // R711000: every refusal is worded when its screen draws it (`say`), never here: the stored
+  // sentence would go stale on a language switch. Engine and binding English is wrapped as
+  // `() => t(refusal)` (`RunScreen`'s old `t(refusal)` at draw only worked one way).
+  if (from.live !== null && !runFinished(from.live.run)) return { say: () => t("Finish or abandon the run in progress first.") };
   try {
     const content = contentOf();
     const { unlocks } = from.progress;
     const refusal = runCheckSetup(setup, unlocks, content);
-    if (refusal !== null) return refusal;
+    if (refusal !== null) return { say: () => t(refusal) };
     const created = runCreate(setup, unlocks, content);
-    if ("error" in created) return created.error;
+    if ("error" in created) return { say: () => t(created.error) };
     const date = todayDate();
     // B15: only the day's own seed moves the day's number on, so a random or typed run never skips one.
     const daily = setup.seed === runDailySeed(date, dailyRunNumber(date));
@@ -685,22 +693,24 @@ function startRun(setup: RunSetup): string | null {
     commit(next);
     return null;
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
 }
 
 /**
  * The run after `action`, kept on the device and settled when it finished (B20), or the run's own
- * refusal. The state in memory is the caller's to commit.
+ * refusal, worded when its screen draws it. The state in memory is the caller's to commit.
  */
-function step(from: Core, live: Live, action: RunAction): Core | string {
+function step(from: Core, live: Live, action: RunAction): Core | StatusLine {
   let reduced: ReturnType<typeof runReduce>;
   try {
     reduced = runReduce(live.run, live.content, action);
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
-  if ("error" in reduced) return reduced.error;
+  if ("error" in reduced) return { say: () => t(reduced.error) };
   const next: Live = { ...live, run: reduced.state, file: { ...live.file, log: [...live.file.log, action] } };
   if (!runFinished(next.run)) {
     // R3502000: every save banks the session so far.
@@ -722,17 +732,18 @@ function step(from: Core, live: Live, action: RunAction): Core | string {
     clearHeldReport();
     return settled;
   } catch (cause) {
-    return messageOf(cause);
+    const refusal = messageOf(cause);
+    return { say: () => t(refusal) };
   }
 }
 
-function actOn(action: RunAction): string | null {
+function actOn(action: RunAction): StatusLine | null {
   const from = current();
-  if (from.live === null) return t("No run is in progress.");
+  if (from.live === null) return { say: () => t("No run is in progress.") };
   // A finished run has paid already: nothing it is sent may pay it again.
-  if (runFinished(from.live.run)) return t("The run is over.");
+  if (runFinished(from.live.run)) return { say: () => t("The run is over.") };
   const next = step(from, from.live, action);
-  if (typeof next === "string") return next;
+  if ("say" in next) return next;
   commit(next);
   return null;
 }
@@ -754,19 +765,19 @@ function abandonRun(): void {
   if (live === null) return;
   // An unfinished run is given up first, which settles its loss; a finished one has settled already.
   const settled = runFinished(live.run) ? from : step(from, live, { type: "abandon" });
-  if (typeof settled !== "string") commit({ ...settled, live: null, notice: null });
+  if (!("say" in settled)) commit({ ...settled, live: null, notice: null });
   // R3476000: an abandoned run keeps no fight.
   clearStoredRunFight();
   // R4733000: an abandoned run stands on no fight the hold names.
   clearHeldReport();
 }
 
-function buyNextLevel(): string | null {
+function buyNextLevel(): StatusLine | null {
   const from = current();
   const { unlocks, embers } = from.progress;
   const cost = runLevelCost(unlocks.level);
-  if (cost === null) return t("Your starting deck is at its top level.");
-  if (embers < cost) return t("You need {cost} Embers to raise your starting deck.", { cost: formatNumber(cost) });
+  if (cost === null) return { say: () => t("Your starting deck is at its top level.") };
+  if (embers < cost) return { say: () => t("You need {cost} Embers to raise your starting deck.", { cost: formatNumber(cost) }) };
   const next: Core = {
     ...from,
     notice: null,
@@ -790,7 +801,8 @@ function trailOf(file: RunFile): number[] {
 }
 
 /**
- * The Dungeon run's state and verbs. Each verb answers the run's own refusal, word for word, or null.
+ * The Dungeon run's state and verbs. Each verb answers the run's own refusal, worded when its
+ * screen draws it (R711000), or null.
  */
 export function useDungeon(): Dungeon {
   const { progress, live, notice } = useSyncExternalStore(subscribe, snapshot, snapshot);

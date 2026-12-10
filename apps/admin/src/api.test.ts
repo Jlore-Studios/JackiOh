@@ -75,6 +75,7 @@ describe("adminApi", () => {
   const CASES: [string, (api: ReturnType<typeof adminApi>) => Promise<unknown>, string, string, unknown][] = [
     ["me", (api) => api.me(), "GET", "/api/admin/me", undefined],
     ["awake", (api) => api.awake(), "GET", "/api/admin/awake", undefined],
+    ["pipeline", (api) => api.pipeline(), "GET", "/api/admin/pipeline", undefined],
     ["rating", (api) => api.rating(), "GET", "/api/admin/rating", undefined],
     ["setRating", (api) => api.setRating("constructed", 1800), "PUT", "/api/admin/rating", { ladder: "constructed", rating: 1800 }],
     ["resetRating", (api) => api.resetRating("random"), "POST", "/api/admin/rating/reset", { ladder: "random" }],
@@ -100,6 +101,7 @@ describe("adminApi", () => {
       "/api/admin/audit?before_id=6&profile_id=p&route=PUT+%2Fapi%2Fadmin%2Frating&since=100&until=200",
       undefined,
     ],
+    ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["traffic1", (api) => api.traffic(1), "GET", "/api/admin/traffic?days=1", undefined],
     ["traffic7", (api) => api.traffic(7), "GET", "/api/admin/traffic?days=7", undefined],
     ["traffic30", (api) => api.traffic(30), "GET", "/api/admin/traffic?days=30", undefined],

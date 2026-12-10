@@ -16,7 +16,7 @@ use jackioh_server::cli::export_records::{
 };
 use jackioh_server::cli::import_dev_records::{
     ImportArgs, batch_named, batch_of, import_dev_records, import_dev_records_totals_as,
-    import_dev_records_totals_only, parse_import_args, run_file_path,
+    import_dev_records_totals_only, import_newest_major_totals_as, parse_import_args, run_file_path,
 };
 use jackioh_server::db::store::Db;
 use jackioh_server::economy::practice::{ClaimBucket, ClaimRefusal};
@@ -670,6 +670,52 @@ mod stats_import {
     }
 
     #[test]
+    fn r6008000_stats_import_takes_newest_major_only_only_with_totals_only() {
+        let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
+        let named = ["--totals-only", "--batch-name", "gather-day:d:v", "--newest-major-only", "day.jsonl"];
+        assert_eq!(
+            parse_import_args(&argv(&named)).expect("staging's filing"),
+            ImportArgs {
+                path: "day.jsonl".to_owned(),
+                totals_only: true,
+                batch_name: Some("gather-day:d:v".to_owned()),
+                newest_major_only: true,
+            }
+        );
+        assert!(parse_import_args(&argv(&["--newest-major-only", "day.jsonl"])).is_err());
+    }
+
+    #[tokio::test]
+    async fn r6008000_staging_leaves_out_the_games_before_the_newest_major_and_claims_no_batch_for_none() {
+        use jackioh_engine::wire::stats::{PatchStep, PatchTier};
+        let history: Vec<PatchStep> = [("v0.2.3", PatchTier::Major), ("v0.3.0", PatchTier::Major)]
+            .into_iter()
+            .map(|(version, tier)| PatchStep { version: version.to_owned(), tier, plays: Vec::new() })
+            .collect();
+        let older = dev("dev:v0.2.3:gather:1", json!({}));
+        let newest = dev("dev:v0.3.0:gather:1", json!({ "patch": "v0.3.0" }));
+        let unshipped = dev("dev:v0.3.1:gather:1", json!({ "patch": "v0.3.1" }));
+        let db = Db::fake();
+
+        let old_day = lines(std::slice::from_ref(&older));
+        let (left, filed) = import_newest_major_totals_as(&db, &old_day, batch_named("old"), &history)
+            .await
+            .expect("an older version's day is read");
+        assert_eq!((left, filed), (1, None));
+        assert_eq!(totals_and_batches(&db).await, (StatsTotals::default(), IndexMap::new()));
+
+        let day = lines(&[older, newest.clone(), unshipped.clone()]);
+        let (left, filed) = import_newest_major_totals_as(&db, &day, batch_named("day"), &history)
+            .await
+            .expect("the day folds");
+        let filed = filed.expect("the newest major's games fold");
+        assert_eq!((left, filed.read, filed.folded, filed.again), (1, 2, 2, false));
+        let (totals, batches) = totals_and_batches(&db).await;
+        assert_eq!(totals, folded(&[newest, unshipped]));
+        assert_eq!(batches.keys().collect::<Vec<_>>(), [&batch_named("day")]);
+    }
+
+    #[test]
     fn r5335000_stats_import_takes_a_batch_name_only_with_totals_only() {
         let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
         assert_eq!(
@@ -679,11 +725,17 @@ mod stats_import {
                 path: "run.jsonl".to_owned(),
                 totals_only: true,
                 batch_name: Some("gather-run:7".to_owned()),
+                newest_major_only: false,
             }
         );
         assert_eq!(
             parse_import_args(&argv(&["run.jsonl", "--totals-only"])).expect("unnamed"),
-            ImportArgs { path: "run.jsonl".to_owned(), totals_only: true, batch_name: None }
+            ImportArgs {
+                path: "run.jsonl".to_owned(),
+                totals_only: true,
+                batch_name: None,
+                newest_major_only: false,
+            }
         );
         for refused in [
             &["--batch-name", "gather-run:7", "run.jsonl"][..],

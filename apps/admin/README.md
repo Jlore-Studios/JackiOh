@@ -64,6 +64,16 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   and the last starts and stops, newest first (`GET /api/admin/awake`, above). The other tabs' reads wake
   the server, so Overview reads awake alone; the e2e server has no such route (the Worker answers it), so
   there it shows the 404's message.
+- **Live** (`src/tabs/live.tsx`, order 10; `src/Live.tsx`, #6023, R6023000): the games the server holds
+  now, each with its mode, seats (a bot or the co-op AI marked), turn, start, time since its last action,
+  watchers and whether it is finished (a finished one stays listed through its rematch window), then the
+  people online, the open sockets by kind with the dev's own share, and each queue's depth and longest
+  wait (`GET /api/admin/live`). It reads awake first: asleep, it says "The server is asleep: no games,
+  nobody online" and reads nothing else, and a failed awake read shows its message and reads nothing
+  else, so the tab never wakes the server by itself. Awake, it reads live at once and every
+  `LIVE_POLL_MS` (ten seconds) through `usePoll`, and stops once an answer shows no game in play and no
+  socket but the dev's own: it then reads "Nobody is on. Click to refresh", which asks awake again.
+  `online` counts the dev too, so the stop reads the sockets.
 - **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
   strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
   `scope=local`); then **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore
@@ -93,6 +103,16 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   Worker's invocations and errors with the 404s it answered under `/api/`, and each container's awake
   hours a day and what that day cost. A panel the plan's dimensions did not give says so instead of
   showing numbers, and while the token below is unset the tab says so and nothing fails.
+- **Pipeline** (`src/tabs/pipeline.tsx`, order 100; `src/Pipeline.tsx`, #6028): the three branches (main,
+  staging, production) with their commit, age, how many commits and hours each trails the one before and
+  the commit its site's deploy last put live, red past `STALE_HOURS` (a day) behind; the last super runs of
+  `main` (the scheduled ones) and of `_staging` (the dispatched ones) apart, a failed run with links to its
+  failed jobs; the open issues the pipeline's alerts opened, by their fixed titles
+  (`ALERT_TITLES` in `worker/pipeline.ts`); and a chart each of the databases' size, the containers'
+  awake hours (both from `hosts/usage.json` on the `_pipeline-data` branch, `.github/ci/pipeline_data.py`)
+  and the gather lane's games played and filed by version and day (the branch's `gather/<YYYY-MM>.jsonl`).
+  `GET /api/admin/pipeline` is the Worker's own answer (below). A part the Worker could not read says
+  "Not available" and why, and the rest still show.
 - **Chart** (`src/Chart.tsx`): one small bar-plus-line chart in plain SVG (no package) with the value
   under the pointer and a table of the same rows, for the tabs that need one.
 
@@ -139,10 +159,34 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
 
-and answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
+(`GET /api/admin/pipeline` is under that prefix and is not forwarded: see below.) It answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
 forwarding it. `SITE` binds the site Worker's `Admin` entrypoint (`entrypoint: "Admin"`), which hands the
 request to the game server as the site's own entrypoint does, and answers the awake route itself, so the
 page and its API share one origin and need no CORS.
+
+**The pipeline route** (#6028): `GET /api/admin/pipeline` is matched ahead of the `/api/admin/` prefix
+(`forwards` is false for it, whatever the method; another method is a 405) and answered by the Worker
+itself (`worker/pipeline.ts`): it never calls `SITE`, so no container wakes. It needs Access's token as
+the awake route does. The answer is held ten minutes (`PIPELINE_CACHE_TTL_SECONDS`) in the Worker's memory,
+and callers meanwhile share one read. Each part is read on its own and is `{ available: true, value }` or
+`{ available: false, reason }`:
+
+- GitHub's REST API, with the read-only `GITHUB_READ_TOKEN` secret: each branch's head and its comparison
+  with the branch before; the last `super.yml` runs by branch and event (`schedule` on `main`,
+  `workflow_dispatch` on `_staging`) with a failed run's failed jobs; staging's last successful GitHub
+  deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
+  most skip the deploy job (a `workflow_run`'s own `head_sha`
+  is `main`'s, so production's commit is the newest on `_production`'s first-parent chain dated no later than that deploy job's start); a failed run's failed jobs are every completed job that did not end success, skipped or neutral, a job out of time included; the open issues with
+  the alerts' fixed titles. The merge queue's length is left out, as GitHub's REST API does not return it.
+  Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
+  requests an hour.
+- The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):
+  `hosts/usage.json` (database size, egress, Disk IO, awake hours, dollars) and the last two months of
+  `gather/<YYYY-MM>.jsonl` (`played` of each part's last attempt; `folded` of each filing line, the fewer of the two sites', since each
+  day is filed into both). A missing file reads
+  "Not available" for that part alone.
+
+The route does not use `GET /api/stats/ci`, which would wake the container (#6055 decides its fate).
 
 `public/_headers` sets a strict CSP (`connect-src` is `'self'` and the build's own Supabase origin, which
 `headers.ts`, a small Vite plugin, writes in at build time from `VITE_SUPABASE_URL`), `frame-ancestors
@@ -177,7 +221,11 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
+- `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
+  stop when nobody else is on, and its click; no live read after the idle wait (fake timers).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
+- `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
+  `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
   expired or unsigned token, no token, no `ACCESS_AUD` or unreadable keys: a 403 and no forward).
@@ -208,13 +256,15 @@ drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `me
 `admin-sign-out`, `admin-status` (with `data-state`), the tab bar `admin-tabs` with one `admin-tab-<id>`
 per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per tab, the poll's `admin-paused`
 ("Paused. Click to refresh"), the chart's `admin-chart` with `admin-chart-value`, and per section `admin-account-*`, `admin-awake-*`
-(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
+(`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-live`
+with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
+`admin-live-match` (with `data-match-id`, `data-finished`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
-and `admin-audit-older`, and the Traffic `admin-traffic` with `admin-traffic-days` holding one
+and `admin-audit-older`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one
 `admin-traffic-day-<days>` per window, `admin-traffic-note`, one `admin-traffic-host-<hostname>` per
 hostname, `admin-traffic-workers` and `admin-traffic-containers`.
 
@@ -237,3 +287,8 @@ hostname, `admin-traffic-workers` and `admin-traffic-containers`.
   and the same with `--env staging`. Until it is set the Traffic tab says so and the rest of the
   dashboard works as before. Also confirm `ZONE_TAG` in `worker/traffic.ts` against the jackioh.com
   Zone Overview page.
+- #6028: each environment's `GITHUB_READ_TOKEN` secret, a fine-grained personal access token on
+  `Jlore-Studios/JackiOh` with Contents, Actions and Issues: Read and nothing else:
+  `pnpm --dir apps/edge exec wrangler secret put GITHUB_READ_TOKEN --config ../admin/wrangler.jsonc --env=""`,
+  and the same with `--env staging`. Until it is set the Pipeline tab's GitHub parts read "Not available"
+  and the data-branch parts still show.

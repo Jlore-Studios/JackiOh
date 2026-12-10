@@ -15,7 +15,8 @@ use crate::rules::fixtures::call_to_chaos_plus::{
     trap,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, json_of, live, matches_object, new_game, put_at, set_library, slot,
+    events_of_type, field_of, in_hand, index_of, json_of, labels_of, live, matches_object, new_game, put_at,
+    set_library, slot,
 };
 
 fn scripts(cry: Hook) -> CardScripts {
@@ -108,13 +109,6 @@ fn names_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String
         .collect()
 }
 
-fn labels_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String> {
-    effects
-        .iter()
-        .map(|effect| effect.borrow().label.to_string())
-        .collect()
-}
-
 fn seed_where(radiant: bool, accept: impl Fn(&[String]) -> bool, tag: &str) -> String {
     jackioh_engine::testkit::seed_where(tag, |seed| {
         accept(&names_of(&roll_chaos_effects(
@@ -123,22 +117,6 @@ fn seed_where(radiant: bool, accept: impl Fn(&[String]) -> bool, tag: &str) -> S
             Some(CHAOS_PLUS_EFFECTS),
         )))
     })
-}
-
-fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value> {
-    events_of_type(events, kind)
-        .iter()
-        .map(|event| json_of(event)[field].clone())
-        .collect()
-}
-
-/// `kind`'s index, -1 when absent.
-fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
-    types
-        .iter()
-        .position(|each| *each == kind)
-        .map(|at| at as i64)
-        .unwrap_or(-1)
 }
 
 fn sorted(mut ids: Vec<String>) -> Vec<String> {

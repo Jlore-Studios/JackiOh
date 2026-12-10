@@ -10,6 +10,7 @@ import { useState, type ReactElement } from "react";
 import type { RunAction, RunContent, RunState } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { runMaxHp, runScore } from "../../wasm/index.ts";
@@ -93,7 +94,7 @@ function RunHud({
 export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
   // Re-render on a live language change, so every `t()` and card face follows it.
   useLocale();
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   // The chosen pack's look (#3588): the pack phase carries no kind, so the choice is remembered
   // here when `openPack` is sent and the sealed tear wears it. Null on a refresh.
   const [opened, setOpened] = useState<OpenedPackLook | null>(null);
@@ -124,7 +125,7 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
       <RunHud run={run} content={content} elapsedMs={dungeon.elapsedMs} resumedAt={dungeon.resumedAt} />
       {refusal === null ? null : (
         <p className="notice" role="alert" data-testid={dungeonMapTestid.refusal}>
-          {t(refusal)}
+          {refusal.say()}
         </p>
       )}
       <div className="dungeon-run-body" data-testid={dungeonMapTestid.body}>

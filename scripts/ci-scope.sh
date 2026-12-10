@@ -32,6 +32,9 @@
 #   daily_tests_ai     `rust (daily tests, ai)`, those of crates/ai/ (#6182)
 #   daily_tests_tools  `rust (daily tests, tools)`, those of crates/tools/
 #   daily_tests_others `rust (daily tests, others)`, those of every other crate
+#   pool_probe         `rust (pool probe, cards k/K)`, a pull request's run of the cards' tests with every
+#                      random pool rotated (scripts/pool-probe.sh --shard, #6114), for a change to the cards
+#                      or to the probe
 #   fuzz_full          `rust (fuzz, daily size k/4)`, a pull request's run of the daily fuzz at its daily
 #                      size, for a change to an invariant, a seam or what `jackioh fuzz` runs (#6014)
 #   web                `web (typecheck, eslint)` and `web (unit k/4)`; the WASM modules and the client
@@ -76,12 +79,10 @@
 # analysis/fixtures/ that the tools' R1994000 test holds `stats report --games` to and the
 # dev-40.report.json that its `format-json --check` holds to the record-per-line layout (R5289000), and the
 # mutation-testing tooling, which mutants.yml runs and checks on its own trigger
-# (.cargo/mutants.toml, scripts/mutants.sh, scripts/mutants-runner.sh), and the pool probe
-# (scripts/pool-probe.sh), which a person runs. Nothing in crates/, apps/, e2e/ or spec/ reads
-# any of the four: only comments name them (crates/run/src/tests.rs:987,
-# crates/engine/src/testkit/pool_probe.rs:7, the two Stryker configs, .github/mutants-floor.txt's
-# header, mutants.yml itself), and no per-pull-request job runs them (no workflow names
-# pool-probe.sh; `grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
+# (.cargo/mutants.toml, scripts/mutants.sh, scripts/mutants-runner.sh). Nothing in crates/, apps/,
+# e2e/ or spec/ reads any of the three: only comments name them (crates/run/src/tests.rs:987, the two
+# Stryker configs, .github/mutants-floor.txt's header, mutants.yml itself), and no per-pull-request
+# job runs them (`grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
 # starts reading one of these files must take it off the list in the same pull request. So is CI's time
 # budget, .github/ci/duration.py (#6033): ci-duration.yml runs it from the default branch after a
 # merge-queue build, `bot selftest` tests it (bot/tests/test_ci_duration.py), and nothing in crates/,
@@ -240,10 +241,14 @@
 #    ci.yml's `rust (daily tests, <part>)` then runs those files' daily tests and no others
 #    (.github/ci/daily_tests.py), on the pull request and never in the merge queue, in one job per part
 #    whose line is on (#6182): crates/ai/'s, crates/tools/'s and every other crate's, the folders
-#    daily_tests.py's PARTS names, so a diff of one part starts one job. The pool probe's
-#    (crates/tools/tests/pool_probe.rs) are not among them yet: its cards leg is one test function that
-#    ran 7.7 and 9.3 minutes, so it gets its row once it can shard (#6013), and scripts/pool-probe.sh
-#    stays on the skip list until a job reads it.
+#    daily_tests.py's PARTS names, so a diff of one part starts one job; each runs what fits its budget
+#    by the times in .github/ci/daily-times.toml (#6114). Not the pool probe's
+#    (crates/tools/tests/pool_probe.rs), which rebuilds whole suites: pool_probe runs its cards leg.
+#  - pool_probe runs for a change under crates/cards/ but its README, and for the probe itself (its two
+#    sources, scripts/pool-probe.sh and its shard count, #6114): the change that adds a card to a pool,
+#    or a test that pins where a roll lands, fails the probe there, not in the next day's run (#5166).
+#    `rust (pool probe, cards k/K)` runs the cards' tests under the feature in shards
+#    (scripts/ci-shards.toml's [probe] cards), on the pull request and never in the merge queue.
 #  - fuzz_full runs for crates/engine/src/testkit/invariants.rs and seams.rs, and for a change to
 #    crates/tools/src/fuzz.rs above its tests: the file's first `#[cfg(test)]` at the start of a line
 #    opens its test module, everything above it is what `jackioh fuzz` runs (the monitor, the driver,
@@ -292,7 +297,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -327,7 +332,7 @@ skipped() {
     analysis/fixtures/dev-40.report.json) return 1 ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
     analysis/*) ;;
-    .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh | scripts/pool-probe.sh) ;;
+    .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     .github/ci/duration.py) ;;
     *) return 1 ;;
   esac
@@ -460,6 +465,13 @@ for file in $files; do
     *.rs | Cargo.toml | */Cargo.toml | Cargo.lock | clippy.toml | */clippy.toml | rustfmt.toml | */rustfmt.toml | rust-toolchain.toml | .cargo/*) on clippy ;;
   esac
 
+  # What the pool probe's cards leg runs and reads (#6114).
+  case "$file" in
+    crates/cards/README.md) ;;
+    crates/cards/* | crates/engine/src/testkit/pool_probe.rs | crates/tools/tests/pool_probe.rs | scripts/pool-probe.sh | \
+      scripts/ci-shards.toml) on pool_probe ;;
+  esac
+
   # The crate map, which acceptance.rs holds to `cargo metadata`.
   case "$file" in
     crates/server/.env.example) on rust_server rust_tools_wasm ;;
@@ -478,6 +490,8 @@ for file in $files; do
     apps/web/src/wire/*) on rust_engine rust_server rust_tools_wasm ;;
     # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
     apps/edge/src/serverRoutes.ts) on rust_server ;;
+    # export_alerts.rs holds the Worker's alert constants to the server's config.rs.
+    apps/edge/src/alertConstants.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
@@ -516,8 +530,8 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
-    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318), and its
-    # config.test.ts the loading check's step count to api/stats.rs's (R6165000).
+    # apps/edge's config.test.ts holds the loading check's step count to api/stats.rs's (R6165000) and reads
+    # config.rs too; the alert constants are generated from config.rs (export_alerts.rs), not read.
     crates/server/src/config.rs | crates/server/src/api/stats.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
@@ -529,7 +543,7 @@ for file in $files; do
     infra/cloudflare.tf) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh) ;;
     *) on web ;;
   esac
 
@@ -557,7 +571,7 @@ for file in $files; do
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
-      scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh) ;;
+      scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;

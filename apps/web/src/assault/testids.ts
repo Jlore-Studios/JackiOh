@@ -18,4 +18,8 @@ export const assaultTestid = {
   curve: "assault-curve",
   history: "assault-history",
   startLevel: (level: number): string => `assault-startLevel-${String(level)}`,
+  /** A refused Assault start on the day screen (R711000): re-worded when drawn. */
+  startRefusal: "assault-start-refusal",
+  /** A refused Assault action or try-again on the page (R711000): re-worded when drawn. */
+  refusal: "assault-refusal",
 } as const;

@@ -4,7 +4,7 @@
 //! written, R1689000); one in a match, series or co-op game is 409 `busy`, one not online 409 `offline`
 //! (B47); a second open challenge to the same friend is 409 `already_challenged`.
 //!
-//! - `GET /api/challenges`: the caller's open, unlapsed challenges, received and sent.
+//! - `GET /api/social` lists the caller's open, unlapsed challenges, received and sent (R3210000).
 //! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its challenger)
 //!   close it and free its room (`actor::rooms::release_room`).
 //! - A challenge lapses `CHALLENGE_TTL_MS` after it was made, its room with it; the sweeper
@@ -20,7 +20,7 @@ use serde_json::json;
 use crate::actor::rooms::{open_room, release_room};
 use crate::api::collection::caller_profile;
 use crate::api::http::{
-    ApiError, ApiResult, Req, account_key, log_info, log_warn, now_ms, ok, rate_limited, str, to_json,
+    ApiError, ApiResult, Req, account_key, log_info, log_warn, now_ms, rate_limited, str,
 };
 use crate::api::queue::new_uuid;
 use crate::app::App;
@@ -130,20 +130,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/challenges` (B48, B57): `200 {incoming, outgoing}`.
-pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
-    let me = caller_profile(&req)?.id;
-    let now = now_ms();
-    let mut tx = app.db.begin(Some(&me)).await?;
-    let (incoming, outgoing) = open_challenges(&mut tx, &me, now).await?;
-    tx.commit().await?;
-    Ok(ok(json!({
-        "incoming": to_json(&incoming)?,
-        "outgoing": to_json(&outgoing)?,
-    })))
-}
-
-/// The answer of `GET /api/challenges`, also `GET /api/social`'s (R3210000).
+/// The challenges `GET /api/social` answers (B48, B57, R3210000).
 pub(crate) async fn open_challenges(
     tx: &mut Tx<'_>,
     me: &str,

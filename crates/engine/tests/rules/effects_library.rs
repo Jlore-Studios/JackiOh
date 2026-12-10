@@ -7,7 +7,7 @@ use jackioh_engine::effects::library::{discard_library, exile_bottom_of_library,
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{events_of_type, ids, in_hand, live, new_game, set_library};
+use crate::rules::fixtures::harness::{events_of_type, ids, in_hand, live, new_game, pluck, set_library};
 
 fn make_def(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -197,16 +197,6 @@ fn hand_defs(state: &GameState, player: PlayerId) -> Vec<String> {
 
 fn defs_of(defs: &[CardDef]) -> Vec<String> {
     defs.iter().map(|def| def.id.clone()).collect()
-}
-
-fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
-    match serde_json::to_value(events).expect("events serialize") {
-        Value::Array(items) => items
-            .into_iter()
-            .map(|item| item.get(key).cloned().unwrap_or(Value::Null))
-            .collect(),
-        other => panic!("expected a list of events, got {other}"),
-    }
 }
 
 fn instance(id: &str) -> Value {

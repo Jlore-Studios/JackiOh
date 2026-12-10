@@ -23,7 +23,8 @@ use crate::actor::checkpoint;
 use crate::actor::contracts::one_tx;
 use crate::actor::engine;
 use crate::actor::match_actor::{
-    MatchActor, MatchActorInput, bot_moved_turns, bot_moved_turns_from, create_match_actor, last_boards_of,
+    LiveSummary, MatchActor, MatchActorInput, bot_moved_turns, bot_moved_turns_from, create_match_actor,
+    last_boards_of,
 };
 use crate::actor::telemetry;
 use crate::actor::ws_server::Socket;
@@ -139,7 +140,7 @@ fn initial_clocks(now: i64, ceiling_minutes: i64) -> MatchClocks {
 }
 
 /// R258, R433: an All Random match deals both decks, so `create_game` and every `fold` are told so. The row
-/// has no mode, so it is read off what made the match (`matches_mode_of`), as `timing-backfill` does (R1442).
+/// has no mode, so it is read off what made the match (`matches_mode_of`).
 pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
     if matches!(mode, Some(QueueMode::Random)) {
         Some(PLAYER_IDS.to_vec())
@@ -699,6 +700,12 @@ impl Registry {
 
     pub fn live(&self) -> Vec<String> {
         lock(&self.actors).keys().cloned().collect()
+    }
+
+    /// R6023000: each actor in memory, finished ones included, read without a rebuild.
+    pub fn summaries(&self) -> Vec<LiveSummary> {
+        let actors: Vec<MatchActor> = lock(&self.actors).values().cloned().collect();
+        actors.iter().map(MatchActor::live_summary).collect()
     }
 }
 

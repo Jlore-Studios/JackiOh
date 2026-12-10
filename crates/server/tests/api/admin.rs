@@ -1,12 +1,16 @@
 //! The dev dashboard's routes (`src/api/admin.rs`, SPEC §14.10, §14.13; issue #3074): who may reach
 //! them (R3074000), the hand-set rating (R3074001), the whole ladder (R3074002), news posts
-//! (R3074003) and the audit row every dev and admin write leaves (R3074000).
+//! (R3074003), the audit row every dev and admin write leaves (R3074000) and what is in play now
+//! (R6023000).
 
 use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
+use jackioh_engine::PlayerId;
+
+use jackioh_server::actor::ws_server::{Socket, SocketFrame};
 use jackioh_server::admin::store::{
     MODERATE_BAN_ROUTE, MODERATE_REDEMPTION_ROUTE, MODERATE_REVOKE_CODE_ROUTE, MODERATE_UNBAN_ROUTE,
     NewAdminAction, NewsPost, RatingChange,
@@ -17,16 +21,16 @@ use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, revoke_code, set_redemption, unban_profile};
 use jackioh_server::config::{
     DEV_JLORE_PER_REQUEST_MAX, DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, MS_PER_DAY,
-    NEWS_TTL_DAYS, RANK_PLACEMENT_GAMES, RATING_START,
+    NEWS_TTL_DAYS, PRESENCE_TTL_MS, RANK_PLACEMENT_GAMES, RATING_START,
 };
 use jackioh_server::db::store::NewBot;
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use jackioh_server::ranked::ladder::{GrapeTier, Ladder, fresh_rank, tier_bottom};
 use jackioh_server::ranked::season::season_id_of;
 
-use crate::support::common::api;
+use crate::support::common::{api, duos_match, start_live_match};
 use crate::support::deps::{TestAppOptions, add_user, call, fake_auth, test_app_with};
-use crate::support::store::{fake_lock, from, q};
+use crate::support::store::{Account, account as person, fake_lock, from, q};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
 const OTHER: &str = "d0000000-0000-4000-8000-000000307401";
@@ -113,6 +117,7 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("POST", "/api/admin/news".to_string()),
             ("DELETE", "/api/admin/news/post-abc".to_string()),
             ("GET", "/api/admin/audit".to_string()),
+            ("GET", "/api/admin/live".to_string()),
         ]
     );
     for (method, path) in &routes {
@@ -929,4 +934,264 @@ async fn r3074003_a_post_expires_with_the_news_days() {
     assert!(!news.to_string().contains("post-old"), "{news}");
     let answer = expect(&app, "POST", "/api/news/post-old/claim", &tokens.other, json!({}), 409).await;
     assert_eq!(answer["error"]["message"], "That news has expired.");
+}
+
+// What is in play now (R6023000)
+
+const LIVE: &str = "/api/admin/live";
+
+/// The dev's own account, as a seat or a watcher takes one.
+fn dev_account(tokens: &Tokens) -> Account {
+    Account { id: DEV.to_string(), name: "Admin1".to_string(), token: tokens.dev.clone() }
+}
+
+async fn live(app: &Arc<App>, tokens: &Tokens) -> Value {
+    expect(app, "GET", LIVE, &tokens.dev, Value::Null, 200).await
+}
+
+fn entry<'a>(body: &'a Value, match_id: &str) -> &'a Value {
+    body["matches"]
+        .as_array()
+        .and_then(|matches| matches.iter().find(|entry| entry["matchId"] == match_id))
+        .unwrap_or_else(|| panic!("{match_id} is not listed: {body}"))
+}
+
+fn seats_of(entry: &Value) -> Vec<(String, String)> {
+    entry["seats"]
+        .as_array()
+        .map(|seats| {
+            seats
+                .iter()
+                .map(|seat| {
+                    (
+                        seat["name"].as_str().unwrap_or("?").to_string(),
+                        seat["kind"].as_str().unwrap_or("?").to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn people(names: &[&Account]) -> Vec<(String, String)> {
+    names.iter().map(|who| (who.name.clone(), "person".to_string())).collect()
+}
+
+/// An open socket and the frames sent it, kept so the channel stays open.
+fn socket() -> (Socket, tokio::sync::mpsc::Receiver<SocketFrame>) {
+    Socket::channel()
+}
+
+async fn concede(app: &Arc<App>, match_id: &str) {
+    let actor = app.matches.get(match_id).expect("the match's actor");
+    let reply = actor.submit(PlayerId::P1, "concede-1".to_string(), from(json!({ "type": "concede" }))).await;
+    let reply = serde_json::to_value(&reply).expect("a reply");
+    assert_eq!(reply["type"], "ack", "{reply}");
+    for _ in 0..10 {
+        actor.idle().await;
+        tokio::task::yield_now().await;
+    }
+    assert!(actor.finished_at().is_some(), "the concession finished {match_id}");
+}
+
+#[tokio::test]
+async fn r6023000_the_live_read_lists_two_live_matches_and_marks_a_finished_one() {
+    let (app, tokens) = admin_app(false).await;
+    let [ada, bea, cy, dee, eve, fay, wes] = [
+        person(&app, 3, "Ada").await,
+        person(&app, 4, "Bea").await,
+        person(&app, 5, "Cy").await,
+        person(&app, 6, "Dee").await,
+        person(&app, 7, "Eve").await,
+        person(&app, 8, "Fay").await,
+        person(&app, 9, "Wes").await,
+    ];
+    start_live_match(&app, "m-live-1", &ada, &bea, true).await;
+    start_live_match(&app, "m-live-2", &cy, &dee, false).await;
+    start_live_match(&app, "m-done", &eve, &fay, false).await;
+    concede(&app, "m-done").await;
+    let (seat, _seat_frames) = socket();
+    app.matches.attach(&app, "m-live-1", &ada.id, seat).await.expect("Ada's socket");
+    let (watching, _watch_frames) = socket();
+    app.matches
+        .attach_watcher(&app, "m-live-1", &ada.id, &wes.id, &wes.name, watching)
+        .await
+        .expect("Wes watches Ada");
+
+    let before = now_ms();
+    let body = live(&app, &tokens).await;
+    let matches = body["matches"].as_array().expect("matches");
+    assert_eq!(matches.len(), 3, "{body}");
+    let live_ids: Vec<&str> = matches
+        .iter()
+        .filter(|entry| entry["finished"] == false)
+        .filter_map(|entry| entry["matchId"].as_str())
+        .collect();
+    assert_eq!(live_ids.len(), 2, "{body}");
+    assert!(live_ids.contains(&"m-live-1") && live_ids.contains(&"m-live-2"), "{body}");
+
+    let first = entry(&body, "m-live-1");
+    assert_eq!(seats_of(first), people(&[&ada, &bea]));
+    assert_eq!(first["mode"], "ranked");
+    assert_eq!(first["watchers"], 1);
+    let turn = app.matches.get("m-live-1").expect("the actor").engine_state().turn;
+    assert_eq!(first["turn"], json!(turn));
+    let started = first["startedAt"].as_i64().expect("startedAt");
+    assert!(started <= before, "{first}");
+    let since = first["sinceLastActionMs"].as_i64().expect("sinceLastActionMs");
+    assert!((0..=now_ms() - started).contains(&since), "{first}");
+
+    let second = entry(&body, "m-live-2");
+    assert_eq!(seats_of(second), people(&[&cy, &dee]));
+    assert_eq!(second["mode"], "casual");
+    assert_eq!(second["watchers"], 0);
+
+    let done = entry(&body, "m-done");
+    assert_eq!(done["finished"], true, "{done}");
+    assert_eq!(seats_of(done), people(&[&eve, &fay]));
+
+    assert_eq!(body["sockets"], json!({ "social": 0, "match": 1, "watch": 1 }));
+    assert_eq!(body["yourSockets"], json!({ "social": 0, "match": 0, "watch": 0 }));
+}
+
+#[tokio::test]
+async fn r6023000_a_match_entry_holds_exactly_the_listed_fields() {
+    let (app, tokens) = admin_app(false).await;
+    let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+    start_live_match(&app, "m-fields", &ada, &bea, true).await;
+    let body = live(&app, &tokens).await;
+    let keys = |value: &Value| -> Vec<String> {
+        let mut keys: Vec<String> = value.as_object().expect("an object").keys().cloned().collect();
+        keys.sort();
+        keys
+    };
+    assert_eq!(keys(&body), ["matches", "online", "queues", "sockets", "yourSockets"]);
+    let found = entry(&body, "m-fields");
+    assert_eq!(
+        keys(found),
+        ["finished", "matchId", "mode", "seats", "sinceLastActionMs", "startedAt", "turn", "watchers"]
+    );
+    for seat in found["seats"].as_array().expect("seats") {
+        assert_eq!(keys(seat), ["kind", "name"]);
+    }
+    let text = body.to_string();
+    for hidden in ["seed-m-fields", "example.test", "deck", "hand", "view", ada.id.as_str(), bea.id.as_str()]
+    {
+        assert!(!text.contains(hidden), "the answer carries {hidden}: {text}");
+    }
+}
+
+#[tokio::test]
+async fn r6023000_a_bot_seat_is_marked_and_two_bots_read_bot_vs_bot() {
+    let (app, tokens) = admin_app(false).await;
+    let ada = person(&app, 3, "Ada").await;
+    let mut bots = Vec::new();
+    for id in ["bot-6023-a", "bot-6023-b", "bot-6023-c"] {
+        bot(&app, id, 1500.0).await;
+        let name = q!(app, profiles_get_by_id(id)).expect("the bot's profile").username();
+        bots.push(Account { id: id.to_string(), name, token: String::new() });
+    }
+    start_live_match(&app, "m-person-bot", &ada, &bots[0], true).await;
+    start_live_match(&app, "m-bot-bot", &bots[1], &bots[2], true).await;
+    let body = live(&app, &tokens).await;
+
+    let against = entry(&body, "m-person-bot");
+    assert_eq!(against["mode"], "ranked");
+    assert_eq!(
+        seats_of(against),
+        vec![(ada.name.clone(), "person".to_string()), (bots[0].name.clone(), "bot".to_string())]
+    );
+    let grind = entry(&body, "m-bot-bot");
+    assert_eq!(grind["mode"], "botVsBot");
+    assert_eq!(
+        seats_of(grind),
+        vec![(bots[1].name.clone(), "bot".to_string()), (bots[2].name.clone(), "bot".to_string())]
+    );
+    assert_eq!(body["sockets"]["match"], 0, "a bot holds no socket: {body}");
+}
+
+#[tokio::test]
+async fn r6023000_the_callers_own_sockets_are_counted_apart() {
+    let (app, tokens) = admin_app(false).await;
+    let dev = dev_account(&tokens);
+    let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+    start_live_match(&app, "m-dev", &dev, &ada, false).await;
+    start_live_match(&app, "m-other", &bea, &person(&app, 5, "Cy").await, false).await;
+    let (mine, _mine_frames) = socket();
+    app.matches.attach(&app, "m-dev", DEV, mine).await.expect("the dev's seat");
+    let (theirs, _theirs_frames) = socket();
+    app.matches.attach(&app, "m-dev", &ada.id, theirs).await.expect("Ada's seat");
+    let (watching, _watch_frames) = socket();
+    app.matches
+        .attach_watcher(&app, "m-other", &bea.id, DEV, &dev.name, watching)
+        .await
+        .expect("the dev watches");
+
+    let body = live(&app, &tokens).await;
+    assert_eq!(body["sockets"], json!({ "social": 0, "match": 2, "watch": 1 }));
+    assert_eq!(body["yourSockets"], json!({ "social": 0, "match": 1, "watch": 1 }));
+}
+
+#[tokio::test]
+async fn r6023000_queues_count_open_tickets_by_mode_and_online_counts_the_presence_window() {
+    let (app, tokens) = admin_app(false).await;
+    let now = now_ms();
+    let ticket = |n: u32, mode: &str, status: &str, waited: i64| {
+        from::<jackioh_server::db::store::Ticket>(json!({
+            "id": format!("ticket-{n}"),
+            "profileId": format!("profile-{n}"),
+            "rating": 1500,
+            "mode": mode,
+            "deck": [],
+            "catalogVersion": "v",
+            "enqueuedAt": now - waited,
+            "status": status,
+        }))
+    };
+    {
+        let mut fake = fake_lock(&app).await;
+        fake.tables.tickets.extend([
+            ticket(1, "bo1", "open", 4_000),
+            ticket(2, "bo1", "open", 9_000),
+            ticket(3, "random", "open", 2_000),
+            ticket(4, "bo1", "matched", 60_000),
+            ticket(5, "bo3", "cancelled", 60_000),
+        ]);
+    }
+    q!(app, presence_touch(DEV, now));
+    q!(app, presence_touch(OTHER, now - 1_000));
+    q!(app, presence_touch("seen-long-ago", now - PRESENCE_TTL_MS - 60_000));
+
+    let body = live(&app, &tokens).await;
+    let after = now_ms();
+    assert_eq!(body["online"], 2, "{body}");
+    let queues = body["queues"].as_array().expect("queues");
+    let modes: Vec<(&str, i64)> = queues
+        .iter()
+        .map(|queue| (queue["mode"].as_str().unwrap_or("?"), queue["depth"].as_i64().unwrap_or(-1)))
+        .collect();
+    assert_eq!(modes, [("bo1", 2), ("bo3", 0), ("random", 1)]);
+    let longest = |index: usize| queues[index]["longestWaitMs"].as_i64().expect("a wait");
+    assert!((9_000..=9_000 + after - now).contains(&longest(0)), "{body}");
+    assert_eq!(queues[1]["longestWaitMs"], Value::Null);
+    assert!((2_000..=2_000 + after - now).contains(&longest(2)), "{body}");
+}
+
+#[tokio::test]
+async fn r6023000_a_live_duos_game_reads_as_duos() {
+    let (app, tokens) = admin_app(false).await;
+    let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+    let match_id = duos_match(&app, &ada, &bea).await;
+    let body = live(&app, &tokens).await;
+    let found = entry(&body, &match_id);
+    assert_eq!(found["mode"], "duos");
+    assert_eq!(found["finished"], false);
+    assert_eq!(
+        seats_of(found),
+        vec![
+            (ada.name.clone(), "person".to_string()),
+            (bea.name.clone(), "person".to_string()),
+            ("AI".to_string(), "ai".to_string()),
+        ]
+    );
 }

@@ -22,6 +22,7 @@ use jackioh_shared::host::again::in_again_window;
 
 use crate::actor::contracts::one_tx;
 use crate::actor::engine as actor_engine;
+use crate::actor::match_actor::LiveSummary;
 use crate::actor::registry::{AttachError, rebuild_once};
 use crate::actor::ws_server::Socket;
 use crate::api::http::{ApiError, ApiErrorCode, lock};
@@ -300,6 +301,12 @@ impl DuosRegistry {
 
     pub fn live(&self) -> Vec<String> {
         lock(&self.actors).keys().cloned().collect()
+    }
+
+    /// R6023000: each co-op actor in memory, finished ones included, read without a rebuild.
+    pub fn summaries(&self) -> Vec<LiveSummary> {
+        let actors: Vec<DuosActor> = lock(&self.actors).values().cloned().collect();
+        actors.iter().map(DuosActor::live_summary).collect()
     }
 
     /// Lets the actor go without waiting on its queue (an actor letting itself go calls this).

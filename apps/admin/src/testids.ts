@@ -1,6 +1,6 @@
 // The `data-testid`s the e2e suite drives (README.md, Test ids).
 
-import type { Bar, ClearPart, Ladder } from "./types.ts";
+import type { Bar, ClearPart, Ladder, SocketKind } from "./types.ts";
 
 export const testids = {
   loading: "admin-loading",
@@ -63,6 +63,26 @@ export const testids = {
   awakeInFlight: "admin-awake-in-flight",
   awakeCommit: "admin-awake-commit",
   awakeWake: "admin-awake-wake",
+
+  // #6023 Live: each match row carries `data-match-id` and `data-finished`, each queue `data-mode`.
+  live: "admin-live",
+  liveAsleep: "admin-live-asleep",
+  liveNobody: "admin-live-nobody",
+  liveAgain: "admin-live-again",
+  liveMatch: "admin-live-match",
+  liveOnline: "admin-live-online",
+  liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
+  liveQueue: "admin-live-queue",
+
+  // #6028 Pipeline: every branch row carries `data-branch` and `data-stale`, every super run `data-conclusion`.
+  pipeline: "admin-pipeline",
+  pipelineBranch: "admin-pipeline-branch",
+  pipelineDeployed: "admin-pipeline-deployed",
+  pipelineSuperRun: "admin-pipeline-super-run",
+  pipelineFailedJob: "admin-pipeline-failed-job",
+  pipelineAlert: "admin-pipeline-alert",
+  pipelineUnavailable: "admin-pipeline-unavailable",
+  pipelineChart: (id: "database" | "awake" | "gather") => `admin-pipeline-chart-${id}`,
 
   // Holdings and Dev tools.
   holdings: "admin-holdings",

@@ -9,8 +9,10 @@ import type {
   ClearPart,
   Ladder,
   LeaderboardResponse,
+  LiveReport,
   NewsPost,
   NewsResponse,
+  PipelineResponse,
   QuestView,
   QuestsResponse,
   RatingResponse,
@@ -119,6 +121,8 @@ export function adminApi(token: TokenSource) {
     me: () => call<AdminMe>("/api/admin/me"),
     // #6022: asking does not wake the server.
     awake: () => call<AwakeReport>("/api/admin/awake"),
+    // #6028: the Worker's own answer, which wakes no container and is held ten minutes.
+    pipeline: () => call<PipelineResponse>("/api/admin/pipeline"),
     // #6025: answered by this dashboard's own Worker, from Cloudflare's analytics; wakes no container.
     traffic: (days: TrafficDays) =>
       call<TrafficReport | TrafficNotConfigured>(`/api/admin/traffic?days=${String(days)}`),
@@ -140,6 +144,8 @@ export function adminApi(token: TokenSource) {
       const text = params.toString();
       return call<AuditResponse>(text === "" ? "/api/admin/audit" : `/api/admin/audit?${text}`);
     },
+    // R6023000: wakes the server, so the Live tab asks `awake` first.
+    live: () => call<LiveReport>("/api/admin/live"),
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),

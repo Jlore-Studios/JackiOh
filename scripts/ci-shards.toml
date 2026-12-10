@@ -92,3 +92,10 @@ smoke = 3
 # bot/tests/test_ci_matrix.py's pin changed.
 [fuzz]
 slice = 4
+
+# `rust (pool probe, cards k/K)`: a pull request's run of the cards' tests with every random pool rotated
+# (scripts/pool-probe.sh --shard, #6114), each shard the names `matrix.py shard` gives it. Each shard
+# compiles the cards' tests under the feature again (about 250 s on the 12-09 daily run), and the
+# 14,500 tests ran in 141 s there: at 2 a shard is about six minutes with its setup.
+[probe]
+cards = 2

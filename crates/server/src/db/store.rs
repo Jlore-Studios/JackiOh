@@ -10,6 +10,7 @@
 //!
 //! A `Tx` is passed down, so nothing nests. Clocks and limits: `config.rs` (R79; §9.4, §9.5).
 
+use std::collections::BTreeSet;
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
 
@@ -2660,12 +2661,6 @@ impl Tx<'_> {
     pub async fn play_telemetry_outcomes(&mut self) -> StoreResult<Vec<SignalOutcomeRow>> {
         dispatch!(self, play_telemetry_outcomes())
     }
-
-    /// What `timing-backfill` folds: finished matches with a held log, no action timing yet and not both
-    /// accounts deleted, by end then id.
-    pub async fn play_telemetry_unfolded(&mut self) -> StoreResult<Vec<String>> {
-        dispatch!(self, play_telemetry_unfolded())
-    }
 }
 
 // Social (SPEC S7): friend requests, friendships, blocks, presence, challenges, chat and the spectator
@@ -2853,6 +2848,16 @@ impl Tx<'_> {
         dispatch!(self, blocks_between(x, y))
     }
 
+    /// The `candidates` a block stands between and `blocker`, either way, in one read, spelled as given.
+    /// A non-uuid id names no one.
+    pub async fn blocks_with(
+        &mut self,
+        blocker: &str,
+        candidates: &[String],
+    ) -> StoreResult<BTreeSet<String>> {
+        dispatch!(self, blocks_with(blocker, candidates))
+    }
+
     /// A block already made keeps its date.
     pub async fn blocks_add(&mut self, blocker: &str, blocked: &str, at: i64) -> StoreResult<()> {
         dispatch!(self, blocks_add(blocker, blocked, at))
@@ -2873,6 +2878,11 @@ impl Tx<'_> {
     /// By profile id; one that never beat is left out.
     pub async fn presence_last_seen(&mut self, profile_ids: &[String]) -> StoreResult<IndexMap<String, i64>> {
         dispatch!(self, presence_last_seen(profile_ids))
+    }
+
+    /// R6023000: how many profiles beat at `since` or after.
+    pub async fn presence_count_since(&mut self, since: i64) -> StoreResult<i64> {
+        dispatch!(self, presence_count_since(since))
     }
 
     /// B47, one read for a friends list: those named that a Conquest series not over holds, in order named.

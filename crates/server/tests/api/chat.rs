@@ -73,7 +73,7 @@ fn bodies(messages: &[Value]) -> Vec<String> {
 }
 
 async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
-    let body = api_expect(200, app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
+    let body = api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await;
     assert!(body["unread"].is_object(), "{body}");
     body["unread"][friend.id.as_str()].as_i64().unwrap_or(0)
 }

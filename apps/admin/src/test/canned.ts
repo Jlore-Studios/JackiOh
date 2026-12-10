@@ -7,7 +7,9 @@ import type {
   AuditResponse,
   AwakeReport,
   LeaderboardResponse,
+  LiveReport,
   NewsResponse,
+  PipelineResponse,
   QuestsResponse,
   RatingResponse,
   TrafficReport,
@@ -215,10 +217,61 @@ export const TRAFFIC_UNCONFIGURED = {
   error: { code: "not_configured", message: "CF_ANALYTICS_TOKEN is not set on this Worker." },
 };
 
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const RUN_URL = "https://github.com/Jlore-Studios/JackiOh/actions/runs";
+
+/** #6028: production eight days behind, a red dispatched run on staging, two alerts and a few days of figures. */
+export const PIPELINE: PipelineResponse = {
+  generatedAt: AT,
+  branches: {
+    available: true,
+    value: [
+      { branch: "main", commit: "a".repeat(40), committedAt: AT - HOUR, behind: null, hoursBehind: null },
+      { branch: "_staging", commit: "b".repeat(40), committedAt: AT - 3 * HOUR, behind: 2, hoursBehind: 2 },
+      { branch: "_production", commit: "c".repeat(40), committedAt: AT - 8 * DAY, behind: 167, hoursBehind: 192 },
+    ],
+  },
+  stagingDeploy: { available: true, value: { commit: "d".repeat(40), at: AT - 5 * HOUR } },
+  productionDeploy: { available: true, value: null },
+  mainSuperRuns: {
+    available: true,
+    value: [{ id: 3, status: "completed", conclusion: "success", sha: "a".repeat(40), createdAt: AT - 12 * HOUR, url: `${RUN_URL}/3`, failedJobs: [] }],
+  },
+  stagingSuperRuns: {
+    available: true,
+    value: [
+      {
+        id: 7,
+        status: "completed",
+        conclusion: "failure",
+        sha: "b".repeat(40),
+        createdAt: AT - 12 * HOUR,
+        url: `${RUN_URL}/7`,
+        failedJobs: [{ name: "e2e (full)", url: "https://github.com/jobs/2" }],
+      },
+    ],
+  },
+  alerts: {
+    available: true,
+    value: [{ number: 40, title: "CI: daily super run failed", url: "https://github.com/Jlore-Studios/JackiOh/issues/40", createdAt: AT - HOUR }],
+  },
+  usage: {
+    available: true,
+    value: [
+      { day: "2026-10-30", site: "production", databaseMb: 2857, awakeHours: 3.5, diskIoPercent: null, egressGb: null, usageDollars: null },
+      { day: "2026-10-30", site: "staging", databaseMb: 2544, awakeHours: 1, diskIoPercent: null, egressGb: null, usageDollars: null },
+      { day: "2026-10-31", site: "production", databaseMb: 2860, awakeHours: 4, diskIoPercent: null, egressGb: null, usageDollars: null },
+    ],
+  },
+  gather: { available: true, value: [{ day: "2026-10-31", version: "0.3.8", played: 150, filed: 140 }] },
+};
+
 export function dashboardRoutes(): Record<string, Route> {
   return {
     "GET /api/admin/me": { body: ME },
     "GET /api/admin/awake": { body: ASLEEP },
+    "GET /api/admin/pipeline": { body: PIPELINE },
     "GET /api/wallet": { body: WALLET },
     "GET /api/quests": { body: QUESTS },
     "GET /api/admin/rating": { body: RATING },
@@ -226,8 +279,84 @@ export function dashboardRoutes(): Record<string, Route> {
     "GET /api/admin/leaderboard?ladder=random": { body: RANDOM },
     "GET /api/admin/news": { body: NEWS },
     "GET /api/admin/audit": { body: AUDIT },
+    "GET /api/admin/live": { body: BUSY },
     "GET /api/admin/traffic?days=1": { body: { ...TRAFFIC, days: 1 } },
     "GET /api/admin/traffic?days=7": { body: TRAFFIC },
     "GET /api/admin/traffic?days=30": { body: { ...TRAFFIC, days: 30 } },
   };
 }
+
+/** #6022: awake and serving. */
+export const AWAKE: AwakeReport = {
+  running: true,
+  startedAt: AT + 3000,
+  lastRequestAt: AT + 5000,
+  sleepsAt: AT + 9000,
+  inFlight: 0,
+  deployedCommit: "abc1234",
+  wakes: [{ kind: "start", at: AT + 3000 }],
+};
+
+/** R6023000: two games in play (one person against a bot), one finished, a watcher and an open queue. */
+export const BUSY: LiveReport = {
+  matches: [
+    {
+      matchId: "m-1",
+      mode: "ranked",
+      seats: [
+        { name: "Ada#3", kind: "person" },
+        { name: "Gristle", kind: "bot" },
+      ],
+      turn: 4,
+      startedAt: AT,
+      sinceLastActionMs: 12_400,
+      watchers: 1,
+      finished: false,
+    },
+    {
+      matchId: "m-2",
+      mode: "duos",
+      seats: [
+        { name: "Bea#4", kind: "person" },
+        { name: "", kind: "person" },
+        { name: "AI", kind: "ai" },
+      ],
+      turn: 2,
+      startedAt: AT + 1000,
+      sinceLastActionMs: 800,
+      watchers: 0,
+      finished: false,
+    },
+    {
+      matchId: "m-3",
+      mode: "casual",
+      seats: [
+        { name: "Cy#5", kind: "person" },
+        { name: "Dee#6", kind: "person" },
+      ],
+      turn: 9,
+      startedAt: AT - 60_000,
+      sinceLastActionMs: 30_000,
+      watchers: 0,
+      finished: true,
+    },
+  ],
+  sockets: { social: 3, match: 2, watch: 1 },
+  yourSockets: { social: 1, match: 0, watch: 0 },
+  online: 4,
+  queues: [
+    { mode: "bo1", depth: 2, longestWaitMs: 9_000 },
+    { mode: "bo3", depth: 0, longestWaitMs: null },
+    { mode: "random", depth: 1, longestWaitMs: 2_000 },
+  ],
+};
+
+/** R6023000: only a finished game, and no socket but the dev's own social one. */
+export const QUIET: LiveReport = {
+  ...BUSY,
+  matches: BUSY.matches.filter((entry) => entry.finished),
+  sockets: { social: 1, match: 0, watch: 0 },
+  yourSockets: { social: 1, match: 0, watch: 0 },
+  online: 1,
+  queues: BUSY.queues.map((queue) => ({ ...queue, depth: 0, longestWaitMs: null })),
+};

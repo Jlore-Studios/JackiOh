@@ -1,11 +1,7 @@
-//! The daily game's clock under random play (#4431; SPEC §9.13, R3727000, R3727001, R3727002, R3727003,
-//! R3727006): seeded random daily games checked at every step: a hold keeps its deadline under the same
-//! move key, expiry fires at the exact deadline millisecond, `daily_legal` and `daily_allows` agree, and a
-//! finished game holds nothing. Pure like the clock: every draw is the engine's `Rng` (CLAUDE.md rule 4),
-//! time a number the runner moves itself.
-//!
-//! No module or test here is named `fuzz` or `selfplay`: the `rust (test tools, wasm)`
-//! job skips tests with those names (`.github/ci/rust-test.toml`).
+//! The daily game's clock under seeded random play (#4431; SPEC §9.13, R3727000, R3727001, R3727002,
+//! R3727003, R3727006): a hold keeps its deadline under the same move key, expiry fires at the deadline's
+//! millisecond, `daily_legal` and `daily_allows` agree, and a finished game holds nothing. Draws are the
+//! engine's `Rng` (rule 4); time is a number the runner moves.
 
 use std::fmt;
 
@@ -27,9 +23,8 @@ const COMPETITION: &str = "meditativeplus-020";
 const DAILY_INVARIANTS_SEEDS: u64 = 24;
 const DAILY_INVARIANTS_DAILY_SEEDS: u64 = 400;
 const DAILY_INVARIANTS_MAX_STEPS: usize = 150;
-/// A roll below this plays a random valid action; below `TIME_ROLL` advances the clock, below
-/// `CAST_ROLL` casts Competition, below `SWAP_ROLL` swaps the seats, else jumps to the earliest
-/// deadline.
+/// Below this a roll plays a random valid action; below `TIME_ROLL` advances the clock, `CAST_ROLL` casts
+/// Competition, `SWAP_ROLL` swaps the seats; else it jumps to the next deadline.
 const PLAY_ROLL: i32 = 56;
 const TIME_ROLL: i32 = 76;
 const CAST_ROLL: i32 = 86;
@@ -85,11 +80,7 @@ fn try_act(state: &GameState, player: PlayerId, body: ActionBody) -> Option<Game
         .unwrap_or(0);
     let nonce = format!("test-{}", last + 1);
     let result = jackioh_engine::reduce(state, &Action::new(body, player, nonce));
-    if result.error.is_some() {
-        None
-    } else {
-        Some(result.state)
-    }
+    if result.error.is_some() { None } else { Some(result.state) }
 }
 
 fn mulligan(state: &GameState, player: PlayerId) -> GameState {
@@ -118,17 +109,8 @@ fn first_turn(seed: &str, sandbox: bool) -> GameState {
 fn try_competition_cast(state: &GameState) -> Option<GameState> {
     let player = state.active;
     let tools = [
-        SandboxOp::SetMana {
-            player,
-            current: Some(10),
-            max: Some(10),
-        },
-        SandboxOp::Spawn {
-            player,
-            def_id: COMPETITION.to_string(),
-            radiant: None,
-            to: SpawnZone::Hand,
-        },
+        SandboxOp::SetMana { player, current: Some(10), max: Some(10) },
+        SandboxOp::Spawn { player, def_id: COMPETITION.to_string(), radiant: None, to: SpawnZone::Hand },
     ];
     let mut state = state.clone();
     for op in tools {
@@ -162,8 +144,8 @@ impl fmt::Display for Failure {
     }
 }
 
-/// The holds `state` should carry at `now` with `prev` the clock before: a holder keeping the move keeps its
-/// hold, one newly given it gets the whole time per move (R3727001, R3727003).
+/// The holds `state` should carry at `now` after `prev`: a holder keeping the move keeps its hold, a new one
+/// gets the whole time per move (R3727001, R3727003).
 fn expected_holds(state: &GameState, prev: Option<&DailyClock>, window_ms: i64, now: i64) -> Vec<DailyHold> {
     let key = move_key(state);
     daily_holders(state)
@@ -172,18 +154,12 @@ fn expected_holds(state: &GameState, prev: Option<&DailyClock>, window_ms: i64, 
             prev.and_then(|clock| clock.hold_of(player))
                 .filter(|hold| hold.key == key)
                 .cloned()
-                .unwrap_or(DailyHold {
-                    player,
-                    key: key.clone(),
-                    since: now,
-                    deadline: now + window_ms,
-                })
+                .unwrap_or(DailyHold { player, key: key.clone(), since: now, deadline: now + window_ms })
         })
         .collect()
 }
 
-/// R3727001, R3727003: the clock holds exactly the move's holders in order, and no hold's window
-/// moves while its seat holds the same move.
+/// R3727001, R3727003: the clock holds exactly the holders, in order; a held move's window never moves.
 fn check_monotonicity(
     state: &GameState,
     prev: Option<&DailyClock>,
@@ -194,15 +170,11 @@ fn check_monotonicity(
     if clock.holds == expected {
         Ok(())
     } else {
-        Err(format!(
-            "R3727003 hold monotonicity broken: holds {:?} are not {:?}",
-            clock.holds, expected
-        ))
+        Err(format!("R3727003 hold monotonicity broken: holds {:?} are not {:?}", clock.holds, expected))
     }
 }
 
-/// R3727000, R3727002: expiry fires at the exact deadline millisecond, taken from `prev`, and what it names
-/// holds the move.
+/// R3727000, R3727002: expiry fires at the deadline's millisecond from `prev`, and names the holder.
 fn check_timeliness(
     state: &GameState,
     prev: Option<&DailyClock>,
@@ -222,9 +194,7 @@ fn check_timeliness(
         .map(|hold| hold.player)
         .expect("the earliest deadline is held");
     if daily_expired(clock, deadline - 1).is_some() {
-        return Err(format!(
-            "R3727000 expiry before the deadline: {want:?} runs out at {deadline}"
-        ));
+        return Err(format!("R3727000 expiry before the deadline: {want:?} runs out at {deadline}"));
     }
     for at in [deadline, deadline + 1] {
         if daily_expired(clock, at) != Some(want) {
@@ -253,16 +223,10 @@ fn check_completion(state: &GameState, clock: &DailyClock, now: i64) -> Result<(
         return Ok(());
     }
     if !daily_holders(state).is_empty() {
-        return Err(format!(
-            "R3727000 a finished game still owes the move: {:?}",
-            daily_holders(state)
-        ));
+        return Err(format!("R3727000 a finished game still owes the move: {:?}", daily_holders(state)));
     }
     if !clock.holds.is_empty() {
-        return Err(format!(
-            "R3727000 a finished game still holds the move: {:?}",
-            clock.holds
-        ));
+        return Err(format!("R3727000 a finished game still holds the move: {:?}", clock.holds));
     }
     for at in [now, now + clock.window_ms()] {
         if daily_expired(clock, at).is_some() {
@@ -272,15 +236,12 @@ fn check_completion(state: &GameState, clock: &DailyClock, now: i64) -> Result<(
     Ok(())
 }
 
-/// R3727006: `offered` is what `daily_legal` gives `player`: the engine's legal actions filtered by
-/// `daily_allows`, so a seat holding no move may only concede, and a concession is never filtered out.
+/// R3727006: `offered` is `daily_legal`'s answer: the legal actions filtered by `daily_allows`, so a seat
+/// holding no move may only concede, and conceding is never filtered.
 fn check_filtering(state: &GameState, player: PlayerId, offered: &[ActionBody]) -> Result<(), String> {
     let legal = legal_actions(state, player);
-    let manual: Vec<ActionBody> = legal
-        .iter()
-        .filter(|body| daily_allows(state, player, body))
-        .cloned()
-        .collect();
+    let manual: Vec<ActionBody> =
+        legal.iter().filter(|body| daily_allows(state, player, body)).cloned().collect();
     if offered != manual {
         return Err(format!(
             "R3727006 filter parity broken for {player:?}: {offered:?} is not the allowed {manual:?}"
@@ -289,9 +250,7 @@ fn check_filtering(state: &GameState, player: PlayerId, offered: &[ActionBody]) 
     if !daily_holders(state).contains(&player)
         && offered.iter().any(|body| !matches!(body, ActionBody::Concede))
     {
-        return Err(format!(
-            "R3727006 {player:?} holds no move but may send {offered:?}"
-        ));
+        return Err(format!("R3727006 {player:?} holds no move but may send {offered:?}"));
     }
     if legal.contains(&ActionBody::Concede) && !offered.contains(&ActionBody::Concede) {
         return Err(format!("R3727006 {player:?} may concede but the filter drops it"));
@@ -316,8 +275,7 @@ fn check_all(
     Ok(())
 }
 
-/// Plays one seeded random daily game, checking the invariants after every step; the fingerprint is the final
-/// state's hash and step count.
+/// Plays one seeded random daily game, checking after every step; returns the final hash and step count.
 fn play_daily_game(seed: u64) -> Result<String, Failure> {
     let fail = |step: usize, detail: String| Failure { seed, step, detail };
     let mut rng = Rng::new(&format!("daily-invariants:{seed}"), 0);
@@ -451,12 +409,8 @@ fn the_completion_checker_fails_a_hold_after_game_over() {
 fn the_filter_checker_fails_a_non_holder_move() {
     let state = first_turn("daily-invariants-filter", true);
     let other = opponent_of(state.active);
-    check_filtering(
-        &state,
-        other,
-        &daily_legal(&state, other, legal_actions(&state, other)),
-    )
-    .expect("the recomputed filter holds");
+    check_filtering(&state, other, &daily_legal(&state, other, legal_actions(&state, other)))
+        .expect("the recomputed filter holds");
     let err = check_filtering(&state, other, &[ActionBody::EndTurn]).expect_err("a non-holder's EndTurn");
     assert!(err.contains("R3727006"), "{err}");
 }

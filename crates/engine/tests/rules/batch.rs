@@ -6,6 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::batch::*;
+use crate::rules::fixtures::harness::id_at;
 
 /// `p1`'s main phase, each side as given, plain cards to draw, no turn ending itself (R345): tests end their
 /// own turns.
@@ -23,12 +24,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 fn has_rush(s: &Scenario, id: &str) -> bool {

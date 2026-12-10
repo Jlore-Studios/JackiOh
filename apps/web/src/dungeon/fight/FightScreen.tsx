@@ -35,8 +35,9 @@ import { reducedMotionNow } from "../../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
 import { MainMenuButton } from "../../game/MainMenuButton.tsx";
 import { ModifierList } from "../../game/ModifierList.tsx";
-import { t } from "../../i18n/i18n.ts";
+import { t, useLocale } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
 import { usePracticeEmotes } from "../../practice/emotes.ts";
@@ -73,6 +74,8 @@ function defaultHostFactory(): PracticeHost {
 }
 
 export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps): ReactElement {
+  // Re-render on a live language change (R711000), so the run's refusal below follows it.
+  useLocale();
   const run = dungeon.run;
   const content = dungeon.content;
   // R2706000: the run writes the game; null outside a fight. Every effect keys on its seed, never on
@@ -159,7 +162,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const action = shownReport !== null && "action" in shownReport ? shownReport.action : null;
 
   /** What the run said to the report Continue sent it: its refusal, or null once it took it. */
-  const [sent, setSent] = useState<{ controller: PracticeController; refusal: string | null } | null>(null);
+  const [sent, setSent] = useState<{ controller: PracticeController; refusal: StatusLine | null } | null>(null);
   const answer = sent !== null && sent.controller === controller ? sent : null;
   // R4733000: the report goes to the run once per fight, however the player leaves: Continue, Menu
   // or unmount. A refusal leaves the fight unsent, so Continue may be pressed again.
@@ -280,7 +283,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       <MainMenuButton testid={fightTestid.resultMenu} onClick={onMenu} />
       {answer === null || answer.refusal === null ? null : (
         <p className="result-overlay__note" data-testid={fightTestid.actRefusal} role="alert">
-          {t(answer.refusal)}
+          {answer.refusal.say()}
         </p>
       )}
     </>

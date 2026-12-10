@@ -1,14 +1,14 @@
 //! The pool probe (#3117, R380) over the suites that draw from real cards: every random pool rotated one
 //! place, as one more card would move every roll, so a test pinning where a roll lands fails here before
 //! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
-//! `sh scripts/pool-probe.sh` runs the same suites by hand.
+//! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).
 
 use std::io::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-/// The probe's shared flags: the package's tests at `cards lib`'s opt-levels (.github/ci/rust-test.toml),
-/// every one run whatever fails, offline, uncoloured; all five probes share one `target/pool-probe` build.
+/// The probe's shared flags: every test run whatever fails, offline, uncoloured; the four probes at
+/// `CARDS_LIB_OPT_LEVELS` share one `target/pool-probe` build.
 const PROBE_FLAGS: &[&str] = &[
     "--features",
     "jackioh-engine/pool-probe",
@@ -16,13 +16,27 @@ const PROBE_FLAGS: &[&str] = &[
     "--offline",
     "--color",
     "never",
+];
+/// The package's tests at `cards lib`'s opt-levels (.github/ci/rust-test.toml).
+const CARDS_LIB_OPT_LEVELS: &[&str] = &[
     "--config",
     "profile.test.package.jackioh-engine.opt-level=1",
     "--config",
     "profile.test.package.jackioh-cards.opt-level=0",
 ];
+/// Built at the test profile instead: the tools' sims ran about 20 times slower at `cards lib`'s levels,
+/// past the leg's 90 minutes (#5984).
+const TEST_PROFILE_PACKAGES: &[&str] = &["jackioh-tools"];
 const TARGET_DIR: &str = "target/pool-probe";
 const STDERR_TAIL_LINES: usize = 80;
+
+fn probe_args(package: &str) -> Vec<&'static str> {
+    let mut args = PROBE_FLAGS.to_vec();
+    if !TEST_PROFILE_PACKAGES.contains(&package) {
+        args.extend_from_slice(CARDS_LIB_OPT_LEVELS);
+    }
+    args
+}
 
 fn failed(stdout: &str) -> Vec<&str> {
     stdout
@@ -59,7 +73,7 @@ fn run_probe(package: &str, suite: &str) {
         .arg("test")
         .arg("-p")
         .arg(package)
-        .args(PROBE_FLAGS)
+        .args(probe_args(package))
         .arg("--target-dir")
         .arg(root.join(TARGET_DIR))
         .current_dir(&root)
@@ -85,6 +99,33 @@ fn run_probe(package: &str, suite: &str) {
         "{}",
         report(&stdout, &stderr, suite, package)
     );
+}
+
+#[test]
+fn the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels() {
+    let tools = probe_args("jackioh-tools");
+    assert!(tools.iter().all(|arg| !arg.contains("opt-level")), "{tools:?}");
+    for package in ["jackioh-cards", "jackioh-ai", "jackioh-server", "jackioh-shared"] {
+        let args = probe_args(package);
+        for level in CARDS_LIB_OPT_LEVELS
+            .iter()
+            .filter(|arg| arg.contains("opt-level"))
+        {
+            assert!(args.contains(level), "{package}: {args:?}");
+        }
+    }
+    for package in [
+        "jackioh-tools",
+        "jackioh-cards",
+        "jackioh-ai",
+        "jackioh-server",
+        "jackioh-shared",
+    ] {
+        let args = probe_args(package);
+        for flag in ["jackioh-engine/pool-probe", "--offline"] {
+            assert!(args.contains(&flag), "{package}: {args:?}");
+        }
+    }
 }
 
 #[test]

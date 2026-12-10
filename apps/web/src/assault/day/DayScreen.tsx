@@ -3,14 +3,14 @@
 
 import { useMemo, useState, type ReactElement } from "react";
 
-import { useSecondsUntil } from "../../auth/cooldown.ts";
+import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
 import {
-  ASSAULT_CLOCK_DIGITS,
   ASSAULT_FIRST_LEVEL,
   ASSAULT_HOURS_PER_DAY,
   ASSAULT_MILLISECONDS_PER_SECOND,
@@ -42,14 +42,6 @@ function nextUtcDay(date: string): number {
       * ASSAULT_MILLISECONDS_PER_SECOND;
 }
 
-function countdownWords(seconds: number): string {
-  const hours = Math.floor(seconds / (ASSAULT_MINUTES_PER_HOUR * ASSAULT_SECONDS_PER_MINUTE));
-  const minutes = Math.floor((seconds / ASSAULT_SECONDS_PER_MINUTE) % ASSAULT_MINUTES_PER_HOUR);
-  const rest = seconds % ASSAULT_SECONDS_PER_MINUTE;
-  const two = (value: number): string => String(value).padStart(ASSAULT_CLOCK_DIGITS, "0");
-  return `${String(hours)}:${two(minutes)}:${two(rest)}`;
-}
-
 export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactElement {
   useLocale();
   const { constants, content, day, record, records } = assault;
@@ -62,7 +54,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   // day's deck and a start level its record holds, never the picks it made from the day before (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   const secondsToNextDay = useSecondsUntil(nextUtcDay(day.date));
   const strength = day.levels.find((level) => level.level === startLevel) ?? day.levels[0];
   const history = useMemo(
@@ -144,7 +136,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             </section>
 
             <DeckPicker date={day.date} saved={saved} choice={choice} onChange={setChoice} />
-            {refusal === null ? null : <p className="notice" role="alert">{refusal}</p>}
+            {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{refusal.say()}</p>}
             <button
               type="button"
               className="button-primary assault-start"
