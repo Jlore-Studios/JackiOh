@@ -41947,7 +41947,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6420": {
+        "at": "2026-12-10T22:03:39Z",
+        "why": "Sweep shows both Assemblers never played at Hard (sweep-2026-12-08.md:30-32) and catalog shows 0-attack Activate units (catalog.json:1224-1225) missing from the beam list (config.rs:331-336)."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
