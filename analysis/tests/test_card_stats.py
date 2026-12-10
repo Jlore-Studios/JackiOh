@@ -824,6 +824,7 @@ def test_load_generations_reads_the_fixture_repository_oldest_first():
     assert generations["generation"].dtype == "int64" and generations["vs_parent_wins"].dtype == pd.Int64Dtype()
     # generation.json holds generation 3 again, and the history's line for it is the one read.
     assert generations["parent"].iloc[2] == "5b1c0de"
+    assert list(generations["tree"]) == ["3c8e7f0", "e5d31c8", "a41f9c2"]
 
 
 def test_load_generations_reads_generation_zero_off_generation_json_when_no_history_holds_it(tmp_path):
@@ -843,6 +844,7 @@ def test_load_generations_reads_generation_zero_off_generation_json_when_no_hist
     row = generations.iloc[0]
     assert (row["generation"], row["lane"], row["vs_random_wins"], row["vs_random_games"]) == (0, "port", 94, 100)
     assert pd.isna(row["vs_parent_wins"]) and pd.isna(row["vs_parent_games"]) and pd.isna(row["parent_shadow_ban"])
+    assert pd.isna(row["tree"])  # a line from before the field reads as missing
     assert row["shadow_ban"] == 11
 
     # Promotions append to the lanes' files, and the newest is in generation.json too: one row, not two.
@@ -899,4 +901,5 @@ def test_load_generations_reads_this_repository_and_finds_the_generation_main_ho
     assert row["lane"] == main["lane"]
     assert _wins_of(row["vs_random_wins"], row["vs_random_games"]) == main["vsRandom"]
     assert _wins_of(row["vs_parent_wins"], row["vs_parent_games"]) == main.get("vsParent")
+    assert row["tree"] == main["tree"] if main.get("tree") is not None else pd.isna(row["tree"])
     assert generations["generation"].is_monotonic_increasing and generations["generation"].is_unique

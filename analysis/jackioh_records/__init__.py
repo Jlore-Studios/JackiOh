@@ -615,6 +615,7 @@ GENERATION_COLUMNS = {
     "lane": "str",
     "date": "str",
     "parent": "str",
+    "tree": "str",
     "vs_random_wins": "Int64",
     "vs_random_games": "Int64",
     "vs_parent_wins": "Int64",
@@ -644,6 +645,7 @@ def _generation_row(line: dict) -> dict:
         "lane": line["lane"],
         "date": line["date"],
         "parent": line["parent"],
+        "tree": line.get("tree"),
         "vs_random_wins": vs_random[0],
         "vs_random_games": vs_random[1],
         "vs_parent_wins": vs_parent[0],
@@ -657,7 +659,7 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     """The AI's generations, oldest first: `crates/ai/generation.json` and `training/history/*.jsonl` under `repo_root`.
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
-    first), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
+    first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
     no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
     line does not say). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,

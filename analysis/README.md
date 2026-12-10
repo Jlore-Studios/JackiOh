@@ -101,7 +101,8 @@ none; display only, read by no flag or status.
 `load_generations` is one row per
 generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
 history's line for a generation wins over `generation.json`'s, which holds the newest again and generation 0);
-`vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two.
+`vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two;
+`tree` is the line's source tree hash as stored, missing on a line without one.
 
 ## The notebooks
 
