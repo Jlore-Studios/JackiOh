@@ -157,6 +157,7 @@ func (x *Deliverer) Suggestions() {
 		}
 	}
 	x.log("opened suggestions: " + py.Repr(made))
+	x.Result.Set("opened", made) // for the run's usage row (#6051, `usage.RunOf`)
 	if auto := x.Cfg.AutoApprove; auto.Enabled && auto.WaitHours == 0 {
 		for _, note := range planmod.AutoApprove(x.Ctx) {
 			x.log(note)

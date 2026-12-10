@@ -13,12 +13,14 @@ on:
   schedule:
     - cron: "3,23,43 * * * *"
   workflow_dispatch: {}
-  issue_comment:
-    types: [created, edited]
+  # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), an
+  # issue's label or assignment through issues.yml and a finished CI run through ci-finished.yml
+  # (#6083): each calls this with the event, its payload and its actor, under its copy of the
+  # filter below. A pull request's label, assignment or closing still arrives here itself
+  # (`pull_request_target`), and so do its reviews.
+  workflow_call: {}
   pull_request_review_comment:
     types: [created, edited]
-  issues:
-    types: [labeled, assigned]
   # _target, so the job runs this repository's workflow with its secrets and never code from the
   # pull request; it checks out the default branch and reads the event payload only. `pull_request`
   # would not do: it runs nothing while a pull request has a merge conflict, delivers `closed`
@@ -29,9 +31,6 @@ on:
     types: [labeled, assigned, closed]
   pull_request_review:
     types: [submitted]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
 
 permissions: {}
 
@@ -40,12 +39,9 @@ env:
 
 jobs:
   event:
-    name: event
-    # Wakes only for something Squishy answers. Its own comments and labels are skipped by actor;
-    # a CI run on its branch or of the merge queue's build of a Squishy pull request, and a closed
-    # Squishy pull request, are handled whoever caused them.
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
         && (startsWith(github.event.workflow_run.head_branch, 'squishy/')
@@ -65,7 +61,11 @@ jobs:
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
           && github.event.action == 'labeled' && startsWith(github.event.label.name, 'squishy:'))
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
-          && github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby')))
+          && github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby'))))
+    name: event
+    # Wakes only for something Squishy answers. Its own comments and labels are skipped by actor;
+    # a CI run on its branch or of the merge queue's build of a Squishy pull request, and a closed
+    # Squishy pull request, are handled whoever caused them.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

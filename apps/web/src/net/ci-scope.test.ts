@@ -31,10 +31,18 @@ const NAMES = [
   "rust_ai",
   "rust_ai_slow",
   "rust_tools_wasm",
+  "jackioh_build",
+  "jackioh_checks",
+  "daily_tests",
+  "fuzz_full",
   "web",
   "web_promote",
+  "web_audio",
+  "web_fx",
   "e2e",
+  "e2e_new",
   "infra",
+  "wasm_c",
 ] as const;
 type Name = (typeof NAMES)[number];
 type Answer = Record<Name, boolean>;
@@ -50,6 +58,12 @@ const RUST = [
   "rust_ai_slow",
   "rust_tools_wasm",
 ] as const satisfies readonly Name[];
+
+/** The release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
+const ALWAYS = ["jackioh_build", "jackioh_checks"] as const satisfies readonly Name[];
+
+/** A pull request's daily-size checks (#6013, #6014): each has its own cases below, where the files' contents and whether the diff adds them decide, which `change`'s one-line new files cannot say; `onFor` leaves them out. */
+const DAILY_SIZE = ["daily_tests", "fuzz_full", "e2e_new"] as const satisfies readonly Name[];
 
 /** A change every line but the db suites runs for. */
 const ENGINE = "crates/engine/src/reduce.rs";
@@ -75,7 +89,7 @@ function git(...args: string[]): string {
   return execFileSync("git", [...GIT_CONFIG, ...args], { cwd: repo, encoding: "utf8" }).trim();
 }
 
-function changeFiles(contents: Record<string, string>): { base: string; head: string } {
+function changeFiles(contents: Record<string, string>, parent = "base"): { base: string; head: string } {
   // Own index over the first commit's tree: one process, no checkout, since processes cost a case its time.
   const files = mkdtempSync(join(tmpdir(), "ci-scope-change-"));
   for (const [file, content] of Object.entries(contents)) {
@@ -86,9 +100,10 @@ function changeFiles(contents: Record<string, string>): { base: string; head: st
     "sh",
     [
       "-c",
-      'dir=$1; shift; git read-tree base && (cd "$dir" && git add --ignore-removal .) && git "$@" commit-tree "$(git write-tree)" -p base -m change',
+      'dir=$1; parent=$2; shift 2; git read-tree "$parent" && (cd "$dir" && git add --ignore-removal .) && git "$@" commit-tree "$(git write-tree)" -p "$parent" -m change',
       "sh",
       files,
+      parent,
     ].concat(GIT_CONFIG),
     {
       cwd: repo,
@@ -97,7 +112,13 @@ function changeFiles(contents: Record<string, string>): { base: string; head: st
     },
   ).trim();
   rmSync(files, { recursive: true, force: true });
-  return { base: baseSha, head };
+  return { base: parent === "base" ? baseSha : parent, head };
+}
+
+/** The lines for a pull request that changes files main already holds: `before` on main, then `after` over it. */
+function editFor(before: Record<string, string>, after: Record<string, string>): Answer {
+  const { base, head } = changeFiles(after, changeFiles(before).head);
+  return lines(base, head);
 }
 
 const change = (...files: string[]): { base: string; head: string } =>
@@ -122,8 +143,15 @@ function answerFor(...files: string[]): Answer {
 
 const onFor = (...files: string[]): Name[] => {
   const answer = answerFor(...files);
-  return NAMES.filter((name) => answer[name]);
+  const elsewhere: readonly Name[] = [...ALWAYS, ...DAILY_SIZE];
+  return NAMES.filter((name) => answer[name] && !elsewhere.includes(name));
 };
+
+/** The lines for a pull request that adds `contents`, each file with its text. */
+function changeFilesAnswer(contents: Record<string, string>): Answer {
+  const { base, head } = changeFiles(contents);
+  return lines(base, head);
+}
 
 const fullFor = (...files: string[]): boolean => answerFor(...files).full;
 const dbFor = (...files: string[]): boolean => answerFor(...files).db;
@@ -184,6 +212,12 @@ describe("scripts/ci-scope.sh", () => {
       expect(onFor(file), file).toEqual([]);
       expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual([]);
     }
+  });
+
+  it("#6033 skips the heavy jobs for a diff of only CI's time budget script, which bot selftest tests", () => {
+    expect(onFor(".github/ci/duration.py")).toEqual([]);
+    expect(onFor(".github/ci/duration.py", ".github/workflows/ci-duration.yml")).toEqual(["full", "web"]);
+    expect(answerFor(".github/ci/duration.py", ".github/ci/matrix.py")).toEqual(answerFor(".github/ci/matrix.py"));
   });
 
   it("scopes a shared-crate change beside .cargo/mutants.toml as the shared crate alone", () => {
@@ -351,14 +385,14 @@ describe("scripts/ci-scope.sh", () => {
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
     for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
     }
     // The workflows and this script also run infra/'s terraform steps, which a workflow holds.
     for (const file of [".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "infra"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "infra", "wasm_c"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two of the db suites besides.
-    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
   });
 
   // [db_sql, db_store, db_deploy], one path for each pattern the script's db block names.
@@ -399,7 +433,7 @@ describe("scripts/ci-scope.sh", () => {
     });
   }
 
-  const SCOPED: Record<"clippy" | "web" | "e2e", { on: string[]; off: string[] }> = {
+  const SCOPED: Record<"clippy" | "web" | "e2e" | "wasm_c", { on: string[]; off: string[] }> = {
     clippy: {
       on: [
         "crates/server/src/main.rs",
@@ -424,7 +458,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/engine/src/subsystems/call_to_chaos_stinky.rs",
         "crates/server/Cargo.toml",
         "crates/tools/Cargo.toml",
-        // `web (wasm c module)` builds the C module and reads its imports (#3093, #3097).
+        // build-wasm-cache.test.ts reads the C module's source (#3097); `wasm_c` builds it (#6032).
         "crates/wasm/c/Cargo.toml",
         "crates/wasm/c/src/lib.rs",
         "luau/tools/reference-host.mjs",
@@ -527,7 +561,44 @@ describe("scripts/ci-scope.sh", () => {
         "scripts/promote-production.sh",
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",
+        "scripts/deploy-rollback.sh",
         "scripts/worktree.sh",
+      ],
+    },
+    // #6032: `web (wasm c module)` runs for what jackioh-wasm-c compiles, never for the web or e2e alone.
+    wasm_c: {
+      on: [
+        "crates/engine/src/reduce.rs",
+        "crates/cards/catalog.json",
+        "crates/cards/build.rs",
+        "crates/ai/src/decide.rs",
+        "crates/run/src/lib.rs",
+        "crates/shared/quests.json",
+        "crates/wasm/core/src/lib.rs",
+        "crates/wasm/c/src/lib.rs",
+        "crates/wasm/c/Cargo.toml",
+        // A crate's source may include data under its tests/ (the engine's code-input cases).
+        "crates/engine/tests/fixtures/code-input-cases.json",
+        "scripts/build-wasm.sh",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".github/workflows/ci.yml",
+      ],
+      off: [
+        "apps/web/src/main.tsx",
+        "apps/web/src/game/Board.test.tsx",
+        "apps/edge/src/index.ts",
+        "e2e/support/commands.ts",
+        "e2e/cypress/e2e/01-hotseat-full-game.cy.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "crates/server/src/main.rs",
+        "crates/tools/src/fuzz.rs",
+        "crates/engine/tests/rules/after_attack.rs",
+        "crates/wasm/c/src/tests.rs",
+        "crates/wasm/c/README.md",
+        "crates/engine/README.md",
+        "docs/architecture.md",
       ],
     },
   };
@@ -621,10 +692,128 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("scripts/promote-production.sh", file).web_promote, `script + ${file}`).toBe(true);
   });
 
+  // #6013: the web's tests the shards leave out (the audio layer's, the fx layer's and the art convention
+  // test), each per pull request for its own folder and what every web test runs on.
+  const LEFT_OUT = {
+    web_audio: {
+      on: [
+        "apps/web/src/audio/soundTables.ts",
+        "apps/web/src/audio/voice-manifest.json",
+        "apps/web/src/audio/music-manifest.json",
+        "apps/web/src/audio/sfx.test.ts",
+        "apps/web/public/audio/voice/core-001.ogg",
+      ],
+      off: ["apps/web/src/fx/director.ts", "apps/web/src/game/Board.tsx", "crates/cards/catalog.json", "apps/web/public/fonts/a.woff2"],
+    },
+    web_fx: {
+      on: ["apps/web/src/fx/director.ts", "apps/web/src/fx/cards/classicplus.test.ts", "apps/web/src/cards/art/manifest.ts", "apps/web/src/cards/art/convention.test.ts"],
+      off: ["apps/web/src/audio/sfx.ts", "apps/web/src/cards/CardFace.tsx", "crates/cards/catalog.json", "apps/web/public/audio/voice/core-001.ogg"],
+    },
+  } as const;
+  for (const [line, { on, off }] of Object.entries(LEFT_OUT) as [keyof typeof LEFT_OUT, (typeof LEFT_OUT)[keyof typeof LEFT_OUT]][]) {
+    it.each(on)(`#6013 runs ${line}, and web, for %s`, (file) => {
+      const answer = answerFor(file);
+      expect({ web: answer.web, [line]: answer[line] }, file).toEqual({ web: true, [line]: true });
+    });
+    it.each(off)(`#6013 leaves ${line} off for %s, alone or beside the engine`, (file) => {
+      expect(answerFor(file)[line], file).toBe(false);
+      expect(answerFor(ENGINE, file)[line], `engine + ${file}`).toBe(false);
+    });
+  }
+  it("#6013 runs both for what every web test runs on, as web_promote does", () => {
+    for (const file of ["pnpm-lock.yaml", "apps/web/vitest.config.ts", "apps/web/src/test/setup.ts"]) {
+      const { web_audio, web_fx } = answerFor(file);
+      expect({ web_audio, web_fx }, file).toEqual({ web_audio: true, web_fx: true });
+    }
+  });
+  it("#6013 replays #4158 and #5624 (the sound tables, the sfx chunk): each turns web_audio on", () => {
+    const P4158 = ["apps/web/README.md", "apps/web/src/audio/soundTables.ts", "apps/web/src/audio/soundTablesLoader.ts", "apps/web/src/routes/chunks.tsx", "e2e/cypress/component/audio-recipes.cy.tsx"];
+    const P5624 = ["apps/web/src/audio/sfx.ts", "apps/web/src/audio/types.ts", "apps/web/src/packs/PackOpening.tsx", "e2e/cypress/component/pack-opening.cy.tsx"];
+    expect(answerFor(...P4158).web_audio).toBe(true);
+    expect(answerFor(...P5624).web_audio).toBe(true);
+  });
+
   // infra/'s terraform steps in `rust (checks, fuzz 200)` (#1708): nothing but infra/ reads it.
   it.each(["infra/versions.tf", "infra/.terraform.lock.hcl", "infra/README.md"])("runs infra/'s terraform steps, and nothing else, for %s", (file) => {
     expect(onFor(file), file).toEqual(["full", "infra"]);
   });
+  it("#6039 runs the jackioh build and the checks on it whenever anything past the skip list changed", () => {
+    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.tf", ".github/workflows/triage.yml"]) {
+      const answer = answerFor(file);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true]);
+    }
+    for (const file of ["bot/README.md", "scripts/mutants.sh"]) {
+      const answer = answerFor(file);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, false, false, false]);
+    }
+  });
+
+  const DAILY_TEST = '#[test]\n#[ignore = "daily: a sweep of many games"]\nfn sweeps() {}\n';
+
+  it("#6013 runs a module's daily tests when the diff touches the module they sit in", () => {
+    const gate = "crates/tools/src/gate.rs";
+    // The module's own code changes; its daily test, already on main, does not.
+    expect(editFor({ [gate]: `fn gate() {}\n${DAILY_TEST}` }, { [gate]: `fn gate() -> u8 { 1 }\n${DAILY_TEST}` }).daily_tests).toBe(true);
+    // #6014: a pull request that adds a daily test, or changes one, runs it.
+    expect(changeFilesAnswer({ "crates/ai/tests/ai/lethal.rs": DAILY_TEST }).daily_tests).toBe(true);
+    expect(editFor({ [gate]: DAILY_TEST }, { [gate]: DAILY_TEST.replace("sweeps", "sweeps_more") }).daily_tests).toBe(true);
+  });
+
+  it("#6013 leaves the daily tests off for a source that holds none, for the pool probe and outside crates/", () => {
+    expect(changeFilesAnswer({ "crates/tools/src/gate.rs": "#[test]\nfn quick() {}\n" }).daily_tests).toBe(false);
+    expect(changeFilesAnswer({ "crates/tools/src/gate.rs": '#[test]\n#[ignore = "flaky"]\nfn quick() {}\n' }).daily_tests).toBe(false);
+    // A daily test elsewhere in the crate is not the diff's: only a changed file's own count.
+    expect(editFor({ "crates/tools/src/gate.rs": DAILY_TEST }, { "crates/tools/src/stats.rs": "fn stats() {}\n" }).daily_tests).toBe(false);
+    // The pool probe has no row until it can shard.
+    expect(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }).daily_tests).toBe(false);
+    expect(changeFilesAnswer({ "apps/web/src/gate.rs": DAILY_TEST, "crates/tools/README.md": DAILY_TEST }).daily_tests).toBe(false);
+    // A source the diff removes holds nothing at the head.
+    const { head: held } = changeFiles({ "crates/tools/src/gate.rs": DAILY_TEST });
+    const removed = git("commit-tree", git("rev-parse", "base^{tree}"), "-p", held, "-m", "remove");
+    expect(lines(held, removed).daily_tests).toBe(false);
+  });
+
+  const FUZZ = "crates/tools/src/fuzz.rs";
+  const fuzzFile = (monitor: string, tests: string): string =>
+    `//! The fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
+
+  it("#6014 runs the daily fuzz for a diff that touches an invariant, a seam or the fuzz monitor", () => {
+    expect(answerFor("crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
+    expect(answerFor("crates/engine/src/testkit/seams.rs").fuzz_full).toBe(true);
+    expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs", "crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
+    // What `jackioh fuzz` runs: fuzz.rs above its test module.
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "1") }).fuzz_full).toBe(true);
+    // Lines added above the tests, which move them down, and a change on both sides.
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: `fn added() {}\n${fuzzFile("1", "1")}` }).fuzz_full).toBe(true);
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "2") }).fuzz_full).toBe(true);
+    // A file with no test module on a side counts whole: added, or its tests moved out.
+    expect(changeFilesAnswer({ [FUZZ]: fuzzFile("1", "1") }).fuzz_full).toBe(true);
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
+  });
+
+  it("#6014 leaves the daily fuzz off for a card script, and for a change to only fuzz.rs's tests (the top-up test)", () => {
+    expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs").fuzz_full).toBe(false);
+    expect(answerFor(ENGINE).fuzz_full).toBe(false);
+    expect(answerFor("crates/tools/src/gate.rs", "crates/engine/src/testkit/mod.rs").fuzz_full).toBe(false);
+    const edited = editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("1", "2") });
+    expect(edited.fuzz_full).toBe(false);
+    // The tools' own tests still run for it.
+    expect(edited.rust_tools_wasm).toBe(true);
+    // A test appended to the module.
+    const longer = fuzzFile("1", "1").replace(/}\n$/, "    #[test]\n    fn another() {}\n}\n");
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: longer }).fuzz_full).toBe(false);
+  });
+
+  it("#6014 runs a spec three times when the diff adds it, e2e or component, and not when it edits one", () => {
+    expect(answerFor("e2e/cypress/e2e/99-new-flow.cy.ts").e2e_new).toBe(true);
+    expect(answerFor("e2e/cypress/component/new-panel.cy.tsx").e2e_new).toBe(true);
+    const spec = "e2e/cypress/e2e/56-board-notices-overlay.cy.ts";
+    const edited = editFor({ [spec]: "it('a', () => {});\n" }, { [spec]: "it('b', () => {});\n" });
+    expect([edited.e2e, edited.e2e_new]).toEqual([true, false]);
+    expect(answerFor("e2e/support/config.ts", "e2e/cypress/support/commands.ts", "e2e/cypress/e2e/notes.md").e2e_new).toBe(false);
+    expect(answerFor(ENGINE, "apps/web/src/App.cy.tsx").e2e_new).toBe(false);
+  });
+
   it("runs infra/'s terraform steps and web, and nothing else, for infra/cloudflare.tf, which the Worker's config test reads", () => {
     expect(onFor("infra/cloudflare.tf")).toEqual(["full", "web", "infra"]);
   });
@@ -661,6 +850,9 @@ describe("scripts/ci-scope.sh", () => {
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
     ["docs/radiant-audit.md", ["rust_cards"]],
+    // The tools' acceptance test reads each set brief's banner (#6054).
+    ["docs/meditative-set.md", ["rust_tools_wasm"]],
+    ["docs/classic-sets.md", ["rust_tools_wasm"]],
     ["spec/07-tokens.md", ["rust_cards"]],
     // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
     ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
@@ -690,6 +882,8 @@ describe("scripts/ci-scope.sh", () => {
     ["spec/README.md", ["rust_tools_wasm"]],
     // The shard counts of ci.yml's sharded jobs (#3072): a count it changes runs its group.
     ["scripts/ci-shards.toml", [...RUST]],
+    // The super run's limits (#6079): the tools' fuzz tests hold the day's seeds to them (R6079000).
+    ["scripts/super-limits.toml", ["rust_tools_wasm"]],
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
@@ -937,12 +1131,13 @@ function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
   return { paths, listed };
 }
 
-/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache and server-image tests name
- * paths only as data for throwaway repos (their real reads run web anyway). */
+/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache, server-image and
+ * deploy-rollback tests name paths only as data for throwaway repos (their real reads run web anyway). */
 const DATA_ONLY = [
   "apps/web/src/net/ci-scope.test.ts",
   "apps/web/src/net/build-wasm-cache.test.ts",
   "apps/web/src/net/server-image.test.ts",
+  "apps/web/src/net/deploy-rollback.test.ts",
 ];
 const WEB = namedPaths(
   [

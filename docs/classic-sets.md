@@ -2,9 +2,11 @@
 
 2026-09-30 · written from the designer's card list of the same day
 
-> **Status: a proposal, not the spec.** SPEC.md is still the only source of rules (CLAUDE.md). Nothing
-> in this file is in force until the change that implements it ports it into SPEC.md (§2, §5–§8, §10,
-> §11), BUILD.md and the package READMEs. This brief records three things for every card and every new
+> **Classic and Classic+ shipped in v0.2.0.** `spec/` is the source of their rules: their cards are the rows of [[§8.6]] and [[§8.7]] and its
+> decisions are ruling notes in `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The
+> brief below is the build's record, kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** This brief records three things for every card and every new
 > mechanic: what the designer wrote (quoted verbatim, typos included), what it most likely means in
 > this engine, and every place the text is ambiguous, with a recommended reading.
 >

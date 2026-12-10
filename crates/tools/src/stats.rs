@@ -142,6 +142,9 @@ pub struct Args {
     /// holds back only its own file (the gather lane files each as it appears).
     #[arg(long, value_name = "N", value_parser = out_every_count)]
     pub out_every: Option<i32>,
+    /// R6019000: with --out-every, list each game here as it finishes (`played_line`).
+    #[arg(long, value_name = "FILE", requires = "out_every")]
+    pub played: Option<PathBuf>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -1101,17 +1104,20 @@ fn play_in_order(
 
 /// `play_games`, handing `sink` each group of `size` games by number from `from` (the last shorter when
 /// `games` is not a multiple), whole and in game order, with its first game's number, as soon as the group
-/// has finished, in finishing order (`--out-every`).
+/// has finished, in finishing order (`--out-every`). `each` sees every game as it finishes, before the
+/// sink sees its group (`--played`, R6019000).
 fn play_in_groups(
     from: i32,
     games: i32,
     size: i32,
     play: impl Fn(i32) -> PlayedGame + Sync,
+    mut each: impl FnMut(&PlayedGame) -> Result<()>,
     mut sink: impl FnMut(i32, Vec<PlayedGame>) -> Result<()>,
 ) -> Result<()> {
     let end = from + games;
     let mut groups: BTreeMap<i32, Vec<PlayedGame>> = BTreeMap::new();
     play_games(from, games, play, |played| {
+        each(&played)?;
         let first = from + (played.n - from) / size * size;
         let group = groups.entry(first).or_default();
         group.push(played);
@@ -1142,6 +1148,20 @@ fn write_group(dir: &Path, options: &DevRunOptions, first: i32, records: &[GameR
     std::fs::rename(&partial, &path).with_context(|| format!("renaming {}", partial.display()))?;
     Ok(path)
 }
+
+/// R6019000: `--played`'s line for a finished game, and whether it left a record.
+fn played_line(played: &PlayedGame) -> String {
+    let kept = if played.record.is_some() {
+        PLAYED_RECORD
+    } else {
+        PLAYED_NO_RECORD
+    };
+    format!("{} {kept}\n", played.n)
+}
+
+/// `played_line`'s two words.
+const PLAYED_RECORD: &str = "record";
+const PLAYED_NO_RECORD: &str = "none";
 
 /// Each played game's line on stderr, and the records of the ones that finished.
 fn finished_records(series: &str, games: Vec<PlayedGame>) -> Vec<GameRecord> {
@@ -1209,13 +1229,30 @@ pub fn run(args: Args) -> Result<()> {
         (Some(_), None) => return Err(anyhow!("--out-every needs --out, the directory its files go to")),
         (Some(every), Some(dir)) => {
             std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-            play_in_groups(args.from, games, every, dev_play(&options), |first, group| {
-                let finished = finished_records(series, group);
-                let path = write_group(dir, &options, first, &finished)?;
-                eprintln!("[ai:stats] {series}:{first}.. written to {}", path.display());
-                records.extend(finished);
-                Ok(())
-            })?;
+            // Unbuffered: a line is on the disk's side of the process before `timeout` can stop it.
+            let mut list = match &args.played {
+                None => None,
+                Some(path) => Some(
+                    std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?,
+                ),
+            };
+            play_in_groups(
+                args.from,
+                games,
+                every,
+                dev_play(&options),
+                |played| match list.as_mut() {
+                    None => Ok(()),
+                    Some(file) => Ok(file.write_all(played_line(played).as_bytes())?),
+                },
+                |first, group| {
+                    let finished = finished_records(series, group);
+                    let path = write_group(dir, &options, first, &finished)?;
+                    eprintln!("[ai:stats] {series}:{first}.. written to {}", path.display());
+                    records.extend(finished);
+                    Ok(())
+                },
+            )?;
             format!(", each {every} written to {}", dir.display())
         }
         (None, out) => {
@@ -1296,6 +1333,7 @@ mod tests {
                 force: None,
                 out: None,
                 out_every: None,
+                played: None,
                 command: None
             }
         );
@@ -1318,6 +1356,7 @@ mod tests {
                 force: Some("core-090".to_string()),
                 out: Some(PathBuf::from("run.jsonl")),
                 out_every: Some(50),
+                played: None,
                 command: None,
             }
         );
@@ -2748,13 +2787,20 @@ mod tests {
         };
         let mut handed: Vec<(i32, Vec<i32>)> = Vec::new();
         four.install(|| {
-            play_in_groups(1, 11, 4, play, |first, group| {
-                if first == 5 {
-                    five_handed.send(()).unwrap();
-                }
-                handed.push((first, group.iter().map(|played| played.n).collect()));
-                Ok(())
-            })
+            play_in_groups(
+                1,
+                11,
+                4,
+                play,
+                |_| Ok(()),
+                |first, group| {
+                    if first == 5 {
+                        five_handed.send(()).unwrap();
+                    }
+                    handed.push((first, group.iter().map(|played| played.n).collect()));
+                    Ok(())
+                },
+            )
         })
         .unwrap();
         assert!(
@@ -2784,10 +2830,18 @@ mod tests {
         let (dir, _) = scratch(&[]);
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
         four.install(|| {
-            play_in_groups(1, 5, 2, dev_play(&options), |first, group| {
-                let records: Vec<GameRecord> = group.into_iter().filter_map(|played| played.record).collect();
-                write_group(&dir, &options, first, &records).map(|_| ())
-            })
+            play_in_groups(
+                1,
+                5,
+                2,
+                dev_play(&options),
+                |_| Ok(()),
+                |first, group| {
+                    let records: Vec<GameRecord> =
+                        group.into_iter().filter_map(|played| played.record).collect();
+                    write_group(&dir, &options, first, &records).map(|_| ())
+                },
+            )
         })
         .unwrap();
         let mut names: Vec<String> = std::fs::read_dir(&dir)
@@ -2814,6 +2868,75 @@ mod tests {
         assert!(!serial.is_empty(), "the serial run finished no game");
         assert_eq!(written.lines().collect::<Vec<_>>(), serial);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// R6019000: a finished game is listed before its group is handed over: stopped after game 6,
+    /// games 5 and 6 are listed and in no group.
+    #[test]
+    fn r6019000_each_finished_game_is_listed_before_its_file_so_what_a_deadline_discards_is_counted() {
+        let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        let play = |n: i32| PlayedGame {
+            n,
+            record: None,
+            seconds: 0.0,
+        };
+        let listed = std::sync::Mutex::new(Vec::<i32>::new());
+        let mut handed: Vec<i32> = Vec::new();
+        let stopped = one.install(|| {
+            play_in_groups(
+                1,
+                12,
+                4,
+                play,
+                |played| {
+                    listed.lock().unwrap().push(played.n);
+                    if played.n == 6 {
+                        Err(anyhow!("the deadline"))
+                    } else {
+                        Ok(())
+                    }
+                },
+                |_, group| {
+                    assert!(
+                        group
+                            .iter()
+                            .all(|played| listed.lock().unwrap().contains(&played.n)),
+                        "a group was handed over before its games were listed"
+                    );
+                    handed.extend(group.iter().map(|played| played.n));
+                    Ok(())
+                },
+            )
+        });
+        assert!(stopped.is_err());
+        assert_eq!(handed, [1, 2, 3, 4]);
+        assert_eq!(*listed.lock().unwrap(), [1, 2, 3, 4, 5, 6]);
+        assert_eq!(played_line(&play(7)), "7 none\n");
+        // The list goes with --out-every's files.
+        assert_eq!(
+            parse(&["--played", "list"]).unwrap_err().kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+        let args = parse(&["--out", "dir", "--out-every", "50", "--played", "list"]).unwrap();
+        assert_eq!(args.played, Some(PathBuf::from("list")));
+    }
+
+    /// R6019000: a game that left a record is listed as one.
+    #[test]
+    fn r6019000_a_game_that_left_a_record_is_listed_as_one() {
+        jackioh_cards::register_all();
+        let options = DevRunOptions {
+            series: "dev".to_string(),
+            patch: "v0.9.9-test".to_string(),
+            budget: Some(FEW),
+            force: None,
+            commit: None,
+        };
+        let recorded = (1..=5)
+            .map(|n| dev_play(&options)(n))
+            .find(|played| played.record.is_some())
+            .expect("no game of five left a record");
+        assert_eq!(played_line(&recorded), format!("{} record\n", recorded.n));
     }
 
     #[test]

@@ -1,20 +1,31 @@
 #!/usr/bin/env python3
-"""The weekly hygiene run's branch survey, its two issues, the code audit's issue, and the deletions
-a person ticks (.github/workflows/hygiene.yml, code-audit.yml, hygiene-delete.yml).
+"""The weekly hygiene run's branch survey, the branches it deletes by itself, its issues, the code
+audit's issue, and the deletions a person ticks (.github/workflows/hygiene.yml, code-audit.yml,
+hygiene-delete.yml).
 
-  survey                             every branch, its pull requests and what its bot name points at
-  report SURVEY                      the stale branches as checkboxes, for a person to tick
-  issue KIND TEMPLATE REPORT GUIDE   open the week's `files` issue or the `code` audit for the night
-                                     bot, or the week's `instructions` issue for Squishy, unless that
-                                     kind's last one is still open
+  survey                             every branch, its pull requests, what its bot name points at and
+                                     the workflow files it holds
+  prune SURVEY                       delete the branches SURVEY calls safe (`candidate`), mark them
+                                     deleted in SURVEY and print each with how to restore it (#6056)
+  report SURVEY                      what the run deleted, and the stale branches left as checkboxes,
+                                     for a person to tick
+  skills                             each skill's size, what loads it and its lines settled for
+                                     SETTLED_DAYS, read from git, as the `skills` issue's table
+  issue KIND TEMPLATE REPORT GUIDE   open the week's `files` issue for the night bot (hygiene.yml), the
+                                     `code` audit for the night bot (code-audit.yml), the week's
+                                     `instructions` issue for Squishy, or the week's `skills` issue
+                                     for a person, unless that kind's last one is open
   delete ISSUE                       delete the branches ticked in that issue, after surveying again
 
 A branch is safe to delete when nothing live uses it and deleting it loses nothing that cannot come
 back. Its last commit is at least STALE_DAYS old. It is not infrastructure. No open pull request has
 it as head, and the issue or pull request its bot name points at is closed. And either a closed or
 merged pull request had it as head (that page restores it), or the default branch holds every commit
-on it. Anything else that is stale is listed for a person. Standard library only; GitHub through the
-`gh` CLI, as `GH_TOKEN` and `REPO` say. `DRY_RUN=true` opens, deletes and edits nothing.
+on it. The weekly run deletes those by itself (`prune`): only those. Anything else that is stale has
+commits the default branch lacks and no pull request, so it cannot come back once deleted: it is
+listed for a person, and goes only when a person ticks it (`delete`), whatever its age. Standard
+library only; GitHub through the `gh` CLI, as `GH_TOKEN` and `REPO` say. `DRY_RUN=true` opens, deletes
+and edits nothing.
 """
 
 from __future__ import annotations
@@ -29,30 +40,46 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 STALE_DAYS = 14
-#: Branches no sweep touches, whatever their age: the deploy, the bots' state and the brag skill's
-#: launch videos (`_brag`, no pull request), each named with a leading `_` so GitHub lists them first
-#: (#3652).
+#: Branches no sweep touches, whatever their age: the deploy, the bots' state, the pipeline's figures
+#: (`_pipeline-data`, .github/ci/pipeline_data.py) and the brag skill's launch videos (`_brag`, no pull
+#: request), each named with a leading `_` so GitHub lists them first (#3652).
 KEEP = {"_production", "_staging", "_brag", "_bot-state", "_bot-journal", "_bot-usage", "_squishy-state",
-        "_squishy-journal"}
+        "_squishy-journal", "_pipeline-data"}
 #: What a bot's branch name points at (bot/README.md): its issue, or the pull request a cut-off
 #: revision left its work for.
 NAMED = re.compile(r"(?:bot|squishy)/(?:issue-(?P<issue>\d+)|old/issue-(?P<old>\d+)-.+"
                    r"|oneshot-(?P<oneshot>\d+)/.+|wip/(?P<pr>\d+))")
 TITLE = "Architecture: weekly hygiene"
-#: Each issue's title before its date: the two a week opens, so each cleanup is a pull request of its
-#: own (#888), and the code audit code-audit.yml opens every three days (#900, #2142).
+#: Each issue's title before its date: the three a week opens, so each cleanup is a pull request of its
+#: own (#888, #6044), and the code audit code-audit.yml opens every three days (#900, #2142).
 KINDS = {"files": f"{TITLE}, dead files and archives", "instructions": f"{TITLE}, agent instructions",
+         "skills": f"{TITLE}, skills",
          "code": "Patch: audit the codebase for dead code, duplicates and zombie routes"}
 #: A ticked checkbox in the branch section, its branch the first code span; a struck one no longer matches.
 TICKED = re.compile(r"^\s*- \[[xX]\] `([^`]+)`", re.M)
 LABELS = ("architecture", "difficulty:hard", "bot:build", "person merges")
 #: Each kind's labels: the night bot's queue (`bot:build`), but for the agent instructions, which go to
-#: Squishy (`squishy:build`), since it alone may change `.claude/skills/`; no other workflow queues
-#: for Squishy, which takes only what a person hands it (#3676).
+#: Squishy (`squishy:build`), the one issue a workflow hands it, since it otherwise takes only what a
+#: person hands it (#3676); and the skills, a person's from the start: `human` keeps every bot off them
+#: and no bot plans them (#6044). Squishy's config excepts `.claude/skills/` (#3676), but Claude Code's
+#: guard on `.claude/` refused that write the one time a bot's run tried it (#5782).
 KIND_LABELS = {"files": LABELS, "code": LABELS,
-               "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges")}
+               "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges"),
+               "skills": ("architecture", "difficulty:medium", "human")}
+#: Where the skills live, from the repository's root.
+SKILLS_DIR = ".claude/skills"
+#: A skill's line is settled once no commit has touched it for this many days (#6044).
+SETTLED_DAYS = 60
+#: How many of the files that cite a skill its row names; the rest are counted.
+CITERS_SHOWN = 4
 #: The issue body's limit is 65,536 characters; the report gives way first.
 REPORT_LIMIT = 30_000
+#: The most branches one run deletes by itself; the rest wait a week. Far above a week's stale
+#: branches (49 candidates on 2026-12-08, after months unpruned), so only a fault in the rule meets it.
+PRUNE_LIMIT = 100
+#: Where a branch's workflow files are: a workflow GitHub still lists with no file on the default
+#: branch may have its file on one (#6056).
+WORKFLOWS_DIR = ".github/workflows"
 
 QUERY = """
 query($owner: String!, $name: String!, $endCursor: String) {
@@ -61,14 +88,15 @@ query($owner: String!, $name: String!, $endCursor: String) {
       pageInfo { hasNextPage endCursor }
       nodes {
         name
-        target { ... on Commit { oid committedDate messageHeadline } }
+        target { ... on Commit { oid committedDate messageHeadline
+          file(path: "WORKFLOWS_DIR") { object { ... on Tree { entries { name } } } } } }
         associatedPullRequests(first: 10, states: [OPEN, CLOSED, MERGED]) {
           nodes { number state title }
         }
       }
     }
   }
-}"""
+}""".replace("WORKFLOWS_DIR", WORKFLOWS_DIR)
 
 
 def named(name: str) -> int | None:
@@ -102,8 +130,18 @@ def classify(branch: dict[str, Any], *, default: str, protected: set[str], now: 
     return "list", "no pull request, and commits the default branch does not have"
 
 
+def workflow_files(commit: dict[str, Any]) -> list[str]:
+    """The files under WORKFLOWS_DIR at a branch's tip, as the survey's query returns them."""
+    tree = ((commit.get("file") or {}).get("object") or {}).get("entries") or []
+    return sorted(entry["name"] for entry in tree)
+
+
 def gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
 def gh_json(*args: str) -> Any:
@@ -126,6 +164,7 @@ def survey(repo: str, now: datetime) -> dict[str, Any]:
             branches.append({"name": node["name"], "sha": commit.get("oid", ""),
                              "date": commit.get("committedDate", "1970-01-01T00:00:00Z"),
                              "headline": commit.get("messageHeadline", ""),
+                             "workflows": workflow_files(commit),
                              "prs": node["associatedPullRequests"]["nodes"]})
         if not refs["pageInfo"]["hasNextPage"]:
             break
@@ -161,27 +200,85 @@ def commit_cell(branch: dict[str, Any]) -> str:
     return f"{branch['date'][:10]} `{branch['sha'][:7]}` {headline}"
 
 
+def tally(data: dict[str, Any]) -> str:
+    """How many branches the survey kept and why, deleted, and left for a person: every branch that
+    remains is in one of these counts (#6056)."""
+    kept: dict[str, int] = {}
+    for b in data["branches"]:
+        if b["bucket"] == "keep":
+            kept[b["why"]] = kept.get(b["why"], 0) + 1
+    count = {bucket: sum(1 for b in data["branches"] if b["bucket"] == bucket)
+             for bucket in ("deleted", "candidate", "list")}
+    parts = [f"{n} kept for {why}" for why, n in sorted(kept.items(), key=lambda kv: -kv[1])]
+    parts += [f"{count['deleted']} deleted by this run", f"{count['candidate']} safe to delete and still here",
+              f"{count['list']} for a person to decide"]
+    return f"{len(data['branches'])} branches surveyed on {data['at'][:10]}: " + "; ".join(parts) + "."
+
+
+def restore_cell(branch: dict[str, Any]) -> str:
+    return f"`git push origin {branch['sha']}:refs/heads/{branch['name']}`"
+
+
 def report(data: dict[str, Any]) -> str:
-    """The branch section of the dead-files issue: suggestions for a person to tick, never the builder's."""
+    """The branch section of the dead-files issue: what the run deleted, and what is left for a person
+    to tick, never the builder's."""
+    deleted = [b for b in data["branches"] if b["bucket"] == "deleted"]
     safe = [b for b in data["branches"] if b["bucket"] == "candidate"]
     listed = [b for b in data["branches"] if b["bucket"] == "list"]
-    lines = [f"For a person, not the builder. {len(data['branches'])} branches surveyed on {data['at'][:10]}"
-             " by the rule in `.github/hygiene/branches.py`; nothing has been deleted. Tick the ones to remove,"
-             " then comment `/delete-branches`: `hygiene-delete.yml` surveys again, deletes each ticked branch"
-             " the rule does not keep, strikes it here and replies with its sha.", ""]
+    lines = [f"For a person, not the builder. {tally(data)} The rule is in `.github/hygiene/branches.py`: the run"
+             " deletes by itself only a branch whose pull request page restores it or whose every commit main"
+             " holds. To remove another, tick it, then comment `/delete-branches`: `hygiene-delete.yml` surveys"
+             " again, deletes each ticked branch the rule does not keep, strikes it here and replies with its"
+             " sha.", ""]
+    if deleted:
+        lines += [f"**Deleted by this run ({len(deleted)}).** Its pull request page restores it, or main holds"
+                  " every commit on it.", "", "| Branch | Last commit | Pull requests | Restore with |",
+                  "|---|---|---|---|"]
+        lines += [f"| `{b['name']}` | {commit_cell(b)} | {pr_cell(b)} | {restore_cell(b)} |" for b in deleted]
+        lines.append("")
     if safe:
-        lines += [f"**Safe to delete ({len(safe)}).** Its pull request page restores it, or main holds every"
-                  " commit on it.", ""]
-        lines += [f"- [ ] `{b['name']}` · {commit_cell(b)} · {pr_cell(b)}" for b in safe]
+        lines += [f"**Safe to delete, and still here ({len(safe)}).** The run did not delete these (a dry run,"
+                  " its limit for one week, or the reason beside each).", ""]
+        lines += [f"- [ ] `{b['name']}` · {commit_cell(b)} · {pr_cell(b)}"
+                  + (f" · {b['kept_because']}" if b.get("kept_because") else "") for b in safe]
         lines.append("")
     if listed:
-        lines += [f"**Have commits main lacks ({len(listed)}).** No pull request: tick one only once nobody"
-                  " wants its work.", ""]
+        lines += [f"**Have commits main lacks ({len(listed)}).** No pull request, so a deleted one cannot come"
+                  " back: the run never deletes these. Tick one only once nobody wants its work.", ""]
         lines += [f"- [ ] `{b['name']}` · {commit_cell(b)}" for b in listed]
     text = "\n".join(lines)
     if len(text) > REPORT_LIMIT:
         text = text[:REPORT_LIMIT] + "\n\n_The list was cut short; the run's survey artifact has all of it._"
     return text
+
+
+def prune(repo: str, data: dict[str, Any], *, dry_run: bool, run: Callable[..., str] = gh) -> str:
+    """Deletes the branches the survey calls `candidate`, and no other, at most PRUNE_LIMIT a run, and
+    marks each `deleted` in `data`. One that moved since the survey stays. A dry run deletes nothing."""
+    candidates = [b for b in data["branches"] if b["bucket"] == "candidate"]
+    if dry_run:
+        return f"A dry run: {len(candidates)} branches are safe to delete, and none was deleted."
+    deleted = []
+    for branch in candidates[:PRUNE_LIMIT]:
+        ref = f"repos/{repo}/git/refs/heads/{quote(branch['name'], safe='/')}"
+        try:
+            now_at = run("api", ref.replace("/git/refs/", "/git/ref/", 1), "--jq", ".object.sha").strip()
+            if now_at != branch["sha"]:
+                branch["kept_because"] = "it moved since the survey"
+                continue
+            run("api", "-X", "DELETE", ref)
+        except subprocess.CalledProcessError as exc:
+            branch["kept_because"] = (exc.stderr or "").strip()[:120] or "the API refused"
+            continue
+        branch["bucket"] = "deleted"
+        deleted.append(branch)
+    for branch in candidates[PRUNE_LIMIT:]:
+        branch["kept_because"] = f"over this run's limit of {PRUNE_LIMIT}"
+    lines = [f"Deleted {len(deleted)} of the {len(candidates)} branches that were safe to delete."]
+    if deleted:
+        lines += ["", "| Branch | Restore with |", "|---|---|"]
+        lines += [f"| `{b['name']}` | {restore_cell(b)} |" for b in deleted]
+    return "\n".join(lines)
 
 
 def to_delete(ticked: list[str], data: dict[str, Any]) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]:
@@ -191,6 +288,8 @@ def to_delete(ticked: list[str], data: dict[str, Any]) -> tuple[list[dict[str, A
     for name in dict.fromkeys(ticked):
         branch = found.get(name)
         if branch is None:
+            skipped.append((name, "it is already gone"))
+        elif branch["bucket"] == "deleted":
             skipped.append((name, "it is already gone"))
         elif branch["bucket"] == "keep":
             skipped.append((name, f"the rule keeps it now: {branch['why']}"))
@@ -225,7 +324,7 @@ def delete_ticked(repo: str, number: int, now: datetime, *, dry_run: bool) -> st
              f"{' (a dry run: nothing was deleted)' if dry_run else ''}."]
     if deleted:
         lines += ["", "| Branch | Restore with |", "|---|---|"]
-        lines += [f"| `{b['name']}` | `git push origin {b['sha']}:refs/heads/{b['name']}` |" for b in deleted]
+        lines += [f"| `{b['name']}` | {restore_cell(b)} |" for b in deleted]
     if skipped:
         lines += ["", "Kept:"] + [f"- `{name}`: {why}" for name, why in skipped]
     reply = "\n".join(lines) + "\n\n---\n_Posted by `.github/workflows/hygiene-delete.yml`._"
@@ -247,6 +346,7 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     if still_open:
         return f"#{still_open[0]['number']} is still open, so no new {kind} issue this time"
     body = (template.replace("<!-- run -->", run_url).replace("<!-- branches -->", report)
+            .replace("<!-- skills -->", report)
             .replace("<!-- guidance -->", guidance.strip() or "_The guidance step gave nothing this week._"))
     title = f"{prefix}, {today}"
     if dry_run:
@@ -255,6 +355,73 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     for label in KIND_LABELS[kind]:
         args += ["--label", label]
     return f"opened {gh(*args).strip()}"
+
+
+def description(skill_md: str) -> str:
+    """A SKILL.md's frontmatter `description`, folded onto one line: the words that load the skill."""
+    lines = skill_md.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return ""
+    out: list[str] = []
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if out and line[:1] in (" ", "\t"):
+            out.append(line.strip())
+        elif out:
+            break
+        elif line.startswith("description:"):
+            first = line.removeprefix("description:").strip()
+            out.append("" if first in (">", "|", ">-", "|-") else first)
+    return " ".join(w for w in out if w).strip().strip('"')
+
+
+def measure_skills(now: datetime, run: Callable[..., str] = git) -> list[dict[str, Any]]:
+    """Each skill under SKILLS_DIR at HEAD: its files' bytes and lines, its description, the files
+    outside it that cite it, and how many of its lines no commit has touched for SETTLED_DAYS."""
+    cutoff = (now - timedelta(days=SETTLED_DAYS)).timestamp()
+    files: dict[str, list[str]] = {}
+    for path in run("ls-tree", "-r", "--name-only", "HEAD", "--", f"{SKILLS_DIR}/").split():
+        name = path.removeprefix(f"{SKILLS_DIR}/").split("/")[0]
+        files.setdefault(name, []).append(path)
+    skills = []
+    for name, paths in sorted(files.items()):
+        if f"{SKILLS_DIR}/{name}/SKILL.md" not in paths:
+            continue
+        size = lines = settled = 0
+        for path in paths:
+            text = run("show", f"HEAD:{path}")
+            size += len(text.encode("utf-8"))
+            lines += len(text.splitlines())
+            times = re.findall(r"^committer-time (\d+)$", run("blame", "--line-porcelain", "HEAD", "--", path),
+                               re.M)
+            settled += sum(1 for t in times if int(t) <= cutoff)
+        try:
+            cited = run("grep", "-l", "-F", f"skills/{name}", "HEAD").split()
+        except subprocess.CalledProcessError:
+            cited = []
+        citers = sorted(c.removeprefix("HEAD:") for c in cited
+                        if not c.removeprefix("HEAD:").startswith(f"{SKILLS_DIR}/{name}/"))
+        skills.append({"name": name, "files": len(paths), "bytes": size, "lines": lines, "settled": settled,
+                       "description": description(run("show", f"HEAD:{SKILLS_DIR}/{name}/SKILL.md")),
+                       "citers": citers})
+    return skills
+
+
+def skills_report(skills: list[dict[str, Any]]) -> str:
+    """The skills issue's table: what a person needs to judge each skill (#6044)."""
+    if not skills:
+        return f"No skill is under `{SKILLS_DIR}/`."
+    lines = [f"| Skill | Files | Bytes | Lines | Unchanged {SETTLED_DAYS} days | Cited by | Loaded when |",
+             "|---|---|---|---|---|---|---|"]
+    for s in skills:
+        shown = ", ".join(f"`{c}`" for c in s["citers"][:CITERS_SHOWN])
+        more = len(s["citers"]) - CITERS_SHOWN
+        cited = (f"{shown} and {more} more" if more > 0 else shown) or "nothing"
+        when = s["description"].replace("|", "\\|") or "_no description_"
+        lines.append(f"| `{s['name']}` | {s['files']} | {s['bytes']:,} | {s['lines']:,} | "
+                     f"{s['settled']:,} of {s['lines']:,} | {cited} | {when} |")
+    return "\n".join(lines)
 
 
 def read(path: str) -> str:
@@ -271,6 +438,13 @@ def main(argv: list[str]) -> int:
     command, *rest = argv
     if command == "survey":
         print(json.dumps(survey(repo, datetime.now(timezone.utc)), indent=1))
+    elif command == "skills":
+        print(skills_report(measure_skills(datetime.now(timezone.utc))))
+    elif command == "prune":
+        data = json.loads(read(rest[0]))
+        print(prune(repo, data, dry_run=dry_run))
+        with open(rest[0], "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
     elif command == "report":
         print(report(json.loads(read(rest[0]))))
     elif command == "issue":

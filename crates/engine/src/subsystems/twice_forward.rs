@@ -7,7 +7,8 @@
 //! R99) and only the predicate runs face-down (R33). Plays (`cardPlayed`, §10.5 step 4), as a cast resolves
 //! first (R70).
 //!
-//! maxi-tail: a predicate writing its own counter; upgrade: a watch-without-firing trigger kind in traps.rs.
+//! A predicate writing its own counter is the shortcut here; a watch-without-firing trigger kind in traps.rs
+//! would replace it.
 
 use std::sync::Arc;
 

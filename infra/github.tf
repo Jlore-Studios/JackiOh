@@ -48,10 +48,20 @@ import {
 # on average and 11 in their busiest hours. It runs ci.yml's `merge_group` there, waits for the same
 # five checks the protection above requires, and takes out any whose own build fails, rebuilding
 # those behind it without it. `ALLGREEN`: every commit it lands passed CI as it lands, which promote-production.yml
-# relies on when it picks a commit of `main`. The timeout is past CI's worst wait for runners
-# (90 minutes on 2026-10-29, nearly all of it queued): at the default 60 the queue would take a
-# green pull request out for the runners' slowness. Squash, as every bot and lane merges. The
-# repository had no such ruleset, so the first apply creates it: no import block.
+# relies on when it picks a commit of `main`. With squash merges and a least group of one
+# (`min_entries_to_merge`), each commit on `main` is one a build passed by itself, which is what lets
+# `main`'s push run trust that build's scope (#3564); and while the least is one, the five-minute
+# wait for a larger group (`min_entries_to_merge_wait_minutes`) never applies. The check timeout is
+# 90 minutes (#6042): it was 240, set past CI's worst wait for runners (90 minutes on 2026-10-29,
+# nearly all of it queued), and a build whose run hung, as runs did on 2026-12-07, then held its
+# entry and every entry behind it for four hours. No green build took 40 minutes in the fourteen days
+# to 2026-12-08 (the longest 39.8), and a queue build never waits at the runner gate; at the default
+# 60 the queue would still take a green pull request out on a slow day. The harness's look at a build
+# that ended reads this number too (`events.EvacEndedWithin`, held to it by
+# bot/go/tests/queue_ruleset_test.go). Three builds at once stays until a queue build is cheaper
+# (#6040) and a week of runs is in: on 2026-12-08, 40 of the 93 builds thrown away were restarts
+# behind an entry that left, which more builds at once would multiply. Squash, as every bot and lane
+# merges. The repository had no such ruleset, so the first apply creates it: no import block.
 resource "github_repository_ruleset" "main_merge_queue" {
   name        = "main-merge-queue"
   repository  = "JackiOh"
@@ -73,7 +83,7 @@ resource "github_repository_ruleset" "main_merge_queue" {
       min_entries_to_merge              = 1
       max_entries_to_merge              = 5
       min_entries_to_merge_wait_minutes = 5
-      check_response_timeout_minutes    = 240
+      check_response_timeout_minutes    = 90
     }
   }
 }
@@ -176,10 +186,10 @@ import {
 # before), shared with the bots' runs, and takes queued jobs in the order they came with no priority
 # of any kind, so a pull request's CI, `main`'s and the super run wait in this environment, holding
 # no runner, until the night bot's account, its one required reviewer, approves them, which the
-# status loop does once they have a slot: only six CI and CD runs go at once, counted in runs, the
-# merge queue's builds and the deploys first (they never wait), then staging's and production's
-# checks, then `main`'s CI, then pull requests'. ci.yml's `changes` job and super.yml's first jobs
-# name it through the variable below; with the variable gone, nothing waits.
+# status loop does once the gate's budget has room: the CI and CD runs going hold at most 45 jobs,
+# counted in jobs (#6038), the merge queue's builds and the deploys first (they never wait), then
+# staging's and production's checks, then `main`'s CI, then pull requests'. ci.yml's `gate` job and
+# super.yml's first jobs name it through the variable below; with the variable gone, nothing waits.
 #
 # The bot approves runs it started itself, so self-review stays allowed. An admin may bypass the
 # rule, approving a waiting run by hand, and deleting `ci_gate_environment` turns the gate off for
@@ -202,4 +212,35 @@ resource "github_actions_variable" "ci_gate_environment" {
   repository    = "JackiOh"
   variable_name = "CI_GATE_ENVIRONMENT"
   value         = github_repository_environment.ci_runners.environment
+}
+
+# The two owners (#6036, README "The two owners"): what this repository owns, so a fork, a mirror or a
+# moved copy can turn all of it off. PIPELINE_OWNER guards what deploys or promotes (the deploys, the
+# promotions, the daily run on staging, the hosts' alerts); RELEASE_LINE_OWNER guards what writes the
+# release line: `main`, its issues and the bots (the patch ship, the releases, the spec fold, the win
+# rates, the gathers, the sweep, the bots' and the hygiene workflows). Every job of those workflows
+# opens with an `if:` on its variable (bot/go/tests/pipeline_owner_test.go holds them to it, and has the
+# two lists). A guard runs its job unless its variable reads `false`, so these two only make explicit
+# what an unset variable does; every other copy sets each to `false` by hand. Moving one is setting it to
+# `false` here and to `true` there, in that order.
+resource "github_actions_variable" "pipeline_owner" {
+  repository    = "JackiOh"
+  variable_name = "PIPELINE_OWNER"
+  value         = "true"
+}
+
+resource "github_actions_variable" "release_line_owner" {
+  repository    = "JackiOh"
+  variable_name = "RELEASE_LINE_OWNER"
+  value         = "true"
+}
+
+# Who an issue a workflow opens for a person is assigned to as it opens (#6078): the logins, commas
+# between them, so none is written into a workflow (bot/go/tests/human_alert_test.go holds the
+# workflows to it). Unset, such an issue opens assigned to nobody and its run warns. The same people
+# as .harness/config.json's decision_assignees, whom the bots ask.
+resource "github_actions_variable" "human_alert_assignees" {
+  repository    = "JackiOh"
+  variable_name = "HUMAN_ALERT_ASSIGNEES"
+  value         = "jgoetzmann,MaxGoetzmann"
 }

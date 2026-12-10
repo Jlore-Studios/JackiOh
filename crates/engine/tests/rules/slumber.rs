@@ -586,6 +586,72 @@ mod r1839002_awakening_by_its_own_activate_and_the_awaken_verb {
     }
 }
 
+/// R5984000: an awakening card's exertion is fresh, as an entering card's is: whatever it spent before it
+/// went Dormant does not carry over, whichever way it wakes.
+mod r5984000_an_awakening_card_has_a_fresh_exertion {
+    use super::*;
+    use jackioh_engine::state::Exertion;
+
+    const SPENT: Exertion = Exertion {
+        attacked: true,
+        switched: true,
+        attacks: Some(1),
+    };
+
+    #[test]
+    fn r5984000_the_awaken_verb_clears_a_spent_exertion() {
+        let mut s = board(
+            "p1",
+            json!([rouse.id, plain.id]),
+            json!([{ "def": imprisoned.id, "lane": 1, "slumber": { "turns": 2 } }, { "def": plain.id, "lane": 2 }]),
+            json!([plain.id]),
+            json!([]),
+        );
+        let dormant = id_at(&s, P1, 1);
+        s.card_mut(dormant.as_str()).exertion = SPENT;
+        s.play(rouse.id.as_str(), json!({}));
+        assert_eq!(awakened_ids(s.last_events()), vec![dormant.clone()]);
+        assert_eq!(
+            s.card(dormant.as_str()).exertion,
+            Exertion::default(),
+            "nothing spent before it slept carries over"
+        );
+        assert_eq!(
+            s.card(dormant.as_str()).summoned_turn,
+            Some(s.state().turn),
+            "and it entered this turn (R2259000)"
+        );
+    }
+
+    #[test]
+    fn r5984000_a_backrow_card_awakening_at_its_turn_start_has_a_fresh_exertion() {
+        register_slumber_fixtures();
+        let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
+        let mut s = scenario(json!({
+            "seed": "r5984000",
+            "active": "p2",
+            "p1": {
+                "backrow": [{ "def": lamp.id, "lane": 1, "slumber": { "turns": 1 } }],
+                "library": library,
+            },
+            "p2": { "library": library },
+        }));
+        let sleeper = s
+            .backrow(P1, 1)
+            .unwrap_or_else(|| panic!("p1's lamp in backrow lane 1"))
+            .id;
+        assert_eq!(slumber_of(&s, &sleeper), dormant_for(1));
+        // The turn-start reset passes a backrow card that is no standing Unit (§4.1, R1081000), so only its
+        // awakening can clear what it spent.
+        s.card_mut(sleeper.as_str()).exertion = SPENT;
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+        assert_eq!(awakened_ids(s.last_events()), vec![sleeper.clone()]);
+        assert_eq!(slumber_of(&s, &sleeper), None);
+        assert_eq!(s.card(sleeper.as_str()).exertion, Exertion::default());
+    }
+}
+
 mod r1839003_a_stack_card_onto_a_dormant_one {
     use super::*;
 
@@ -931,5 +997,47 @@ mod r3556000_a_dormant_field_spell {
         }
         assert_eq!(attack_of(&s, P1, 1), 3, "its aura is off");
         assert_eq!(attack_of(&s, P2, 1), 3, "its aura is off");
+    }
+}
+
+mod r6202000_a_dormant_cards_freeze_waits_for_it_to_wake {
+    use super::*;
+
+    fn thaws_of(s: &Scenario, id: &str) -> usize {
+        s.events()
+            .iter()
+            .filter(|event| {
+                matches!(event, GameEvent::Marked { instance_id, mark, added: false, .. }
+                    if instance_id == id && mark == FROZEN_MARK.mark)
+            })
+            .count()
+    }
+
+    /// Handicapped seed 2701 (#6202): a Unit frozen before it fell Dormant, buried under a Stack pile.
+    #[test]
+    fn r6202000_no_cleanup_thaws_a_dormant_card_beneath_a_stack_pile_or_on_top() {
+        let mut s = board(
+            "p1",
+            json!([stacker.id, plain.id]),
+            json!([
+                { "def": imprisoned.id, "lane": 1, "slumber": { "turns": 2 } },
+                { "def": imprisoned.id, "lane": 2, "slumber": { "turns": 2 } },
+            ]),
+            json!([plain.id]),
+            json!([]),
+        );
+        let buried = id_at(&s, P1, 1);
+        let top = id_at(&s, P1, 2);
+        let due = s.state().turn;
+        s.card_mut(buried.as_str()).frozen = Some(due);
+        s.card_mut(top.as_str()).frozen = Some(due);
+        s.play(stacker.id.as_str(), json!({ "zone": 1 }));
+        assert_eq!(s.card(id_at(&s, P1, 1)).def_id, stacker.id);
+        s.end_turn();
+        for id in [&buried, &top] {
+            assert_eq!(slumber_of(&s, id), dormant_for(2), "{id} sleeps on");
+            assert_eq!(s.card(id.as_str()).frozen, Some(due), "{id}: its freeze waits");
+            assert_eq!(thaws_of(&s, id), 0, "{id}: no thaw names it");
+        }
     }
 }

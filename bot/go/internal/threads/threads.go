@@ -17,6 +17,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/issueplan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -145,6 +146,42 @@ func IssueThread(gh gh.Client, trust *trust.Trust, number int, botLogin string) 
 	}
 	return prompts.Data(clip(strings.Join(parts, "\n")), fmt.Sprintf("Issue #%d", number))
 }
+
+// Who a thread is read by, which decides how much of the issue's plan it carries (#6046). The plan
+// is the **Plan** section of the description `IssueThread` quotes whole, and a run assembles its
+// thread once, before its calls are known; so each prompt's call site in `work` passes what it holds
+// through `For`, the one place the slice is cut.
+const (
+	// Whole: a planner, a builder and a fix pass read the description as it stands.
+	Whole = ""
+	// Reviewer: a review and an after-merge spot-check read what the change answers to
+	// (`ReviewSections`), not how its builder was told to go about it.
+	Reviewer = "review"
+	// Conflict: a revision that resolves a conflict with `main` reads none of the plan: it merges two
+	// changes that are both written, and builds nothing from a plan.
+	Conflict = "conflict"
+)
+
+// ReviewSections is what a `Reviewer` gets of a plan: its Goal, Decisions, Files to touch and
+// Acceptance, and from a plan under the template before #6046 its Risks and Tests, which held what
+// Decisions and Acceptance hold now. Never its Steps, its checklist or its open questions.
+var ReviewSections = []string{issueplan.Goal, issueplan.Decisions, issueplan.Risks, issueplan.Files,
+	issueplan.Acceptance, issueplan.Tests}
+
+// For is `thread` (an `IssueThread`, or a text that holds one) as `reader` gets it. A thread with no
+// whole Plan section in it comes back as it is.
+func For(reader string, thread string) string {
+	switch reader {
+	case Reviewer:
+		return issueplan.Narrowed(thread, ReviewSections...)
+	case Conflict:
+		return issueplan.Dropped(thread)
+	}
+	return thread
+}
+
+// PlanIn is the plan an assembled `thread` carries in its issue's description, or "".
+func PlanIn(thread string) string { return issueplan.In(thread) }
 
 func LinkedIssue(pull *pyjson.Object) *int {
 	if n, ok := closes(py.OrStr(pull.Get("body"), "")); ok {

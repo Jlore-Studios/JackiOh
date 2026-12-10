@@ -29,6 +29,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { dailyWaitingOf } from "../daily/order.ts";
 import { tabIdle } from "../game/idle.ts";
 import { pollWhileVisible, quietWhileAway } from "../game/net.ts";
+import { noteWrite } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
 import type { FeedNotification } from "../net/notifications.ts";
 import { getSocial, type Challenge, type PlayerRef, type SocialRead } from "../net/social.ts";
@@ -189,6 +190,12 @@ function onLive(live: boolean): void {
 
 function onPush(push: SocialPush): void {
   if (readSession() === null) return;
+  // R6015000: every frame but `social` says the server changed something and carries none of it, or one row of
+  // it, so its listeners read. A read already out may have been answered before the change, and a read asked
+  // now must not wait on that one's answer (R3206000's sharing): the frame moves the write count first. A
+  // `social` frame is the whole answer it stands for, and one comes as every socket opens, beside the page's
+  // first reads, which it would keep from being kept.
+  if (push.kind !== "social") noteWrite();
   switch (push.kind) {
     case "social":
       applySocial(push.read);

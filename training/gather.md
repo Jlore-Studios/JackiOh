@@ -14,8 +14,8 @@ On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays
 `stats --series gather` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
 `true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that `timeout` stops at
-the deadline, and writes its games 250 to a file (`GATHER_FILE_GAMES`), each file as soon as all its
-games have finished, kept as the run's artifact. It files nothing itself. Once a day
+the deadline, and writes its games 50 to a file (`GATHER_FILE_GAMES`; 250 until R6019000), each file as soon as all its
+games have finished, kept as the run's artifact. The tool lists each game as it finishes (`--played`), so each part's summary says the games it played, kept and lost to the deadline: a finished game whose file's other games had not all finished is in no file (R6019000). It files nothing itself. Once a day
 `gather-production.yml` joins the files of each UTC day that is over (a run belongs to the day it
 started on, and a day waits until every run that started on it has ended) and files each version's
 games as totals only into both databases, one `stats-import --totals-only --batch-name
@@ -45,7 +45,9 @@ which #4701 removed).
 
 ## What it never does
 
-1. It changes no file in the repository, commits nothing, pushes nothing and opens no pull request.
+1. It changes no file on `main` or on any branch a build reads, and opens no pull request. Its one
+   commit a run, and the filing's, is a line a part or a batch appended to the gather ledger on the
+   data branch `_pipeline-data` (R6020000), by the workflow's own token.
 2. Nothing reads its records back into the AI, the gate or the shadow ban. The gate plays its own
    seeds (`<lane>:<tree>:<k>`) and every sweep its own; this lane's numbers inform a person, and no
    loop closes on them.
@@ -62,5 +64,9 @@ which #4701 removed).
   once a day, a day and a version to a batch (R5363000).
 - Each file's records, a `GameRecord` per line, kept as the run's artifact `gather-<run>-<part>`
   for `GATHER_RETENTION_DAYS`.
+- The gather ledger, `gather/<YYYY-MM>.jsonl` on the data branch `_pipeline-data`: a line for each part
+  a run played (its games played, kept and discarded at the deadline) and for each batch a filing
+  folded into a database (R6020000). The filing files no day while a part the ledger says kept games
+  is not among the artifacts.
 
-`training/README.md` (The gather lane) says how to read them.
+`training/README.md` (The gather lane, The gather ledger) says how to read them.

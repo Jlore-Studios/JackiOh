@@ -1453,8 +1453,8 @@ function PromptModal(props: {
 
   // R514: a click on a zone of the board a `cell` prompt offers, or Enter or Space on it, picks that
   // cell (#2757: or a lane pick's lane, from any of its four zones). The board's own handler builds nothing from a zone while a prompt is open, so this is the
-  // one answer. maxi-tail: document listeners for the one board-answered prompt kind; move them into
-  // `onClickTarget` (actions.ts) if target prompts are ever answered on the board too.
+  // one answer. These are document listeners, enough for the one prompt kind the board answers; move
+  // them into `onClickTarget` (actions.ts) if target prompts are ever answered on the board too.
   // R4781000: a `target` prompt answers on the board through `Game`'s handler above instead: a lit
   // card's own click stops at the card (`Card.tsx` `fire`), so a bubble listener never sees the main
   // case, and a zone click reaches both this listener and that handler, which would toggle twice.

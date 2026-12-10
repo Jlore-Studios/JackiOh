@@ -1047,8 +1047,8 @@ snapshot's with its `loaded_at`), `last` (the value it replaced) and `refreshing
 `started_at` and `last_ms`; and, read with them, now.
 
 **What moves it:** a read through `kept_snapshot` (the routes `GET /api/stats/cards`, `/games`, `/cards/:id`,
-`/versions` and `/hall-of-fame`, and `win_rate_snapshot`, which a match start and the bot pool's boot refresh read,
-R3049000, R3049002): `totals_cell` makes the cells again once the kept cell's snapshot is `CARD_STATS_CACHE_TTL_SECONDS`
+`/versions` and `/hall-of-fame`; a match start and the bot pool's refresh read the kept win-rate row instead and
+never move it, R6004000, R6004001): `totals_cell` makes the cells again once the kept cell's snapshot is `CARD_STATS_CACHE_TTL_SECONDS`
 past its `loaded_at`, never while that cell is empty, letting go the snapshot past its time and a filled `folded` cell
 beside it, and keeping a folding load under way (since #5399, as the kept cell when the read folds); a filled cell is cut from; else a figure `held` finds is answered at once while `refresh` starts the load;
 else `kept_value` waits on the load, which every read that misses joins. A figure's own cell (`kept_cell`, at the

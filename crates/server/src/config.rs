@@ -1036,6 +1036,9 @@ pub use jackioh_shared::config::BOT_PROMOTION_DEVIATION_BOOST;
 
 /// R1454: how often the server sizes the pool again (and once as it boots).
 pub const BOT_POOL_REFRESH_INTERVAL_SECONDS: i64 = 3600;
+
+/// R6004000: how often the pool looks for the kept win-rate table while bots it dealt lean on none.
+pub const BOT_POOL_WIN_RATES_RETRY_SECONDS: i64 = 300;
 /// R1555000: the rated wins a grinder needs while grinding to step up one strength.
 pub const BOT_GRIND_STEP_GAMES: i32 = 10;
 /// R1555000: the most matches between two bots that are live at once.

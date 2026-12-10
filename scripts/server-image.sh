@@ -23,6 +23,11 @@
 #      `db (deploy image)` builds from the same Dockerfile and context as wrangler does
 #      (crates/server/tests/deploy/rehearse.sh reads both from wrangler.jsonc), kept one day. Its
 #      inputs are HEAD's: staging deploys that commit, and production holds nothing main does not.
+#      When that run has not passed yet, or kept none, the `deploy-image` of the commit's merge-queue
+#      build, when that build made one (#6039): the queue builds the very commit it lands, so the
+#      image is the same one, and staging may take a commit on its queue build before main's push run
+#      of it ends. This script does not wait for the push run's image: a commit whose queue build
+#      skipped the rehearsal (nothing it tests changed) falls through to step 3, the layer cache.
 #   3. Otherwise a build, with buildx reading IMAGE_CACHE_FROM (`--cache-from` specs separated by
 #      spaces: CI's GitHub Actions layer cache) when it is set, or plain `docker build`.
 #
@@ -124,19 +129,35 @@ tags() {
     });' "$1"
 }
 
-# CI's image of IMAGE_COMMIT, loaded and tagged $1, or nothing (and a notice) when there is none.
+# The newest passing CI run of IMAGE_COMMIT for the event $1 (`push`, to main, or `merge_group`), or nothing.
+ci_run() {
+  local on=()
+  [ "$1" != push ] || on=(--branch main)
+  gh run list --workflow ci.yml ${on[@]+"${on[@]}"} --event "$1" --status success --commit "$IMAGE_COMMIT" \
+    --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true
+}
+
+# CI's image of IMAGE_COMMIT, loaded and tagged $1, or nothing (and a notice) when there is none: the
+# push-to-main run's, else the merge-queue build's of the same commit (#6039).
 from_ci() {
-  local run dir loaded
+  local run dir loaded event found=""
   [ -n "${IMAGE_COMMIT:-}" ] || return 1
-  run=$(gh run list --workflow ci.yml --branch main --event push --status success --commit "$IMAGE_COMMIT" \
-    --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
-  if [ -z "$run" ]; then
-    echo "::notice::server-image: no passing push-to-main CI run of ${IMAGE_COMMIT:0:12}, so the image is built"
-    return 1
-  fi
   dir=$(mktemp -d)
-  if ! gh run download "$run" -n deploy-image -D "$dir" >/dev/null 2>&1 || [ ! -f "$dir/deploy-image.tar" ]; then
-    echo "::notice::server-image: CI run $run kept no deploy-image (expired after a day, or the rehearsal did not run), so the image is built"
+  for event in push merge_group; do
+    run=$(ci_run "$event")
+    [ -n "$run" ] || continue
+    found="$found $run"
+    if gh run download "$run" -n deploy-image -D "$dir" >/dev/null 2>&1 && [ -f "$dir/deploy-image.tar" ]; then
+      break
+    fi
+    run=
+  done
+  if [ -z "$run" ]; then
+    if [ -z "$found" ]; then
+      echo "::notice::server-image: no passing push-to-main CI run of ${IMAGE_COMMIT:0:12} and no passing merge-queue build of it, so the image is built"
+    else
+      echo "::notice::server-image: CI run$found kept no deploy-image (expired after a day, or the rehearsal did not run), so the image is built"
+    fi
     rm -rf "$dir"
     return 1
   fi

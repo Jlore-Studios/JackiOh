@@ -410,6 +410,7 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:build` | an issue waiting for a free subscription |
 | `bot:needs-plan` | beside `bot:build`: waits for a plan it may build from (medium or strong for a medium or unrated item, strong for hard), written into its description; the planner rates an unrated item |
 | `bot:planned` | its description holds a plan; stays after it leaves the queue |
+| `bot:plan-first` | a person reads its plan before it is built ([The plan](#the-plan)): it is planned in a run that stops at the plan, and not built until the label comes off |
 | `bot:fullsend` | beside `bot:build`: build it as [fullsend](#fullsend); counts as `difficulty:hard` |
 | `bot:tree` | a fullsend parent whose parts are open or sent back; when all close, the sweep queues its reconcile |
 | `bot:revise` | a pull request waiting for a revision |
@@ -456,8 +457,9 @@ Rerun: `gh workflow run triage.yml -f number=<n>`.
 - **The sweep** types open issues triage never saw, the bot's own among them.
 - **A failure** skips quietly, with no comment.
 
-**Locked conversations.** `lock-conversations.yml` locks issues and pull requests as they open,
-and hourly the rest, so only collaborators (the people and both bots) comment. Threads
+**Locked conversations.** `lock-conversations.yml` locks issues and pull requests as they open (a
+fork's pull request, which its read-only token cannot lock, waits for the sweep), and hourly the
+rest, so only collaborators (the people and both bots) comment. Threads
 `github-actions[bot]` opened stay unlocked; `patches ship` unlocks, comments "Shipped as" and
 relocks (`titles.RetitleShipped`).
 
@@ -600,8 +602,9 @@ subscription alone for 50 minutes, then 2 hours, then 8 hours for each further f
 the first (`providers.InfraAskAfter`) the bot opens an issue labelled `night bot` and `human` asking
 a person to renew the login or switch it off, and closes it once a model call there gets through. A
 `bot-night` run that ends red opens "Night bot: a bot-night run broke"
-([`bot-broke.yml`](../.github/workflows/bot-broke.yml)), and each further red run comments on it. A
-failure not the subscription's own (an install red on untouched `main`, a refused push, a full disk)
+([`bot-broke.yml`](../.github/workflows/bot-broke.yml)), and each further red run comments on it.
+Hourly the same workflow opens one issue, "Workflows GitHub could not start" (`human`,
+`priority:high`), for runs of any workflow that ended as a startup failure (#6029). A failure not the subscription's own (an install red on untouched `main`, a refused push, a full disk)
 waits 50 minutes without lengthening the streak. On the machine a job does no work under 3 GB free;
 while the disk is 80% full or under 3 GB free, the bot keeps an issue open labelled `night bot` and
 `human`, closed at 70% ([`go/internal/disk/`](go/internal/disk/), [`archive/aws-machine/`](archive/aws-machine/README.md),
@@ -665,11 +668,8 @@ usage order back on its own.
   runs take none of a subscription's own lanes (with `plan_lanes` 0 a builder plans in its own run).
   The planning lane takes fullsend parts first, ahead of every build. A medium planner that rates
   the item hard sends it back to the Needs plan stage. A capped subscription counts its planning
-  runs against its own lanes. The planner reads the task and the code, writes nothing but its draft
-  ([handing work over](#handing-work-over)), and leaves a builder no gap to fill
-  (`bot/prompts/plan.md`): the **Files to touch** table, which the harness reads, the steps, the
-  tests and commands, and a checklist for done, in under 2,500 words (`issueplan.PlanWords`; the
-  harness keeps the first 30,000 characters, `PlanChars`). The plan goes into the issue's
+  runs against its own lanes. The planner reads the task and the code, rates the item, and writes
+  nothing but its draft, which is the plan ([The plan](#the-plan)). The plan goes into the issue's
   description, in a **Plan** section (`go/internal/issueplan/`), which a person may correct before
   the build. A person can also write the plan between `<!-- jackioh-bot:plan -->` and `<!--
   /jackioh-bot:plan -->`; with no planning run on record it counts as a strong plan
@@ -687,9 +687,10 @@ usage order back on its own.
   run. A fix pass runs at `fix_effort`.
 - **Conflicts the harness resolves itself.** Before any builder sees a merge of `main`, the work job
   settles what it can mechanically ([`go/internal/resolve/`](go/internal/resolve/)). First
-  **Mergiraf**, a syntax-aware merge driver, merges the TypeScript, TSX, JavaScript, JSON and YAML
-  files the root `.gitattributes` gives it (`merge=mergiraf`; lockfiles and generated files keep
-  git's merge): when a test-merge shows such a file would conflict, the work job registers the
+  **Mergiraf**, a syntax-aware merge driver, merges the Rust, Markdown, TypeScript, TSX, JavaScript,
+  JSON and YAML files the root `.gitattributes` gives it (`merge=mergiraf`; lockfiles and generated
+  files keep git's merge), and a Rust file it merged then goes through `rustfmt` (`resolve.Format`,
+  #6050), since Mergiraf does not keep the layout of what it merged: when a test-merge shows such a file would conflict, the work job registers the
   pinned release in that worktree's config (from PATH at that version, else the user's cache, else
   built from crates.io with its checksum checked; `resolve.MergirafVersion`, `MergirafSHA256`); a
   failure is logged and the merge is git's own. GitHub's runners restore it from `bot-cache.yml`'s
@@ -731,6 +732,56 @@ usage order back on its own.
   merge owner as owner (`events.fixCI`). An [after-merge spot-check](#the-after-merge-spot-check)
   goes after every other review run.
 
+### The plan
+
+A plan is a delta to its issue (#6046, `bot/prompts/plan.md`): the issue is the specification, and
+the plan holds what a careful builder still needs beside it. Five sections, each left out when it
+has nothing: **Goal** (only where the plan corrects or narrows the issue), **Decisions** (what a
+builder could get wrong, each with its reason), **Files to touch** (the table the harness reads,
+`issueplan.FilesToTouch`), **Acceptance** (each test by name, file and command) and **Open
+questions**, with a first line `**Human required:**` when only a person can do it. No steps, no
+checklist for done and no code beyond a signature: the builder compiles and runs the tests, and the
+planner cannot. It aims at about 600 words for a medium item and 1,200 for a hard one
+(`issueplan.PlanWords`, a target the prompt states; the harness cuts only at 30,000 characters,
+`PlanChars`). A plan written under the older template (Steps, Tests, Done when, Risks) reads as
+before.
+
+- **One write.** The planner's draft, the ignored `.bot-plan.md`, is the plan: the harness reads
+  it when the call stops (`work.Worker.planning`), and the planner's final message is one line,
+  its rating. A final message that is itself a plan (its sections, or any text with no draft
+  beside it) still counts as one.
+- **The rating first** (#6087). The prompt asks for the rating before the plan. A planner whose
+  seat may not plan a hard item (`config.PlanFloor`) is told to stop at the rating when it rates
+  the item hard: its run ends `planned` with a rating and no plan (`rated_only`), nothing is
+  written into the description, and the item waits, `bot:needs-plan`, for a strong model. A
+  planner that wrote a plan all the same keeps it, as before, and the planner after it is handed
+  that plan as its draft to correct (`work.Worker.earlierPlan`, "An earlier plan"), not to write
+  again.
+- **What later passes read.** The builder and its fix passes get the plan whole. A review and the
+  after-merge spot-check get its Goal, Decisions, Files to touch and Acceptance (an older plan's
+  Risks and Tests with them), and a conflict revision gets the issue without its plan. The cut is
+  made in one place, `threads.For`, on the thread a run assembled once.
+- **One run plans and builds** (`plan_and_build` in `config.json`, off). With it on, an item that
+  would be planned in a lane of its planner's own subscription, its build next there on the same
+  model, is claimed as one build that plans first (`plan.planAndBuild`): the planner writes the
+  card and stops, the harness reads it as after any planning call and keeps it for the
+  description, and the planner's own session goes on to build (`work.Worker.chainFrom`, `claude
+  --resume`), told to build and not handed the task or the checks again. A CLI that cannot go on
+  in that session builds in a fresh one from the whole prompt, in the same run; only Claude's
+  resumes. The run still stops at its plan when the planner rates the item above its seat, when
+  the plan lists only forbidden paths or opens with `**Human required:**`, and for an item that
+  carries `bot:plan-first`. The plan reaches the description when the run delivers; a run cut off
+  before that keeps it in its result and its notes.
+- **`bot:plan-first`**: a person reads the plan before it is built. Such an item is planned in a
+  run that stops at the plan, never in one that goes on to build, no lane is kept for its build,
+  and nothing builds it while the label is on (`queue.ReadsFirst`). Take the label off to have it
+  built.
+- **A plan call's own limit** (#6086). `call_timeout_minutes` is one number, the limit of every
+  model call, or a number per call beside a `default` (`config.CallLimitKeys`: the roles, `judge`
+  and `split`). The night bot stops a plan call at 45 minutes and every other at 150; Squishy
+  keeps one number. A plan call stopped by its limit fails its run with a reason that names the
+  call limit, not a usage cap, and its draft is kept for the next planner.
+
 ### The own review run
 
 After a model builds a change, it frees its lane and passes it to itself to review the change
@@ -738,6 +789,26 @@ adversarially, revise it and track its CI to the merge (#2748). The plan takes t
 free: plan, run 1 and run 2 are one lane and one model, each a fresh session
 ([Planning](#difficulty-and-tiers)). `own_review_run` in `.harness/config.json` switches it on
 (Squishy's is off: its build reviews itself in the same run).
+
+**Before a build starts, the planner looks at the files** (#6085,
+[`go/internal/plan/behind.go`](go/internal/plan/behind.go)). Sibling issues that edit the same
+files were built side by side and then met in the final check below: one waited its turn and paid
+for a conflict revision. So when a planned item is about to be given to a builder, the paths of
+its plan's **Files to touch** table (`issueplan.FilesToTouch`) are compared with the files each
+open bot pull request into `main` changes (`pulls/<n>/files`; not one a person merges or one
+handed to a person) and with the tables of the items being built now. Sharing a path with one of
+them (the same file, or a file under a directory the other names), it is **not built yet**
+(`plan.WaitBehind`): its record's `file_wait` holds what it waits behind, the shared paths and
+the bound, one comment says so, it keeps no label and no lane, and the lane goes to the next item.
+Every plan looks again (`plan.SyncBehind`): it starts once nothing ahead of it shares a path with
+it any more (the pull request merged or closed, or did not change the file after all), or
+`hold_minutes` (120) after it first waited, which bounds the item's whole wait. A path a resolver
+takes (`resolvers`) is no overlap. Never held: one forced (`/harness run`, `--force`), a fullsend
+part, a mode's build, work already begun, a build that plans first in its own run (it has no table
+yet), and anything under `hold_minutes: 0` (Squishy). The table is a plan, not the diff, so the
+final check stays the backstop, and what it finds waits its turn as before. The status issue
+lists them ("N items wait behind a pull request that edits the same files"), `/harness stop`
+drops the wait, and the queue's waiting column says what each waits behind.
 
 1. **Run 1, the build** (`bot:building`, or `bot:revising` or `bot:fixing-ci`). It plans when it
    must, builds, runs the checks with up to two fix passes for those it turned red
@@ -831,6 +902,23 @@ harness does not wait for it (#2948; [`go/internal/events/early.go`](go/internal
   `max_failures`, and auto-merge goes back on for a cleared head (`deliver.localPass`). A head
   re-runs so at most `ci_reruns` times (1); after that a CI fix counts toward `max_failures`, so it
   is fixed or goes `bot:blocked`. A fix that changes code runs the full local checks first.
+- **No fix for what `main` has too** (#6048). Before a CI fix is queued (`events.fixCI`), the
+  harness takes each job's verdict from the newer of `main`'s newest finished CI run and the merge
+  queue's newest finished build (`events.MainJobs`). When every job that failed on the pull
+  request failed there too, at the same step, it gets `bot:main-red` (a label of its own:
+  `bot:waiting` is an item held for a subscription), its record's `main_red` and one comment naming
+  the red run, and no CI fix, strike or model run (`events.holdForMain`). The sweep
+  (`events.LiftMainHolds`) lifts the hold once those jobs are no longer red on `main`, and runs the
+  pull request again with no commit before any fix, once a head (`main_red_rerun`): the failed jobs
+  of its own head's CI, or, for a merge queue build, which cannot run again, its place in the merge
+  queue, which builds it on `main` as it is now. Only a red run after that queues the fix. This run
+  is not one of `ci_reruns` and the two share no count: `ci_reruns` is the re-run a CI fix's model
+  run asks for when its failing check passes locally, and this one the harness decides with no
+  model, so a head may run again with no commit once for each reason. A new head or a close drops
+  the hold.
+  The status issue lists the held pull requests under "`main` is red: N pull requests wait". The fix
+  for `main` itself, a pull request that closes a workflow's red-run alert (`CI: …`), still gets its
+  CI fix (`events.IsMainFix`).
 - **No jobs are skipped on the fix commit**: no path filter or `[skip ci]`.
 - **The merge queue's own CI**: [Evacuating the merge queue](#evacuating-the-merge-queue). Past it,
   ci.yml's `queue-cancel-*` jobs stop a failed build once its required check reports, and
@@ -863,7 +951,7 @@ when all its jobs end. The harness takes a failed build out sooner
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.
 - **A build that ended.** Left to the queue for a minute (`EvacEndedAfter`); still queued after
-  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (240,
+  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (90,
   `EvacEndedWithin`), so the look takes it out (`events.unstick`). With a required job red, it goes
   out as a red build; with none, it is requeued at the back, once per `main` commit (`requeued`,
   kept by `queue.RequeueCleared`). Stuck again, it stays out: the night bot's returns from
@@ -878,6 +966,12 @@ when all its jobs end. The harness takes a failed build out sooner
 - **Taking it out.** It dequeues with the bot's token and goes on only once GitHub says it is out,
   then records the build in `ci_stopped` and cancels the rest. If the queue keeps it, nothing is
   cancelled.
+- **The record** (#6042). A red build is cancelled and left nothing behind, so each leaves one
+  comment on its pull request, starting `<!-- queue-build <run> -->`: the jobs that failed and each
+  one's failing tests (its `failures.json`, #6010). The look writes it for a build it stops
+  (`events.recordQueueBuild`), and ci.yml's `queue-cancel-*` jobs for one they end
+  ([`.github/ci/queue_record.py`](../.github/ci/queue_record.py)). A test that fails in the queue
+  on two unrelated pull requests in a week is found by searching for its name.
 - **The fix.** A bot pull request gets its CI fix in the same tick (`events.queueFix`; held,
   people's and uncleared ones are left alone), marked early, so housekeeping does not requeue it. A
   person's gets a comment naming the failed job. Squishy's own `OnQueueCI` handles its pull
@@ -886,33 +980,65 @@ when all its jobs end. The harness takes a failed build out sooner
 ### The runner gate
 
 GitHub runs a fixed number of hosted jobs at once for the organization (60 on the Team plan), first
-come first served. Only `Slots` (6) CI and CD runs go at once, **counted in runs (a pull request's
-CI is one), not runners**; a run waits before it starts, holding no runner, until it has a slot
-([`go/internal/cigate/`](go/internal/cigate/)).
+come first served. The CI and CD runs going hold at most `Budget` (45) jobs of the 60, the rest left
+to the bots' runs, **counted in jobs, not runs** (#6038: a pull request's full CI holds about 50 jobs,
+a docs-only one a few); a run waits before its heavy jobs start, holding no runner, until the budget
+has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
 
-- **The order**, out of one pool:
+- **A run's size.** ci.yml's `changes` job counts the jobs the run will do past it
+  (`.github/ci/matrix.py jobs`; `bot/tests/test_ci_matrix.py` holds the count to ci.yml), and the
+  `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
+  `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
+  reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
+  request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
+  build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
+- **The order**, out of one budget:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
     [`infra/github.tf`](../infra/github.tf));
   - **deploys and promotions** (`Deploys`: `promote-staging.yml`, `deploy-staging.yml`,
-    `promote-production.yml`), never waiting;
+    `promote-production.yml`, and `comments.yml`, which a `/promote` comment runs it through,
+    #6031), never waiting;
   - **staging's and production's checks**: super.yml's and CI on a promotion's pull request into
-    `_production`, at most `ReleaseRuns` (2) at once;
+    `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
-  - **pull requests'**: ready before draft, oldest first, always with `PullMin` (1) slot.
-  A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15 minutes) or
-  `MaxWaitPull` (30) goes first of its rung.
-- **How it waits.** ci.yml's `changes` job, which every other job needs, runs in the environment
-  the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
+  - **pull requests'**: ready before draft, oldest first, always with `PullJobs` (24) jobs of their
+    own, the budget spent or not.
+  Past the budget, each rung still starts one run when none of its own goes, so `main`'s full run,
+  bigger than the budget, still goes. A run of `SmallJobs` (6) jobs or fewer never waits, one that
+  fits goes past a larger one that does not, and a run with only bot selftest to do skips the `gate`
+  job. A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15 minutes) or
+  `MaxWaitPull` (30) goes first of its rung, and one that still does not fit then holds its rung's
+  later runs (but small ones) back until it does.
+- **How it waits.** ci.yml's `gate` job, which every job doing the run's heavy work needs, runs in
+  the environment the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
   ([`infra/github.tf`](../infra/github.tf)), whose one required reviewer is the night bot's account,
-  for pull requests and pushes to `main`; so do super.yml's first jobs, except its schedule's
+  for pull requests and pushes to `main` (`changes` runs first, ungated, so the gate knows the run's
+  size, #6038); so do super.yml's first jobs, except its schedule's
   `daily`. With the variable unset nothing waits.
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
-  sweep (bot-commands' scheduled one among them): it approves waiting runs in order while slots are
-  free, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
+  sweep (bot-commands' scheduled one among them): it approves waiting runs in order while the budget
+  has room, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
   as it lists a run held behind its concurrency group, so a tick also reads each gated `pending` run
-  for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). When the runs
-  going cannot be read, it approves all. Squishy's
+  for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). Squishy's
   sweep skips it.
+- **It counts what it can see** (#6037). The runs going are listed workflow by workflow
+  (`cigate.Counted`: ci.yml, super.yml and the `Deploys`), `queued` and `in_progress`, each list read
+  to its end (`gh.ListRunsWhole`, at most `Listed`, 1,000, GitHub's own most for a status), and the
+  waiting and `pending` runs the same way. The repository's one list holds every workflow's runs,
+  newest first: on 2026-12-08 its 100 newest queued runs held 97 of triage and lock conversations and
+  no CI run, the 29 CI runs live sat behind them, and the gate read an empty pool and started 22 runs in 102
+  seconds. **When a list fails or cannot be read to its end, the gate starts nothing that tick** and
+  says so (`cigate.Blind`), in its log and on the status issue; the tick after reads again. A
+  workflow GitHub does not know (its list answers 404: the file is not on the default branch) has
+  no runs and blinds nothing; each of `Counted` is a workflow file all the same
+  (`TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate`).
+- **Dead runs hold no room** (#6037). A run GitHub lists as `queued` with no job, unchanged for
+  `DeadAfter` (30 minutes), is dead: the gate does not count it, cancels it and logs it; a run
+  waiting in `ci-runners` has its `gate` job and still counts, as does one whose jobs cannot be read.
+  The status issue's runners section shows the jobs the runs going hold of the budget, each run's
+  size, and any dead run, as the gate itself reads them (`dashboard.GateLine`, `cigate.Read`), or
+  that the gate is blind.
 - **Why not GitHub's own queueing.** A `concurrency` group runs one at a time, clashes with
   `cancel-in-progress` and orders no group before another; `schedule:` fires hours late here.
 - **The way out.** An admin may approve a waiting run by hand. Deleting `CI_GATE_ENVIRONMENT`
@@ -1003,7 +1129,7 @@ Claude Code's advisor tool (`--advisor`) is not used: every Claude call runs wit
 Ended by the owner on 2026-12-07 (#5846): Sonnet runs at `high` on all eight accounts. From
 2026-11-09 four ran it at `high` (`claude-1`, `-5`, `-6`, `-8`) and four at `xhigh` (`claude-2`, `-3`,
 `-4`, `-7`), against the baseline in
-[`reviews/2026-11-09-model-setup.md`](../reviews/2026-11-09-model-setup.md). Opus runs at `xhigh`
+[`2026-11-09-model-setup.md`](2026-11-09-model-setup.md). Opus runs at `xhigh`
 everywhere, fix passes at `high`. Squishy has no Sonnet seat.
 
 ### How hard it is
@@ -1147,8 +1273,9 @@ No command, vote or mention is read from one (`commands.CommandLines`).
 The next run of an item on the **same subscription** goes on in the session the last one left
 (`claude -p --resume <id>`): a builder's (first pass, fix, revision, an own review run's fix
 passes) or a cut-off planner's; reviews are never kept. A plan, run 1 and run 2 each start fresh
-(#2903); a kept session resumes in a run continuing a cut-off build, revision or plan, or the
-item's next CI fix or revision on its pull request. The work job packs the session's file
+(#2903), but with `plan_and_build` a plan and its build are one run and one session ([The
+plan](#the-plan)); a kept session resumes in a run continuing a cut-off build, revision or plan,
+or the item's next CI fix or revision on its pull request. The work job packs the session's file
 (`$CLAUDE_CONFIG_DIR/projects/<worktree path, non-alphanumerics as ->/<id>.jsonl`, without
 subagent transcripts), redacted, gzipped and encrypted with the subscription's vault key, into
 `session.enc` beside `result.json`; one over `sessions.MaxBytes` (4,000,000) is not kept. **The
@@ -1167,10 +1294,11 @@ Any failure falls back to a fresh session with the full prompt and handoff. `res
 `resume_sessions` in `config.json`: on for the night bot, off for Squishy. Only Claude resumes;
 `work.NewSessions` and each backend's `Argv` are where others would go.
 
-A plan is handed over the same way: the planner keeps its draft in the ignored `.bot-plan.md`
-(`work.PlanDraftFile`, the one file it may write). A cut-off planning session leaves it as a
-`draft` handoff, and the next planner gets an "An unfinished plan from an earlier run" section. A
-finished plan or a person's plan in the description replaces it; no builder gets one.
+A plan is handed over the same way: the planner writes its plan into the ignored `.bot-plan.md`
+(`work.PlanDraftFile`, the one file it may write; [The plan](#the-plan)). A cut-off planning
+session leaves it as a `draft` handoff, and the next planner gets an "An unfinished plan from an
+earlier run" section. A finished plan or a person's plan in the description replaces it; no
+builder gets one.
 
 **The journal** (#342). Every run also appends a section to `<issue>.md` on the orphan
 `_bot-journal` branch ([`go/internal/journal/`](go/internal/journal/)), a pull request's runs
@@ -1314,9 +1442,21 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches and
      spec checks, the cargo tests, and the web's unit tests the change can affect (`vitest run
      --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
-     asset tests). A check that times out is inconclusive and CI decides. On the bot's machine a run
-     skips checks marked `"machine": false` (clippy and the tests), which CI runs, and its builder
-     and reviewer check only what they changed (two shared vCPUs);
+     asset tests). A check with a `scope` runs what CI would run for the change (#6045,
+     [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the
+     lines the diff turns on, and a check scoped to one (rustfmt and clippy to `clippy`, the web's
+     tests to `web`) is skipped when it is off. The cargo tests (`"scope": "rust"`) run their command
+     once for each group of `.github/ci/rust-test.toml` whose `rust_<group>` line is on, `{group}`
+     being the group's `test` as `.github/ci/matrix.py` prints it, all inside the check's one
+     `timeout_minutes` (15): the groups of the crates the diff touches first, then the rest in CI's
+     order, and no group when every Rust line is off. Whatever the harness cannot read runs
+     everything. A check that runs out of time is inconclusive: it blocks nothing, never runs again
+     on `main`, and CI decides; the run's summary names the groups that did not fit. Each delivery
+     counts it, and a check that ran out of time in most of its last twenty builds (11) gets one
+     `human` issue saying so, once
+     ([`go/internal/deliver/gatetimeouts.go`](go/internal/deliver/gatetimeouts.go)). On the bot's
+     machine a run skips checks marked `"machine": false` (clippy and the tests), which CI runs, and
+     its builder and reviewer check only what they changed (two shared vCPUs);
    - when `main` moved and merges cleanly, it is merged again and the checks rerun;
    - a reviewer session on the reviewing model, which may read and run but not edit, told to find
      every reason the change should not ship; in an own review run, a required check red in the pull
@@ -1460,7 +1600,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.TrainingLanes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue holds: gather's progress (`dashboard.Progress`, of `GATHER_HOURS`); a headline; the excess compute (`dashboard.ExcessSection`: spare lanes and the issues that would fill them; a free lane is ❌ **NOT WORKING**, `dashboard.NotWorking`, with its diagnosis, `dashboard.NoIssue`, `dashboard.Idle`); each lane's work and a timeline (`dashboard.TimelineStyle`); the lanes (`dashboard.LanesTable`, `dashboard.LanesMark_`, `lanes_by_cap`, `dashboard.LaneLimits`); the runners as boxes (`dashboard.BoxSlots`) and a table, explained in one comment (`dashboard.Explain`), redrawn every minute (`dashboard.RefreshRunners`); every subscription as a box (`dashboard.LanesBoxes`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); usage bars against caps, linking [the usage issue](#the-usage-issue) (`usage_issue`); the last runs; the statistics; and the full status folded. Every section folds (`dashboard.Fold`). Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |
@@ -1618,6 +1758,7 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `session` | added: `resumed`, `fresh`, `none` |
 | `handed_off` | added: why it changed subscription (the claim's `owner_why`): `cap`, `time budget`, `person` (`/harness handoff`), `other`, or empty |
 | `model_calls` | added |
+| `opened`, `approved` | added (#6051): of a `suggest` run, how many suggestions it opened and how many its judge would approve (`usage.JudgeApproved`); empty on every other run |
 
 ## The usage issue
 
@@ -1647,7 +1788,7 @@ Sections fold (`dashboard.Fold`); charts are mermaid `xychart-beta` bars and lin
 | 7. Idle with room | per account per day: minutes idle with no run held, by why (`IdleReasons`) |
 | 8. Lanes and runners | hourly, 7 days: lanes held and allowed; GitHub slots, AWS slots, planning lanes |
 | 9. The queue | hourly, 7 days: queued by kind and difficulty, held for owner; holds; median wait |
-| 10. Cost | per account per day: model minutes, tokens, USD; per approved item, median minutes and USD |
+| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions they opened and how many their judge approved, #6051); per approved item, median minutes and USD |
 | 11. Overshoot | runs stopped at a cap, highest and 90th-percentile points past it (`OvershootShare`), to tune `LastHourSlack`, `HardCapMargin`, `start_headroom` |
 | 12. The shared account | per day, rises outside the bot's runs (`SharedAccounts`: claude-1) |
 | 13. Weekly walls | per medium subscription, last 4 weeks and this: peak, weekly-cap time, days refused |
@@ -1732,15 +1873,37 @@ Squishy's words by its marker (`marker` in `.harness/config.json`'s `others`,
 Squishy reads everything from `@jgoetzmann-bot` as the night bot's.
 
 **The weekly hygiene run.** Tuesdays at 22:07 UTC, `.github/workflows/hygiene.yml` (#839, #888)
-opens, unless its last is still open, `Architecture: weekly hygiene, dead files and archives,
-<date>` (`bot:build`, #3676) and `…, agent instructions, <date>` (`squishy:build`), both
-`difficulty:hard` and `person merges`. The second carries a digest of Anthropic's guidance the
-workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`). The first lists stale branches as
-checkboxes: tick some and comment `/delete-branches`, and `hygiene-delete.yml` (a trusted
-commenter) re-checks them with `.github/hygiene/branches.py`, deletes them and replies
-with each sha. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in
-`.squishy/config.json`, read by `git.Matches`); `go/tests/skills_test.go` holds every skill to
-Markdown and to frontmatter that grants no tool and adds no hook.
+opens, each unless its last is still open, two issues that hand cleanup to a bot (`difficulty:hard`,
+`person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
+and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
+guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
+issue. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`, read
+by `git.Matches`; #3676), but Claude Code's own guard on `.claude/` refused that write the one time a
+bot's run tried it (#5674, #5782), and whether the exception stays is the owner's call (#6044). The
+third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
+that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
+holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.
+
+**The branches.** The run deletes by itself the stale branches `.github/hygiene/branches.py` calls safe
+(#6056): no push for 14 days, not infrastructure, no open pull request, what its bot name points at
+closed, and either a closed or merged pull request had it as head (that page restores it) or `main`
+holds every commit on it. The dead-files issue ends with each one's sha and the command that restores
+it, and lists the rest, stale with commits `main` lacks and no pull request, as checkboxes: those never
+go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
+`hygiene-delete.yml` (a trusted commenter) re-checks them with `branches.py`, deletes them and replies
+with each sha.
+
+**The report.** From `.github/hygiene/audit.py` (#6035), for a person to read and never part of the two
+task issues: the workflows GitHub lists with no file on `main`, each with the branches that still hold
+its file; those whose every run of the week skipped every job or failed before one started (from the
+Actions API: per workflow, runs by event and how they ended); the scheduled ones not green for a week;
+the stale branches still here; and the `cargo jackioh` and server subcommands and HTTP routes nothing in
+the tree calls but a test, for a person to rule on (rule 13, #6055). Each section lists only what last
+week's report did not and counts the rest (last week's facts are the earlier run's `survey` artifact),
+so it is short when nothing moved. It is in the run's summary every week, and also an issue of its own
+(`Architecture: weekly hygiene, report, <date>`, `human`, assigned to nobody) only where the repository
+variable `HYGIENE_REPORT_ISSUE` is `true`: which of the two is the owners' pick.
 
 **The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
 `Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` (`bot:build`,

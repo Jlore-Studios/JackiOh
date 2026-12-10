@@ -11,7 +11,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Purpose | The team sees main as it was at most two hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose push-to-main CI run passed (`promote-staging.yml`) | `_production`, once a day: the commit of `_staging` the daily super run passed, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose push-to-main CI run passed (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq` (the original project) | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -36,7 +36,7 @@ owners' call of 2026-11-05):
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
 | `_staging` | staging.jackioh.com | every two hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's push-to-main CI run passed |
-| `_production` | jackioh.com | once a day, to the commit of `_staging` the daily super run tested (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
+| `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (six hours) and at least once a day (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
 moves forward along main, so every commit on it is a commit of main. `_production` is a pointer to
@@ -70,18 +70,27 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    nothing under `crates/` changed. It then polls `https://staging.jackioh.com/api/catalog`
    (through Access, with a service token) until the server reports the commit in
    `x-deployed-commit`.
-3. Once a day the super run (`super.yml`, its `schedule`) runs on `_staging`: a schedule always runs on
-   the default branch, so its one job there starts the run on `_staging`
-   (`gh workflow run super.yml --ref _staging`), whose commit is then the one it tests. It runs every
-   fuzz seed, the full AI gates, golden, the daily tests, coverage, every e2e spec, the db rehearsal
-   and the notebooks. When every gating job passed, its completion wakes `promote-production.yml`, which
-   promotes the commit it tested (the daily promotion, section 2.1): a pull request from
+3. Each move of `_staging` starts the super run's gating half on its new commit (#6016:
+   `gh workflow run super.yml --ref _staging -f halves=gating`): the builds, golden, every e2e spec,
+   the component specs, the web's extra tests and the db rehearsal. Once a day its `schedule` (a
+   schedule always runs on the default branch, so its one job there starts the runs on `_staging`)
+   starts the report-only half there (every fuzz seed, the full AI gates, the daily tests, coverage
+   and the notebooks, which hold nothing and report on their own issue), and the gating half too when
+   staging's commit has none. `gh workflow run super.yml --ref <branch>` with no input runs both. (A
+   dispatch runs the workflow file of the commit it tests, so on a staging commit from before #6016,
+   whose `super.yml` has no `halves` input, the move and the schedule start the run whole.) When
+   every gating job passed, the run's completion wakes `promote-production.yml`, which promotes the
+   commit it tested without waiting on the report-only half (the daily promotion, section 2.1), unless
+   production moved less than `PROMOTE_EVERY_MINUTES` (six hours) ago: each promotion restarts the
+   server, so the cap is the cap on restarts a day, and a run inside it is promoted on the first
+   wake-up past it. A promotion is a pull request from
    `promote/<date>-<sha>` into `_production` listing the commits, opened with the Actions token so that
    super does not run on it a second time, and merged at once with a merge commit. When a job failed,
    super's report opens "CI: daily super run failed" for the night bot as `priority:high`, which the
    bot takes before everything else it has queued (`GateTitles`, `bot/go/internal/queue`), and
-   production waits for the next run on `_staging` that passes. The fix lands on `main` and reaches
-   `_staging` within two hours. A promotion or a deploy that fails opens "CI: production promotion
+   production waits for the next run on `_staging` that passes. Its issue lists the suspects, main's
+   commits since the last commit of `_staging` a gating run passed on, which a run per move keeps to
+   one move's. The fix lands on `main`, and `_staging` takes it at once (section 2.2, the freeze). A promotion or a deploy that fails opens "CI: production promotion
    failed" for the night bot, also `priority:high` and also taken before everything else; a staging move that fails opens "CI: staging
    promotion failed" for it too. No workflow hands Squishy a failure: it takes only what a person
    hands it (#3676).
@@ -105,9 +114,10 @@ seed and log when its sockets return (SPEC §9.5), as after any restart.
 
 ### 2.1 The production issue: the daily promotion, promote, skip-super and cancel
 
-Production promotes itself once a day, from the daily super run on `_staging` (the owners' call of
-2026-11-03, on `main` until #3275 moved it to `_staging`; it was by hand only from 2026-11-02, #2750):
-each run on `_staging` that passes every gating job is promoted once, and a red one promotes nothing until
+Production promotes itself from the super runs on `_staging` (the owners' call of 2026-11-03, on
+`main` until #3275 moved it to `_staging`; it was by hand only from 2026-11-02, #2750; a gating run
+per staging move and the six-hour cap since #6016): each run on `_staging` that passes every gating
+job is promoted once, the newest one past the cap, and a red one promotes nothing until
 the night bot's fix, once `_staging` has it, lets the next one pass. One
 issue labeled `production merge` is open at a time. Its title says where production stands
 ("Production: commits on main are not live yet", "the super run is testing 1a2b3c4 (#2901)", "the
@@ -207,6 +217,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `CLOUDFLARE_API_TOKEN`: the Edit Cloudflare Workers template, plus Containers if wrangler asks for it | both deploy jobs |
 | GitHub secrets | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: the service token's pair | staging's live check |
 | GitHub secret | `CLOUDFLARE_BILLING_TOKEN`: a custom token with the account's Billing: Read alone | `cf-spend.yml` |
+| GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
 | GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
 | `infra/terraform.tfvars` (git ignores it) | `staging_team_emails`: who Access lets into staging | `terraform apply` |
@@ -322,6 +333,26 @@ JackiOh-Production.
   red for a reason the fix does not touch and it cannot wait, `/skip-super <why>` merges it at once,
   and the issue records who and why.
 - **Catalog bump:** nothing special. Client and server ship together, on each site's own schedule.
+- **A deploy rolled itself back** (#6018): a deploy whose server never reported its commit at
+  `/api/catalog`, or whose card statistics failed after it and loaded before it (each deploy checks
+  them against the build it replaces first), deploys the commit that was live again and opens
+  "CI: production deploy rolled back" (`human`, `priority:high`) or "CI: staging deploy rolled back"
+  (`human`), naming both commits, Worker versions and images and both statistics measurements. The
+  branch is not moved back, so `_production` (or `_staging`) and the site differ, and every promotion
+  of that site waits until the issue is closed (`scripts/promote-production.sh` and
+  `scripts/promote-staging.sh`, the hold; a manual promote staging still moves staging). Fix the cause
+  on `main`, then close the issue: the next promotion deploys the fix. Statistics failing before and
+  after are the database's load, and a deploy that carries a migration (a new file under
+  `crates/server/migrations/`; the promotion's pull request lists them) is never rolled back by
+  itself, since migrations go forward only: both open "CI: … deploy failed its live check" instead and
+  leave the new build live for a person to decide. `scripts/deploy-rollback.sh`'s header has the
+  rules. To see it work on staging, which is the only site that can rehearse it, run
+  `gh workflow run deploy-staging.yml -f sha=$(git rev-parse origin/_staging~1) -f rehearse=catalog`
+  (an older commit of `_staging` with no migration between it and the head: the wait asks for a
+  commit no server reports, so the job puts the head, which was live, back and opens the hold's
+  issue) or `-f rehearse=stats` (the statistics' check fails before and after, so nothing rolls back
+  and the issue gives both measurements). Each issue says it was a rehearsal: close it once read,
+  since staging holds still while the rollback's is open.
 - **Roll back:** revert the change on main, wait for its CI, and promote it as a hotfix (above):
   the deploy rebuilds the web and the server from that commit, and the first request restarts the
   server on it. Workers & Pages -> the Worker -> Deployments -> Rollback is quicker for the Worker
@@ -417,12 +448,25 @@ site's server awake through its presence beat and its social socket until it has
 `HIDDEN_QUIET_MS` (two minutes, `apps/web/src/together/config.ts`, R3576000), so a tab left in the
 background lets the server sleep about seven minutes later.
 
+`instance_type` never goes above `standard-1`, and goes below it only once a week's peak memory is under
+half the smaller type's (#6006). `apps/edge/src/config.test.ts` holds both: it fails on a larger or a custom
+type, and on a smaller one until the peak written in its `MEASURED_PEAK_MIB` allows it. The peak is the
+highest `max.memory` of the site's container in Cloudflare's dashboard (Containers, the container, Metrics)
+over a week that holds deploys, a `/stats` visit, a ranked game against a ladder bot and the hourly
+statistics roll-up. Lower staging first and watch a day of deploys for exit 137 (out of memory), which
+`check-stats` reports, before production follows in a pull request of its own.
+
 Cloudflare has no spend cap, so two things watch the usage bill (the plan's $5 aside). The account's
 budget alerts (Notifications -> Budget Alert: one at $1 and the auto-created one at $10) email the
-owner when the period's projected usage spend crosses them. `cf-spend.yml` reads the same figures
-once a day and opens a `human` issue once the period's spend, or its projection, reaches its
-`ALERT_DOLLARS` ($15, about both containers awake all month); it needs `CLOUDFLARE_BILLING_TOKEN`
-(section 3) and says so, green, until it is set.
+owner when the period's projected usage spend crosses them. `cf-spend.yml` watches what the bill is
+made of: once a day it reads each site's container's awake hours from the container metrics and opens
+a `human` issue naming the site whose container was awake more than `AWAKE_ALERT_HOURS` (4) a day over
+three days (R6009000); it needs `CLOUDFLARE_ANALYTICS_TOKEN`. Its dollars alert is the backstop: the
+same billing figures, an issue once the period's spend, or its projection, reaches what both
+`standard-1` containers cost awake a quarter of the month ($13.50); it needs
+`CLOUDFLARE_BILLING_TOKEN`. Each half says so, green, until its token is set (section 3). The dollars
+are the whole account's, the Workers there that are not this project's included. Both write their
+day's figures to `hosts/usage.json` on the `_pipeline-data` branch.
 
 The daily games' hourly cron (#3727, `DAILY_SWEEP_CRON`) woke each site's container once an hour for a
 sweep that takes a moment, which then slept `SLEEP_AFTER` later: about a sixth of the hours awake on a
@@ -441,7 +485,7 @@ through the night.
   (as `ws_server.rs` keeps the previous client's `?token=` upgrade, R1379000).
 - **One container is one point of failure** (`docs/architecture.md` §4.1), and no old instance is
   kept until the new one is healthy.
-- **Cold starts.** The first request after ten idle minutes waits for the container and the
+- **Cold starts.** The first request after five idle minutes (`SLEEP_AFTER`) waits for the container and the
   server's boot, up to `START_WAIT_MS` (`apps/edge/src/index.ts`). A wake with nothing new reads the
   migration ledger once and writes the catalog in one statement that rewrites no unchanged row
   (#2926), a handful of round trips where it was about 1,100. Timed from the logs on 2026-11-04: the
@@ -475,6 +519,16 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 
 `apps/web/src/net/env-production.test.ts` fails when the two builds name one project, or when a
 build's project is not its own server's `SUPABASE_URL`.
+
+A job that reads a site's database runs that site's own build (#6017), since `main`'s asks for
+whatever `main`'s newest migration made and a database has it only once its site is deployed:
+`winrates-refresh.yml` builds `jackioh-server stats-cards` from `_production` (the refresh itself
+reads only that step's JSON, so it stays `main`'s), and `gather-production.yml` files each database
+with the server and the `training/file-*.sh` scripts of `_staging` or `_production`. A scheduled day
+on which the win rates were not refreshed counts however its run ended, failed or stopped early
+(no `STATS_DATABASE_URL`, a refresh pull request still open): two in a row open "Win rates: the
+refresh has stalled" for a person (`human`, assigned to `HUMAN_ALERT_ASSIGNEES`), once.
+`bot/go/tests/sitebuild_test.go` holds both.
 
 **Setting up JackiOh-Production** (done on 2026-11-03): Authentication as
 `docs/architecture.md` §10 steps 1 and 2 say (email confirmations, SMTP, the email templates, MFA,

@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { watched } from "./container.fake.ts";
 import {
   edgeCachedRead,
   isEdgeCachedRead,
+  DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
+  HEALTH_PATH,
+  READY_PATH,
   PLAY_RATES_EDGE_FRESH_SECONDS,
   STATS_BROWSER_CONTROL_HEADER,
   STATS_EDGE_FRESH_SECONDS,
@@ -16,18 +20,14 @@ import {
   SERVER_SECRETS,
   SERVER_VARS,
   PROBE_PATH,
-  REFUSED_TALLY_WINDOW_MS,
   WORKER_ROUTES,
   containerEnv,
-  flushRefused,
   forServer,
   isModulePath,
   isRoutedRequest,
   isServerPath,
   matchesRoute,
-  newRefusedTally,
   nextDueOf,
-  noteRefused,
   precompressedModule,
   settingsFingerprint,
   type ServerSettings,
@@ -63,11 +63,19 @@ describe("R6003000 only a path the server routes is handed on", () => {
     expect(matchesRoute("/api/catalog", "/api/catalogs")).toBe(false);
   });
 
-  it("R6003000 CLAUDE.md rule 13: the deploys' and the crons' paths and every socket are on the server's list", () => {
-    for (const path of ["/api/catalog", "/healthz", "/readyz", "/ws/match", "/ws/watch", "/ws/social", "/ws/duos"]) {
+  it("R6003000 CLAUDE.md rule 13: the deploys' poll and every socket are on the server's list", () => {
+    for (const path of ["/api/catalog", "/ws/match", "/ws/watch", "/ws/social", "/ws/duos"]) {
       expect(SERVER_ROUTE_TABLE, path).toContainEqual(["GET", path]);
     }
-    expect(SERVER_ROUTE_TABLE).toContainEqual(["POST", DAILY_SWEEP_PATH]);
+  });
+
+  it("R6003000 the list holds only the two prefixes, so the Worker's own calls are routed for nobody outside", () => {
+    for (const [, pattern] of SERVER_ROUTE_TABLE) expect(isServerPath(pattern), pattern).toBe(true);
+    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
+      for (const method of ["GET", "POST", "OPTIONS"]) {
+        expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(false);
+      }
+    }
   });
 
   it("R6003000 hands on every route the server holds, by its method, and a preflight on any of them", () => {
@@ -94,33 +102,6 @@ describe("R6003000 only a path the server routes is handed on", () => {
     }
     for (const path of ["/api/catalog/v0.6.9", "/api/catalog/v0.8.0c", "/api/environment", "/api/sqlite", "/api/a.json"]) {
       expect(PROBE_PATH.test(path), path).toBe(false);
-    }
-  });
-
-  it("R6003000 logs an hour's refusals as one line, a count and the hour, once the hour has turned", () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    try {
-      const tally = newRefusedTally();
-      const hour = 1_000 * REFUSED_TALLY_WINDOW_MS;
-      noteRefused(tally, hour + 1);
-      noteRefused(tally, hour + REFUSED_TALLY_WINDOW_MS - 1);
-      flushRefused(tally, hour + REFUSED_TALLY_WINDOW_MS - 1);
-      expect(log).not.toHaveBeenCalled();
-
-      noteRefused(tally, hour + REFUSED_TALLY_WINDOW_MS);
-      expect(log).toHaveBeenCalledOnce();
-      expect(log).toHaveBeenCalledWith("edge.probes_refused", { hourStart: new Date(hour).toISOString(), count: 2 });
-
-      // An hour with refusals in it is logged by any later run; an hour with none logs nothing.
-      flushRefused(tally, hour + 3 * REFUSED_TALLY_WINDOW_MS);
-      flushRefused(tally, hour + 5 * REFUSED_TALLY_WINDOW_MS);
-      expect(log).toHaveBeenCalledTimes(2);
-      expect(log).toHaveBeenLastCalledWith("edge.probes_refused", {
-        hourStart: new Date(hour + REFUSED_TALLY_WINDOW_MS).toISOString(),
-        count: 1,
-      });
-    } finally {
-      log.mockRestore();
     }
   });
 });
@@ -477,7 +458,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       return vi.fn(() => Promise.resolve(new Response(body, { headers: { "Cache-Control": control } })));
     }
 
-    it("R5365000 keeps a stats copy fresh at the edge for the server's six hours, the browser's Cache-Control unchanged", async () => {
+    it("R6005000 keeps a stats copy fresh at the edge for the server's six hours, the browser's Cache-Control unchanged", async () => {
       const cache = mapCache();
       const load = figures("first");
       const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(new Response("unreached")));
@@ -524,7 +505,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(second.headers.get("Cache-Control")).toBe("public, max-age=60");
     });
 
-    it("R5365000 answers from a stale stats copy, however old, and wakes no sleeping server to refresh it", async () => {
+    it("R6005000 answers from a stale stats copy, however old, and wakes no sleeping server to refresh it", async () => {
       const cache = mapCache();
       const load = figures("first");
       const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
@@ -543,7 +524,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(cache.put).toHaveBeenCalledOnce();
     });
 
-    it("R5365000 refreshes a stale stats copy behind its answer from a server already awake", async () => {
+    it("R6005000 refreshes a stale stats copy behind its answer from a server already awake", async () => {
       const cache = mapCache();
       const load = figures("first");
       const loadIfAwake = vi.fn(() =>
@@ -562,20 +543,24 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(loadIfAwake).toHaveBeenCalledOnce();
     });
 
-    it("R5365000 keeps no refresh the server did not mark public", async () => {
+    it("R6005000 keeps no refresh the server did not mark public, and cancels the answer it does not keep (#6076)", async () => {
       const cache = mapCache();
-      const loadIfAwake = vi.fn(() =>
-        Promise.resolve<Response | undefined>(new Response("{}", { headers: { "Cache-Control": "no-store" } })),
-      );
+      const unkept = [
+        watched("{}", { headers: { "Cache-Control": "no-store" } }),
+        watched("down", { status: 503, headers: { "Cache-Control": BROWSER } }),
+      ];
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(unkept[loadIfAwake.mock.calls.length - 1]?.answer));
 
       await read(cache, CARDS, figures("first"), loadIfAwake);
       vi.setSystemTime(START + 7 * HOUR_MS);
       await read(cache, CARDS, figures("unreached"), loadIfAwake);
+      await read(cache, CARDS, figures("unreached"), loadIfAwake);
 
       expect(cache.put).toHaveBeenCalledOnce();
+      expect(unkept.map((answer) => answer.ended())).toEqual(["cancelled", "cancelled"]);
     });
 
-    it("R5365000 holds the play rates fresh at the edge for their hour alone", async () => {
+    it("R6005000 holds the play rates fresh at the edge for their hour alone", async () => {
       const cache = mapCache();
       const url = "https://jackioh.com/api/stats/play-rates";
       const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
@@ -589,7 +574,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(loadIfAwake).toHaveBeenCalledOnce();
     });
 
-    it("R5365000 keys every stats copy by the deployed commit, so a deploy's first read reaches the new server", async () => {
+    it("R6005000 keys every stats copy by the deployed commit, so a deploy's first read reaches the new server", async () => {
       const cache = mapCache();
       const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
 
@@ -605,7 +590,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       ]);
     });
 
-    it("R5365000 counts a copy with no readable time stale", async () => {
+    it("R6005000 counts a copy with no readable time stale", async () => {
       const cache = mapCache();
       cache.held.set(
         "https://jackioh.com/abc123/api/stats/cards?mode=all&face=all",

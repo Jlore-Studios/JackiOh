@@ -83,8 +83,36 @@ class MainScopeTests(unittest.TestCase):
         lines, why = main_scope.scope(EVERY, built, ["crates/server/src/main.rs"])
         self.assertEqual((lines["db_sql"], lines["db_store"], lines["rust_server"]), ("false",) * 3)
         self.assertEqual((lines["db_deploy"], lines["db"], lines["full"]), ("true",) * 3)
-        self.assertIn("what main always runs (db_deploy)", why)
+        self.assertIn("what main always runs (db_deploy jackioh_build)", why)
         self.assertNotIn("db_deploy", why.split("what main always runs")[0])
+
+    def test_the_checks_the_queue_passed_are_off_and_the_jackioh_build_stays(self):
+        # #6039: `rust (checks, fuzz 200)` ran again on main for 3.4 minutes after the build passed it;
+        # the `jackioh` build stays, since only main's run can cache its binary for the classifier.
+        built = queue(true=("jackioh_build", "jackioh_checks", "rust_tools_wasm", "web", "e2e"))
+        lines, why = main_scope.scope(EVERY, built, ["crates/tools/src/fuzz.rs"])
+        self.assertEqual(lines["jackioh_checks"], "false")
+        self.assertEqual(lines["jackioh_build"], "true")
+        self.assertIn("jackioh_checks", why.split("what it skipped")[0])
+        # A build that did not run them (a scope older than the lines, or a line left empty) leaves both on.
+        for value in ("false", ""):
+            built = queue(true=("web",))
+            built["jackioh_checks"] = value
+            self.assertEqual(main_scope.scope(EVERY, built, [])[0]["jackioh_checks"], "true", value)
+        reason = dict(main_scope.ALWAYS)["jackioh_build"]
+        self.assertIn("jackioh-main-<sha>", reason)
+
+    def test_after_queue_is_true_only_when_the_queues_build_decided_the_scope(self):
+        # The runner gate reads it (#6039): a push the queue's build proved does not wait; a direct
+        # push, an unreadable range and a run of everything do.
+        built = queue(true=("web",))
+        self.assertIsNone(main_scope.doubt(built, ["apps/web/src/App.tsx"]))
+        self.assertIsNone(main_scope.doubt(built, []))
+        self.assertIn("no merge-queue build", main_scope.doubt(None, []))
+        self.assertIn("could not be read", main_scope.doubt(built, None))
+        self.assertIn("Cargo.lock changed", main_scope.doubt(built, ["Cargo.lock"]))
+        self.assertIn(".github/workflows/ci.yml changed", main_scope.doubt(built, [".github/workflows/ci.yml"]))
+        self.assertNotIn(main_scope.AFTER_QUEUE, EVERY)
 
     def test_bot_selftest_runs_unless_the_queue_ran_it(self):
         self.assertEqual(main_scope.scope(EVERY, queue(bot="false"), [])[0]["bot"], "true")
@@ -200,7 +228,9 @@ class CommandTests(unittest.TestCase):
         code, out, err = self.run_main(every, built, changed)
         self.assertEqual(code, 0)
         rows = out.splitlines()
-        self.assertEqual([row.split("=")[0] for row in rows], list(EVERY) + ["bot"])
+        self.assertEqual([row.split("=")[0] for row in rows], list(EVERY) + ["bot", "after_queue"])
+        self.assertEqual(rows[-1], "after_queue=true")
+        self.assertIn("jackioh_checks=true", rows)  # this build did not run them
         self.assertIn("web=false", rows)
         self.assertIn("e2e=false", rows)
         self.assertIn("db=true", rows)
@@ -213,7 +243,9 @@ class CommandTests(unittest.TestCase):
                      (every, built, str(self.dir / "none"))):
             code, out, _ = self.run_main(*args)
             self.assertEqual(code, 0)
-            self.assertTrue(all(row.endswith("=true") for row in out.splitlines()), out)
+            rows = out.splitlines()
+            self.assertEqual(rows[-1], "after_queue=false")
+            self.assertTrue(all(row.endswith("=true") for row in rows[:-1]), out)
 
     def test_it_fails_when_main_has_no_lines(self):
         code, out, err = self.run_main(self.write("every", []), "queue", "changed")
@@ -249,6 +281,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("needs.changes.outputs.db_deploy == 'true'", job)
         self.assertIn("name: deploy-image", job)
         self.assertIn("db_deploy", [name for name, _ in main_scope.ALWAYS])
+
+    def job(self, name):
+        job = self.text[self.text.index(f"\n  {name}:\n"):]
+        return job[:job.index("\n\n")]
+
+    def test_a_push_the_queue_built_does_not_wait_at_the_runner_gate(self):
+        # #6039: the gate's environment is empty for a push whose scope came from the queue's build,
+        # and stays for a pull request and for any other push.
+        self.assertIn("after_queue: ${{ steps.scope.outputs.after_queue }}", self.text)
+        self.assertIn("environment: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && "
+                      "needs.changes.outputs.after_queue != 'true')) && vars.CI_GATE_ENVIRONMENT || '' }}",
+                      self.job("gate"))
+
+    def test_the_checks_and_the_builds_run_on_their_own_lines(self):
+        # #6039: `jackioh_checks` turns the checks off, and infra's steps still find their job.
+        checks = self.job("rust-checks")
+        self.assertIn("if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.jackioh_checks != 'false' "
+                      "|| needs.changes.outputs.infra == 'true') }}", checks)
+        for step in ("catalog check", "patches check", "spec check", "fuzz --seeds 200"):
+            before = checks[:checks.index(f"jackioh {step}")]
+            self.assertIn("needs.changes.outputs.jackioh_checks != 'false'", before[before.rindex("\n      - "):], step)
+        build = self.job("rust-build")
+        self.assertIn("include: ${{ fromJSON(needs.changes.outputs.rust_build_binaries) }}", build)
+        # The classifier's cache of main's binary is why `jackioh_build` is in ALWAYS.
+        self.assertIn("key: jackioh-main-${{ github.sha }}", build)
+        self.assertIn("jackioh_build", [name for name, _ in main_scope.ALWAYS])
+        summary = self.job("rust")
+        self.assertIn('if [ "$CHECKS_SCOPE" = false ] && [ "$INFRA" != true ]; then', summary)
 
     def test_the_changes_job_may_read_runs(self):
         job = self.text[self.text.index("  changes:\n"):]

@@ -3,6 +3,7 @@ package plan
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
@@ -646,9 +647,14 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 	for _, c := range order {
 		owning[c.Number] = Owning(ctx, state, c, lanes, force, quietOK)
 	}
+	now := ctx.Now()
 	order = filter(order, func(c *queue.Candidate) bool {
 		own := owning[c.Number]
-		return own.Hold == nil && !(c.Waiting && !own.Free)
+		// A build that waits behind work that edits the same files (#6085, `WaitBehind`) is in no pair until
+		// `SyncBehind` lifts its wait; one forced never waits.
+		behind := c.Kind == "build" && !(force || c.Forced) &&
+			queue.FileWaiting(recordOf(state, strconv.Itoa(c.Number)), now)
+		return own.Hold == nil && !(c.Waiting && !own.Free) && !behind
 	})
 	elsewhere := func(c *queue.Candidate, a *Assignment) bool {
 		return c.Waiting && a.Provider.ID != owning[c.Number].Owner
@@ -660,9 +666,12 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 				continue
 			}
 			fitting := filter(seats, func(s *providers.Seat) bool {
-				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
+				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced,
+					planRoles(ctx.Cfg, candidate)...)
 			})
-			if a := inLanePlan(candidate, fitting, owning[candidate.Number].Owner); a != nil && !elsewhere(candidate, a) {
+			// With `plan_and_build`, the run that plans it there builds it too (#6046, `planAndBuild`).
+			a := planAndBuild(ctx, state, candidate, inLanePlan(candidate, fitting, owning[candidate.Number].Owner), lanes)
+			if a != nil && !elsewhere(candidate, a) {
 				inLane[candidate.Number] = a
 			}
 		}

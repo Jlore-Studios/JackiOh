@@ -8,7 +8,7 @@
 //! field (R78). Awakening is for good (`CardInstance.awakened`, R3039000).
 
 use crate::script::EngineSink;
-use crate::state::{CardInstance, GameState, Slumber, find_instance, find_instance_mut};
+use crate::state::{CardInstance, Exertion, GameState, Slumber, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, PlayerId, ZoneName};
 
 /// R1839000: Dormant now (only ever on the field).
@@ -58,8 +58,8 @@ pub fn acts_to_awaken(state: &GameState, card: &CardInstance) -> bool {
         && (wakes_by_of(state, card).is_some() || crate::starship::is_dormant_starship(card))
 }
 
-/// R1839002: awaken: sick this turn (R2259000), `awakened`, never Dormant again (R3039000). False if not
-/// Dormant or beneath a Stack pile (R1839003).
+/// R1839002: awaken: sick this turn (R2259000) with a fresh exertion (R5984000), `awakened`, never
+/// Dormant again (R3039000). False if not Dormant or beneath a Stack pile (R1839003).
 pub fn awaken_card(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
     let Some(card) = find_instance(sink.state, instance_id) else {
         return false;
@@ -76,6 +76,8 @@ pub fn awaken_card(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
     live.awakened = Some(true);
     // R2259000, §4.1: sickness is "entered this turn" (`combat::is_sick`), restarted by awakening.
     live.summoned_turn = Some(turn);
+    // R5984000: a fresh exertion too, as an entry's: nothing spent before it slept carries over.
+    live.exertion = Exertion::default();
     let event = GameEvent::Awakened {
         player: live.controller,
         instance_id: live.id.clone(),

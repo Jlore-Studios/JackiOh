@@ -357,8 +357,8 @@ cargo clippy -p jackioh-cards --all-targets -- -D warnings
 ```
 
 CI runs the crate as two groups of `.github/ci/rust-test.toml`, `cards lib` (`--lib`) and `cards` (`--test cards`,
-with the doc tests), one shard each (`scripts/ci-shards.toml`); a group that is split is split by test-name hash,
-never by set prefix (`.github/workflows/ci.yml`).
+with the doc tests), one shard each (`scripts/ci-shards.toml`), each compiled once in its build's job and run in
+another (#6040); a group that is split is split by test-name hash, never by set prefix (`.github/ci/rust_tests.py`).
 
 ## 6. Patches and the catalog version (R388, R646)
 

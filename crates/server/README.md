@@ -700,7 +700,16 @@ it is cut from, answers the row kept under its catalog version at once (`Tx::sta
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
 again. With no row it waits for a load, as before. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
-(`Tx::stats_answers_clear`). The bot pool's refresh at boot (R3049002) still loads the snapshot once.
+(`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
+`win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
+(`api::stats::kept_win_rates`) and never loads the snapshot, so a boot reads no card total for it. With no row
+for the catalog it deals leaning on nothing, looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals
+those bots again once a load has kept one (R6004000). A match start reads the same row
+(`api::stats::match_win_rates`): the queue's sweep, a room join, a series game and `registry::prepare_match`
+take the game's snapshot (R3049000) from it and never from the snapshot of the statistics, so no match start
+loads a card total or waits on a load; with no row for the catalog the game starts on the empty table
+(R6004001). So nothing but a statistics read (`/stats`, a deploy's `check-stats`) and Fetch live loads the
+snapshot.
 
 `stats-cards` takes `--source=live|dev|all` (live unless told otherwise), `--mode=bo1|bo3|random`,
 `--patch=<version>`, `--pilot=human|ai|unified`, `--card=<id>` and `--json`. With no `--pilot` it
@@ -1559,7 +1568,7 @@ levels and ledger rows over one account, the Legacy card and the re-apply.
 
 Migration 0085 adds `win_rates` to `matches` (R3049000) and rewrites no row: the win-rate snapshot a match
 started with, as the game kept it (`{ patch, source, cards: [{ id, wins, games }] }`), which `registry::start`
-takes off the cached card stats (`api::stats::win_rate_snapshot`) and every fold of the match is handed (a
+takes off the row the card statistics' last load kept (`api::stats::match_win_rates`, R6004001) and every fold of the match is handed (a
 rebuild, the reaper, a replay, telemetry, a game record's summary). NULL on a match handed none and on every
 match from before it, which folds against its version's frozen table (R1266000). `matches_win_rates_check`
 holds it to a jsonb object. `tests/sql/50_match_win_rates.sql` checks the column, the shapes refused and the
@@ -1689,7 +1698,7 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
-`rust (test server …)` groups split the suite by test name (.github/ci/rust-test.toml says how), so only
+server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with
 `tower`'s `oneshot`;

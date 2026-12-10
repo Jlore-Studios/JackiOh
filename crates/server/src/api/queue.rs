@@ -533,8 +533,7 @@ async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTa
     if let Some(table) = held {
         return table.clone();
     }
-    held.insert(crate::api::stats::win_rate_snapshot(app).await)
-        .clone()
+    held.insert(crate::api::stats::match_win_rates(app).await).clone()
 }
 
 /// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays the
