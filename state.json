@@ -13494,6 +13494,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6344": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37877,13 +37880,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:21:52Z",
-        "number": 5243,
-        "title": "Patch: a dungeon run's Armor artifacts give Armor sized for Armor that wears, as the Armor cards were, and the run's rulings stop saying that Armor is never spent",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-28T16:23:54Z",
         "number": 5296,
         "title": "Patch: a rematch sends its players to the new game only once they can join it, and a rematch or lobby start cut off midway still finishes or undoes its game",
@@ -39313,6 +39309,13 @@
         "at": "2026-12-10T08:52:19Z",
         "number": 6343,
         "title": "Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:52:26Z",
+        "number": 6344,
+        "title": "Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
