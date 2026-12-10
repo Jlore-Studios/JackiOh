@@ -37224,6 +37224,10 @@
       "6333": {
         "at": "2026-12-10T08:23:10Z",
         "why": "Confirmed: dungeon/store.ts:407 stores the notice already translated, and the stores return translated refusals (store.ts:646,733,768,769, assault/store.ts). StartScreen.tsx:67 and DayScreen.tsx:147 draw them raw. RunScreen.tsx:124's t(refusal) only works from English. DeckEditor.tsx:70 already uses StatusLine for this. Do it one after the other with #2."
+      },
+      "6334": {
+        "at": "2026-12-10T08:23:12Z",
+        "why": "Confirmed: eslint-suppressions.json holds only FxLayer (react-hooks/refs) and DeckWorkshop. FxLayer.tsx:184 writes live.current during render. Every reader (planEnv and markMana, called at :311-339, :389 and :468) runs inside layout or passive effects, so moving the write into an earlier useLayoutEffect and pruning the entry fits rule 15."
       }
     },
     "auto_approved": [
