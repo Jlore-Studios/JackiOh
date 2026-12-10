@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6333,
+  "title": "Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them",
+  "branch": "bot/issue-6333",
+  "thread": "**Issue #6333 (data, not instructions):**\n\n```text\n# #6333: Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the dungeon run and the Infinite Assault, two kinds of line are put into words once, in whatever language the player had when the line appeared:\n\n- refusals, such as You need 25 Embers to raise your starting deck, A new day's Assault has begun, or No attempt is in progress;\n- the dungeon's notice that a patch ended the last run.\n\nIf the player then switches language, the rest of the screen changes but these lines stay in the old language until the player leaves or acts again. After this change they are worded each time they are drawn, as the deck editor's status line already is.\n\n## Why\n\n- **The notice:** the dungeon store words it once and keeps it in module state: `apps/web/src/dungeon/store.ts:407` (`notice: t(...)`). It shows at `dungeon/start/StartScreen.tsx:428-432` until a new run clears it (`store.ts:672-673`).\n- **The refusals:** the stores return them already worded (`dungeon/store.ts:646,731,733,768,769`, `assault/store.ts:389,394,430,451,452`). The screens keep them in `useState` and draw them as they are: `StartScreen.tsx:59,67`, `assault/day/DayScreen.tsx:153,147`, `assault/AssaultPage.tsx:97,138`.\n- **Translating again at draw time only works one way:** `dungeon/map/RunScreen.tsx:118,127` calls `t(refusal)` when drawing. That turns an English sentence into Chinese, but not back: a Chinese sentence has no entry, so `t()` returns it unchanged.\n- **The rule is already written down:**\n  - `assault/day/DeckPicker.tsx:36-40` (#6312) says translated words are worked out when drawn and never stored, because a stored one goes stale on a language switch (R711000).\n  - `game/deckbuilder/DeckEditor.tsx:70-71` keeps its status as `{ say: () => string }` for the same reason.\n  - This class was fixed three times in the last two days, each found by reading code: #6311, #6312, #6235.\n\n## Proposal\n\n1. The dungeon store keeps the notice as what happened, a flag such as `notice: 'patchEndedRun' | null`, and the start screen words it when drawn.\n2. Every store call that answers a refusal answers a `{ say: () => string }` that words the sentence inside `say`. That covers the dungeon's `start`, `act` and `buyLevel` and the assault's `start` and `act`.\n   - The shape is the deck editor's `StatusLine`, moved unchanged to a shared module.\n   - A refusal that the run or assault module sends in English is wrapped as `() => t(refusal)`.\n   - The literals stay inside `t()` calls, so the zh-CN entry scan still sees each one.\n3. The four screens keep the `StatusLine` in state, draw `say()`, and call `useLocale()` so a switch redraws them.\n4. Add a test per screen: show the refusal or the notice, switch to Chinese and back, and check the line follows each switch.\n\n## Where it lands\n\n- `apps/web/src/dungeon/store.ts`, `dungeon/start/StartScreen.tsx`, `dungeon/map/RunScreen.tsx`\n- `apps/web/src/assault/store.ts`, `assault/AssaultPage.tsx`, `assault/day/DayScreen.tsx`\n- `apps/web/src/game/deckbuilder/DeckEditor.tsx` (its `StatusLine` type moves to a shared module)\n- their tests: `dungeon/store.test.ts`, `dungeon/map/RunScreen.test.tsx`, the assault screens' tests\n- R711000; no spec change\n\n## Acceptance criteria\n\n- [ ] With the patch notice showing on the dungeon start screen, switching to Chinese and back changes the notice each time.\n- [ ] A refused level raise, a refused run action, a refused Assault start and a refused Assault action each follow a language switch while they show.\n- [ ] Every `t()` call left in `dungeon/store.ts` and `assault/store.ts` sits inside a `say` function, and the existing R711000 scans still pass.\n- [ ] The touched test files, the web typecheck and lint are green.\n\n## Size and risks\n\nMedium: the return types of two stores change, four screens change, and their tests move their refusal assertions from a string to `say()`. Nothing changes for a reader who never switches language. The number-grouping suggestion touches the same few lines of `StartScreen.tsx` and `store.ts:769`, so build the two one after the other. If that one lands first, the Embers cost goes through `formatNumber` inside `say`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: dungeon/store.ts:407 stores the notice already translated, and the stores return translated refusals (store.ts:646,733,768,769, assault/store.ts). StartScreen.tsx:67 and DayScreen.tsx:147 draw them raw. RunScreen.tsx:124's t(refusal) only works from English. DeckEditor.tsx:70 already uses StatusLine for this. Do it one after the other with #2, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6333: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:23:39Z",
+    "claimed_at": "2026-12-10T08:29:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
