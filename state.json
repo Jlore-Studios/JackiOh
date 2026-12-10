@@ -10514,6 +10514,13 @@
     "6285": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T01:39:33Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Small: one tools-hosted probe test plus bounded shared-test conversions; it changes no engine rules, no AI decisions, no cross-crate design, no migration, and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
