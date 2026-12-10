@@ -19,9 +19,8 @@ import (
 // goesOn is whether the item's own next run could take a session of this run up (#2748): a revision's pull
 // request stays open for the next revision, as it does for an own review run's (2026-11-02), and an unfinished
 // build or plan is built or planned again. A build that opened its pull request (but for one that handed its
-// lane to its own review run, whose session goes on on the pull request, `OwnReviewPR`), split or landed as a
-// part, a reconcile that sent parts back, and a finished plan, hand the work on to another item or another
-// kind of call.
+// lane to its own review run, whose session goes on on the pull request, `OwnReviewPR`), a split, and a
+// finished plan, hand the work on to another item or another kind of call.
 func goesOn(action, status string) bool {
 	switch action {
 	case "revise", "review":
@@ -30,7 +29,7 @@ func goesOn(action, status string) bool {
 		return status != "planned"
 	}
 	switch status {
-	case "approved", "built", "split", "part", "planned", "sent_back":
+	case "approved", "built", "split", "planned":
 		return false
 	}
 	return true

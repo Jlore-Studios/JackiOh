@@ -32,7 +32,7 @@ var Doing = map[string]string{"plan": "planning", "build": "building", "revise":
 // LiveDoing is what a run is doing to an item, by its kind of run (`config.LiveRuns`).
 var LiveDoing = map[string]string{"planning": "planning", "splitting": "splitting", "building": "building",
 	"revising": "revising", "fixing-ci": "fixing CI on", "resolving": "resolving the conflicts of",
-	"reviewing": "reviewing", "reconciling": "reconciling"}
+	"reviewing": "reviewing"}
 
 // DoingOf is what the run holding an item does to it: its live run's verb, else its kind's, else
 // "working on".

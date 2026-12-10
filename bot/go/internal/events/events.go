@@ -338,6 +338,12 @@ func RunCommands(ctx *hctx.Context, found []*commands.Command, thread *pyjson.Ob
 				"request. "+commands.Pointer_(ctx.Cfg.BotLogin))
 			continue
 		}
+		if command.Verb == "retired" {
+			replies = append(replies, head+fmt.Sprintf("`%s` is not a command: it was removed (#5852). ", command.Args)+
+				"I did nothing. Ask for a `build`, or a `split` where I have one. "+
+				commands.Pointer_(ctx.Cfg.BotLogin))
+			continue
+		}
 		if level < command.Level() {
 			need := trust.LevelName(command.Level())
 			have := trust.LevelName(level)
@@ -432,7 +438,7 @@ func Execute(ctx *hctx.Context, command *commands.Command, thread *pyjson.Object
 		}
 		return runNow(ctx, item)
 	}
-	if slices.Contains([]string{"suggest", "oneshot", "split", "fullsend"}, verb) && !commands.Offered(verb) {
+	if slices.Contains([]string{"suggest", "split"}, verb) && !commands.Offered(verb) {
 		return notMine(verb)
 	}
 	if verb == "suggest" {
@@ -488,7 +494,7 @@ func Execute(ctx *hctx.Context, command *commands.Command, thread *pyjson.Object
 	if command.Args != "" {
 		notesLine = " I will read your notes with the rest of the thread."
 	}
-	if slices.Contains([]string{"oneshot", "split", "fullsend"}, verb) {
+	if verb == "split" {
 		if isPR {
 			return fmt.Sprintf("`%s` works on an issue; on a pull request, ask for a revision.", verb)
 		}
@@ -869,20 +875,16 @@ func SpotCheckMerge(ctx *hctx.Context, pull *pyjson.Object) string {
 		issue = *linked
 	}
 	difficulty := queue.DifficultyOf(queue.LabelNames(pull), py.OrStr(record.Get("difficulty"), ""))
-	followUp, reconcile := false, false
+	followUp := false
 	if issue != 0 {
 		thread := pyjson.New()
 		herr.Catch[*herr.GitHubError](func() { thread = ctx.GH.GetIssue(issue) })
 		issueRecord := state.Obj("items").Obj(strconv.Itoa(issue))
 		followUp = spotcheck.IsFollowUp(issueRecord, py.OrStr(thread.Get("body"), ""))
-		if queue.IsFullsend(queue.ModeOf(queue.LabelNames(thread)), issueRecord) {
-			difficulty = "hard" // a fullsend tree's reconcile is a strong model's (#505)
-			reconcile = true    // and never counted
-		}
 	}
 	merge := spotcheck.Merge{PR: number, Issue: issue, Title: py.OrStr(pull.Get("title"), ""),
 		SHA: py.OrStr(pull.Get("merge_commit_sha"), ""), Head: py.OrStr(pull.Obj("head").Get("sha"), ""),
-		Difficulty: difficulty, FollowUp: followUp, Reconcile: reconcile, Record: record}
+		Difficulty: difficulty, FollowUp: followUp, Record: record}
 	var queued *pyjson.Object
 	ctx.Store.Update(func(s *pyjson.Object) any {
 		queued = spotcheck.Merged(s, merge, cfg.SpotCheckEvery, ctx.Now())

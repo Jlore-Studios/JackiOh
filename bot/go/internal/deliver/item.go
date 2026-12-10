@@ -39,7 +39,7 @@ func (x *Deliverer) lateStop(number int, status string) string {
 		return "stopped"
 	}
 	switch status {
-	case "approved", "built", "not_approved", "blocked", "part", "sent_back":
+	case "approved", "built", "not_approved", "blocked":
 		if state.Truthy("halted") || x.Ctx.RepoHalted() {
 			x.Result.Set("status", "interrupted")
 			x.Result.Set("interrupt", "halt")
@@ -147,22 +147,9 @@ func (x *Deliverer) deliverItem(number int) {
 		return
 	}
 	mode := py.OrStr(x.Plan.Get("mode"), "")
-	if status == "split" && (strings.HasPrefix(mode, "split") || mode == "fullsend") {
+	if status == "split" && strings.HasPrefix(mode, "split") {
 		x.SplitOut(number)
 		x.settle(number)
-		return
-	}
-	if status == "sent_back" && mode == "fullsend" {
-		x.SendBack(number) // the reconcile sent parts back to their builders (#2748)
-		return
-	}
-	if status == "part" {
-		if x.Plan.Truthy("onto") {
-			x.LandPart(number)
-		} else {
-			x.Result.Set("reason", "a fullsend part whose tree's branch is not on record")
-			x.Fail(number, "build")
-		}
 		return
 	}
 	if kind == "revise" {
@@ -429,7 +416,7 @@ func (x *Deliverer) closeAsks(number int) {
 
 	x.Ctx.Store.Update(change, fmt.Sprintf("asks #%d", number))
 	answered := !blocked && (status == "approved" || status == "built" || status == "reviewed" ||
-		status == "split" || status == "part")
+		status == "split")
 	content := asks.NoAnswer
 	if answered {
 		content = asks.Done
@@ -444,8 +431,7 @@ func (x *Deliverer) closeAsks(number int) {
 func (x *Deliverer) keepHandoff(number int) {
 	status := py.Str(x.Result.Get("status"))
 	handoff, isDict := x.Result.Get("handoff").(*pyjson.Object)
-	finished := status == "approved" || status == "reviewed" || status == "split" || status == "part" ||
-		status == "sent_back"
+	finished := status == "approved" || status == "reviewed" || status == "split"
 	if !finished && !isDict {
 		return
 	}
@@ -1137,11 +1123,6 @@ func (x *Deliverer) build(number int, status string) {
 	pr := py.MustInt(py.Or(pull.Get("number"), 0))
 	if pr != 0 {
 		difficulty := x.Difficulty(number)
-		if x.Plan.Get("mode") == "fullsend" {
-			// A fullsend tree's reconcile is a strong model's (#505), and so are its final audit and its revisions
-			// (#2748): its pull request carries hard, whatever the issue's label says.
-			difficulty = "hard"
-		}
 		x.GH.AddLabels(pr, append([]string{config.LabelPR}, x.Carried(number)...))
 		x.remember(pr, pyjson.New("issue", number, "feedback_since", started, "failures", 0, "kind", "revise",
 			"difficulty", difficulty))

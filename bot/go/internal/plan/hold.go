@@ -7,7 +7,7 @@ package plan
 // record from before owners reads its `planned_by_id`, `queue.OwnerOf`). A final audit that asks for changes
 // makes the auditor's subscription the owner of its fix, and the last approver owns the merge (`Own`; #2748,
 // section 4). A build, a continuation and a revision go to the owner first (`BuilderSeat`); a review run never
-// does, and a fullsend part keeps its own routing. When the owner cannot take its item now:
+// does. When the owner cannot take its item now:
 //
 //   - its 5-hour window alone keeps it (`providers.FiveHourWait`) and it can start again within
 //     `hold_minutes` of when the hold began: the item is held (`Owning`). No other subscription takes it, it
@@ -69,8 +69,8 @@ type Ownership struct {
 // Owning is who owns `c` and whether it waits for them: free, held, or handed off at once. It changes nothing.
 func Owning(ctx *hctx.Context, state *pyjson.Object, c *queue.Candidate, lanes *Lanes, force bool, quietOK string) *Ownership {
 	cfg := ctx.Cfg
-	if c.Owner == "" || (c.Kind == "review" && !c.OwnReview) || (c.Kind == "build" && c.Part && !c.SentBack) {
-		return &Ownership{} // a part its reconcile sent back is its builder's, as owned work is
+	if c.Owner == "" || (c.Kind == "review" && !c.OwnReview) {
+		return &Ownership{}
 	}
 	if Reserves(c) {
 		lanes = lanes.Without(c.Number)
@@ -175,9 +175,6 @@ func cannotTake(pool *providers.Pool, provider *providers.Provider, c *queue.Can
 	}
 	if c.Kind == "revise" && rankOr(c.AuditTier, -1) > rankOr(floor, -1) {
 		floor = c.AuditTier
-	}
-	if c.Kind == "build" && c.Part && queue.PlanMeets(c) {
-		floor = config.PartFloor // a part's builder may be a tier under it (`BuilderSeat`)
 	}
 	switch {
 	case !slices.Contains(provider.Roles, RoleOf[c.Kind]):

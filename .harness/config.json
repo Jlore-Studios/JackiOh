@@ -6,7 +6,7 @@
   "operator": "jgoetzmann",
   "timezone": "America/Chicago",
   "identity": {
-    "modes": ["fullsend"],
+    "modes": [],
     "others": [
       {
         "name": "Squishy",
@@ -142,8 +142,6 @@
   "hold_minutes": 120,
   "hold_exempt": ["muse-1", "muse-2", "muse-3", "muse-4"],
   "spot_check_every": 5,
-  "fullsend_adopt": true,
-  "fullsend_send_backs": 1,
   "own_review_run": true,
   "own_review_reserve_minutes": 30,
   "usage_history": true,

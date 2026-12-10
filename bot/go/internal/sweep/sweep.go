@@ -223,8 +223,7 @@ func liveLabelOf(st *pyjson.Object, thread *pyjson.Object) string {
 	run := py.OrStr(record.Get("live"), "")
 	if !slices.Contains(config.LiveRuns, run) {
 		run = config.LiveRun(py.OrStr(record.Get("kind"), ""), py.OrStr(record.Get("action"), ""),
-			queue.ModeOf(queue.LabelNames(thread)), py.OrStr(record.Get("source"), ""),
-			record.Truthy("tree"), thread.Has("pull_request"))
+			queue.ModeOf(queue.LabelNames(thread)), py.OrStr(record.Get("source"), ""), thread.Has("pull_request"))
 	}
 	return config.LiveLabel(run)
 }
@@ -727,12 +726,11 @@ func failedCI(ctx *hctx.Context, since time.Time) []string {
 
 // Trees: a tree the bot split (#60) whose sub-issues have all closed is queued for its close-out:
 // the same split session, which checks the parent's end state against `main` and closes it, or
-// opens the sub-issues still missing. A fullsend tree's close-out is its reconcile (#505). One
-// stopped (`stop`) or blocked is left alone.
+// opens the sub-issues still missing. One stopped (`stop`) or blocked is left alone.
 func Trees(ctx *hctx.Context, since time.Time) []string {
 	var splits []string
 	for _, mode := range config.Modes {
-		if strings.HasPrefix(mode, "split") || mode == "fullsend" {
+		if strings.HasPrefix(mode, "split") {
 			splits = append(splits, mode)
 		}
 	}
@@ -772,13 +770,6 @@ func Trees(ctx *hctx.Context, since time.Time) []string {
 			state.Item(s, n).Set("closeout", true)
 			return nil
 		}, fmt.Sprintf("close-out #%d", n))
-		if mode == "fullsend" {
-			ctx.GH.CreateComment(n, "Every part of this has closed, so its reconcile is "+
-				"queued: one run merges the parts on "+
-				fmt.Sprintf("`%s`, makes every check green and opens ", queue.BranchForIssue(n))+
-				"one pull request into `main`. "+answer)
-			return fmt.Sprintf("#%d: its parts have all closed; queued its reconcile", n)
-		}
 		ctx.GH.CreateComment(n, "Every sub-issue of this has closed, so its close-out is "+
 			"queued: it checks this issue against `main`, and closes it when its "+
 			"end state holds or opens what is still missing. "+answer)

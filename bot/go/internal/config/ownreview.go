@@ -6,8 +6,8 @@ package config
 // fix, a CI fix) runs the repository's checks but reviews nothing itself: its deliver opens or
 // pushes the pull request, so CI starts, and hands its lane to a second run on the same
 // subscription, which reviews the change in fresh adversarial sessions, fixes what they find and
-// approves it (`work.Worker.OwnReview`, `deliver.Deliverer.OwnReview`). A fullsend part and a
-// conflict-only carry keep their rules. Off (Squishy's): one run builds, checks and reviews.
+// approves it (`work.Worker.OwnReview`, `deliver.Deliverer.OwnReview`). A conflict-only carry keeps
+// its rules. Off (Squishy's): one run builds, checks and reviews.
 //
 // `own_review_reserve_minutes`: how long the lane stays reserved for that run once the build has
 // delivered. Past it the own review waits for its subscription as owned work does

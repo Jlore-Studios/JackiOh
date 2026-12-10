@@ -307,8 +307,8 @@ func TestBasics_HelpForOneVerb(t *testing.T) {
 	assertEqual(t, sortedOf(commands.VerbHelp.Keys()), sortedOf(commands.Verbs))
 }
 
-// Every verb the bot has; the night bot's one mode is `fullsend` (#505), so `oneshot` and
-// `split` are Squishy's alone (#60).
+// Every verb the bot has; the night bot has no mode (#5852), so `split` is Squishy's alone (#60), and
+// the removed `oneshot` is nobody's.
 func TestBasics_HelpMentionsEveryVerb(t *testing.T) {
 	text := commands.HelpText(basicsBot, "")
 	for _, verb := range commands.Verbs {

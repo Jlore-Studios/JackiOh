@@ -107,29 +107,22 @@
     [["human required"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":true,"human_reply":"#4 is labelled `human required`: it needs something only a person can do (my comment on it says what), so it is people's and I leave it alone. Take that label off to hand it back to me.","mode":"","owner":"","label_note":""}],
     [["HUMAN REQUIRED","human"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":true,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"","owner":"","label_note":""}],
     [["humans"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"","owner":"","label_note":""}],
-    [["bot:fullsend"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"fullsend","owner":"","label_note":""}],
-    [["BOT:FULLSEND","bot:build"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"fullsend","owner":"","label_note":""}],
     [["squishy:build"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"","owner":"Squishy","label_note":""}],
     [["Squishy:Tree"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"","owner":"Squishy","label_note":""}],
     [["squishy:planned"],{"difficulty_of":"medium","difficulty_of_hard":"hard","difficulty_of_easy":"medium","labelled":"","priority":2,"human":false,"human_reply":"#4 is labelled `human`: people do it, so I leave it alone. Take that label off to hand it to me.","mode":"","owner":"","label_note":""}]
   ],
   "records": [
-    [{},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty":"hard"},{"carried":"hard","rating_source":"person","rating_source_none":"","rated":true,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty":"easy","difficulty_floor":"medium"},{"carried":"medium","rating_source":"person","rating_source_none":"","rated":true,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty_floor":"bogus"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty_by":{"difficulty":"easy"}},{"carried":"","rating_source":"bot","rating_source_none":"","rated":true,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty_by":{"difficulty":"hard"}},{"carried":"","rating_source":"person","rating_source_none":"","rated":true,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"difficulty_by":{}},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"tree":{"mode":"fullsend"}},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":true,"part":false,"cleared":{},"carries":false}],
-    [{"tree":"fullsend"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"part_of":7,"onto":"bot/issue-7"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":true,"cleared":{},"carries":false}],
-    [{"part_of":7,"onto":"bot/issue-8"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"part_of":0,"onto":"bot/issue-0"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"cleared":{"sha":"abc"},"source":"conflict"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{"sha":"abc"},"carries":true}],
-    [{"cleared":{"sha":""},"source":"conflict"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}],
-    [{"cleared":{"sha":"abc"},"source":"request"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{"sha":"abc"},"carries":false}],
-    [{"cleared":"abc"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"fullsend":false,"part":false,"cleared":{},"carries":false}]
+    [{},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{},"carries":false}],
+    [{"difficulty":"hard"},{"carried":"hard","rating_source":"person","rating_source_none":"","rated":true,"cleared":{},"carries":false}],
+    [{"difficulty":"easy","difficulty_floor":"medium"},{"carried":"medium","rating_source":"person","rating_source_none":"","rated":true,"cleared":{},"carries":false}],
+    [{"difficulty_floor":"bogus"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{},"carries":false}],
+    [{"difficulty_by":{"difficulty":"easy"}},{"carried":"","rating_source":"bot","rating_source_none":"","rated":true,"cleared":{},"carries":false}],
+    [{"difficulty_by":{"difficulty":"hard"}},{"carried":"","rating_source":"person","rating_source_none":"","rated":true,"cleared":{},"carries":false}],
+    [{"difficulty_by":{}},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{},"carries":false}],
+    [{"cleared":{"sha":"abc"},"source":"conflict"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{"sha":"abc"},"carries":true}],
+    [{"cleared":{"sha":""},"source":"conflict"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{},"carries":false}],
+    [{"cleared":{"sha":"abc"},"source":"request"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{"sha":"abc"},"carries":false}],
+    [{"cleared":"abc"},{"carried":"","rating_source":"person","rating_source_none":"","rated":false,"cleared":{},"carries":false}]
   ],
   "owner": [
     [{"labels":[{"name":"squishy:build"}]},"Squishy",["squishy:build"]],
@@ -147,6 +140,5 @@
     [{"title":" Trim me ","number":8},"Trim me (#8)",""]
   ],
   "owner_reply": "#9 is Squishy's (@squishy-squooby): it carries Squishy's labels or is assigned to it, so I leave it alone. Take its `squishy:…` labels off (and unassign @squishy-squooby) to hand it to me.",
-  "parts_reply": "#3's parts are still open (#4, #5), and they land on its branch, `bot/issue-3`; I queue its reconcile myself when they have all closed.",
   "branches": ["bot/issue-12","bot/wip/13"]
 }

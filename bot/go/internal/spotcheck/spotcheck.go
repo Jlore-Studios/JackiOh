@@ -4,8 +4,7 @@
 // check measures that self-review independently: a strong model (Opus) on another subscription
 // reviews every `spot_check_every`th medium or hard bot pull request merged into the default branch
 // (5 for the night bot; 0, off, for Squishy), counted in the state file (`Key`'s `count`), never
-// drawn. A fullsend tree's reconcile and a follow-up issue's own pull request are never counted, so
-// a follow-up never samples itself. The record keeps who built the head and whose approval shipped
+// drawn. A follow-up issue's own pull request is never counted, so a follow-up never samples itself. The record keeps who built the head and whose approval shipped
 // it, for the usage history.
 //
 // The check is a review run of the change as it merged: the merge commit against its first parent
@@ -120,8 +119,6 @@ type Merge struct {
 	Difficulty string
 	// FollowUp: its issue is a spot-check's follow-up, which is never counted.
 	FollowUp bool
-	// Reconcile: its issue is a fullsend tree, so this is the tree's reconcile, never counted.
-	Reconcile bool
 	// Record is the pull request's item record: its votes (who built the head) and its
 	// clearance (who approved it, `cleared`'s `approver`).
 	Record *pyjson.Object
@@ -147,10 +144,10 @@ func approverOf(m Merge) *pyjson.Object {
 }
 
 // Merged counts a bot pull request merged into the default branch (`events.OnPullClosed`), once: a
-// medium or hard one that is no follow-up's or reconcile adds one to the count when `every` is
+// medium or hard one that is no follow-up's adds one to the count when `every` is
 // above 0, and every `every`th is queued for a check. Returns the check it queued, or nil.
 func Merged(s *pyjson.Object, m Merge, every int, at time.Time) *pyjson.Object {
-	if every <= 0 || !slices.Contains(Difficulties, m.Difficulty) || m.FollowUp || m.Reconcile {
+	if every <= 0 || !slices.Contains(Difficulties, m.Difficulty) || m.FollowUp {
 		return nil
 	}
 	item := hstate.Item(s, m.PR)

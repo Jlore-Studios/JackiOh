@@ -383,16 +383,6 @@ func (x *Deliverer) rederive() {
 	number := py.MustInt(x.Plan.Get("number"))
 	if action := x.Plan.Get("action"); action == "plan" || action == "build" {
 		x.Plan.Set("branch", queue.BranchForIssue(number))
-		// Where a fullsend part lands (#505) comes from the state file, which deliver wrote when it opened the part,
-		// never from the plan file alone.
-		record := x.Record(number)
-		parent := py.MustInt(py.Or(record.Get("part_of"), 0))
-		x.Plan.Pop("onto")
-		x.Plan.Pop("part_of")
-		if parent != 0 && record.Get("onto") == queue.BranchForIssue(parent) {
-			x.Plan.Set("onto", queue.BranchForIssue(parent))
-			x.Plan.Set("part_of", parent)
-		}
 		return
 	}
 	pull := x.GH.GetPull(number)

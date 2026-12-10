@@ -24,7 +24,6 @@ func TestMatchesPython(t *testing.T) {
 			t.Errorf("%s = %s, want %s", what, pyjson.Dumps(got), pyjson.Dumps(want))
 		}
 	}
-	check("notes", []any{FullsendNotes, PartNote}, data.Get("notes"))
 	for _, c := range pyjson.Objs(data.Get("parse")) {
 		text := pyjson.Str(c.Get("text"))
 		tree := Parse(text, Difficulties)
@@ -40,17 +39,10 @@ func TestMatchesPython(t *testing.T) {
 		check("ordered", pyjson.ListOf(keys), c.Get("ordered"))
 		var bodies []any
 		for n, i := range tree.Issues {
-			onto := ""
-			if n%2 == 1 {
-				onto = "fs/7"
-			}
-			bodies = append(bodies, Body(i, 7, "Squishy", []int{3, 4}[:n%3], onto))
+			bodies = append(bodies, Body(i, 7, "Squishy", []int{3, 4}[:n%3]))
 		}
 		check("bodies", pyjson.ListOf(bodies), c.Get("bodies"))
-		check("checklist", []any{
-			Checklist(7, made, "the night bot", tree.Summary, "run", ""),
-			Checklist(7, made, "the night bot", tree.Summary, "run", "fs/7"),
-		}, c.Get("checklist"))
+		check("checklist", Checklist(7, made, "the night bot", tree.Summary, "run"), c.Get("checklist"))
 	}
 	hard := pyjson.Obj(data.List("parse")[10]).Str("text")
 	check("parse(hard)", Parse(hard, []string{"easy", "medium"}).ToDict(), data.Get("hard"))

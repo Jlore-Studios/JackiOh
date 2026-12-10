@@ -152,24 +152,12 @@ func Ranked(pool *providers.Pool, seats []*providers.Seat, spread Balance /* = N
 // seatKey is `(TIER_RANK[s.tier], s.rank)`.
 func seatKey(seat *providers.Seat) []any { return []any{tierRank[seat.Tier], seat.Rank} }
 
-// SentBackSeat is the seat a fullsend part its tree's reconcile sent back is rebuilt on, by the subscription
-// that built it (`own`): its seat at the item's floor when it has one, else the part seat (`BuilderSeat`'s
-// `part`), so Muse rebuilds what Muse built (#2748, section 2).
-func SentBackSeat(pool *providers.Pool, own []*providers.Provider, difficulty string, planMeets bool, spread Balance /* = None */) (*providers.Seat, string) {
-	if seat, note := BuilderSeat(pool, own, difficulty, false, "", "", spread); seat != nil {
-		return seat, note
-	}
-	return BuilderSeat(pool, own, difficulty, planMeets, "", "", spread)
-}
-
 // BuilderSeat is who builds an item of `difficulty`: the first free seat in the lane's tier order (#695), on
 // its weakest seat that meets the tier, with a note when that seat is above it. One lane, one owner (#725,
 // #2748): an item stays with the subscription that owns it (`avoid`, `queue.OwnerOf`) when that one can build
 // it. A revision that answers a final audit (`audit_tier`) is the auditor's own fix (`deliver.SecondReview`,
-// #2748 section 4), on its seat of the audit's tier. A fullsend `part` (#505), whose plan is on record, goes
-// first to the subscriptions whose strongest seat is weakest, and one with no seat of its tier may build it on
-// a seat of `PART_FLOOR`: the strong models keep to planning and the reconcile.
-func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty string, part bool /* = False */, avoid string /* = "" */, auditTier string /* = "" */, spread Balance /* = None */) (*providers.Seat, string) {
+// #2748 section 4), on its seat of the audit's tier.
+func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty string, avoid string /* = "" */, auditTier string /* = "" */, spread Balance /* = None */) (*providers.Seat, string) {
 	floor := config.MinTier[config.AsDifficulty(difficulty)]
 	ownFloor := floor
 	if auditTier != "" && rankOr(auditTier, -1) > rankOr(floor, -1) {
@@ -182,12 +170,7 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		return floor
 	}
 	builds := func(provider *providers.Provider, seat *providers.Seat) bool {
-		if providers.TierAtLeast(seat.Tier, floorOf(provider)) {
-			return true
-		}
-		// A part whose plan meets its floor may be built on any seat at `PartFloor`, a Claude account's Sonnet
-		// beside Muse: the tree's reconcile (Opus) checks and reviews it.
-		return part && providers.TierAtLeast(seat.Tier, config.PartFloor)
+		return providers.TierAtLeast(seat.Tier, floorOf(provider))
 	}
 	buildingSeats := func(provider *providers.Provider) []*providers.Seat {
 		return filter(pool.Seats(provider), func(seat *providers.Seat) bool { return builds(provider, seat) })
@@ -201,30 +184,19 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		return seatKey(py.MinBy(seats, seatKey))
 	}
 
-	strongest := func(provider *providers.Provider) int {
-		if seat := pool.BestSeat(provider, providers.Tiers[0]); seat != nil {
-			return tierRank[seat.Tier]
-		}
-		return 0
-	}
-	ownerFirst := !part &&
-		slices.ContainsFunc(offered, func(p *providers.Provider) bool {
-			return p.ID == avoid && !p.BuildLast && len(buildingSeats(p)) > 0
-		})
+	ownerFirst := slices.ContainsFunc(offered, func(p *providers.Provider) bool {
+		return p.ID == avoid && !p.BuildLast && len(buildingSeats(p)) > 0
+	})
 	base := filter(offered, func(p *providers.Provider) bool { return p.ID != avoid })
 	if ownerFirst {
 		base = offered
 	}
 	order := py.SortedBy(base, func(provider *providers.Provider) []any {
-		strength := 0
-		if part {
-			strength = strongest(provider)
-		}
 		place := slices.Index(pool.Priority, provider.ID)
 		if place < 0 {
 			place = len(pool.Priority)
 		}
-		return []any{weakestKey(provider), strength, provider.BuildLast, spread.place(provider.ID), place}
+		return []any{weakestKey(provider), provider.BuildLast, spread.place(provider.ID), place}
 	})
 	if ownerFirst {
 		owned := filter(order, func(p *providers.Provider) bool { return p.ID == avoid })
@@ -247,10 +219,6 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 		prefix := ""
 		if ownerFirst && provider.ID == avoid {
 			prefix = fmt.Sprintf("its owner `%s` keeps it: one lane, one owner. ", avoid)
-		}
-		if !providers.TierAtLeast(seat.Tier, floorOf(provider)) {
-			return seat, prefix + fmt.Sprintf("a fullsend part, built on %s from its plan: its "+
-				"tree's reconcile checks and reviews it", seat.Tier)
 		}
 		if seat.Tier == floorOf(provider) {
 			return seat, py.Rstrip(prefix)
@@ -351,10 +319,10 @@ func InLanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 }
 
 // PlanChains is: an item planned now may be planned in its planner's own lane and built there next on the same
-// model (#2903): a plain build of the night bot's (`own_review_run`). Not a fullsend part, a split or a
-// fullsend tree, nor an item planned in its description (`plan_in_issue`).
+// model (#2903): a plain build of the night bot's (`own_review_run`). Not a split, nor an item planned in its
+// description (`plan_in_issue`).
 func PlanChains(cfg *config.Config, c *queue.Candidate) bool {
-	return cfg.OwnReviewRun && c.Kind == "build" && c.Mode == "" && !c.Part
+	return cfg.OwnReviewRun && c.Kind == "build" && c.Mode == ""
 }
 
 // inLanePlan is the planning run `c` gets in a lane of its own subscription (#2903), or nil: the weakest of
@@ -515,28 +483,13 @@ func Assign(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candidate,
 		})
 	}
 	avoid, auditTier := "", ""
-	if candidate.Kind == "build" && candidate.Part {
-		avoid = candidate.PlannedBy
-	} else if candidate.Kind == "build" || candidate.Kind == "revise" {
+	if candidate.Kind == "build" || candidate.Kind == "revise" {
 		avoid = candidate.Owner
 	}
 	if candidate.Kind == "revise" {
 		auditTier = candidate.AuditTier
 	}
-	var builder *providers.Seat
-	var note string
-	if candidate.Kind == "build" && candidate.SentBack && candidate.Owner != "" {
-		own := filter(builders, func(p *providers.Provider) bool { return p.ID == candidate.Owner })
-		if builder, note = SentBackSeat(pool, own, candidate.Difficulty, queue.PlanMeets(candidate),
-			spread); builder != nil {
-			note = py.Strip(fmt.Sprintf("its builder `%s` builds it again: its tree's reconcile sent it "+
-				"back. %s", candidate.Owner, note))
-		}
-	}
-	if builder == nil {
-		builder, note = BuilderSeat(pool, builders, candidate.Difficulty,
-			candidate.Part && queue.PlanMeets(candidate), avoid, auditTier, spread)
-	}
+	builder, note := BuilderSeat(pool, builders, candidate.Difficulty, avoid, auditTier, spread)
 	if builder == nil {
 		return nil
 	}
@@ -607,7 +560,7 @@ func ownReviewer(ctx *hctx.Context, state *pyjson.Object, candidate *queue.Candi
 	floor := config.MinTier[config.AsDifficulty(candidate.Difficulty)]
 	seat := pool.Seat(provider.ID, candidate.BuiltOn)
 	if candidate.BuiltOn == "" || seat == nil || !providers.TierAtLeast(seat.Tier, floor) {
-		seat, _ = BuilderSeat(pool, []*providers.Provider{provider}, candidate.Difficulty, false, "", "", nil)
+		seat, _ = BuilderSeat(pool, []*providers.Provider{provider}, candidate.Difficulty, "", "", nil)
 	}
 	if seat == nil {
 		return nil
@@ -676,16 +629,15 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 			}
 		}
 	}
-	// The Needs plan stage first: a planner on the planning lane, which takes no build lane, plans the fullsend
-	// parts a medium subscription (Muse) builds from their plans before the rest, each by a model that meets its
-	// plan floor.
+	// The Needs plan stage first: a planner on the planning lane, which takes no build lane, plans the items
+	// that need a plan, forced ones first, each by a model that meets its plan floor.
 	var planning []Pair
 	planners := LanePlanners(ctx, state, lanes, force, quietOK)
 	if len(planners) > 0 {
 		needing := py.SortedBy(filter(order, func(c *queue.Candidate) bool {
 			return queue.NeedsPlan(c) && inLane[c.Number] == nil
 		}), func(c *queue.Candidate) []any {
-			return []any{!(force || c.Forced), !c.Part}
+			return []any{!(force || c.Forced)}
 		})
 		for _, candidate := range needing {
 			fitting := py.SortedBy(filter(planners, func(s *providers.Seat) bool {
@@ -746,7 +698,7 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 	ownWork := func(pair Pair) bool {
 		c, own := pair.Candidate, owning[pair.Candidate.Number]
 		return own.Owner != "" && pair.Assignment.Provider.ID == own.Owner &&
-			(c.Kind == "revise" || c.Continues || c.WasHeld || c.SentBack || c.OwnReview || c.BuildNext)
+			(c.Kind == "revise" || c.Continues || c.WasHeld || c.OwnReview || c.BuildNext)
 	}
 	var out, own, plans, rest []Pair
 	for _, pair := range planning {

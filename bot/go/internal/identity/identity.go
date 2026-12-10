@@ -53,11 +53,10 @@ func findRepoRoot() string {
 	}
 }
 
-// Modes are the modes a bot may have beyond a plain build (#60): `oneshot` builds an issue in one
-// run with fullsend, `split` breaks it into sub-issues the bot builds itself, `split-bot` into
-// sub-issues for the other bot, and `fullsend` (#505) into parts the bot lands on one branch of its
-// own, which a last run then reconciles into one pull request.
-var Modes = []string{"oneshot", "split", "split-bot", "fullsend"}
+// Modes are the modes a bot may have beyond a plain build (#60): `split` breaks an issue into
+// sub-issues the bot builds itself, and `split-bot` into sub-issues for the other bot, each its own
+// pull request into `main`.
+var Modes = []string{"split", "split-bot"}
 
 // Other is another bot in the same repository: the issues it owns this one leaves alone, and, with
 // `home`, the status section and sweep the night bot's status loop runs for it.

@@ -313,9 +313,9 @@ func TestPickupLabels_TheReplySaysWhatTheLabelChanges(t *testing.T) {
 }
 
 // `tracking` (#2748): a tracker or status issue. Every queue path treats it as `human`: a
-// request to build it, to split it as fullsend or to revise one gets a reply saying so and
-// nothing else, it is never a candidate, and adopting a tree keeps a tracking sub-issue out of
-// its parts. The bot may still comment on it.
+// request to build it, to split it or to revise one gets a reply saying so and nothing else, and it
+// is never a candidate. The bot may still comment on it. A parent that still carries a label of
+// the method #5852 removed is queued as an ordinary issue: its sub-issues are left as they are.
 func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night, Cfg: testsupport.MakeConfig(
@@ -326,8 +326,8 @@ func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	reply := queue.QueueBuild(ctx, 6, "MaxGoetzmann", false, false, nil, nil)
 	assertIn(t, "#6 is labelled `tracking`: a tracker or status issue, which I may comment on but "+
 		"never queue, plan or build", reply)
-	fullsend := "fullsend"
-	assertIn(t, "labelled `tracking`", queue.QueueBuild(ctx, 6, "MaxGoetzmann", false, false, nil, &fullsend))
+	split := "split"
+	assertIn(t, "labelled `tracking`", queue.QueueBuild(ctx, 6, "MaxGoetzmann", false, false, nil, &split))
 	assertEqual(t, gh.LabelNames(6), setOf(config.LabelTracking))
 	planned := plan.Make(ctx, true, nil, "auto", nil)
 	assertEqual(t, planned.Get("number"), 3)
@@ -335,45 +335,45 @@ func TestPickupLabels_TrackingIsNeverQueuedPlannedOrBuilt(t *testing.T) {
 	assertEqual(t, gh.LabelNames(5), setOf(config.LabelBuild, "Tracking", pickupLabelsHigh)) // no bot:needs-plan
 	gh.AddPull(9, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, config.LabelTracking}})
 	assertIn(t, "labelled `tracking`", queue.QueueRevise(ctx, 9, "MaxGoetzmann", false, "request", false, nil, nil))
-	gh.AddIssue(20, fakes.Issue{Labels: []string{"bot:fullsend"}})
+	gh.AddIssue(20, fakes.Issue{Labels: []string{"bot:" + config.RetiredMode}})
 	pickupLabelsIssue(gh, 21)
 	pickupLabelsIssue(gh, 22, config.LabelTracking)
 	for _, child := range []int{21, 22} {
 		gh.AddSubIssue(20, gh.GetIssue(child).Int("id"))
 	}
-	adopted := queue.QueueBuild(ctx, 20, "MaxGoetzmann", false, false, nil, nil)
-	assertIn(t, "#22 (labelled `tracking`)", adopted)
+	queued := queue.QueueBuild(ctx, 20, "MaxGoetzmann", false, false, nil, nil)
+	assertIn(t, "Queued #20", queued)
+	assertTrue(t, gh.LabelNames(20)[config.LabelBuild])
+	assertTrue(t, !gh.LabelNames(21)[config.LabelBuild])
 	assertTrue(t, !gh.LabelNames(22)[config.LabelBuild])
-	assertTrue(t, gh.LabelNames(21)[config.LabelBuild])
 }
 
 // Each kind of run puts its own live label on the item it holds (#2748), and only one: a
 // planning run, a split, a build, a revision, a CI fix (red CI or the merge queue), a resolution
-// of a merge conflict (#2948), a review run and a fullsend parent's reconcile. A revision's CI
+// of a merge conflict (#2948) and a review run. A revision's CI
 // fix is claimed with `bot:fixing-ci`, which the item's record keeps as `live`.
 func TestPickupLabels_EachKindOfRunHasItsLiveLabel(t *testing.T) {
 	for _, c := range []struct {
 		kind, action, mode, source string
-		reconcile, pr              bool
+		pr                         bool
 		want                       string
 	}{
-		{"build", "plan", "", "", false, false, config.LabelPlanning},
-		{"build", "build", "fullsend", "", false, false, config.LabelSplitting},
-		{"build", "build", "split", "", false, false, config.LabelSplitting},
-		{"build", "build", "fullsend", "", true, false, config.LabelReconciling},
-		{"build", "build", "", "", false, false, config.LabelBuilding},
-		{"build", "build", "oneshot", "", false, false, config.LabelBuilding},
-		{"revise", "revise", "", "request", false, true, config.LabelRevising},
-		{"revise", "revise", "", "conflict", false, true, config.LabelResolving},
-		{"revise", "revise", "", "ci", false, true, config.LabelFixingCI},
-		{"review", "review", "", "", false, true, config.LabelReviewing},
-		{"", "", "", "", false, true, config.LabelRevising},
-		{"", "", "", "", false, false, config.LabelBuilding},
+		{"build", "plan", "", "", false, config.LabelPlanning},
+		{"build", "build", "split", "", false, config.LabelSplitting},
+		{"build", "build", "split-bot", "", false, config.LabelSplitting},
+		{"build", "build", "", "", false, config.LabelBuilding},
+		{"build", "build", "oneshot", "", false, config.LabelBuilding},
+		{"build", "build", config.RetiredMode, "", false, config.LabelBuilding},
+		{"revise", "revise", "", "request", true, config.LabelRevising},
+		{"revise", "revise", "", "conflict", true, config.LabelResolving},
+		{"revise", "revise", "", "ci", true, config.LabelFixingCI},
+		{"review", "review", "", "", true, config.LabelReviewing},
+		{"", "", "", "", true, config.LabelRevising},
+		{"", "", "", "", false, config.LabelBuilding},
 	} {
-		assertEqual(t, config.LiveLabel(config.LiveRun(c.kind, c.action, c.mode, c.source, c.reconcile, c.pr)),
-			c.want, c)
+		assertEqual(t, config.LiveLabel(config.LiveRun(c.kind, c.action, c.mode, c.source, c.pr)), c.want, c)
 	}
-	assertEqual(t, len(config.LiveLabels), 8)
+	assertEqual(t, len(config.LiveLabels), 7)
 	gh := fakes.NewFakeGitHub()
 	ctx := pickupLabelsCtx(gh, nil)
 	gh.AddPull(9, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, config.LabelRevise}})
