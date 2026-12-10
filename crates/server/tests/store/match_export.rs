@@ -30,7 +30,7 @@ const PLAYED_ACTIONS: usize = 14;
 fn fake_data(app: &App) -> &Arc<tokio::sync::Mutex<jackioh_server::db::fake::FakeData>> {
     match &app.db {
         Db::Fake(data) => data,
-        Db::Pg(_) => panic!("the test app runs on the fake store"),
+        Db::Pg(..) => panic!("the test app runs on the fake store"),
     }
 }
 
