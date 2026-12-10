@@ -118,6 +118,9 @@ import { loadWasm, startWasmLoad, wasmLoaded, whenWasmLoaded } from "./wasm/inde
 
 import "./index.css";
 import "./auth/tavern.css";
+// #3127, R3127000: the static 404.html's hand, in the entry stylesheet that page links; NotFoundPlay.tsx's
+// lazy chunk (#6061) cannot carry it, since that page runs no script when the entry fails to load (#6256).
+import "./notfound/hand.css";
 
 const HotseatRoute = routeChunks.hotseat?.Screen ?? null;
 const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;

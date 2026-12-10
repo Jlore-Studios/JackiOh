@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { shellTestid } from "../auth/testids.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
 import { flavourNow } from "../cards/flavour.ts";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
@@ -525,6 +526,31 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
       return text.includes("holds an entry with no version") || text.includes("holds a patch with no version string");
     });
     expect(readers).toEqual([]);
+  });
+
+  it("#6256 R3127000 404.html links a stylesheet for every class of its fallback that the build styles", () => {
+    // 404.html runs no script when the entry fails to load, so its fallback has only the stylesheets it links,
+    // the entry's (#6061 moved the hand's rules into the 404 screen's lazy chunk, and the hand drew unstyled).
+    const html = readFileSync(join(BUILT, "404.html"), "utf8");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const fallback = doc.querySelector(`[data-testid="${shellTestid.notFoundStatic}"]`);
+    if (fallback === null) throw new Error("404.html has no fallback");
+    const classes = new Set([fallback, ...fallback.querySelectorAll("[class]")].flatMap((element) => [...element.classList]));
+    const codeOf = (file: string): string => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//gu, " ");
+    const linked = [...doc.querySelectorAll('link[rel="stylesheet"]')]
+      .map((link) => link.getAttribute("href") ?? "")
+      .map((href) => codeOf(join(BUILT, (href.split(/[#?]/u)[0] ?? href).replace(/^\//u, ""))))
+      .join("\n");
+    const assets = join(BUILT, "assets");
+    const built = readdirSync(assets)
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => codeOf(join(assets, name)))
+      .join("\n");
+    const styles = (css: string, name: string): boolean => new RegExp(String.raw`\.${name}(?![\w-])`, "u").test(css);
+    const styled = [...classes].filter((name) => styles(built, name));
+    // Not vacuous: the hand's card is among them.
+    expect(styled).toContain("nf-hand__card");
+    expect(styled.filter((name) => !styles(linked, name))).toEqual([]);
   });
 
   it("#3499 the entry chunk and its preloads fit the gzip budget", () => {
