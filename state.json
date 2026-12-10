@@ -15435,7 +15435,7 @@
       "taken_asks": []
     },
     "6382": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T15:59:06Z",
@@ -15476,25 +15476,24 @@
         "reason": "planned on opus",
         "trail": "mmand\": \"grep -n \\\"pub struct Decision\\\\b\\\\|pub struct Decision {\\\" -A 40 crates/ai/src/types.rs | head -80; grep -n \\\"pub enum DecisionReason\\\" -B3 -A30 crates/ai/src/types.rs; grep -n \\\"pub str\u2026\n- Bash: {\"command\": \"wc -l analysis/jackioh_records/__init__.py analysis/README.md; ls analysis/fixtures analysis/tests analysis/notebooks; cat analysis/README.md\", \"description\": \"Look at the analysis packa\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/crates/tools/src/duos_gate.rs\"}\n- Bash: {\"command\": \"grep -n \\\"analysis\\\" scripts/ci-scope.sh | head -20; grep -rn \\\"analysis\\\" .github/workflows/*.yml | head -20; grep -n \\\"duos-gate\\\\|duos_gate\\\\|DuosGate\\\" crates/tools/src/main.rs crate\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\-\\\\-duos\\\" .github/workflows/ scripts/ crates/tools/src/main.rs | grep -v \\\"fuzz\\\" | head -20; ls target 2>/dev/null | head\", \"description\": \"Find where the Duos gate runs i\u2026\n- Bash: {\"command\": \"grep -rln \\\"duos\\\" .github/workflows/ | head; grep -rn \\\"gate.*duos\\\\|duos.*gate\\\" .github/workflows/ crates/tools/src/main.rs | head -20\", \"description\": \"Search workflows and tool main\u2026\n- Bash: {\"command\": \"grep -n -i \\\"duos\\\" .github/workflows/super.yml .github/workflows/ci.yml | head -20; grep -n \\\"duos_gate::run\\\\|Duos\\\\b\\\\|duos:\\\" crates/tools/src/main.rs crates/tools/src/gate.rs 2>/dev\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/crates/ai/tests/ai/duos_gate.rs\"}\n- Bash: {\"command\": \"grep -n \\\"jackioh gate\\\\|gate --\\\" .github/workflows/super.yml .github/workflows/ci.yml | head; grep -rn \\\"mod duos_gate\\\\|mod duos\\\" crates/ai/tests/*.rs crates/ai/tests/ai/mod.rs 2>/de\u2026\n- Bash: {\"command\": \"sed -n 1,120p crates/tools/src/gate.rs; sed -n 1315,1340p crates/tools/src/gate.rs\", \"description\": \"Read the gate command's args and dispatch\"}\n- Bash: {\"command\": \"grep -n \\\"DUOS\\\" crates/ai/src/config.rs | head -30; grep -n \\\"13.7\\\\|## 13\\\" spec/README.md | head; ls spec | head -40\", \"description\": \"Find Duos constants and spec \\u00a713.7 location\u2026\n- Bash: {\"command\": \"grep -n \\\"^#\\\" spec/13-duos.md | head -40; sed -n 110,160p crates/ai/src/config.rs\", \"description\": \"List \\u00a713 headings and Duos AI constants\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/.bot-plan.md\", \"content\": \"(draft in progress; planner run 2, claude-6/opus)\\n\\nFound so far:\\n- duos.rs: DuosDecision {body, fallback, sim_panic\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/spec/13-duos.md\", \"offset\": 110, \"limit\": 25}\n- Bash: {\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|^from\\\\|^import\\\\|__all__\\\" analysis/jackioh_records/__init__.py; sed -n 1,40p analysis/jackioh_records/__init__.py\", \"description\": \"Outline th\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/analysis/jackioh_records/__init__.py\", \"offset\": 34, \"limit\": 75}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/analysis/jackioh_records/__init__.py\", \"offset\": 255, \"limit\": 100}\n- Bash: {\"command\": \"ls spec/rulings | grep -c .; ls spec/rulings | grep \\\"^R6382\\\" ; ls spec/pending | tail -5; grep -n \\\"^## \\\\|^### \\\" spec/README.md | head -30\", \"description\": \"Check ruling block and sp\u2026\n- Bash: {\"command\": \"sed -n 48,120p spec/README.md; cat spec/pending/6340.md | head -20\", \"description\": \"Read note format and adding-a-ruling rules\"}\n- Bash: {\"command\": \"grep -ln \\\"#\\\\[cfg(test)\\\\]\\\" crates/ai/src/*.rs | head; grep -n \\\"DuosDecision\\\\|duos_gate\\\\|DuosGate\\\\|DuosSimPanic\\\" crates/ai/src/lib.rs; grep -n \\\"pub use\\\\|pub mod\\\" crates/ai/src/\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/crates/ai/README.md\", \"offset\": 755, \"limit\": 85}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/crates/ai/tests/ai/duos.rs\", \"offset\": 905, \"limit\": 60}\n- Bash: {\"command\": \"grep -n \\\"^def \\\\|^from\\\\|^import\\\\|FIXTURES\\\\|fixture\\\" analysis/tests/test_load.py | head -50; sed -n 1,30p analysis/tests/helpers.py; which uv; python3 -m uv --version 2>&1 | head -1\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"load_sweep\\\\b\\\\|load_generations\\\\|def test_\\\" analysis/tests/test_notebooks.py | head -20; grep -rln \\\"load_sweep\\\" analysis/tests; ls ~/.cargo/bin 2>/dev/null | head; python\u2026\n- tool error: Exit code 1 178:def test_the_three_notebooks_are_there(): 187:def test_a_committed_notebook_holds_no_outputs_and_no_execution_counts(path): 202:def test_runs_on_the_fixtures_and_draws_its_figures(pat\u2026\n- Bash: {\"command\": \"grep -n \\\"^def test_.*sweep\\\\|^def test_.*generation\\\\|^from\\\\|^import\\\" analysis/tests/test_card_stats.py | head -20; grep -n \\\"testpaths\\\\|\\\\[tool.pytest\\\" -A3 analysis/pyproject.toml\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub enum DuosActionBody\\\" -B4 -A14 crates/engine/src/wire/ | head -30; grep -rn \\\"pub enum DuosSeat\\\" -B4 crates/engine/src/wire/ | head; grep -n \\\"pub enum StoppedBy\\\" -B3 -A\u2026\n- Bash: {\"command\": \"ls -la analysis/fixtures/; grep -n \\\"analysis\\\" crates/tools/tests/acceptance.rs | head; sed -n 320,332p scripts/ci-scope.sh\", \"description\": \"Compare fixture sizes and check scope rules\u2026\n- Bash: {\"command\": \"grep -n -i \\\"duos\\\" crates/tools/tests/acceptance.rs | head -20; grep -n \\\"pub struct SearchStats\\\" -B3 crates/ai/src/types.rs\", \"description\": \"Check acceptance scans touching Duos and \u2026\n- Bash: {\"command\": \"grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20; grep -n -i \\\"claims\\\" crates/tools/README.md | head -10\", \"description\": \"Check whether an AI change needs a patch fragment\u2026\n- said: I have what I need. The plan is below, followed by the final rating.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6382/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The rows live on `DuosGateGame`, not in a new file or flag.** Add `decisions: Vec<DuosDecisionRow>\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI): the change goes into crates/ai/src/duos.rs, both the Duos AI's decision struct (DuosDecision) and the gate's per-game loop, and it also needs a ruling, spec \u00a713.7 and the Python analysis loader\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-10T15:18:11Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-10T18:08:44Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-10T15:59:10Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-10T15:10:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48583742342",
+      "run_id": "pending:e2eba5b2-1796926066",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T15:42:33Z",
+      "started_at": "2026-12-10T18:08:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16536,9 +16535,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T17:47:05Z",
+    "at": "2026-12-10T18:08:44Z",
     "url": "",
-    "what": "review #6397 on claude-3"
+    "what": "build #6382 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-10T17:55:31Z",
