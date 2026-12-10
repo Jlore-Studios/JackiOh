@@ -15693,13 +15693,6 @@
     "6429": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48664028079",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-10T22:44:50Z",
-        "until": "2026-12-10T23:14:50Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:44:41Z",
         "difficulty": "medium",
@@ -15708,6 +15701,20 @@
         "why": "No line of the rule holds: the change is presentation only in about six files of apps/admin/src (one helper, one test, four tabs), with no engine, AI, migration or cross-crate agreement."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6417,
+          6363,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-11T00:54:50Z",
+        "paths": [
+          "apps/admin/src/Live.tsx",
+          "apps/admin/src/Dashboard.test.tsx"
+        ],
+        "since": "2026-12-10T22:54:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T22:37:55Z",
