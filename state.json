@@ -17237,6 +17237,13 @@
     "6413": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T21:14:09Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "single-app polish: 5 web source files plus 4 test files, no engine, AI, migration, or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
