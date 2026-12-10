@@ -6289,8 +6289,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-10T17:33:14Z",
-      "owner_why": "it plans it",
+      "owner_since": "2026-12-10T23:40:34Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6359 and #6363, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T17:56:56Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -15194,12 +15194,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6024,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-10T21:16:16Z",
+      "queued_at": "2026-12-10T23:40:34Z",
       "run_id": "48649717761",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -15219,9 +15219,17 @@
         "provider": "claude-8",
         "run": "48635287049"
       },
+      "source": "conflict",
       "started_at": "2026-12-10T21:17:40Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-10T23:40:34Z",
+        "until": "2026-12-11T00:10:34Z",
+        "why": "it waited 120 minutes for #6359 and #6363, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -15241,18 +15249,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6363,
-          6359
-        ],
-        "ends": "2026-12-10T23:40:34Z",
-        "from_run": "48649717761",
-        "head": "92efcb502f5330a5f49a46483cb9ad353fa8d165",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-10T21:40:34Z"
       }
     },
     "6420": {
