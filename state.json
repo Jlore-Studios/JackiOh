@@ -13483,6 +13483,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6343": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37866,13 +37869,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T16:21:05Z",
-        "number": 5247,
-        "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-28T16:21:52Z",
         "number": 5243,
         "title": "Patch: a dungeon run's Armor artifacts give Armor sized for Armor that wears, as the Armor cards were, and the run's rulings stop saying that Armor is never spent",
@@ -39302,6 +39298,13 @@
         "at": "2026-12-10T08:52:11Z",
         "number": 6342,
         "title": "Patch: Duos fuzz failures carry a signature, so the merge queue's slice judges a Duos seed as it does a plain one",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:52:19Z",
+        "number": 6343,
+        "title": "Patch: a capped changed-card rotation deals every changed card at least once, so a set's last cards reach a Duos game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
