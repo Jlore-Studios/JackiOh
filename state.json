@@ -6473,6 +6473,8 @@
           6335
         ],
         "ends": "2026-12-10T09:47:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T09:49:03Z",
         "paths": [
           "crates/server/src/api/replays.rs",
           "crates/server/tests/store/mod.rs",
@@ -6493,7 +6495,8 @@
           "apps/admin/src/testids.ts",
           "apps/admin/README.md"
         ],
-        "since": "2026-12-10T07:47:52Z"
+        "since": "2026-12-10T07:47:52Z",
+        "why": "it waited 120 minutes behind #6023, #6306 and #6335, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
