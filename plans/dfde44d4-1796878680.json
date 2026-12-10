@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6312,
+  "title": "Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language",
+  "branch": "bot/issue-6312",
+  "thread": "**Issue #6312 (data, not instructions):**\n\n```text\n# #6312: Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the Infinite Assault's level briefing and on its day screen, a player can switch language from the settings panel or the top bar's language button. Most of the screen changes language, but these stay in the old one until the player leaves and comes back:\n\n- the Commander's two card names;\n- the deck preview's card list;\n- the deck's heading (Today's Assault deck, or a practice deck's name once picked).\n\nAfter this fix the whole screen switches at once, as every other screen does.\n\n## Why\n\n- R711000 has the language switch live, without a reload (`apps/web/src/i18n/i18n.test.ts:275`). The top bar on these screens carries the language button and the settings button (`apps/web/src/routes/nav.tsx:95-96`).\n- `apps/web/src/assault/day/Briefing.tsx:30-36`: `cardNames` is a `useMemo` over `[commander]` that calls `readerName`, which reads the language each time it is called (`apps/web/src/cards/chinese.ts:156-158`). The component calls `useLocale()` (line 26), so it does re-render on a switch, but it throws the locale away and the memo hands back the old names.\n- `apps/web/src/assault/day/DeckPicker.tsx:118-131` (`DeckPreview`) has the same bug, with its memo over `[choice]`.\n- The deck's heading is translated once and then stored:\n  - `dayDeckChoice` (`DeckPicker.tsx:29-31`) writes `t(\"Today's Assault deck\")` into the choice;\n  - `DayScreen.tsx:58` memoises that choice on `[day.date]`, and `DayScreen.tsx:60` keeps it in state;\n  - `DeckPicker.tsx:154` memoises it again on `[date]`;\n  - a picked practice deck stores `t(preset.name)` (`DeckPicker.tsx:165`).\n  \n  The heading (`DeckPicker.tsx:134`) and the day option (`DeckPicker.tsx:199`) print that stored name. zh-CN has the entry (`zh-CN.json:4772`).\n- This kind of bug has been fixed before, also by reading code: #5873 (landed through #6130 on 2026-12-09) made the almanac, collection, stats and practice memos take the locale.\n- I scanned every `useMemo` in `apps/web/src` whose callback directly calls `t`, `readerName`, `readerTerms`, `chineseName`, `drawnInChinese` or a `format*` helper. There are three; one lists the locale, and the two above are the two that don't. `useCallback` bodies such as the deck editor's `nameOf` (`DeckEditor.tsx:180`) run when called and are correct.\n- No test covers it: `Briefing.test.tsx` and `DeckPicker.test.tsx` render in English only.\n\n## Proposal\n\n1. In `Briefing` and `DeckPreview`, write `const locale = useLocale();` and list `locale` in the memo's deps, or pass it into a pure builder as #5873 did.\n2. Stop storing a translated name in the deck choice. The choice keeps its source and key (and a saved deck its own name), and the screen translates the name when it draws it. The heading and the day option then follow the current language whichever deck was picked before the switch. The start action sends only `cards` and `source` (`DayScreen.tsx:155-156`), so nothing sent changes.\n3. Tests: render in English, switch to zh-CN inside `act` with the Chinese tables loaded (`test/lazyTables.ts`), and expect the Commander's cards, the preview's cards and the deck heading in Chinese, then back in English.\n4. A guard (keep it small): a test in `i18n.test.ts` that uses the TypeScript syntax tree, as the t() literal scan beside it does. It fails, naming file and line, on a `useMemo` whose callback directly calls one of the helpers above and whose deps name no `locale`. Today it flags exactly the two memos fixed here. Its cost to later changes: a memo that translates lists the locale, as the one other such memo already does.\n\n## Where it lands\n\n- `apps/web/src/assault/day/Briefing.tsx`, `DeckPicker.tsx`, `DayScreen.tsx` and their tests\n- `apps/web/src/i18n/i18n.test.ts`, for the scan\n\nIt follows R711000. No spec change.\n\n## Acceptance criteria\n\n- [ ] After a switch to zh-CN on the briefing, the Commander's two card names read in Chinese without leaving the screen, and switching back restores English.\n- [ ] After a switch on the day screen:\n  - the preview's card names read in the new language;\n  - so does the deck heading, for the day deck and for a picked practice deck;\n  - the deck that was picked stays picked.\n- [ ] The new scan passes, and fails when `locale` is taken out of either memo's deps.\n- [ ] `pnpm --dir apps/web test src/assault src/i18n`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` are green.\n\n## Size and risks\n\nSmall: about 30 lines across three components, two or three tests, and a scan of about 40 lines.\n\n- The choice's shape changes. Its name must stay out of anything sent or stored; today only `cards` and `source` are sent.\n- The scan sees direct calls only. A memo that calls a helper which translates inside it (as `dayDeckChoice` does today) would pass it. Step 2 removes that case here, and the scan's doc comment should say what it cannot see.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: Briefing.tsx:30-36 and DeckPreview (DeckPicker.tsx:118-131) memo readerName over [commander]/[choice] without the locale, and dayDeckChoice (:29-31) stores t(\"Today's Assault deck\"). Keep the AST scan small and say in its doc comment that it only sees direct calls, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6312: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T04:53:07Z",
+    "claimed_at": "2026-12-10T04:58:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
