@@ -36636,6 +36636,7 @@
         "number": 6253,
         "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
         "salvage": "Move the DEF resting turn to the inner wrapper and retarget the jk-rotate-def/atk (+giga) keyframes and stop assertions to it (Card.tsx:554; animations.css:1300-1363), so damage shakes compose and switches still land.",
+        "salvaged_by": 6277,
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
         "why": "rejected by the judge"
       },
