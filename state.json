@@ -16308,6 +16308,13 @@
         "sha": "dd9238c29995a496d5f1424a7fba39c1defaac2b",
         "tiers": {}
       }
+    },
+    "6395": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T15:47:24Z",
+      "issue": 6380,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
