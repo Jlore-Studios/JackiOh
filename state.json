@@ -14817,19 +14817,22 @@
     "what": "review #6351 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-10T09:26:56Z",
+    "at": "2026-12-10T09:42:01Z",
     "notes": [
-      "#6330: green and waiting for a person to merge it, so `muse-1` gives up its claim on it",
-      "delivered plan #6344 on claude-8 (run 48513476480): planned",
-      "delivered plan #6343 on muse-4 (run 48513330437): planned",
-      "delivered review #6345 on claude-7 (run 48513032809): approved",
-      "delivered plan #6277 on claude-6 (run 48510520708): planned",
-      "delivered review #6309 on muse-3 (run 48510222542): reviewed",
-      "started build #6277 on claude-6 (run 48515678107)",
-      "started build #6344 on claude-8 (run 48515884927)",
-      "started build #6023 on claude-7 (run 48516054955)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6026 behind #6023 (being built now), #6306 and #6335 (being built now) (`crates/server/tests/store/mod.rs`, `crates/server/README.md`, `crates/server/src/api/admin.rs` and 12 more), until 03:38 at most; #6080 behind #6023 (being built now), #6306 and #6335 (being built now) (`crates/server/src/api/replays.rs`, `crates/server/tests/store/mod.rs`, `crates/server/README.md` and 15 more), until 03:47 at most; #6333 behind #6332 (being built now) (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 2 more), until 04:55 at most; #6337 behind #6335 (being built now) (`apps/edge/src/alerts.test.ts`), until 04:58 at most; #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
-      "#6345: closed, so `bot:merging` is off"
+      "delivered revise #6306 on claude-4 (run 48510381709): built",
+      "delivered build #6338 on claude-7 (run 48509796204): built",
+      "delivered build #6336 on claude-4 (run 48509657398): built",
+      "delivered build #6335 on claude-1 (run 48509511852): built",
+      "delivered build #6332 on muse-2 (run 48509250141): built",
+      "delivered build #6331 on muse-1 (run 48509122627): built",
+      "started review #6306 on claude-4 (run 48518541569)",
+      "started review #6347 on claude-7 (run 48518683827)",
+      "started review #6348 on claude-4 (run 48518841513)",
+      "started review #6349 on claude-1 (run 48518990558)",
+      "started review #6350 on muse-2 (run 48519138653)",
+      "started review #6351 on muse-1 (run 48519287988)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6333 behind #6350 (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 1 more), until 04:55 at most; #6337 behind #6349 (`apps/edge/src/alerts.test.ts`), until 04:58 at most; #6342 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:19 at most; #6343 behind #6173 (`crates/tools/src/fuzz.rs`), until 05:33 at most",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (75 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -15535,7 +15538,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T09:26:56Z",
+  "loop_tick": "2026-12-10T09:42:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
