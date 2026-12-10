@@ -39050,7 +39050,8 @@
       "2026-12-10T03:58:30Z,claude-4,stream,call,48464230755,2,2026-12-10T08:40:00Z,,,allowed,50,,"
     ],
     "runs": [
-      "2026-12-10T04:11:04Z,48464104948,claude-1,sonnet+opus,build,6301,medium,built,,25.9,22,6502,443830,0.2424,7,18,,,24.7,claude-1,fresh,,1,,"
+      "2026-12-10T04:11:04Z,48464104948,claude-1,sonnet+opus,build,6301,medium,built,,25.9,22,6502,443830,0.2424,7,18,,,24.7,claude-1,fresh,,1,,",
+      "2026-12-10T04:21:14Z,48464230755,claude-4,sonnet+opus,build,6302,medium,built,,31.9,46,9405,996580,0.3663,9,2,,,25.6,claude-4,fresh,,1,,"
     ]
   },
   "version": 1
