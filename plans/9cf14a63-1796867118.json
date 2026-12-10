@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6291,
+  "title": "Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do",
+  "branch": "bot/issue-6291",
+  "thread": "**Issue #6291 (data, not instructions):**\n\n```text\n# #6291: Patch: a forced-card comparison counts the games its change decided and calls itself inconclusive under twenty, as the deal and fork screens do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen someone changes how the practice AI plays one card, the project's guide says to measure it like this: play games with that card forced into one deck, once on the old build and once on the new one, and keep the change only if the new build clearly wins more. The other two ways of measuring an AI change refuse to give a verdict when fewer than twenty games came out differently between the builds, because a handful of games can look like a clear win by luck. The forced-card comparison has no such floor. If 4 of 40 games flip from a loss to a win and none flip the other way, it reports a gain whose whole range is above zero, and a change can be kept on that. After this change it prints how many games the change decided, and it says inconclusive under twenty. The maintainer and the bot then read the same rule across all three tools. No game, no AI move and no number it prints today changes.\n\n## Why\n\n- `training/improve.md:48` (from #6140) tells a change to how one card plays to screen with `cargo jackioh stats --force <id>` and `stats compare`, and to keep it on the same edge rule as the deal screen.\n- R4319000 (`spec/rulings/R4319000.md`) makes a screen with fewer than `SCREEN_MIN_DECIDED` (20) decided deals inconclusive: it neither keeps nor drops the change. The ruling says no smaller floor lets a rarely-acting change through on its own screen. The deal screen applies it (`crates/tools/src/arena.rs:103-105`, `:1423`), and so does the fork screen (`crates/tools/src/fork_screen.rs:626`).\n- `stats compare` does not. `paired_difference` (`crates/tools/src/stats.rs:817`) feeds the per-game edges to the arena's `paired_interval` (`arena.rs:1333-1345`), and `PairedDifference` (`stats.rs:809`) and `render_compare` (`:914`) carry only games, mean and interval. Nothing counts the decided games or applies the floor, and R1284000 sets none.\n- Worked through `paired_interval`: 40 paired games, 4 at +1 and 36 at 0, give mean 0.100, sample variance 0.0923 and half-width 1.96 \u00d7 \u221a(0.0923/40) = 0.094. That puts the low end at +0.006, above 0, so the change is kept on 4 decided games, where the deal screen needs 15 of 20.\n- The count already exists: `decided_of` (`arena.rs:1352`, `pub(crate)` in the same crate) counts decided edges for the deal screen.\n\n## Proposal\n\n- `PairedDifference` gains the decided count and its split (the games the change turned into wins, and those it turned into losses), from `decided_of`. `render_compare` prints them on its paired line, and adds a line saying the comparison is inconclusive (R4319000) when fewer than `SCREEN_MIN_DECIDED` games are decided.\n- A ruling in the issue's block says the forced comparison reads R4319000's floor, with a proving test named after it. Rejected: a floor of its own for forced runs, and hiding the interval of an inconclusive read.\n- `training/improve.md:48` says an inconclusive forced comparison neither keeps nor drops the change: play more games (`--games`) or let the card's scene tests settle it, as R4319000 says. Update the `stats compare` row in `crates/tools/README.md:48` to match.\n- Every figure printed today stays as it is. Balance-patch notes that quote the comparison (`docs/issues-and-patches.md:438-447`) gain one line, never a changed number.\n\n## Where it lands\n\n`crates/tools/src/stats.rs` (the comparison, its rendering, its tests), `crates/tools/src/arena.rs` (reused, unchanged), `training/improve.md`, `crates/tools/README.md`, a new `spec/rulings/R<n>.md` and `spec/pending/<N>.md`. SPEC \u00a79.9; R850000, R1284000, R4319000.\n\n## Acceptance criteria\n\n- [ ] A test pairs 40 games, 4 at +1 and 36 at 0. The comparison reads 4 decided, and the rendered text says inconclusive while keeping today's interval.\n- [ ] A test with 20 decided games prints no inconclusive line.\n- [ ] The existing `r1284000_compare_*` tests pass with their figures unchanged.\n- [ ] The floor is the arena's `SCREEN_MIN_DECIDED`, with no 20 restated.\n- [ ] `training/improve.md` says how to read an inconclusive forced comparison.\n- [ ] `cargo test -p jackioh-tools stats`, `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall: one Rust file, two docs and a ruling, about 120 lines. It plays no game and changes no AI, engine or record. The one effect is the intended one: a forced run of a card the change rarely touches may now read inconclusive and need more games before a change is kept. #6197 was rejected because no work needed a new forced-comparison capability. This adds no capability: it gives the screen `improve.md` already prescribes the keep rule its two siblings apply.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PairedDifference (stats.rs:809) and render_compare (:914) apply no decided floor, while arena.rs:1423 and fork_screen.rs:626 apply SCREEN_MIN_DECIDED. The 4-of-40 case gives a low end of +0.006. The plan should label decided_of's won_both/lost_both split as after-won and after-lost games, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6291: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T01:41:15Z",
+    "claimed_at": "2026-12-10T01:45:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
