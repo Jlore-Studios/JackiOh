@@ -14879,10 +14879,12 @@
           "provider": "muse-4",
           "tier": "medium"
         },
-        "at": "2026-12-10T14:49:22Z",
+        "at": "2026-12-10T17:42:10Z",
         "built_by": "muse-4",
         "by": "`muse` (medium)",
-        "sha": "124c79d83c0882425e0fa7f217b114b831556fe0"
+        "carried_from": "124c79d83c0882425e0fa7f217b114b831556fe0",
+        "resolved_by": "`muse` (medium)",
+        "sha": "9dc75bf3783c038257d3d1bf073bbb2cc501bea0"
       },
       "died": 0,
       "difficulty": "medium",
