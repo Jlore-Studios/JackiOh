@@ -11136,6 +11136,7 @@
       "provider": "muse-1",
       "question": "",
       "queued_at": "2026-12-10T06:46:41Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "48490286589",
