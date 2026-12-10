@@ -10492,15 +10492,8 @@
       "taken_asks": []
     },
     "6286": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48448720176",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-10T01:38:57Z",
-        "until": "2026-12-10T02:08:57Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T01:38:48Z",
         "difficulty": "medium",
@@ -10519,10 +10512,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"fn rust_item_names|fn script_id|fn proven_in|fn check\\\\b|pub fn check|fn test_ruling|fn parse_test\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"wc -l crates/tools/src/spec.rs crates/tools/src/spec_cards.rs; ls crates/tools/src crates/tools/tests; git diff --name-only HEAD~1 | head\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6286/crates/tools/src/spec.rs\", \"offset\": 700, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6286/crates/tools/src/spec.rs\", \"offset\": 1540, \"limit\": 330}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6286/crates/tools/src/spec_cards.rs\", \"limit\": 200}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; sed -n 640,700p crates/tools/src/classify.rs; sed -n 1,60p crates/tools/src/changed.rs; grep -n \\\"git\\\\b\\\\|Command::new\\\" crates/tools/src/spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; ls crates/cards/src/scripts/stinkyscape_plus_plus | head -5; f=$(ls crates/cards/src/scripts/stinkyscape_plus_plus/*.rs | grep -v mod.rs | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; for d in classic core meditative stinkyscape; do f=$(ls crates/cards/src/scripts/$d/*.rs | grep -v mod.rs | head -1); echo \\\"== $f\\\"; sed -n 1,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; python3 -I - <<'E'\\nimport re,glob,collections\\nbad=collections.Counter();tot=collections.Counter()\\nfor f in glob.glob('crates/cards/src/scrip\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; python3 -I - <<'E'\\nimport re,glob\\nn=0\\nfor f in sorted(glob.glob('crates/cards/src/scripts/stinkyscape_plus_plus/*.rs')):\\n t=open(f).read()\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; grep -n \\\"767000\\\" crates/cards/src/scripts/stinkyscape_plus_plus/c001*.rs; grep -n \\\"R1852000\\\" spec/rulings/R1852000.md | head -3; grep -n \\\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6286/crates/tools/src/spec.rs\", \"offset\": 819, \"limit\": 50}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; sed -n 80,100p crates/tools/README.md; sed -n 60,70p crates/tools/README.md; grep -n \\\"origin/main\\\\|fetch-depth\\\" .github/workflows/ci.yml | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; python3 -I - <<'E'\\nimport json,re,glob,collections\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(type(c), list(c)[:5] if isinstance(c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6286; python3 -I - <<'E'\\nimport json,re,glob,collections\\nc=json.load(open('crates/cards/catalog.json'))\\nk=next(iter(c.values()));print({a:k[a] for\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6286/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The check lives in `spec::problems`, scoped by a touched-set that tests can inject.** Write one pu\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change sits in one crate (crates/tools spec check, plus comment-only header edits in card scripts), with no engine rules, AI, migration or cross-crate contract, and about 10 to 25 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-10T01:28:46Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -10535,9 +10527,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-10T01:24:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48448720176",
+      "run_id": "pending:0c9a9194-1796867015",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T01:28:46Z",
+      "started_at": "2026-12-10T01:43:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10798,9 +10790,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-10T01:43:22Z",
+    "at": "2026-12-10T01:43:57Z",
     "url": "",
-    "what": "build #6285 on muse-2"
+    "what": "build #6286 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-10T01:23:05Z",
