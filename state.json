@@ -42273,20 +42273,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6429": {
-        "at": "2026-12-10T22:23:25Z",
-        "why": "Confirmed on main: admin renders raw counts with no grouping helper (Traffic.tsx:56, section.ts:39) while the site groups via formatNumber (i18n.ts:345), and #6350/#6413 name site surfaces only, so keep this idle-lane polish to counts and leave ids and dates alone."
-      },
-      "6430": {
-        "at": "2026-12-10T22:23:30Z",
-        "why": "Confirmed on main: the lobby checks each member pair one at a time (lobby/mod.rs:256-260, 270-274, 920-929) with only single-pair blocks_between in the store (store.rs:2852, pg.rs:8139), untouched by #6396/#6387, so batch it into one query with identical refusals and a round-trip count test."
-      },
-      "6431": {
-        "at": "2026-12-10T22:23:35Z",
-        "why": "Confirmed on main: stats counts UTF-16 units while saying bytes (stats.rs:3586-3594) and client-errors counts reserialized JSON bytes (client_errors.rs:51) under unchanged caps, so unify on one documented byte-closest measure and fix the label with boundary tests for ASCII and multibyte bodies."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
@@ -42350,7 +42337,10 @@
       "2026-12-10T22:21:40Z",
       "2026-12-10T22:21:40Z",
       "2026-12-10T22:22:37Z",
-      "2026-12-10T22:22:37Z"
+      "2026-12-10T22:22:37Z",
+      "2026-12-10T22:23:37Z",
+      "2026-12-10T22:23:37Z",
+      "2026-12-10T22:23:37Z"
     ],
     "decided": [
       {
