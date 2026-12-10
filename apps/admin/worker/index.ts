@@ -6,10 +6,13 @@
 // with the same check, from GitHub and the data branch (pipeline.ts), and never calls `SITE`, so no container wakes.
 
 import { ACCESS_TOKEN_HEADER, accessVerified, fetchAccessCerts } from "./access.ts";
+import { SECURITY_HEADERS } from "./headers.ts";
 import { pipelineAnswer } from "./pipeline.ts";
-import { AWAKE_PATH, PIPELINE_PATH, forwards } from "./routes.ts";
+import { AWAKE_PATH, PIPELINE_PATH, forwards, TRAFFIC_PATH } from "./routes.ts";
+import { trafficResponse } from "./traffic.ts";
 
 export { forwards } from "./routes.ts";
+export { SECURITY_HEADERS } from "./headers.ts";
 
 export interface Env {
   /** wrangler.jsonc `services`. */
@@ -18,18 +21,9 @@ export interface Env {
   ACCESS_AUD?: string;
   /** #6028: a fine-grained token, read-only (Contents, Actions and Issues) on this repository (a secret). */
   GITHUB_READ_TOKEN?: string;
+  /** #6025: Cloudflare's API token (Account Analytics: Read, Zone Analytics: Read), a secret. */
+  CF_ANALYTICS_TOKEN?: string;
 }
-
-/**
- * #4297: equal to apps/edge/src/routing.ts `SECURITY_HEADERS` (the test pins both to `_headers`); not
- * imported, since they are separate deploy units.
- */
-export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
-  "X-Content-Type-Options": "nosniff",
-  "X-Frame-Options": "DENY",
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-});
 
 /** crates/server/src/api/http.rs's error shape. */
 export function notFound(): Response {
@@ -47,12 +41,13 @@ export function refused(configured: boolean): Response {
   return Response.json({ error: { code: "forbidden", message } }, { status: 403, headers: { ...SECURITY_HEADERS } });
 }
 
-/** #6022: a 403 unless Access signed this request's token for `ACCESS_AUD`. */
-async function notVouched(request: Request, env: Env): Promise<Response | null> {
+/** #6022 and #6025: these routes never reach the server, so this Worker checks Access's token itself. */
+async function accessRefused(request: Request, env: Env): Promise<Response | null> {
   const token = request.headers.get(ACCESS_TOKEN_HEADER);
   if (await accessVerified(token, env.ACCESS_AUD, Date.now(), fetchAccessCerts)) return null;
   return refused(env.ACCESS_AUD !== undefined && env.ACCESS_AUD !== "");
 }
+
 
 /** #6028: no method but GET, and Access's token as for the awake route; the answer is held by this Worker, not by a browser or a proxy. */
 async function pipeline(request: Request, env: Env): Promise<Response> {
@@ -62,7 +57,7 @@ async function pipeline(request: Request, env: Env): Promise<Response> {
       { status: 405, headers: { ...SECURITY_HEADERS, Allow: "GET" } },
     );
   }
-  const refusal = await notVouched(request, env);
+  const refusal = await accessRefused(request, env);
   if (refusal !== null) return refusal;
   return Response.json(await pipelineAnswer(env), { headers: { ...SECURITY_HEADERS, "Cache-Control": "no-store" } });
 }
@@ -74,8 +69,11 @@ export default {
     if (pathname === PIPELINE_PATH) return pipeline(request, env);
     if (!forwards(request.method, pathname)) return notFound();
     if (pathname === AWAKE_PATH) {
-      const refusal = await notVouched(request, env);
-      if (refusal !== null) return refusal;
+      return (await accessRefused(request, env)) ?? env.SITE.fetch(request);
+    }
+    // #6025: answered here, from Cloudflare's analytics; never forwarded, so it wakes no container.
+    if (pathname === TRAFFIC_PATH && request.method === "GET") {
+      return (await accessRefused(request, env)) ?? trafficResponse(request, env);
     }
     return env.SITE.fetch(request);
   },

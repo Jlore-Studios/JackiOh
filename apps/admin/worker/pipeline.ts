@@ -14,7 +14,6 @@ import {
   type UsageRow,
 } from "../src/types.ts";
 
-/** The answer is read again at most this often. */
 export const PIPELINE_CACHE_TTL_SECONDS = 600;
 
 export const GITHUB_REPOSITORY = "Jlore-Studios/JackiOh";
@@ -22,7 +21,6 @@ export const GITHUB_API = "https://api.github.com";
 export const GITHUB_RAW = "https://raw.githubusercontent.com";
 export const GITHUB_API_VERSION = "2022-11-28";
 
-/** `.github/ci/pipeline_data.py`'s branch and its two readings. */
 export const DATA_BRANCH = "_pipeline-data";
 export const USAGE_FILE = "hosts/usage.json";
 export const GATHER_LEDGER_DIR = "gather";
@@ -30,7 +28,6 @@ export const GATHER_LEDGER_DIR = "gather";
 export const SUPER_WORKFLOW = "super.yml";
 export const STAGING_ENVIRONMENT = "staging";
 export const PRODUCTION_WORKFLOW = "promote-production.yml";
-/** The production workflow's job that deploys; the run's other jobs may pass without one. */
 export const PRODUCTION_DEPLOY_JOB = "build and deploy to Cloudflare";
 
 /** How many of each are read: the newest super runs a branch shows, the staging deployments looked through for a good one. */
@@ -43,7 +40,6 @@ export const DEPLOY_RUNS_AT_ONCE = 10;
 export const ISSUES_PER_PAGE = 100;
 export const ISSUE_PAGES_READ = 3;
 export const JOBS_PER_PAGE = 100;
-/** How many promotions back `_production`'s first-parent chain is walked to find the deployed commit. */
 export const PRODUCTION_CHAIN_STEPS = 30;
 /** Conclusions that are not a failure (`crates/server/src/api/ci_runs.rs`'s JOB_PASSED); a timed-out job ends `cancelled`. */
 export const JOB_PASSED: readonly string[] = ["success", "skipped", "neutral"];
@@ -76,12 +72,10 @@ export const ALERT_TITLES: readonly string[] = [
 
 export const NO_TOKEN_REASON = "GITHUB_READ_TOKEN is not set on this Worker, so GitHub is not asked.";
 
-/** Read from the Worker's environment (index.ts's `Env`). */
 export type PipelineEnv = { GITHUB_READ_TOKEN?: string };
 
 type Json = Record<string, unknown>;
 
-/** A part that cannot be read: its message is shown as it is. */
 class Unreadable extends Error {}
 
 const available = <T>(value: T): Part<T> => ({ available: true, value });
@@ -117,7 +111,6 @@ function dateMs(value: unknown): number {
   return ms;
 }
 
-/** A commit object's committer date, from either GitHub's commit shape. */
 const committedAt = (commit: unknown): number => dateMs(object(object(object(commit)["commit"])["committer"])["date"]);
 
 const encoded = (name: string): string => encodeURIComponent(name);
@@ -135,7 +128,6 @@ function githubHeaders(token: string): Record<string, string> {
   };
 }
 
-/** One GET of GitHub's REST API. Never puts the token in a message. */
 async function github(path: string, token: string): Promise<unknown> {
   let answer: Response;
   try {
@@ -151,7 +143,6 @@ async function github(path: string, token: string): Promise<unknown> {
   }
 }
 
-/** A file of the data branch, or null when the branch has none (yet). */
 async function dataFile(path: string, token: string | undefined): Promise<string | null> {
   const url = `${GITHUB_RAW}/${GITHUB_REPOSITORY}/${DATA_BRANCH}/${path}`;
   let answer: Response;
@@ -171,7 +162,6 @@ async function branchHead(name: PipelineBranch, token: string): Promise<{ commit
   return { commit: text(commit, "sha"), committedAt: committedAt(commit) };
 }
 
-/** How far `name` trails `ahead`: its commits, and the hours from their newest shared commit to `ahead`'s head. */
 async function trailing(
   name: PipelineBranch,
   ahead: PipelineBranch,
@@ -206,7 +196,6 @@ async function branches(token: string): Promise<BranchHead[]> {
   );
 }
 
-/** The newest successful deployment of staging's GitHub environment (deploy-staging.yml's job records each). */
 async function stagingDeploy(token: string): Promise<SiteDeploy | null> {
   const deployments = list(
     await github(
@@ -253,7 +242,6 @@ async function productionDeploy(token: string): Promise<SiteDeploy | null> {
   return null;
 }
 
-/** When the run's deploy job started, or null when that job did not pass. */
 async function deployStartedAt(run: Json, token: string): Promise<number | null> {
   const jobs = object(
     await github(
@@ -296,7 +284,6 @@ async function failedJobs(runId: number, token: string): Promise<FailedJob[]> {
     .map((job) => ({ name: text(job, "name"), url: text(job, "html_url") }));
 }
 
-/** The newest super runs of one branch and event, a failed one with the jobs that failed. */
 async function superRuns(branch: string, event: string, token: string): Promise<SuperRun[]> {
   const found = object(
     await github(
@@ -324,7 +311,6 @@ async function superRuns(branch: string, event: string, token: string): Promise<
   );
 }
 
-/** The open issues whose titles are the alerts' fixed ones, newest first. */
 async function alerts(token: string): Promise<PipelineAlert[]> {
   const found: PipelineAlert[] = [];
   for (let page = 1; page <= ISSUE_PAGES_READ; page += 1) {
@@ -438,7 +424,6 @@ function gatherDays(files: string[]): GatherDay[] {
     .sort((a, b) => a.day.localeCompare(b.day) || a.version.localeCompare(b.version));
 }
 
-/** `YYYY-MM` of the month of `ms` and of the one before it, the ledger's two newest files. */
 export function ledgerMonths(ms: number): string[] {
   const at = new Date(ms);
   const name = (date: Date): string =>
@@ -454,7 +439,6 @@ async function part<T>(read: () => Promise<T>): Promise<Part<T>> {
   }
 }
 
-/** A part read through GitHub's REST API, which needs the token. */
 function viaGithub<T>(token: string | undefined, read: (token: string) => Promise<T>): Promise<Part<T>> {
   return token === undefined ? Promise.resolve(unavailable(NO_TOKEN_REASON)) : part(() => read(token));
 }
@@ -496,7 +480,6 @@ async function build(env: PipelineEnv, now: number): Promise<PipelineResponse> {
 
 let held: { at: number; answer: Promise<PipelineResponse> } | null = null;
 
-/** The answer, read again once PIPELINE_CACHE_TTL_SECONDS have passed; callers meanwhile share the one in flight. */
 export function pipelineAnswer(env: PipelineEnv, now: number = Date.now()): Promise<PipelineResponse> {
   if (held !== null && now - held.at < PIPELINE_CACHE_TTL_SECONDS * MS_PER_SECOND) return held.answer;
   const answer = build(env, now);

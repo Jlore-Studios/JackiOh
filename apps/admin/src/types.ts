@@ -99,6 +99,55 @@ export type AwakeReport = {
   wakes: Wake[];
 };
 
+/** #6025: the window `GET /api/admin/traffic` covers. */
+export type TrafficDays = 1 | 7 | 30;
+
+/** One hour (`days=1`) or one day (`7`, `30`): counts the zone answered, zero when it sent none. */
+export type TrafficBucket = { start: string; requests: number; visits: number; bytes: number };
+
+export type TrafficStatusClass = { class: string; requests: number };
+
+export type TrafficPath = { path: string; requests: number };
+
+export type TrafficCountry = { country: string; visits: number };
+
+/** One hostname of the zone (the site, staging, either dashboard): its own series and tables. */
+export type TrafficHost = {
+  hostname: string;
+  buckets: TrafficBucket[];
+  statusByClass: TrafficStatusClass[];
+  topPaths: TrafficPath[];
+  topCountries: TrafficCountry[];
+};
+
+/** One site Worker: its invocations and errors, and the 404s it answered under `/api/` (#6003). */
+export type TrafficWorker = { worker: string; invocations: number; errors: number; api404s: number | null };
+
+/** One container: its awake hours a day, and what that day cost. */
+export type TrafficContainerDay = { day: string; hours: number; dollars: number };
+
+export type TrafficContainer = { container: string; days: TrafficContainerDay[] };
+
+/** A panel the plan's dimensions did not give: the tab says so instead of showing numbers. */
+export type TrafficPanel = "status" | "paths" | "countries" | "workers" | "api404s" | "containers";
+
+/**
+ * #6025: `GET /api/admin/traffic`'s answer. Mirrors `worker/traffic.ts` `TrafficReport`.
+ * The numbers are Cloudflare's, shown verbatim (CLAUDE.md rule 7).
+ */
+export type TrafficReport = {
+  days: TrafficDays;
+  start: string;
+  end: string;
+  hosts: TrafficHost[];
+  workers: TrafficWorker[];
+  containers: TrafficContainer[];
+  unavailable: TrafficPanel[];
+};
+
+/** The answer while `CF_ANALYTICS_TOKEN` is unset: 200, nothing fails. */
+export type TrafficNotConfigured = { error: { code: "not_configured"; message: string } };
+
 /** #6028: one part of `GET /api/admin/pipeline`; a part that could not be read says why, and the rest still answer. */
 export type Part<T> = { available: true; value: T } | { available: false; reason: string };
 
@@ -119,12 +168,10 @@ export type BranchHead = {
   hoursBehind: number | null;
 };
 
-/** What a site's deploy last put live; `at` is epoch ms. */
 export type SiteDeploy = { commit: string; at: number };
 
 export type FailedJob = { name: string; url: string };
 
-/** A super run (`super.yml`); `failedJobs` only for a run that failed. */
 export type SuperRun = {
   id: number;
   status: string;
@@ -148,7 +195,6 @@ export type UsageRow = {
   usageDollars: number | null;
 };
 
-/** The gather ledger's day for one version: games played, and games the filing folded into a database. */
 export type GatherDay = { day: string; version: string; played: number; filed: number };
 
 /** `GET /api/admin/pipeline` (apps/admin/worker/pipeline.ts): answered by the Worker, which wakes no container. */

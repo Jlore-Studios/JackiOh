@@ -227,6 +227,10 @@ func TestAnEngineChangeRunsTheEnginesGroupsFirstAndStopsAtTheBudget(t *testing.T
 	if !slices.Equal(r.Unfit, names[1:]) {
 		t.Errorf("did not fit: %v, want %v", r.Unfit, names[1:])
 	}
+	// `engine rules 2` tests the engine the change touches, so this run did run out of time (#6310).
+	if r.LeftToCI {
+		t.Errorf("left to CI with a touched group unfinished: %+v", r)
+	}
 	if !strings.Contains(r.Tail, "ran -p jackioh-engine --features jackioh-engine/testkit --test rules ") {
 		t.Errorf("the first group ran: %q", r.Tail)
 	}
@@ -337,5 +341,73 @@ func TestTheCommittedGatesAreScoped(t *testing.T) {
 			tests.Int("timeout_minutes") != 15 {
 			t.Errorf("%s: cargo tests: %q in %d minutes", root, run, tests.Int("timeout_minutes"))
 		}
+	}
+}
+
+// #6310: a run that passed every group of the crates the change touches and ran out of time only in
+// the others leaves those to CI and is not counted as running out of time. A run that leaves a touched
+// group unfinished, or finishes nothing, still is.
+func TestARunThatPassedTheTouchedGroupsLeavesTheRestToCIUncounted(t *testing.T) {
+	savedMin := MinSeconds
+	MinSeconds = 1
+	t.Cleanup(func() { MinSeconds = savedMin })
+	second := 1
+	run := func(parts ...config.GatePart) *GateResult {
+		gate := &config.Gate{Name: "cargo tests", Run: "cargo test {group}", TimeoutMinutes: 15, Parts: parts}
+		return inconclusive(runGate(gate, t.TempDir(), map[string]string{"PATH": os.Getenv("PATH")}, &second))
+	}
+	quick := func(name string, touched bool) config.GatePart {
+		return config.GatePart{Name: name, Run: "echo " + name + "-ran", Touched: touched}
+	}
+	slow := func(name string, touched bool) config.GatePart {
+		return config.GatePart{Name: name, Run: "sleep 30", Touched: touched}
+	}
+	left := run(quick("cards lib", true), quick("cards", true), slow("server", false), quick("tools, wasm", false))
+	if !left.Inconclusive || !left.LeftToCI || !Green([]*GateResult{left}) ||
+		!slices.Equal(left.Unfit, []string{"server", "tools, wasm"}) {
+		t.Fatalf("left to CI: %+v", left)
+	}
+	table := Table([]*GateResult{left})
+	if !strings.Contains(table, "passed every group of the crates the change touches; out of time for the rest, "+
+		"left to CI (did not fit: server, tools, wasm)") || strings.Contains(table, "ran out of time after") {
+		t.Errorf("table:\n%s", table)
+	}
+	if back := FromDict(left.ToDict()); !back.LeftToCI || !back.Inconclusive {
+		t.Errorf("round trip: %+v", back)
+	}
+	touched := run(quick("cards lib", true), slow("cards", true), quick("server", false))
+	nothing := run(slow("server", false), quick("tools, wasm", false))
+	for _, r := range []*GateResult{touched, nothing} {
+		if !r.Inconclusive || r.LeftToCI {
+			t.Errorf("counted as running out of time: %+v", r)
+		}
+	}
+	// One build of each: only the two that ran out of time count.
+	state := pyjson.New()
+	for _, r := range []*GateResult{left, touched, nothing} {
+		NoteTimeouts(state, []*GateResult{r})
+	}
+	if timedOut, builds := TimedOutIn(state, "cargo tests"); timedOut != 2 || builds != 3 {
+		t.Errorf("timed out in %d of %d builds, want 2 of 3", timedOut, builds)
+	}
+}
+
+func TestOrderMarksTheTouchedCratesGroups(t *testing.T) {
+	groups := []Group{
+		{Name: "engine", Line: "rust_engine", Test: "-p jackioh-engine --lib"},
+		{Name: "server", Line: "rust_server", Test: "-p jackioh-server -- --skip api::"},
+	}
+	ordered := Order(groups, nil, []string{"crates/server/src/app.rs"}, fixtureMembers(t))
+	if len(ordered) != 2 || ordered[0].Name != "server" || !ordered[0].Touched || ordered[1].Touched {
+		t.Fatalf("ordered: %+v", ordered)
+	}
+	gate := &config.Gate{Name: "cargo tests", Run: "cargo test " + GroupSlot, Scope: ScopeRust}
+	parts := ForChange([]*config.Gate{gate}, &Change{Lines: map[string]bool{"rust_engine": true, "rust_server": true},
+		Groups: ordered})[0].Parts
+	if len(parts) != 2 || !parts[0].Touched || parts[1].Touched {
+		t.Errorf("parts: %+v", parts)
+	}
+	if every := ForChange([]*config.Gate{gate}, &Change{Unread: true})[0].Parts; len(every) != 1 || !every[0].Touched {
+		t.Errorf("every crate as one command: %+v", every)
 	}
 }

@@ -11,6 +11,7 @@ import type {
   PipelineResponse,
   QuestsResponse,
   RatingResponse,
+  TrafficReport,
   WalletResponse,
 } from "../types.ts";
 
@@ -173,6 +174,48 @@ export const ASLEEP: AwakeReport = {
   ],
 };
 
+/** #6025: two hostnames, two workers, one container; the 404 panel missing, so the tab says so. */
+export const TRAFFIC: TrafficReport = {
+  days: 7,
+  start: new Date(AT - 7 * 86_400_000).toISOString(),
+  end: new Date(AT).toISOString(),
+  hosts: [
+    {
+      hostname: "jackioh.com",
+      buckets: [
+        { start: new Date(AT - 7 * 86_400_000).toISOString(), requests: 100, visits: 40, bytes: 50_000 },
+        { start: new Date(AT - 6 * 86_400_000).toISOString(), requests: 50, visits: 25, bytes: 20_000 },
+      ],
+      statusByClass: [
+        { class: "2xx", requests: 120 },
+        { class: "4xx", requests: 5 },
+      ],
+      topPaths: [
+        { path: "/", requests: 80 },
+        { path: "/api/catalog", requests: 20 },
+      ],
+      topCountries: [{ country: "United States", visits: 30 }],
+    },
+    {
+      hostname: "staging.jackioh.com",
+      buckets: [{ start: new Date(AT - 7 * 86_400_000).toISOString(), requests: 10, visits: 5, bytes: 1000 }],
+      statusByClass: [{ class: "2xx", requests: 9 }],
+      topPaths: [{ path: "/", requests: 9 }],
+      topCountries: [{ country: "United States", visits: 4 }],
+    },
+  ],
+  workers: [
+    { worker: "jackioh", invocations: 1053, errors: 3, api404s: 4 },
+    { worker: "jackioh-staging", invocations: 200, errors: 0, api404s: null },
+  ],
+  containers: [{ container: "production", days: [{ day: "2026-10-31", hours: 9.1, dollars: 0.34 }] }],
+  unavailable: ["api404s"],
+};
+
+export const TRAFFIC_UNCONFIGURED = {
+  error: { code: "not_configured", message: "CF_ANALYTICS_TOKEN is not set on this Worker." },
+};
+
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const RUN_URL = "https://github.com/Jlore-Studios/JackiOh/actions/runs";
@@ -235,5 +278,8 @@ export function dashboardRoutes(): Record<string, Route> {
     "GET /api/admin/leaderboard?ladder=random": { body: RANDOM },
     "GET /api/admin/news": { body: NEWS },
     "GET /api/admin/audit": { body: AUDIT },
+    "GET /api/admin/traffic?days=1": { body: { ...TRAFFIC, days: 1 } },
+    "GET /api/admin/traffic?days=7": { body: TRAFFIC },
+    "GET /api/admin/traffic?days=30": { body: { ...TRAFFIC, days: 30 } },
   };
 }

@@ -1,4 +1,4 @@
-// Pipeline tab (order 90): what is live where, the super runs, the alerts and the hosts' usage (#6028).
+// Pipeline tab (order 100): what is live where, the super runs, the alerts and the hosts' usage (#6028).
 
 import type { ReactElement } from "react";
 
@@ -21,4 +21,4 @@ function PipelinePanel({ api, revision, working, run }: TabPanelProps): ReactEle
   return <PipelineSection api={api} revision={revision} working={working} run={run} />;
 }
 
-export const tab: Tab = { id: "pipeline", title: "Pipeline", order: 90, Tile: PipelineTile, Panel: PipelinePanel };
+export const tab: Tab = { id: "pipeline", title: "Pipeline", order: 100, Tile: PipelineTile, Panel: PipelinePanel };

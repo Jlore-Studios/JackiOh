@@ -15,6 +15,9 @@ import type {
   QuestView,
   QuestsResponse,
   RatingResponse,
+  TrafficDays,
+  TrafficNotConfigured,
+  TrafficReport,
   WalletResponse,
 } from "./types.ts";
 import { API_REQUEST_TIMEOUT_SECONDS, MS_PER_SECOND, type SetName } from "./wire.ts";
@@ -119,6 +122,9 @@ export function adminApi(token: TokenSource) {
     awake: () => call<AwakeReport>("/api/admin/awake"),
     // #6028: the Worker's own answer, which wakes no container and is held ten minutes.
     pipeline: () => call<PipelineResponse>("/api/admin/pipeline"),
+    // #6025: answered by this dashboard's own Worker, from Cloudflare's analytics; wakes no container.
+    traffic: (days: TrafficDays) =>
+      call<TrafficReport | TrafficNotConfigured>(`/api/admin/traffic?days=${String(days)}`),
     rating: () => call<RatingResponse>("/api/admin/rating"),
     setRating: (ladder: Ladder, rating: number) => call<RatingResponse>("/api/admin/rating", "PUT", { ladder, rating }),
     resetRating: (ladder: Ladder) => call<RatingResponse>("/api/admin/rating/reset", "POST", { ladder }),
