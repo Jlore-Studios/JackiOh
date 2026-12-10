@@ -16911,6 +16911,8 @@
       }
     },
     "6406": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T18:34:01Z",
@@ -16924,8 +16926,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once\"} -->\n- ## What changed\n- The pull request gate caps its changed-card samples at 600 fused pairs and 300 carried eras with a stride over the whole walk, so when the stride and a card's run share a factor that card can vanish from the sample. Both samplers now share the cap per changed family instead:\n- - New `crates/tools/src/changed_sample.rs`: one generic helper. Each changed family gets an equal share of the cap (remainder to the first families in id order), at least one item while families number no more than the cap; each family's items are spaced evenly with today's stride; a dual-family it\u2026\n- - `crates/tools/src/fused_pairs.rs`: `changed_pairs` uses the helper (returns sample, total, omitted), both cap comments rewritten to today's per-card math, `at_most` removed. With one family the sample is byte-identical to the old stride.\n- - `crates/tools/src/carried.rs`: new `sample_eras` wrapper (an era holds its card's family; tokens map through the carrier as `eras_holding` does), `play_changed` uses it, `play_changed_eras` takes the omitted list for its summary line, `at_most` removed.\n- - Caps stay at 600/300. SPEC and `crates/tools/README.md` untouched (no row claims stride sampling; the contract is unchanged).\n- ## Tests\n- - `changed_pairs_samples_every_changed_text_once`: builds m solo text-only cards from the live catalog with the gcd precondition asserted (found m = 36, k = 38 live, as the issue predicted) and asserts each appears in the capped sample. A throwaway replica of the old stride over the same change pla\u2026\n- - `changed_pairs_covers_bodies_texts_and_units_with_text_within_cap`, `one_changed_card_samples_exactly_todays_stride` (pins byte-identical output for one-card changes, body and text), `changed_eras_keep_every_changed_card_with_a_small_cap` (one long-run card plus four one-era cards, cap of 5, ever\u2026\n- - Green: `cargo test -p jackioh-tools --bin jackioh fused_pairs::` (12 passed), `carried::` (14 passed, 1 daily ignored each), `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh spec check` (3227 rulings ok).\n- ## Decisions the issue did not settle\n- - Families come from the items' own held-family sets, not the changed list; a changed family with nothing holdable stays silent, and only families that had items but kept none are named.\n- - The carried acceptance bullet is unsatisfiable as written (one-era cards have eras == families, so any binding cap forces omissions); the test uses one long-run card plus four one-era cards instead, keeping every card.\n- - The fused collision test uses solo families only, since two live families are shared with a second text.\n- Reviewers should look twice at the quota math in `changed_sample::sample` (remainder distribution and the quota-0 skip when families outnumber the cap) and at the solo-family filtering in the first fused test, which is what keeps its assertions exact rather than per-family.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6385 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6385/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6385,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T19:47:47Z",
         "from_run": "48617715605",
         "gates": [
           {
@@ -17033,7 +17038,14 @@
         "source": "build",
         "until": "2026-12-10T20:11:01Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T19:41:01Z",
+      "run_id": "pending:f6953214-1796932023",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T19:47:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -17387,9 +17399,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T19:46:48Z",
+    "at": "2026-12-10T19:47:47Z",
     "url": "",
-    "what": "review #6407 on claude-7"
+    "what": "review #6406 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T19:17:16Z",
