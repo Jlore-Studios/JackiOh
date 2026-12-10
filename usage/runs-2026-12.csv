@@ -1227,3 +1227,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-10T19:11:32Z,48624852640,claude-3,opus,plan,6399,medium,planned,,0.5,12,3695,201764,0.1815,7,7,,,3.2,,fresh,,1,,,
 2026-12-10T19:14:14Z,48624664560,claude-8,sonnet+opus,review,6400,medium,approved,,3.7,12,3523,192310,0.3388,13,14,,,1.5,,none,,1,,,
 2026-12-10T19:11:43Z,48622539175,claude-4,opus,suggest,,,suggested,,12.3,208,64030,12249479,7.153,0,15,,,,,none,,1,0,0,4
+2026-12-10T19:09:10Z,48622167453,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11.4,0,0,0,,0,1,11,11,,,none,,2,1,1,4
+2026-12-10T19:06:25Z,48621974378,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,9.6,0,0,0,,0,1,11,11,,,none,,2,2,2,4
+2026-12-10T19:07:47Z,48621773151,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,12,0,0,0,,0,1,11,11,,,none,,2,1,1,4
+2026-12-10T19:10:33Z,48617975287,claude-4,sonnet+opus,build,6386,medium,built,,14.3,44,8189,994465,0.3578,24,0,,,178.7,claude-4,fresh,,1,,,
+2026-12-10T19:09:52Z,48615281330,claude-8,opus,revise,6389,hard,built,,21.6,22,8595,3478272,12.8248,3,10,,,8.2,claude-8,resumed,,1,,,
+2026-12-10T19:33:13Z,48628884553,muse-1,muse-spark-1.3-contributor,plan,6403,medium,planned,,1.3,0,0,0,,1,1,11,11,8.6,,none,other,1,,,
+2026-12-10T19:33:46Z,48628689152,muse-2,muse-spark-1.3-contributor,plan,6402,medium,planned,,0.3,0,0,0,,,,,,7.7,,none,,1,,,
+2026-12-10T19:33:00Z,48628495039,muse-4,muse-spark-1.3-contributor,plan,6401,medium,planned,,2.1,0,0,0,,1,1,11,11,7.5,,none,,1,,,
+2026-12-10T19:24:58Z,48617715605,muse-3,muse-spark-1.3-contributor,build,6385,medium,built,,26.4,0,0,0,,0,0,11,11,177.5,muse-3,none,,1,,,
+2026-12-10T19:28:21Z,48612699960,claude-7,opus,build,6382,hard,built,,51.2,122,42433,6732039,3.3183,0,7,,,178.3,claude-6,fresh,other,1,,,
+2026-12-10T19:18:47Z,48605334902,claude-1,opus,revise,6363,hard,approved,,29.3,94,22983,2995091,3.0555,7,16,,,3.6,claude-7,fresh,other,4,,,
+2026-12-10T19:23:54Z,48596397252,claude-6,opus,build,6368,hard,built,,117.7,160,51387,9003297,4.0983,0,17,,,154,claude-3,fresh,other,1,,,
