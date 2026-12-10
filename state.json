@@ -16512,7 +16512,8 @@
     "6402": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T19:21:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6403": {
       "owner": "muse-2",
@@ -41020,13 +41021,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T13:21:27Z",
-        "number": 5438,
-        "title": "Patch: lesson 2's coach finds Armor when Armor takes part of a hit, as attacking its Taunt wall does, not only when it takes the whole hit",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T14:56:37Z",
         "number": 5440,
         "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
@@ -42456,6 +42450,13 @@
         "at": "2026-12-10T19:20:37Z",
         "number": 6401,
         "title": "Patch: code-guess rate limits refuse before the database lookup",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T19:21:25Z",
+        "number": 6402,
+        "title": "Patch: the beam keeps a resource Miner's line for its Activate's use, as it does a Precision Miner's",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
