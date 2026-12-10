@@ -17694,6 +17694,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6428": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42291,14 +42294,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:27Z",
-        "number": 5456,
-        "reason": "The bug is real: `recursion_log::kept` (crates/engine/src/recursion_log.rs:82-99) starts the log only once the game holds an Infinite Assault or Plagiarized card, so a Plagiarized card made mid-game, for example by Call to Chaos FvH's Plagiarized entry, reads nothing from before it appeared; but the fix puts the log into every new game's state, which R4589000 rejected as 'always on', moves the pin",
-        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-11-30T03:10:30Z",
         "number": 5454,
         "reason": "The bug is real and worth fixing: the server sends refusals like \"no player has that username\" (social/friends.rs:228), \"This lobby is full.\" (lobby/mod.rs:680) and \"a new server is taking over; try again\" (api/http.rs:234) with no zh-CN.json entry, and the client passes them through t() (FriendRows.tsx:74, LobbyScreen.tsx:105). But the scan as proposed turns on `web`, its 8 unit shards (at their",
@@ -43727,6 +43722,13 @@
         "at": "2026-12-10T22:22:40Z",
         "number": 6427,
         "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T22:22:49Z",
+        "number": 6428,
+        "title": "Patch: a co-op seat whose teammate drops sees how long until the AI plays for them, as the 1v1 board counts down a reconnecting opponent",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
