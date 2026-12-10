@@ -17683,6 +17683,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6427": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42280,14 +42283,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:23Z",
-        "number": 5459,
-        "reason": "The bug class is real (six per-handler fixes in three days, and `remove_account` commits the profile's removal at `api/auth.rs:277` before `delete_user` at `:287`), but running every POST to its end in `run_route` would change behaviour that R5440000's proving test `r5440000_a_cut_off_pairing_seek_leaves_the_waiting_seek_listed` (`tests/api/daily.rs:3868`) checks through the real router: today tha",
-        "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-11-30T03:10:27Z",
         "number": 5456,
         "reason": "The bug is real: `recursion_log::kept` (crates/engine/src/recursion_log.rs:82-99) starts the log only once the game holds an Infinite Assault or Plagiarized card, so a Plagiarized card made mid-game, for example by Call to Chaos FvH's Plagiarized entry, reads nothing from before it appeared; but the fix puts the log into every new game's state, which R4589000 rejected as 'always on', moves the pin",
@@ -43717,6 +43712,13 @@
         "at": "2026-12-10T22:21:57Z",
         "number": 6426,
         "title": "Patch: the mutation run leaves out the affliction ticks' equivalent mutants where they now live, and drops two entries that match nothing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T22:22:40Z",
+        "number": 6427,
+        "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
