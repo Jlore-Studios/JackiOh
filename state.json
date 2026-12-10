@@ -15667,7 +15667,7 @@
       "taken_asks": []
     },
     "6386": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T16:22:34Z",
@@ -15705,10 +15705,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating first: this touches `crates/tools` (two constants, a test, generated JSON records, READMEs). It changes no engine rules, no AI, no migration and no shared contract, and it's about 15 files. I'll read the code before writing the plan.\n- Bash: {\"command\": \"sed -n 1,140p crates/tools/src/perf.rs && grep -n \\\"SHIPPED_FUZZ_POOL\\\" -r crates --include=*.rs | head -20 && ls crates/tools/perf-corpus | head -20 && ls crates/tools/perf-corpus | wc \u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|#\\\\[test\\\\]\\\\|mod tests\\\" crates/tools/src/perf.rs | sed -n '/mod tests/,$p' | head -80; grep -n \\\"perf\\\" crates/tools/README.md | head; grep -n \\\"52\\\\|40 plain\\\\|PERF_SE\u2026\n- Bash: {\"command\": \"sed -n 1480,1530p crates/tools/src/perf.rs; sed -n 1815,1835p crates/tools/src/perf.rs; sed -n 600,660p crates/tools/src/fuzz.rs; grep -n \\\"pub fn shipped_versions\\\\|pub fn shipped_sets\\\u2026\n- Bash: {\"command\": \"ls patches 2>/dev/null | head; ls patches/pending 2>/dev/null | head -5; grep -rn \\\"perf-corpus\\\\|perf_smoke\\\" --include=*.md --include=*.toml --include=*.py docs .github/ci bot 2>/dev/n\u2026\n- Bash: {\"command\": \"sed -n 385,420p crates/engine/src/wire/catalog_types.rs; sed -n 305,315p docs/ADDING_CARDS.md; grep -n \\\"patch\\\" docs/issues-and-patches.md | head -20; ls | head -40\"}\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Order matters for the acceptance proof.** Write the set-coverage test first and run it on the unchanged corpus: it must fail naming `Felin\u2026\n- said: Rated medium. The change is two constants, a unit test, ten generated records and doc edits in `crates/tools`, and it touches no engine rules, AI, migration or cross-crate contract. I wrote the plan to `.bot-plan.md`. I did not run `perf` or any test. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Two \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-10T16:09:07Z",
       "owner_why": "it plans it",
@@ -15721,9 +15720,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T15:36:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48589101792",
+      "run_id": "pending:b71ac13c-1796927656",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T16:09:07Z",
+      "started_at": "2026-12-10T18:35:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -16352,9 +16351,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T18:34:01Z",
+    "at": "2026-12-10T18:35:20Z",
     "url": "",
-    "what": "build #6385 on muse-3"
+    "what": "build #6386 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T18:17:22Z",
