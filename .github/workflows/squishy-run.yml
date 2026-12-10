@@ -5,9 +5,8 @@
 # always runs on GitHub's ubuntu-latest: no job here touches the bot's machine. Its labels,
 # commands, branches, state and journal are its own (`squishy:build`, `/squishy`,
 # `squishy/issue-<n>`, `_squishy-state`, `_squishy-journal`), and it never takes an issue that is
-# the night bot's (`queue.Owner`). Beside a plain build it has three modes: `oneshot` (the whole
-# issue in one run with fullsend), `split` (sub-issues it builds) and `split-bot` (sub-issues the
-# night bot builds).
+# the night bot's (`queue.Owner`). Beside a plain build it has two modes: `split` (sub-issues it
+# builds) and `split-bot` (sub-issues the night bot builds).
 #
 # plan and deliver hold Squishy's account token (SQUISHY_GITHUB_TOKEN) and run no model; gate and
 # work hold no GitHub write token, and work holds only Squishy's Claude token. Its output is a
