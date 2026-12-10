@@ -17394,6 +17394,13 @@
     "6416": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T21:28:28Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "one line: no hard line holds \u2014 one app plus a ruling note, about 8 files, so medium for the rest"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
