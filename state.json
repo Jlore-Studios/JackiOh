@@ -14266,9 +14266,11 @@
         "by": "`muse` (medium)",
         "sha": "53a70f43c1eebb6ce6bdfbdc5064e0be6aa08016"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T08:55:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T09:37:56Z",
         "family": "muse",
@@ -14278,6 +14280,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: group Shop, dungeon, practice and Market digits like the Jlore pill\"} -->\n- Every Jlore, Ember, score and XP amount now passes through `formatNumber` at its call site, so screens that printed bare digits read grouped like the Jlore pill and the run-over screen.\n- **What changed**\n- - Shop wallet, tile price, pack total, shortfalls and the confirm-dialog `total` (`Shop.tsx`, `FeaturedHero.tsx`, `PackDetail.tsx`); practice `+Jlore, +XP` line (`earning.ts`); purchases summary `price` (`routes/purchases.tsx`).\n- - Dungeon map HUD now uses the run-over screen's `Score: {score}` sentence, so Chinese readers get the existing `\u5206\u6570\uff1a` entry (`RunScreen.tsx`); TileScreens' five Coin/Ticket prices; `StartScreen` Embers and level cost; `store.ts` refusal cost; MarketPrompt `yuan()` helper plus both aria-labels.\n- - New scan in `i18n.test.ts`: any `t()` params object with a `jlore`, `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(\u2026)` call fails naming file and line, with a probe test proving it and a comment stating the fixed-list limit (`total`, `cost`, `gain` are grou\u2026\n- - Tests: new `R711000 grouped Shop wallet and ten-pack total` (2500 \u2192 grouped, ten-pack \u2192 grouped `1,000 Jlore`), updated 2000-total expectation to `formatNumber`; new `B31 the run map groups the score as the run-over screen does` (1234 grouped in English and `zh-CN`); new `R1303000 paid practice g\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts`: 14 passed, including the probe test and the clean-tree scan.\n- - `Shop.test.tsx` + `earning.test.ts`: 91 passed. `RunScreen` + `StartScreen` + `MarketPrompt` + `purchases`: 100 passed. `routes/shop` + `dungeon/store`: 74 passed.\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on all touched files clean; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3225 rulings). No spec change, no new ruling.\n- **Decisions the issue did not settle**\n- - Nested the new `describe` inside the existing R711000 block so it inherits the locale reset, rather than a top-level block.\n- - Left `Marketplace.tsx` `{n} Credits` / `{left}` alone: keys outside the scan list and not listed in the issue.\n- - Grouped Barter's `gain` aria-label by hand though it is outside the scan list, since the screen's amounts should read alike.\n- - Rejected alternative: grouping inside `fill()` \u2014 it would also regroup mana, counts and pity counters that must stay bare.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6332 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6332/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6332,
       "kind": "review",
       "live": "reviewing",
