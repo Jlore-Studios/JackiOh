@@ -39530,6 +39530,10 @@
       "6377": {
         "at": "2026-12-10T15:07:39Z",
         "why": "LobbyPanel words create/join refusals at catch time (LobbyPanel.tsx:90,99) and renders raw (:196) while liveError stores raw (:73) and words at render (:119), with zh-CN.json:4423 proving the staleness Chinese readers see."
+      },
+      "6378": {
+        "at": "2026-12-10T15:07:45Z",
+        "why": "Both countdownWords copies exist with identical output on real integer inputs (QuestsPanel.tsx:47 versus DayScreen.tsx:45 on the same 60/60/2 constants), differing only on unfired fractional or negative inputs the shared helper sanitises."
       }
     },
     "auto_approved": [
