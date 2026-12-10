@@ -124,14 +124,23 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
     let timer: ReturnType<typeof setTimeout> | undefined;
     let ticker: ReturnType<typeof setInterval> | undefined;
     let started = false;
+    // One ask at a time: a wake that lands while an ask is still in flight must not start a
+    // second one, or both completions would each arm a timer and two chains would poll forever.
+    let asking = false;
     const ask = async (): Promise<void> => {
-      if (document.visibilityState !== "hidden" && !controller.signal.aborted) {
-        try {
-          const answer = await getStatsLoading(controller.signal);
-          if (!controller.signal.aborted) heard = { answer, at: Date.now() };
-        } catch {
-          // A failed ask leaves the bar on its own clock; the next may answer.
+      if (asking || controller.signal.aborted) return;
+      asking = true;
+      try {
+        if (document.visibilityState !== "hidden") {
+          try {
+            const answer = await getStatsLoading(controller.signal);
+            if (!controller.signal.aborted) heard = { answer, at: Date.now() };
+          } catch {
+            // A failed ask leaves the bar on its own clock; the next may answer.
+          }
         }
+      } finally {
+        asking = false;
       }
       if (!controller.signal.aborted) timer = setTimeout(() => void ask(), STATS_LOADING_POLL_MS);
     };
@@ -164,6 +173,8 @@ export function StatsLoadProgress({ carryRef }: { carryRef?: { current: LoadCarr
         return;
       }
       // Ask and draw at once, and start the ask's pace over so the wake does not bunch with its timer.
+      // When an ask is still in flight the wake's ask is a no-op (`asking` above) and the in-flight
+      // ask's completion restarts the pace, so still only one chain polls on.
       void ask();
       draw();
     };

@@ -235,6 +235,45 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     expect(asked, "the ask's pace starts over").toBe(3);
   });
 
+  it("R5219000 R3205000 a wake while an ask is in flight starts no second ask chain", async () => {
+    vi.useFakeTimers();
+    // The server holds the first ask open until the test answers it; later asks fail at once.
+    let asked = 0;
+    let holdFirst = true;
+    const pending: ((answer: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        asked += 1;
+        if (!holdFirst) return Promise.reject(new TypeError("Failed to fetch"));
+        return new Promise<Response>((resolve) => {
+          pending.push(resolve);
+        });
+      }),
+    );
+    render(<StatsLoadProgress carryRef={{ current: null }} />);
+    await wait(STATS_LOADING_AFTER_MS);
+    expect(asked).toBe(1);
+    // The first ask is still in flight: leaving and showing the tab must not start a second one,
+    // or both completions would each arm a timer and two chains would poll forever.
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      setVisibility("visible");
+    });
+    await wait(0);
+    expect(asked, "wake while an ask runs sends no second ask").toBe(1);
+    holdFirst = false;
+    await act(async () => {
+      pending[0]?.(new Response(JSON.stringify(HALFWAY), { status: 200 }));
+    });
+    await wait(STATS_LOADING_POLL_MS);
+    expect(asked, "one chain polls on").toBe(2);
+    await wait(STATS_LOADING_POLL_MS);
+    expect(asked, "no second chain doubles the pace").toBe(3);
+  });
+
   it("R5219000 the bar draws no less, and at once, when it mounts again while the page's read still waits", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     unansweredAsks();
