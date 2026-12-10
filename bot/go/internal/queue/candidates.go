@@ -80,15 +80,8 @@ type Candidate struct {
 	// own reviewer in the run takes it (#317 part 2).
 	Conflict    bool
 	ReviewFloor string
-	// For a build: how it is built (`mode_of`, #60): "" for a plain build, or `oneshot`, `split`,
-	// `split-bot` or `fullsend`.
+	// For a build: how it is built (`mode_of`, #60): "" for a plain build, or `split` or `split-bot`.
 	Mode string
-	// For a build: a fullsend part (#505), which lands on its tree's branch with no checks or review,
-	// so a medium subscription may build it from its plan (`PART_FLOOR`).
-	Part bool
-	// For a part: its tree's reconcile sent it back (#2748, section 2), so it goes to its owner first
-	// (`plan.Assign`), as owned work does.
-	SentBack bool
 	// For a revision: the tier of the final audit it answers (#725), at which its owner, the
 	// auditor's subscription, fixes and pushes it (#2748; "" when none has asked for changes).
 	AuditTier  string
@@ -126,6 +119,14 @@ type Candidate struct {
 	// (`AskedModel`), in a fresh session.
 	Resumes    string
 	AskedModel string
+}
+
+// ReadsFirst is: a person reads this item's plan before it is built (`config.LabelPlanFirst`, #6046), and
+// its plan is written and may be built from (`planned`, `PlanMeets`): it is not built while the label is
+// on. One with no such plan yet is planned as any other, in a run that stops at its plan
+// (`work.Worker.readFirst`).
+func ReadsFirst(names map[string]bool, planned bool) bool {
+	return names[config.LabelPlanFirst] && planned
 }
 
 func NewCandidate(number int, kind string, title string, forced bool, queuedAt string) *Candidate {
@@ -515,16 +516,14 @@ func sortedKeys(set map[int]bool) []int {
 // reviews, revisions, and the oldest builds. Read by label, so no number of open threads hides one
 // and a label changed since the last plan counts. Either queue label queues either kind of
 // thread; a thread that failed before and was labelled again is taken again. Left out, forced or
-// not: a thread labelled `human`, `human required` or `tracking`, a fullsend issue whose open
-// sub-issues are still open (#505), and an unforced build that waits for another issue
-// (`waits_for`); each gets a line in `skipped` and in `held_back` (number -> why). A fullsend
-// issue with no sub-issue yet is its split, which goes first among the builds (#2748).
+// not: a thread labelled `human`, `human required` or `tracking`, and an unforced build that waits
+// for another issue (`waits_for`); each gets a line in `skipped` and in `held_back` (number -> why).
 func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None */, heldBack map[int]string /* = None */) []*Candidate {
 	found := map[int]*Candidate{}
 	var order []int            // found's insertion order
 	human := map[int]string{}  // number -> the label that keeps it from the bot
 	others := map[int]string{} // number -> the other bot's name
-	parted := map[int][]int{}  // number -> its open parts
+	unread := map[int]bool{}   // planned, and a person reads the plan before it is built (`ReadsFirst`)
 	var builds []*pyjson.Object
 	labelPR := config.LabelPR
 	labelCross := config.LabelCross
@@ -535,8 +534,7 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			_, isFound := found[number]
 			_, isHuman := human[number]
 			_, isOther := others[number]
-			_, isParted := parted[number]
-			if config.IsLive(names) || isFound || isHuman || isOther || isParted {
+			if config.IsLive(names) || isFound || isHuman || isOther || unread[number] {
 				continue
 			}
 			isPR := thread.Has("pull_request")
@@ -562,24 +560,6 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			if kind == "build" {
 				mode = ModeOf(names)
 			}
-			split := false
-			if kind == "build" && IsFullsend(mode, record) {
-				var children []*pyjson.Object
-				parts := []int{}
-				if _, ok := herr.Catch[*herr.GitHubError](func() { children = ctx.GH.ListSubIssues(number) }); ok {
-					parts = []int{number} // unread: wait for the next pickup rather than race them
-				}
-				for _, child := range children {
-					if child.Get("state") == "open" {
-						parts = append(parts, numberOf(child))
-					}
-				}
-				if len(parts) > 0 {
-					parted[number] = parts
-					continue
-				}
-				split = mode == "fullsend" && len(children) == 0
-			}
 			votes := record.Obj("votes")
 			if votes == nil {
 				votes = pyjson.New()
@@ -590,36 +570,30 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 			c := NewCandidate(number, kind, py.Str(thread.GetOr("title", "")), record.Truthy("forced"),
 				py.OrStr(queuedAt, ""))
-			if mode == "fullsend" {
-				c.Difficulty = "hard"
-			} else {
-				c.Difficulty = DifficultyOf(names, CarriedDifficulty(record))
-			}
+			c.Difficulty = DifficultyOf(names, CarriedDifficulty(record))
 			c.Builder = py.OrStr(votes.Get("builder"), "")
 			c.BuiltBy = py.OrStr(votes.Get("built_by"), "")
 			c.Priority = PriorityTier(names)
-			if split {
-				// A fullsend split goes first among the builds (#2748, section 2): its parts wait on it.
-				c.Priority = min(c.Priority, PriorityTiers[config.LabelPriorityHigh])
-			}
 			if kind == "build" && GateTitles[c.Title] {
 				c.Priority = GatePriority
 			}
 			plan := PlanOf(record, thread, kind, mode)
 			c.Planned, c.PlanTier, c.PlannedBy = plan.Bool("planned"), plan.Str("plan_tier"), plan.Str("planned_by")
+			c.Rated = kind != "build" || Rated(names, record)
+			if kind == "build" && mode == "" && !c.Forced && ReadsFirst(names, PlanMeets(c)) {
+				unread[number] = true // planned: it waits for a person to take the label off (#6046)
+				continue
+			}
 			for _, family := range pyjson.List(votes.Get("approvals")) {
 				c.Approved = append(c.Approved, py.Str(family))
 			}
 			c.ReviewTiers = reviewrule.Tiers(votes, c.Difficulty)
 			c.BotPR = names[labelPR]
-			c.Rated = kind != "build" || Rated(names, record)
 			c.Conflict = kind == "revise" && record.Get("source") == "conflict"
 			if kind == "review" {
 				c.ReviewFloor = py.OrStr(record.Get("review_floor"), "")
 			}
 			c.Mode = mode
-			c.Part = kind == "build" && mode == "" && IsPart(record)
-			c.SentBack = c.Part && record.Truthy("sent_back")
 			if kind == "revise" {
 				c.AuditTier = py.OrStr(record.Get("audit_tier"), "")
 			}
@@ -698,11 +672,12 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 		for number, name := range others {
 			heldBack[number] = fmt.Sprintf("it is %s's", name)
 		}
-		for number, parts := range parted {
-			heldBack[number] = fmt.Sprintf("its fullsend parts %s are still open", refs(parts))
-		}
 		for number, blockers := range waiting {
 			heldBack[number] = fmt.Sprintf("waits for %s to close", refs(blockers))
+		}
+		for number := range unread {
+			heldBack[number] = fmt.Sprintf("planned; a person reads its plan, then takes `%s` off",
+				config.LabelPlanFirst)
 		}
 	}
 	if skipped != nil {
@@ -713,13 +688,13 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 		for _, number := range sortedNumbers(others) {
 			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: it is %s's", number, others[number]))
 		}
-		for _, number := range sortedNumbers(parted) {
-			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: its fullsend parts %s are still open",
-				number, refs(parted[number])))
-		}
 		for _, number := range sortedNumbers(waiting) {
 			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: it waits for %s to close first",
 				number, refs(waiting[number])))
+		}
+		for _, number := range sortedNumbers(unread) {
+			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: it is planned, and a person reads its plan "+
+				"before it is built (labelled `%s`)", number, config.LabelPlanFirst))
 		}
 	}
 	queue := []*Candidate{}

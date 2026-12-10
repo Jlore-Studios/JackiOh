@@ -75,6 +75,33 @@ mod tests {
             .collect()
     }
 
+    #[test]
+    fn r64_with_lanes_1_and_3_taken_the_conscript_lands_in_lane_2() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "s26-leftmost",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 3 }],
+                    "library": filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(6) },
+            }));
+            cast(&mut s);
+            next_turn(&mut s);
+            let fresh = conscripts(&s);
+            assert_eq!(fresh.len(), 1, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 2).def_id, CONSCRIPT, "radiant {radiant}: the leftmost open zone");
+            assert_eq!(s.unit_at(P1, 1).def_id, VANILLA, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 3).def_id, VANILLA, "radiant {radiant}");
+            for lane in [4, 5] {
+                assert!(s.unit(P1, lane).is_none(), "radiant {radiant}: lane {lane} stays open");
+            }
+        }
+    }
+
     mod base {
         use super::*;
 

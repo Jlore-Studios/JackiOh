@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000).
+//! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000, R692, R2250001).
 //! Bounce a permanent, (1) more up to (4).
 
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_permanents_to_aimed, bounce};

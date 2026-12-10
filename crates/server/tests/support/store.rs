@@ -27,7 +27,7 @@ pub fn fake(app: &App) -> Arc<Mutex<FakeData>> {
 pub fn fake_ref(app: &App) -> &Arc<Mutex<FakeData>> {
     match &app.db {
         Db::Fake(data) => data,
-        Db::Pg(_) => panic!("the test app runs on the fake store"),
+        Db::Pg(..) => panic!("the test app runs on the fake store"),
     }
 }
 
@@ -89,9 +89,12 @@ pub struct LoadSample {
     pub claimed_rooms: usize,
 }
 
-/// R5351000: records the tables at the first `statsTotals.loadRecords` (the card statistics' load
-/// start) without blocking it: a hook holding the load would hold the fake's one lock and every other
-/// read. Read the sample once the start has run; `stop_sampling` clears it.
+/// R6004001: the one store read a match start makes of the card statistics: the kept win-rate row.
+pub const MATCH_WIN_RATES_READ: &str = "statsAnswers.get";
+
+/// R5351000: records the tables at the first `MATCH_WIN_RATES_READ` (a start's read of the statistics)
+/// without blocking it: a hook holding the read would hold the fake's one lock and every other read.
+/// Read the sample once the start has run; `stop_sampling` clears it.
 pub async fn sample_at_first_load(
     app: &Arc<App>,
     watched: &[&str],
@@ -103,7 +106,7 @@ pub async fn sample_at_first_load(
     let watched: Vec<String> = watched.iter().map(|id| id.to_string()).collect();
     fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
         let mut slot = slot.lock().expect("the sample");
-        if method == "statsTotals.loadRecords" && slot.is_none() {
+        if method == MATCH_WIN_RATES_READ && slot.is_none() {
             let app = weak.upgrade().expect("the app");
             *slot = Some(LoadSample {
                 open_tickets: tables

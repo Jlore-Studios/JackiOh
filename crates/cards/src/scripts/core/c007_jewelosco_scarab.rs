@@ -1,7 +1,8 @@
 //! #7 Jewelosco Scarab (SPEC §8.1, §8, §10.4).
 //! R65's bracket is read by `catalog::query_cost`, so this passes a plain number; `discover_from_catalog`
 //! adds #7's own exclusion (R387). The pool reaches every set (R380). The `discover` prompt (§10.6, R81)
-//! is answered in `resume.chosen`; an empty pool opens none and the effect fizzles.
+//! is answered in `resume.chosen`; an empty pool opens none and the effect fizzles. An Upgrade or a Degrade
+//! (R386) moves the discount it gives.
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog};
 use jackioh_engine::prelude::*;

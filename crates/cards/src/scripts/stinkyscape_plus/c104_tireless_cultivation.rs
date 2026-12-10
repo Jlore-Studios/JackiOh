@@ -114,6 +114,51 @@ mod tests {
     }
 
     #[test]
+    fn r3557004_a_backrow_target_of_either_side_is_the_only_card_changed() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for side in [P1, P2] {
+                let mut s = scenario(json!({
+                    "seed": "tireless-backrow",
+                    "p1": {
+                        "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                        "mana": 10,
+                    },
+                    "p2": {
+                        "hand": [FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                    },
+                }));
+                let other = if side == P1 { P2 } else { P1 };
+                let old = s.backrow(side, 1).expect("setup: a Mana Well").id;
+                let cost = cost_of(&s, &old);
+                let untouched = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("setup: a Mana Well").id,
+                ];
+                s.play(ID, pick::targets(pick::id(&old)));
+                let step = if radiant { 2 } else { 1 };
+                let new = s.backrow(side, 1).expect("a card stands in the backrow");
+                assert_ne!(new.id, old, "radiant {radiant}, {side}: replaced in place");
+                assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}, {side}");
+                assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
+                let after = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("the other Mana Well stays").id,
+                ];
+                assert_eq!(after, untouched, "radiant {radiant}, {side}: nothing else");
+            }
+        }
+    }
+
+    #[test]
     fn r3557004_base_returns_at_the_end_of_the_turn_and_its_temporary_1_discards_it_at_once() {
         crate::register_all();
         let mut s = board(false);

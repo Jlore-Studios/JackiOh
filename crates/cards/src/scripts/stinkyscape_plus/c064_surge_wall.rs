@@ -76,6 +76,27 @@ mod tests {
         super::super::c065_thorium_wall::fixture::assert_a_buff_counts_once(ID, [5, 10]);
     }
 
+    #[test]
+    fn r62_its_own_hero_and_units_are_spared() {
+        crate::register_all();
+        for (radiant, hit) in [(false, 1), (true, 2)] {
+            let mut s = weapon_board(
+                "s64-spared",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, WALL] }),
+                json!({ "field": [WALL] }),
+            );
+            let own = s.unit_at(P1, 2).id;
+            s.end_turn();
+            s.expect_health(P1, HERO_HEALTH);
+            assert_eq!(s.stats(&own).health, 30, "its controller's own Unit is spared");
+            let wall = s.stats(ID);
+            assert_eq!(wall.health, wall.max_health, "the Wall spares itself");
+            // The premise: the enemy side was hit.
+            assert_eq!(s.stats(&s.unit_at(P2, 1).id).health, 30 - hit);
+            s.expect_health(P2, HERO_HEALTH - hit);
+        }
+    }
+
     mod base {
         use super::*;
 

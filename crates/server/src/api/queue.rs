@@ -533,8 +533,7 @@ async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTa
     if let Some(table) = held {
         return table.clone();
     }
-    held.insert(crate::api::stats::win_rate_snapshot(app).await)
-        .clone()
+    held.insert(crate::api::stats::match_win_rates(app).await).clone()
 }
 
 /// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays the
@@ -664,6 +663,23 @@ async fn start_paired_match(
     Ok(())
 }
 
+/// Cancels one open ticket in its own transaction under the seat epoch's fence (R1523000). Answers whether
+/// it did: `false` when a newer server holds the seats, which leaves the ticket to that server.
+async fn cancel_fenced(app: &Arc<App>, ticket: &Ticket, now: i64) -> Result<bool, StoreError> {
+    let mut tx = app.db.begin(None).await?;
+    let canceled: Result<(), StoreError> = async {
+        tx.seats_fence(app.seats.epoch()).await?;
+        tx.tickets_cancel(&ticket.id, now).await?;
+        Ok(())
+    }
+    .await;
+    match canceled {
+        Ok(()) => tx.commit().await.map(|()| true),
+        Err(StoreError::Fenced) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
 /// One pairing sweep. R166: the oldest ticket is paired first, against the oldest opponent its window
 /// admits, not the closest in rating; ties break on ticket id. A failed claim or start is logged
 /// (`queue.start_failed`) and the sweep moves on; only its opening reads can make it `Err`. R5159000: an
@@ -696,28 +712,17 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         // The listing read commits first: each cancel is its own transaction.
         tx.commit().await?;
         for ticket in &outdated {
-            let canceled: Result<(), StoreError> = async {
-                let mut tx = app.db.begin(None).await?;
-                tx.seats_fence(app.seats.epoch()).await?;
-                tx.tickets_cancel(&ticket.id, now).await?;
-                tx.commit().await
-            }
-            .await;
-            match canceled {
-                Ok(()) => {
-                    forget_seed(&ticket.id);
-                    forget_seat(&ticket.id);
-                    app.queue_presence.forget(&ticket.profile_id);
-                    tracing::info!(
-                        event = "queue.catalog_changed",
-                        profileId = %ticket.profile_id,
-                        ticketId = %ticket.id,
-                        catalogVersion = %ticket.catalog_version,
-                    );
-                }
-                // A newer server holds the seats: its sweep judges this ticket, not ours.
-                Err(StoreError::Fenced) => {}
-                Err(error) => return Err(error.into()),
+            // A newer server holds the seats when the cancel is fenced: its sweep judges this ticket.
+            if cancel_fenced(app, ticket, now).await? {
+                forget_seed(&ticket.id);
+                forget_seat(&ticket.id);
+                app.queue_presence.forget(&ticket.profile_id);
+                tracing::info!(
+                    event = "queue.catalog_changed",
+                    profileId = %ticket.profile_id,
+                    ticketId = %ticket.id,
+                    catalogVersion = %ticket.catalog_version,
+                );
             }
         }
         if open.is_empty() {
@@ -732,7 +737,9 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` is canceled before pairing, so an
     // absent player is never seated nor takes a phantom ranked loss. A profile never heard from gets
     // `enqueued_at`'s grace; a restarted server judges nothing until it has listened one window. A claim
-    // landed since stands (`tickets_cancel` closes only an open ticket).
+    // landed since stands (`tickets_cancel` closes only an open ticket). The cancel takes the claims' fence
+    // (R1523000, R6313000), as the catalog cancel does: a draining older server hears nothing once the
+    // players' requests reach the newer one, and must not end the newer server's tickets.
     if app.queue_presence.expiry_due(now) {
         let mut live = Vec::with_capacity(open.len());
         let mut stale = Vec::new();
@@ -751,15 +758,17 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         if !stale.is_empty() {
             tx.commit().await?;
             for ticket in &stale {
-                one_tx!(app.db, |t| t.tickets_cancel(&ticket.id, now).await?)?;
-                forget_seed(&ticket.id);
-                forget_seat(&ticket.id);
-                app.queue_presence.forget(&ticket.profile_id);
-                tracing::info!(
-                    event = "queue.expired",
-                    profileId = %ticket.profile_id,
-                    ticketId = %ticket.id,
-                );
+                // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
+                if cancel_fenced(app, ticket, now).await? {
+                    forget_seed(&ticket.id);
+                    forget_seat(&ticket.id);
+                    app.queue_presence.forget(&ticket.profile_id);
+                    tracing::info!(
+                        event = "queue.expired",
+                        profileId = %ticket.profile_id,
+                        ticketId = %ticket.id,
+                    );
+                }
             }
             if open.is_empty() {
                 return Ok(SweepReport {

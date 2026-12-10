@@ -1,7 +1,7 @@
-// The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): only a few CI and
-// CD runs go at once, counted in runs, not runners, and the slots go in the owner's order: the
-// merge queue's builds and the deploys never wait and take theirs first, then staging's and
-// production's checks, then `main`'s CI, then pull requests'. A run waits for its slot in
+// The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): the CI and CD runs
+// going hold at most a budget of jobs (#6038), in the owner's order: the merge queue's builds and
+// the deploys never wait and take theirs first, then staging's and production's checks, then
+// `main`'s CI, then pull requests'. A run waits for its turn in
 // `ci-runners`, holding no runner, until the night bot's account, its one required reviewer,
 // approves it.
 package tests
@@ -36,7 +36,20 @@ func newCigateWorld(t *testing.T) *cigateWorld {
 	t.Helper()
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day})
+	patch(t, &cigate.Sizes, map[string]int{})
 	return &cigateWorld{gh: gh, ctx: ctx}
+}
+
+// sized gives a run its `gate` job, whose name carries the run's size in jobs (ci.yml).
+func (w *cigateWorld) sized(id, jobs int) {
+	w.gh.Jobs[fmt.Sprint(id)] = []*pyjson.Object{pyjson.New("id", id*10, "name",
+		fmt.Sprintf("runner gate (%d jobs)", jobs), "status", "waiting")}
+}
+
+// overdue makes a waiting run one that has waited `minutes`.
+func (w *cigateWorld) waited(id, minutes int) {
+	w.gh.Runs.Obj(fmt.Sprint(id)).Set("created_at",
+		clock.ISO(testsupport.Day.Add(-time.Duration(minutes)*time.Minute)))
 }
 
 // waiting is a CI run of `event` that has waited `minutes` in `ci-runners`, which this account
@@ -61,6 +74,15 @@ func (w *cigateWorld) running(workflow, event string, ids ...int) {
 	}
 }
 
+// queued is runs GitHub lists as `queued`, just made, each with a job (so none is dead).
+func (w *cigateWorld) queued(workflow, event string, ids ...int) {
+	for _, id := range ids {
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", workflow, "status", "queued",
+			"event", event, "head_branch", fmt.Sprintf("branch-%d", id), "created_at", clock.ISO(testsupport.Day),
+			"updated_at", clock.ISO(testsupport.Day)))
+	}
+}
+
 func (w *cigateWorld) approved() []string {
 	out := []string{}
 	for _, a := range w.gh.Approvals {
@@ -69,100 +91,196 @@ func (w *cigateWorld) approved() []string {
 	return out
 }
 
-// With a slot free, a pull request's run starts at once: approved in `ci-runners`.
-func TestCigate_AWaitingRunStartsAtOnceWhenASlotIsFree(t *testing.T) {
+// With room, a pull request's run starts at once: approved in `ci-runners`.
+func TestCigate_AWaitingRunStartsAtOnceWhenThereIsRoom(t *testing.T) {
 	w := newCigateWorld(t)
 	w.waiting(1, "pull_request", 0)
+	w.sized(1, 30)
 	note := cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"1"})
 	assertEqual(t, w.gh.Approvals[0].Environments, []any{77})
-	assertIn(t, "0 of 6 slot(s) taken", w.gh.Approvals[0].Comment)
-	assertIn(t, "started 1 of 1 waiting run(s) (run 1 on branch-1)", note)
+	assertIn(t, "0 of 45 job(s) budgeted, and it holds 30", w.gh.Approvals[0].Comment)
+	assertIn(t, "started 1 of 1 waiting run(s) (run 1 on branch-1, 30 job(s))", note)
 	assertEqual(t, w.gh.Runs.Obj("1").Get("status"), "queued")
 	assertEqual(t, cigate.Tick(w.ctx), "") // nothing waits now
 }
 
-// It counts runs, not runners: `Slots` CI and CD runs go at once, every kind together. The merge
-// queue's builds, the deploys and promotions and a person's dispatch of CI never wait but take
-// their slots; other workflows' runs take none. The next run starts once one ends.
-func TestCigate_OnlyAFewRunsGoAtOnceCountedInRuns(t *testing.T) {
+// It counts jobs, not runs (#6038): a run's size is its `gate` job's count, read once, else by its
+// kind (a merge-queue build's, a deploy's, a super run's, CI's full run's). The merge queue's builds,
+// the deploys and promotions and a person's dispatch of CI never wait but hold their jobs; other
+// workflows' runs hold none. A run starts once the budget has room for it.
+func TestCigate_TheRunsGoingHoldAtMostABudgetOfJobs(t *testing.T) {
+	assertEqual(t, cigate.Budget, 45)
+	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{51, 17, 20, 2})
 	w := newCigateWorld(t)
-	assertEqual(t, cigate.Slots, 6)
-	w.running("ci.yml", "merge_group", 1, 2, 3)
+	w.running("ci.yml", "merge_group", 1, 2) // 17 each
 	w.running("deploy-staging.yml", "push", 4)
 	w.running("ci.yml", "workflow_dispatch", 5)
+	w.sized(5, 9)
 	w.running("ci.yml", "pull_request", 6)
+	w.sized(6, 20)
 	w.running("bot-night.yml", "workflow_dispatch", 7)
 	w.running("gather.yml", "schedule", 8)
 	w.waiting(10, "pull_request", 2)
-	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for a slot", cigate.Tick(w.ctx))
+	w.sized(10, 12)
+	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for room (65 of 45 job(s) budgeted)", cigate.Tick(w.ctx))
 	going, read := cigate.Read(w.ctx)
-	assertEqual(t, going.All, 6)
-	assertEqual(t, going.Rung, [3]int{0, 0, 1})
+	assertEqual(t, going.Jobs, 17+17+2+9+20)
+	assertEqual(t, going.Rung, [3]int{0, 0, 20})
 	assertEqual(t, read, true)
-	w.gh.Runs.Obj("4").Set("status", "completed") // the deploy ends
+	w.gh.Runs.Obj("1").Set("status", "completed") // a build ends: 48 held, still no room for 12
+	cigate.Tick(w.ctx)
+	assertEqual(t, len(w.approved()), 0)
+	w.gh.Runs.Obj("2").Set("status", "completed")
 	cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"10"})
-	assertIn(t, "5 of 6 slot(s) taken", w.gh.Approvals[0].Comment)
+	assertIn(t, "31 of 45 job(s) budgeted, and it holds 12", w.gh.Approvals[0].Comment)
+	// The size is read from the run's jobs once in a process.
+	reads := 0
+	w.gh.Patch.ListJobs = func(runID any, cached bool) []*pyjson.Object {
+		reads++
+		return w.gh.Own().ListJobs(runID, cached)
+	}
+	cigate.Read(w.ctx)
+	assertEqual(t, reads, 0)
 	w2 := newCigateWorld(t)
 	w2.running("promote-staging.yml", "workflow_run", 1)
 	w2.running("promote-production.yml", "workflow_run", 2)
 	w2.running("super.yml", "schedule", 3)
 	going, _ = cigate.Read(w2.ctx)
-	assertEqual(t, going.All, 3)
+	assertEqual(t, going.Jobs, 2+2+20)
+	// A run whose `gate` job was skipped has only bot selftest to do (ci.yml skips it on
+	// `full == 'false'`), whatever GitHub made of the name of a job it never ran.
+	w3 := newCigateWorld(t)
+	w3.running("ci.yml", "pull_request", 1)
+	w3.gh.Jobs["1"] = []*pyjson.Object{pyjson.New("id", 10, "name", "runner gate (${{ needs.changes.outputs.jobs }} jobs)",
+		"status", "completed", "conclusion", "skipped")}
+	going, _ = cigate.Read(w3.ctx)
+	assertEqual(t, going.Jobs, cigate.SelftestJobs)
+	assertEqual(t, cigate.SelftestJobs, 1)
 }
 
-// It counts every CI run going however many other runs are queued: on 2026-12-08 an issue event
-// per issue queued 140 triage runs, newer than every CI run, and a read of only the newest 100
-// queued runs counted 1 of 6 slots taken and started all 27 runs waiting at once.
-func TestCigate_ItCountsTheRunsGoingPastABurstOfOtherRuns(t *testing.T) {
+// The gate sees every CI and CD run (#6037). On 2026-12-08 the 100 newest queued runs of the
+// repository held no CI run (97 were triage's and lock conversations'), 29 live CI runs sat behind
+// them, and the gate read an empty pool and started 22 pull requests' runs in 102 seconds. It lists
+// by workflow now, so six CI runs behind 150 newer queued runs of other workflows are six runs
+// counted, and a run GitHub moves from `queued` to `in_progress` between the two reads is counted
+// once.
+func TestCigate_ItCountsTheRunsGoingBehindABurstOfOtherWorkflowsRuns(t *testing.T) {
+	assertEqual(t, cigate.Counted(), []string{"ci.yml", "super.yml", "promote-staging.yml", "deploy-staging.yml",
+		"promote-production.yml", "comments.yml"})
 	w := newCigateWorld(t)
-	for id := 100; id < 240; id++ { // newest first, as GitHub lists them
-		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "triage.yml", "status", "queued",
-			"event", "issues", "head_branch", "main"))
+	for id := 1000; id < 1150; id++ { // the newest: GitHub lists these first
+		w.queued([]string{"triage.yml", "lock.yml"}[id%2], "issues", id)
 	}
-	for id, event := range map[int]string{1: "merge_group", 2: "merge_group", 3: "merge_group", 4: "pull_request", 5: "pull_request", 6: "push"} {
-		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "ci.yml", "status", "queued",
-			"event", event, "head_branch", fmt.Sprintf("branch-%d", id)))
+	w.queued("ci.yml", "pull_request", 1, 2, 3, 4, 5, 6)
+	for id := 1; id <= 6; id++ {
+		w.sized(id, 9)
 	}
-	w.waiting(10, "pull_request", 2)
-	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for a slot", cigate.Tick(w.ctx))
-	going, _ := cigate.Read(w.ctx)
-	assertEqual(t, going.All, 6)
-	assertEqual(t, going.Rung, [3]int{0, 1, 2})
-	assertEqual(t, w.approved(), []string{})
+	going, read := cigate.Read(w.ctx)
+	assertEqual(t, read, true)
+	assertEqual(t, len(going.Holding), 6)
+	assertEqual(t, going.Jobs, 54)
+	w.waiting(10, "pull_request", 1)
+	w.sized(10, 30)
+	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for room (54 of 45 job(s) budgeted)", cigate.Tick(w.ctx))
+	assertEqual(t, len(w.approved()), 0)
+	// The runs waiting and the `pending` ones are listed by workflow too.
+	for id := 2000; id < 2150; id++ {
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "deploy-production.yml", "status", "waiting",
+			"event", "push"))
+	}
+	for id := 1; id <= 6; id++ {
+		w.gh.Runs.Obj(fmt.Sprint(id)).Set("status", "completed")
+	}
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"10"})
+	// A run in both lists is one run.
+	both := newCigateWorld(t)
+	both.running("ci.yml", "merge_group", 1)
+	both.gh.Patch.ListRunsWhole = func(workflow, status string, limit int) ([]*pyjson.Object, bool) {
+		return both.gh.Own().ListRunsWhole(workflow, "in_progress", limit)
+	}
+	going, read = cigate.Read(both.ctx)
+	assertEqual(t, []any{read, len(going.Holding), going.Jobs}, []any{true, 1, cigate.QueueJobs})
+}
+
+// A run of `SmallJobs` or fewer never waits, and a small run goes past a large one that does not
+// fit (#6038): with the pool at 44, a 4-job run starts and a 55-job one does not.
+func TestCigate_ASmallRunDoesNotWait(t *testing.T) {
+	assertEqual(t, cigate.SmallJobs, 6)
+	assertEqual(t, cigate.PullJobs, 24)
+	w := newCigateWorld(t)
+	w.running("ci.yml", "merge_group", 1, 2) // 34
+	w.running("ci.yml", "pull_request", 3)
+	w.sized(3, 10) // 44
+	w.waiting(10, "pull_request", 5)
+	w.sized(10, 55)
+	w.waiting(11, "pull_request", 1)
+	w.sized(11, 4)
+	note := cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"11"})
+	assertIn(t, "44 of 45 job(s) budgeted, and it holds 4", w.gh.Approvals[0].Comment)
+	assertIn(t, "1 wait for room (48 of 45 job(s) budgeted)", note)
+}
+
+// A large run is not starved by a stream of smaller ones (#6038): they go past it while it is not
+// overdue; once it has waited `MaxWaitPull` it holds its rung's later runs back (a small one still
+// goes) until it fits, and then it starts.
+func TestCigate_ALargeRunIsNotStarvedBySmallerOnes(t *testing.T) {
+	w := newCigateWorld(t)
+	w.running("ci.yml", "merge_group", 1, 2) // 34
+	w.running("ci.yml", "pull_request", 3)
+	w.sized(3, 10)
+	w.waiting(20, "pull_request", 5)
+	w.sized(20, 55)
+	w.waiting(21, "pull_request", 1)
+	w.sized(21, 12) // within the pull requests' 24
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"21"})
+	w.gh.Runs.Obj("3").Set("status", "completed")
+	w.waited(20, int(cigate.MaxWaitPull/time.Minute))
+	w.waiting(22, "pull_request", 1)
+	w.sized(22, 8) // it would fit the pull requests' room: 12 + 8
+	w.waiting(23, "pull_request", 0)
+	w.sized(23, 4)
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"21", "23"})
+	w.gh.Runs.Obj("21").Set("status", "completed")
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"21", "23", "20"})
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"21", "23", "20"}) // 22 waits for room
 }
 
 // The owner's order: staging's and production's checks (a super run, CI on a promotion's pull
-// request into `_production`), at most `ReleaseRuns` of them, then `main`'s CI, then pull
-// requests', which always have `PullMin` slot(s) however full the pool.
+// request into `_production`), within `ReleaseJobs`, then `main`'s CI, then pull requests'. Past
+// the budget each rung starts one run of more than `SmallJobs` when none of its own goes.
 func TestCigate_StagingAndProductionThenMainThenPullRequests(t *testing.T) {
 	w := newCigateWorld(t)
-	w.running("ci.yml", "merge_group", 1, 2, 3)
-	w.waiting(10, "pull_request", 9) // a draft, the oldest
+	w.running("ci.yml", "merge_group", 1, 2, 3) // 51: the budget is spent
+	w.waiting(10, "pull_request", 9)            // a draft, the oldest
 	w.gh.CreatePull("Patch: ten", "branch-10", "main", "", true)
 	w.waiting(11, "pull_request", 8)
 	w.waiting(12, "push", 1)
 	w.waitingIn(13, "super.yml", "workflow_dispatch", 3)
 	w.waiting(14, "pull_request", 2)
+	w.sized(14, 10)
 	w.gh.Runs.Obj("14").Set("pull_requests", []any{pyjson.New("base", pyjson.New("ref", "_production"))})
 	w.waitingIn(15, "super.yml", "pull_request", 1)
 	w.gh.Runs.Obj("15").Set("head_branch", "promote/2026-11-13-abc")
-	assertEqual(t, cigate.ReleaseRuns, 2)
-	assertEqual(t, cigate.PullMin, 1)
+	assertEqual(t, cigate.ReleaseJobs, 40)
 	cigate.Tick(w.ctx)
-	assertEqual(t, w.approved(), []string{"13", "14", "12", "11"})
-	// The pool holds seven now (the pull request's past it): the draft waits, and once the pool has
-	// a slot, the third check goes before it.
+	assertEqual(t, w.approved(), []string{"13", "12", "11"})
 	w.gh.Runs.Obj("13").Set("status", "completed")
 	cigate.Tick(w.ctx)
-	assertEqual(t, len(w.approved()), 4)
-	w.gh.Runs.Obj("1").Set("status", "completed")
+	assertEqual(t, w.approved(), []string{"13", "12", "11", "14"})
+	w.gh.Runs.Obj("14").Set("status", "completed")
 	cigate.Tick(w.ctx)
-	assertEqual(t, w.approved(), []string{"13", "14", "12", "11", "15"})
+	assertEqual(t, w.approved(), []string{"13", "12", "11", "14", "15"})
 	w.gh.Runs.Obj("11").Set("status", "completed")
 	cigate.Tick(w.ctx)
-	assertEqual(t, w.approved(), []string{"13", "14", "12", "11", "15", "10"})
+	assertEqual(t, w.approved(), []string{"13", "12", "11", "14", "15", "10"})
 }
 
 // In the pull requests' rung, a ready one's before a draft's, each the oldest first, but a run
@@ -170,8 +288,8 @@ func TestCigate_StagingAndProductionThenMainThenPullRequests(t *testing.T) {
 // ready when the open ones cannot be read.
 func TestCigate_AReadyPullRequestsRunGoesBeforeADraftsUnlessTheDraftWaitedTooLong(t *testing.T) {
 	w := newCigateWorld(t)
-	w.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6) // a full pool: one pull request's at a time
-	w.waiting(10, "pull_request", 9)                     // a draft, the oldest
+	w.running("ci.yml", "merge_group", 1, 2, 3) // a spent budget: one pull request's at a time
+	w.waiting(10, "pull_request", 9)            // a draft, the oldest
 	w.waiting(11, "pull_request", 3)
 	w.waiting(12, "pull_request", 5)
 	w.gh.CreatePull("Patch: ten", "branch-10", "main", "", true)
@@ -183,14 +301,14 @@ func TestCigate_AReadyPullRequestsRunGoesBeforeADraftsUnlessTheDraftWaitedTooLon
 		w.gh.Runs.Obj(want[len(want)-1]).Set("status", "completed") // its run ends
 	}
 	w2 := newCigateWorld(t)
-	w2.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)
+	w2.running("ci.yml", "merge_group", 1, 2, 3)
 	w2.waiting(10, "pull_request", int(cigate.MaxWaitPull/time.Minute))
 	w2.waiting(11, "pull_request", 1) // ready
 	w2.gh.CreatePull("Patch: ten", "branch-10", "main", "", true)
 	cigate.Tick(w2.ctx)
 	assertEqual(t, w2.approved(), []string{"10"})
 	w3 := newCigateWorld(t)
-	w3.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)
+	w3.running("ci.yml", "merge_group", 1, 2, 3)
 	w3.waiting(10, "pull_request", 9)
 	w3.waiting(11, "pull_request", 5)
 	w3.gh.CreatePull("Patch: ten", "branch-10", "main", "", true)
@@ -201,20 +319,101 @@ func TestCigate_AReadyPullRequestsRunGoesBeforeADraftsUnlessTheDraftWaitedTooLon
 	assertEqual(t, w3.approved(), []string{"10"})
 }
 
-func TestCigate_EveryWaitingRunStartsWhenTheRunsGoingCannotBeRead(t *testing.T) {
+// A run GitHub lists as `queued` with no job, unchanged for `DeadAfter`, is dead and holds nothing
+// (#6037: on 2026-12-07 a pull request's CI stayed so for good, holding a slot and the pull
+// requests' own one). Live runs count; a day-old dead one does not; the dead pull request's run
+// leaves the pull requests their run; the gate cancels it and says so. A queued run with a job (one
+// waiting in `ci-runners`), one queued less long, or one whose jobs cannot be read, still counts.
+func TestCigate_ADeadQueuedRunHoldsNoSlot(t *testing.T) {
+	assertEqual(t, cigate.DeadAfter, 30*time.Minute)
+	dead := func(w *cigateWorld, id int, event string, age time.Duration) {
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "ci.yml", "status", "queued",
+			"event", event, "head_branch", fmt.Sprintf("branch-%d", id),
+			"created_at", clock.ISO(testsupport.Day.Add(-age)), "updated_at", clock.ISO(testsupport.Day.Add(-age))))
+	}
+	w := newCigateWorld(t)
+	w.running("ci.yml", "merge_group", 1, 2)
+	dead(w, 6, "push", 24*time.Hour)
+	going, _ := cigate.Read(w.ctx)
+	assertEqual(t, going.Jobs, 34)
+	assertEqual(t, len(going.Dead), 1)
+	assertEqual(t, len(going.Holding), 2)
+	// With a dead pull request's run and a spent budget, a new pull request still gets its run.
+	w2 := newCigateWorld(t)
+	w2.running("ci.yml", "merge_group", 1, 2, 3)
+	dead(w2, 7, "pull_request", 24*time.Hour)
+	w2.waiting(10, "pull_request", 1)
+	note := cigate.Tick(w2.ctx)
+	assertEqual(t, w2.approved(), []string{"10"})
+	assertIn(t, "51 of 45 job(s) budgeted", w2.gh.Approvals[0].Comment)
+	assertEqual(t, w2.gh.Cancels, []any{7})
+	assertIn(t, "cancelled run 7 on branch-7, dead (queued with no job since ", note)
+	// One that cannot be cancelled is still not counted, and the note says so.
+	w3 := newCigateWorld(t)
+	w3.running("ci.yml", "merge_group", 1, 2, 3)
+	dead(w3, 7, "push", 24*time.Hour)
+	w3.waiting(10, "push", 1)
+	w3.gh.Patch.CancelRun = func(any) { panic(&herr.GitHubError{Msg: "conflict", Status: 409}) }
+	note = cigate.Tick(w3.ctx)
+	assertEqual(t, w3.approved(), []string{"10"})
+	assertIn(t, "run 7 on branch-7 is dead (queued with no job since ", note)
+	assertIn(t, "could not be cancelled (conflict", note)
+	// A queued run with a job, one queued for less than `DeadAfter`, or one whose jobs cannot be
+	// read, counts.
+	w4 := newCigateWorld(t)
+	dead(w4, 4, "pull_request", 24*time.Hour)
+	w4.gh.Jobs["4"] = []*pyjson.Object{pyjson.New("id", 40, "name", "runner gate (8 jobs)", "status", "waiting")}
+	dead(w4, 5, "pull_request", cigate.DeadAfter-time.Minute)
+	dead(w4, 6, "push", 24*time.Hour)
+	w4.gh.Patch.ListJobs = func(runID any, cached bool) []*pyjson.Object {
+		if fmt.Sprint(runID) == "6" {
+			panic(&herr.GitHubError{Msg: "server error", Status: 502})
+		}
+		return w4.gh.Own().ListJobs(runID, cached)
+	}
+	going, _ = cigate.Read(w4.ctx)
+	assertEqual(t, len(going.Holding), 3)
+	assertEqual(t, len(going.Dead), 0)
+	assertEqual(t, going.Rung, [3]int{0, cigate.FullJobs, 8 + cigate.FullJobs})
+}
+
+// A gate that cannot see starts nothing (#6037): when a list of the runs going fails, or GitHub
+// holds more of one than the gate read (`Listed`), it does not know what the budget holds, so no
+// waiting run starts that tick and the note says why; the tick that reads them again goes on. The
+// gate that started every waiting run on a failed read is the one that started 22 at once.
+func TestCigate_NoWaitingRunStartsWhenTheRunsGoingCannotBeRead(t *testing.T) {
+	assertEqual(t, cigate.Listed, 1000)
 	w := newCigateWorld(t)
 	w.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)
 	w.waiting(10, "pull_request", 1)
 	w.waiting(11, "pull_request", 2)
-	w.gh.Patch.ListRepoRuns = func(status string, limit int, cached bool) []*pyjson.Object {
-		if status == "waiting" {
-			return w.gh.Own().ListRepoRuns(status, limit, cached)
+	w.sized(11, 4) // not even a small run
+	w.waiting(12, "pull_request", 0)
+	w.gh.Patch.ListRunsWhole = func(workflow, status string, limit int) ([]*pyjson.Object, bool) {
+		if status == "in_progress" && workflow == "deploy-staging.yml" {
+			panic(&herr.GitHubError{Msg: "rate limited", Status: 403})
 		}
-		panic(&herr.GitHubError{Msg: "rate limited", Status: 403})
+		return w.gh.Own().ListRunsWhole(workflow, status, limit)
 	}
+	_, read := cigate.Read(w.ctx)
+	assertEqual(t, read, false)
+	note := cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{})
+	assertEqual(t, note, "started 0 of 3 waiting run(s): "+cigate.Blind)
+	assertIn(t, "cannot see the runs going", cigate.Blind)
+	// A list longer than the gate reads was not read to its end.
+	w.gh.Patch.ListRunsWhole = nil
+	patch(t, &cigate.Listed, 5)
+	_, read = cigate.Read(w.ctx)
+	assertEqual(t, read, false)
+	assertEqual(t, cigate.Tick(w.ctx), "started 0 of 3 waiting run(s): "+cigate.Blind)
+	assertEqual(t, w.approved(), []string{})
+	patch(t, &cigate.Listed, 6)
+	going, read := cigate.Read(w.ctx)
+	assertEqual(t, []any{read, len(going.Holding)}, []any{true, 6})
 	cigate.Tick(w.ctx)
+	// The small one and the pull requests' one large run; the next full run waits for room.
 	assertEqual(t, w.approved(), []string{"11", "10"})
-	assertIn(t, "the runs going could not be read", w.gh.Approvals[0].Comment)
 }
 
 // GitHub lists some runs whose `changes` job waits in `ci-runners` as `pending`, as it lists a run
@@ -223,9 +422,9 @@ func TestCigate_EveryWaitingRunStartsWhenTheRunsGoingCannotBeRead(t *testing.T) 
 // leaves alone a run its group holds, which waits on nothing, and one whose wait cannot be read.
 func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
 	w := newCigateWorld(t)
-	w.running("ci.yml", "merge_group", 1, 2, 3, 4)
+	w.running("ci.yml", "merge_group", 1, 2, 3)
 	w.running("ci.yml", "pull_request", 5)
-	w.waiting(10, "pull_request", 30)
+	w.waiting(10, "pull_request", 20)
 	w.waiting(11, "push", 480)
 	w.gh.Runs.Obj("11").Set("status", "pending")
 	w.gh.Runs.Set("12", pyjson.New("id", 12, "workflow", "ci.yml", "status", "pending", "event", "push",
@@ -240,10 +439,12 @@ func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
 	}
 	note := cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"11"})
-	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11); 1 wait for a slot", note)
+	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 51 job(s)); 1 wait for room", note)
 	w.gh.Patch.PendingDeployments = nil
-	w.gh.Runs.Obj("1").Set("status", "completed")
-	w.gh.Runs.Obj("2").Set("status", "completed")
+	w.gh.Runs.Obj("5").Set("status", "completed")
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"11", "13"})
+	w.gh.Runs.Obj("13").Set("status", "completed")
 	cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"11", "13", "10"})
 	assertEqual(t, cigate.Tick(w.ctx), "")
@@ -272,7 +473,8 @@ func TestCigate_ItApprovesOnlyItsOwnEnvironmentForTheGatedEvents(t *testing.T) {
 	w.waiting(3, "push", 3)
 	w.waitingIn(7, "super.yml", "workflow_dispatch", 1)
 	w.waitingIn(8, "super.yml", "pull_request", 0)
-	assertIn(t, "started 3 of 5 waiting run(s) (super run 7 on branch-7, super run 8 on branch-8, run 3 on branch-3)",
+	assertIn(t, "started 3 of 5 waiting run(s) (super run 7 on branch-7, 20 job(s), super run 8 on branch-8, "+
+		"20 job(s), run 3 on branch-3, 51 job(s))",
 		cigate.Tick(w.ctx))
 	squishy := newCigateWorld(t)
 	squishy.ctx.Cfg.BotLogin = "squishy-squooby"
@@ -321,27 +523,52 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 	w := newCigateWorld(t)
 	eventsUpdateState(w.ctx, "last_sweep", pyjson.New("since", clock.ISO(testsupport.Day.Add(-time.Hour))))
 	w.waiting(1, "pull_request", 0)
-	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1)", sweep.Sweep(w.ctx))
+	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 51 job(s))", sweep.Sweep(w.ctx))
 	assertEqual(t, w.approved(), []string{"1"})
 }
 
-// ci.yml's `changes` job, which every other job of the run needs, waits in the environment the
-// repository variable names for a pull request's run and a push to `main`, the events
-// cigate.Gated names (never a merge-queue build or a dispatch); super.yml's every first job
-// waits there too, but not its schedule's, which only starts the daily run; and nothing waits
-// with the variable unset.
+// ci.yml's `gate` job waits in the environment the repository variable names for a pull request's
+// run and a push to `main`, the events cigate.Gated names (never a merge-queue build or a dispatch);
+// `changes` waits for nothing (#6038), and the gate's name carries the run's size from it, as
+// cigate.GateJob reads it; every job that does the run's heavy work, past `changes`, needs the gate,
+// and the gate is skipped where they are (`full`). super.yml's every first job waits there too (one
+// that needs nothing but `limits`, which reads the run's limits in seconds and waits for nothing,
+// #6079), but not its schedule's, which only starts the daily run; and nothing waits with the
+// variable unset.
 func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	text := workflowsRead(t, "ci.yml")
-	changes := workflowsJob(t, text, "changes")
-	assertIn(t, "    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && "+
-		"vars.CI_GATE_ENVIRONMENT || '' }}\n", changes)
-	assertEqual(t, strings.Count(text, "environment:"), 1, "only `changes` names an environment")
+	gate := workflowsJob(t, text, "gate")
+	// A push whose commit a merge-queue build already passed does not wait (`after_queue`, #6039):
+	// that build proved the commit, and the run holds only what it skipped and what main alone does.
+	assertIn(t, "    environment: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && "+
+		"needs.changes.outputs.after_queue != 'true')) && vars.CI_GATE_ENVIRONMENT || '' }}\n", gate)
+	assertIn(t, "      after_queue: ${{ steps.scope.outputs.after_queue }}\n", workflowsJob(t, text, "changes"))
+	assertIn(t, "    name: runner gate (${{ needs.changes.outputs.jobs }} jobs)\n", gate)
+	assertEqual(t, cigate.GateJob.FindStringSubmatch("runner gate (48 jobs)"), []string{"runner gate (48 jobs)", "48"})
+	assertIn(t, "    needs: changes\n    if: ${{ needs.changes.outputs.full == 'true' }}\n", gate)
+	assertEqual(t, strings.Count(text, "environment:"), 1, "only `gate` names an environment")
+	assertIn(t, "      jobs: ${{ steps.jobs.outputs.jobs }}\n", workflowsJob(t, text, "changes"))
+	for _, job := range []string{"rust-lint", "rust-test-build", "rust-build", "rust-base-build", "wasm", "wasm-c",
+		"db-suite", "db-deploy-deps"} {
+		assertIn(t, "    needs: [changes, gate]\n", workflowsJob(t, text, job))
+	}
+	// `rust (test …)` starts on `!cancelled()`, whatever its build did (#6040), so it asks for the
+	// gate's approval itself.
+	rustTest := workflowsJob(t, text, "rust-test")
+	assertIn(t, "    needs: [changes, gate, rust-test-build]\n", rustTest)
+	assertIn(t, "needs.gate.result == 'success'", rustTest)
+	// Every other job needs one of those, or is a summary, bot selftest, or the queue's own.
+	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(text[strings.Index(text, "\njobs:\n"):], -1) {
+		if job := workflowsJob(t, text, m[1]); strings.Contains(job, "    needs: changes\n") {
+			assertIn(t, m[1], []string{"gate", "bot-selftest"})
+		}
+	}
 	assertEqual(t, cigate.Gated["ci.yml"], []string{"pull_request", "push"})
 	super := workflowsRead(t, "super.yml")
 	firsts := 0
 	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(super[strings.Index(super, "\njobs:\n"):], -1) {
 		job := workflowsJob(t, super, m[1])
-		if m[1] == "daily" || strings.Contains(job, "    needs:") {
+		if m[1] == "daily" || m[1] == "limits" || (strings.Contains(job, "    needs:") && !strings.Contains(job, "    needs: limits\n")) {
 			assertNotIn(t, "environment:", job)
 			continue
 		}
@@ -352,6 +579,11 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	assertEqual(t, cigate.Gated["super.yml"], []string{"pull_request", "workflow_dispatch"})
 	for _, name := range cigate.Deploys {
 		assertNotIn(t, "vars.CI_GATE_ENVIRONMENT", workflowsRead(t, name))
+	}
+	// The gate lists the runs going workflow by workflow (#6037): each of `Counted` is a workflow
+	// file here, so none is a name GitHub knows no runs of.
+	for _, name := range cigate.Counted() {
+		assertTrue(t, workflowsRead(t, name) != "", name+" is a workflow")
 	}
 	supersede := workflowsJob(t, text, "queue-supersede")
 	assertNotIn(t, "needs:", supersede) // it cancels older builds at once, beside `changes`

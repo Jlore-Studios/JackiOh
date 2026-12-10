@@ -1,7 +1,9 @@
 //! M #58 Permanent Underclassman (SPEC §8.8 row 58, R1445, R1420).
 //! ME-GRANT (docs/meditative-set.md M5, MD-D13): the summoned Unit is granted `meditative-058#bookDeath`
 //! as data naming the hook this file registers; `grants::death_hook_of` runs it after the Unit's own
-//! Death, for the controller at the death. Both faces carry the grant, so the view prints it.
+//! Death, for the controller at the death. Both faces carry the grant, so the view prints it. The grant is
+//! data naming a hook (R1107); its book count reads through `param`, which R386's Upgrade and Degrade move;
+//! a doubled Death reruns it (R823); an Immutable Unit is passed by (R5653000).
 
 use jackioh_engine::prelude::*;
 

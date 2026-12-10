@@ -40,8 +40,8 @@ package events
 // seconds of a required check reporting red, for `EvacEndedAfter` (a minute). One still queued
 // past that waits on a required check that never reported (GitHub dropped the jobs it gathers, or
 // the check itself) and would hold every pull request behind it for the whole check timeout
-// (`EvacEndedWithin`, 240 minutes; #3505's build of 2026-11-09 ended at 18:15 and nothing landed
-// until 22:01). The look takes such a pull request out (`unstick`): as a red build's when a
+// (`EvacEndedWithin`, 90 minutes, and 240 until #6042; #3505's build of 2026-11-09 ended at 18:15
+// and nothing landed until 22:01). The look takes such a pull request out (`unstick`): as a red build's when a
 // required job of its own failed, otherwise straight back in at the back of the queue.
 //
 // A build GitHub never started (it dropped the `merge_group` event: #5789's on 2026-12-07, whose
@@ -81,8 +81,8 @@ var EvacRuns = 100
 var EvacEndedAfter = time.Minute
 
 // EvacEndedWithin is how long after a build ended the look still reads it: the queue's own check
-// timeout (infra/github.tf `check_response_timeout_minutes`).
-var EvacEndedWithin = 240 * time.Minute
+// timeout (infra/github.tf `check_response_timeout_minutes`, #6042).
+var EvacEndedWithin = 90 * time.Minute
 
 // EvacUnbuiltAfter is how long a queue entry's `gh-readonly-queue` ref may stand with no CI run of
 // it before the look takes its build for one GitHub never started (the file's comment): a build's
@@ -279,6 +279,8 @@ func evacuate(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	} else if exc, failed := herr.Catch[*herr.GitHubError](func() { ctx.Act().CancelRun(b.run.Get("id")) }); failed {
 		did = " and could not stop the rest of the build (" + py.SliceTo(exc.Error(), 200) + ")"
 	}
+	// What failed, on the pull request (#6042): no `queue-cancel-*` job of a build stopped here runs.
+	recordQueueBuild(ctx, number, b.run, own)
 	note := fmt.Sprintf("#%d: %s red in its queue build (run %s); took it out of the merge queue%s",
 		number, ticks(own), runID, did)
 	names := queue.LabelNames(pull)

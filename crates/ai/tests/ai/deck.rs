@@ -1644,9 +1644,8 @@ mod win_rate_strength {
         WinRateRow, WinRateSource, WinRateTable, clear_overrides, register_win_rates,
     };
 
-    /// The rated cards: the first `1 / RATED_SHARE` of the pool's ids, alternately winners and losers.
-    /// The share is #3573's (100 of 800); as a share, the rated cards weigh in a deck as they did then,
-    /// whatever the pool's size (100 of 1,279 at issue #5984 left too few to part the strengths).
+    /// The rated cards: the first `1 / RATED_SHARE` of the pool's ids (#3573's 100 of 800), alternately
+    /// winners and losers.
     const RATED_SHARE: usize = 8;
     const GAMES: i32 = 80;
     const WINNER_WINS: i32 = 72;

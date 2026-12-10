@@ -1,4 +1,5 @@
-//! S+ Dusk Tender, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001, R6216004).
+//! S+ Dusk Tender, a Terminus Starship (SPEC §8.12 row T-terminus-starship-dusk-tender;
+//! §6.1 Dormant, Starship; R3539001, R6216004).
 //! One of the ten #6216 added, 4 mana of pieces: The Last Voyage and The Far Vagabond summon it holding
 //! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
 

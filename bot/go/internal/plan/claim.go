@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/asks"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cifail"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
@@ -101,19 +102,6 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}, fmt.Sprintf("#%d unarchived", number))
 	}
 	record := recordOf(ctx.Store.Load(), strconv.Itoa(number))
-	if kind == "build" && candidate.Mode == "" && !candidate.Part {
-		// A queued parent with open sub-issues is a fullsend tree's (#2748, section 2), however it was queued: a
-		// label an issue form or triage put on reaches the queue with no event.
-		children, unread := queue.QueuedParent(ctx, thread, record)
-		if unread != "" {
-			return nil // its sub-issues could not be read: the next plan asks again
-		}
-		if len(children) > 0 {
-			by := py.OrStr(record.Get("requested_by"), cfg.BotLogin)
-			ctx.GH.CreateComment(number, queue.AutoAdopt(ctx, number, names, children, by))
-			return nil
-		}
-	}
 	var planned *pyjson.Object
 	var message string
 	chains := false
@@ -141,75 +129,32 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		if written != "" && assignment.Action == "build" {
 			planned.Set("plan_in_issue", written)
 		}
+		if names[config.LabelPlanFirst] {
+			planned.Set("plan_first", true) // a person reads its plan before it is built (#6046)
+		}
 		by := record.Obj("difficulty_by")
 		planned.Set("rating", pyjson.New("difficulty", candidate.Difficulty,
 			"source", queue.RatingSource(names, record),
 			"by", py.OrStr(by.Get("provider"), "")))
 		if candidate.Mode != "" {
 			planned.Set("mode", candidate.Mode)
-			if strings.HasPrefix(candidate.Mode, "split") || candidate.Mode == "fullsend" {
+			if strings.HasPrefix(candidate.Mode, "split") {
 				planned.Set("children", TreeText(ctx, number))
 				planned.Set("builders", SplitBuilders(candidate.Mode))
 			}
-			if candidate.Mode == "fullsend" {
-				parked := []any{}
-				for _, b := range pyjson.List(py.Or(record.Get("parked"), nil)) {
-					parked = append(parked, py.Str(b))
-				}
-				planned.Set("parked", parked)
-				if planned.Truthy("children") {
-					planned.Set("send_backs", SendBackable(ctx, number))
-					planned.Set("send_back_cap", cfg.FullsendSendBacks)
-				}
-			}
 		}
-		chains = Chains(cfg, candidate, assignment, names, record, planned.Truthy("children"))
-		if record.Truthy("onto") {
-			// A fullsend part (#505): it lands on its tree's branch, not `main`.
-			planned.Set("onto", py.Str(record.Get("onto")))
-			planned.Set("part_of", py.MustInt(py.Or(record.Get("part_of"), 0)))
-			if record.Truthy("sent_back") {
-				planned.Set("sent_back", record.Get("sent_back"))
-			}
-		}
+		chains = Chains(cfg, candidate, assignment, names, record)
 		if record.Truthy("previous_pr") {
 			planned.Set("previous_pr", record.Get("previous_pr"))
 			planned.Set("previous_branch", py.OrStr(record.Get("previous_branch"), ""))
 			planned.Set("previous_why", py.OrStr(record.Get("previous_why"), ""))
 		}
 		switch {
-		case candidate.Mode == "fullsend" && planned.Truthy("children"):
-			message = fmt.Sprintf("Starting work on this now%s: the reconcile of this fullsend "+
-				"tree. Every part has closed, so this run merges them on `%s`, follows fullsend's "+
-				"reconcile and makes every check green, for one pull request into `main`. %s",
-				RunLink(cfg), py.Str(planned.Get("branch")), startMessage(assignment, cfg, chains))
-		case candidate.Mode == "fullsend":
-			message = fmt.Sprintf("Splitting this now for fullsend%s, on %s: one session reads it "+
-				"and the code and answers with parts that each own their files. When the run ends I "+
-				"open them, and each lands on `%s`, not `main`, with no pull request of its own; "+
-				"once they have all closed, one run reconciles them into one pull request.",
-				RunLink(cfg), assignment.Build.Describe(), py.Str(planned.Get("branch")))
 		case strings.HasPrefix(candidate.Mode, "split"):
 			message = fmt.Sprintf("Splitting this now%s, on %s: one session reads it and the code "+
 				"and answers with sub-issues, each small enough for one run. When the run ends I "+
 				"open them, queued for %s in the order they depend on each other.",
 				RunLink(cfg), assignment.Build.Describe(), SplitBuilders(candidate.Mode))
-		case planned.Truthy("onto") && assignment.Action == "build":
-			again := ""
-			if planned.Truthy("sent_back") {
-				again = fmt.Sprintf(" #%s's reconcile sent it back with its findings, which this "+
-					"build answers on top of what it landed before.", py.Str(planned.Get("part_of")))
-			}
-			message = fmt.Sprintf("Starting work on this now%s: a fullsend part, "+
-				"difficulty:%s, built on %s. It lands on `%s`, the branch of #%s, with no checks, "+
-				"review or pull request of its own: the tree's reconcile checks and reviews every "+
-				"part at once.%s", RunLink(cfg), candidate.Difficulty, assignment.Build.Describe(),
-				py.Str(planned.Get("onto")), py.Str(planned.Get("part_of")), again)
-		case candidate.Mode == "oneshot":
-			message = fmt.Sprintf("Starting a one-shot build of this now%s, on %s, with fullsend: a "+
-				"spec first, then many agents writing its parts at once, each in its own worktree "+
-				"and branch, reconciled against tests written from the spec. %s",
-				RunLink(cfg), assignment.Build.Describe(), startMessage(assignment, cfg, chains))
 		case assignment.Action == "plan" && assignment.InLane:
 			planned.Set("build_next", true)
 			message = fmt.Sprintf("Planning this now%s, on %s (`%s`), in a lane of `%s`: it is "+
@@ -308,7 +253,7 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 				}
 				feedback += "\n\n" + prompts.Data(strings.Join(lines, "\n"), "The second review's blocking findings")
 			}
-			chains = Chains(cfg, candidate, assignment, names, record, false)
+			chains = Chains(cfg, candidate, assignment, names, record)
 			planned = pyjson.New(
 				"action", "revise",
 				"number", number,
@@ -403,7 +348,7 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}
 	}
 	live := config.LiveRun(kind, assignment.Action, candidate.Mode, py.OrStr(record.Get("source"), "request"),
-		planned.Truthy("children"), kind != "build")
+		kind != "build")
 	queue.SetStateLabel(ctx, number, names, config.LiveLabel(live))
 	if names[labelNeedsPlan] && assignment.Action != "plan" {
 		ctx.GH.RemoveLabel(number, labelNeedsPlan) // this run plans it first, in the run
@@ -422,6 +367,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}
 		if kind == "build" {
 			entry.Pop(queue.BuildNextKey) // the lane its planning run kept is this run's now (#2903)
+			// Built, it waits behind nothing (#6085); the entry stays, so its bound is not given twice.
+			liftFileWait(entry, "a run builds it", ctx.Now())
 		}
 		if kind == "revise" {
 			entry.Pop(queue.TurnKey) // and the lane kept for its turn (#2948)
@@ -454,8 +401,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 	return planned
 }
 
-// SplitBuilders is who builds a split's sub-issues (#60): this bot for `split` and `fullsend`, the other bot
-// for `split-bot`.
+// SplitBuilders is who builds a split's sub-issues (#60): this bot for `split`, the other bot for
+// `split-bot`.
 func SplitBuilders(mode string) string {
 	if mode == "split-bot" && len(Others) > 0 {
 		return fmt.Sprintf("%s (@%s)", Others[0].Name, Others[0].Login)
@@ -479,41 +426,6 @@ func TreeText(ctx *hctx.Context, number int) string {
 			py.Str(c.GetOr("title", ""))))
 	}
 	return prompts.Data(strings.Join(lines, "\n"), fmt.Sprintf("The sub-issues #%d has already", number))
-}
-
-// SendBackable is the parts of fullsend tree `number` that its reconcile may send back to the subscription
-// that built each (#2748, section 2): every closed sub-issue the bot landed (or parked) as a part of this tree
-// (`part_of`, `onto`, `landed`), whose builder is on record (`queue.PartBuilder`), and that was sent back
-// fewer times than `fullsend_send_backs`. `[{"part", "title", "built_by", "sent_backs"}]`, in the sub-issues'
-// order; none when the cap is 0 or they could not be read.
-func SendBackable(ctx *hctx.Context, number int) []any {
-	out := []any{}
-	limit := ctx.Cfg.FullsendSendBacks
-	if limit <= 0 {
-		return out
-	}
-	var children []*pyjson.Object
-	if _, failed := herr.Catch[*herr.GitHubError](func() { children = ctx.GH.ListSubIssues(number) }); failed {
-		return out
-	}
-	state := ctx.Store.Load()
-	onto := queue.BranchForIssue(number)
-	for _, c := range children {
-		part := py.MustInt(py.Or(c.Get("number"), 0))
-		record := recordOf(state, strconv.Itoa(part))
-		if !eqStr(c.Get("state"), "closed") || py.MustInt(py.Or(record.Get("part_of"), 0)) != number ||
-			!eqStr(record.Get("onto"), onto) || !record.Has("landed") {
-			continue
-		}
-		builder := queue.PartBuilder(record)
-		sent := py.MustInt(py.Or(record.Get("send_backs"), 0))
-		if builder == "" || sent >= limit {
-			continue
-		}
-		out = append(out, pyjson.New("part", part, "title", py.OrStr(c.Get("title"), ""),
-			"built_by", builder, "sent_backs", sent))
-	}
-	return out
 }
 
 // CIEarlyNote is what a CI fix of a run the status loop stopped early is told (#2948): on the pull request's
@@ -543,6 +455,8 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 	}); failed {
 		return prompts.Data(fmt.Sprintf("(could not read the CI run: %s)", exc.Error()), "CI failure")
 	}
+	// Each failed job's failing tests, from its failures.json, else its failed step's last lines (#6010).
+	blocks := cifail.Blocks(ctx.GH, runID, ctx.Cfg.Repo)
 	var parts []string
 	for _, job := range jobs[:min(CILogJobs, len(jobs))] {
 		var failedSteps []string
@@ -556,7 +470,10 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 			steps = "?"
 		}
 		parts = append(parts, fmt.Sprintf("## Job: %s (%s)\nFailed steps: %s\n\n%s",
-			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps, ctx.GH.JobLog(job.Get("id"), 6000)))
+			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps,
+			cifail.ForJob(blocks, py.Str(job.Get("name")), func() string {
+				return ctx.GH.JobLog(job.Get("id"), cifail.LogChars)
+			})))
 	}
 	text := strings.Join(parts, "\n\n")
 	if text == "" {
@@ -590,17 +507,17 @@ func CILocalNote(rerunsLeft int) string {
 
 // Chains is whether the run `assignment` makes of `candidate` hands its lane to the change's own review run
 // (#2748; `own_review_run`): a build or a revision on a subscription with a reviewer of its own, of a bot pull
-// request, whose deliver opens or pushes the pull request and reserves the lane for that run. Not a fullsend
-// part, a split, a person's pull request (its reviewer must be in the run), or a conflict on a cleared change,
+// request, whose deliver opens or pushes the pull request and reserves the lane for that run. Not a split, a
+// person's pull request (its reviewer must be in the run), or a conflict on a cleared change,
 // whose own run's review carries its clearance (`deliver.Carry`).
 func Chains(cfg *config.Config, candidate *queue.Candidate, assignment *Assignment, names map[string]bool,
-	record *pyjson.Object, reconcile bool) bool {
-	if !cfg.OwnReviewRun || assignment.Review == nil || candidate.Part {
+	record *pyjson.Object) bool {
+	if !cfg.OwnReviewRun || assignment.Review == nil {
 		return false
 	}
 	switch candidate.Kind {
 	case "build":
-		if strings.HasPrefix(candidate.Mode, "split") || (candidate.Mode == "fullsend" && !reconcile) {
+		if strings.HasPrefix(candidate.Mode, "split") {
 			return false
 		}
 		return assignment.Action == "build"

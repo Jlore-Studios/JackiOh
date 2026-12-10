@@ -21,6 +21,7 @@ from jackioh_records import (
     load,
     load_catalog,
     load_generations,
+    loser_draws_reasons,
     load_sweep,
     load_sweep_pass2,
 )
@@ -254,7 +255,7 @@ def test_filters_by_source_mode_patch_and_pilot_and_counts_only_games_with_a_sea
     assert tally(unified, "a", "in_deck")[0] == 7
 
 
-def test_r1451_names_no_pilot_and_reads_a_live_games_human_seats_and_every_seat_of_the_rest(tmp_path):
+def test_r807000_names_no_pilot_and_counts_every_seat_of_every_source(tmp_path):
     path = write_records(
         tmp_path / "bot.jsonl",
         [
@@ -266,17 +267,55 @@ def test_r1451_names_no_pilot_and_reads_a_live_games_human_seats_and_every_seat_
     records = load(path)
 
     live = card_stats(records)
-    assert (live.attrs["games"], live.attrs["decks"]) == (1, 1)
-    assert live.attrs["filter"]["pilot"] == "human"
-    assert list(live["card"]) == ["a", "b"]
-    assert live.equals(card_stats(records, pilot="human"))
-    # The bot's side, asked for.
+    assert (live.attrs["games"], live.attrs["decks"]) == (1, 2)
+    assert live.attrs["filter"]["pilot"] == "unified"
+    assert list(live["card"]) == ["a", "b", "z"]
+    assert live.equals(card_stats(records, pilot="unified"))
+    # One pilot's seats, asked for.
+    human = card_stats(records, pilot="human")
+    assert (human.attrs["decks"], list(human["card"])) == (1, ["a", "b"])
     assert list(card_stats(records, pilot="ai")["card"]) == ["z"]
-    assert card_stats(records, pilot="unified").attrs["decks"] == 2
     # Development data, alone or with the live games, counts every seat unless a pilot is named.
     for source, decks in (("dev", 2), ("all", 4)):
         read = card_stats(records, source=source)
         assert (read.attrs["filter"]["pilot"], read.attrs["decks"]) == ("unified", decks)
+
+
+def test_a_fled_game_scores_its_winner_a_win_and_its_loser_a_draw(tmp_path):
+    path = write_records(
+        tmp_path / "fled.jsonl",
+        [
+            record("f1", seat(["a"]), seat(["b"]), winner="p1", reason="fled"),
+            record("f2", seat(["a"]), seat(["b"]), winner="p1"),
+            record("f3", seat(["a"]), seat(["b"]), winner="draw", reason="fled"),
+        ],
+    )
+    records = load(path)
+    results = {(row.game, row.seat): row.result for row in records.seats.itertuples()}
+    assert (results["f1", "p1"], results["f1", "p2"]) == ("win", "draw")
+    # A game that ended by a hero's death still scores its loser a loss, and a drawn game stays drawn.
+    assert (results["f2", "p1"], results["f2", "p2"]) == ("win", "loss")
+    assert (results["f3", "p1"], results["f3", "p2"]) == ("draw", "draw")
+
+    fled = load(write_records(tmp_path / "one.jsonl", [record("f1", seat(["a"]), seat(["b"]), reason="fled")]))
+    stats = card_stats(fled)
+    assert tally(stats, "a", "in_deck") == (1, 1, 0)
+    assert tally(stats, "b", "in_deck") == (1, 0, 1)
+
+
+def test_loser_draws_reasons_are_read_off_engine_config_ts(tmp_path):
+    assert loser_draws_reasons() == ("fled",)
+    bare = tmp_path / "engineConfig.ts"
+    bare.write_text("export const HAND_CAP = 10;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no LOSER_DRAWS_REASONS"):
+        loser_draws_reasons(bare)
+    empty = tmp_path / "empty.ts"
+    empty.write_text("export const LOSER_DRAWS_REASONS: readonly GameOverReason[] = [];\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="names no reason"):
+        loser_draws_reasons(empty)
+    other = tmp_path / "other.ts"
+    other.write_text('export const LOSER_DRAWS_REASONS: readonly GameOverReason[] = ["a", "b"];\n', encoding="utf-8")
+    assert loser_draws_reasons(other) == ("a", "b")
 
 
 def test_refuses_a_filter_it_does_not_know_rather_than_reading_something_else(tmp_path):
@@ -324,11 +363,13 @@ def test_load_sweep_reads_the_fixtures_lines_one_row_per_card_and_tier():
         assert row["games"] == line["games"]
         assert row["drawn_games"] == line["drawnGames"]
         assert row["affordable_turns"] == line["affordableTurns"]
+        assert row["playable_turns"] == line.get("playableTurns", 0)
         assert row["plays"] == line["plays"]
         assert row["errors"] == line["errors"] and row["timeouts"] == line["timeouts"]
         assert row["raw_timeouts"] == line.get("rawTimeouts", 0)
         assert row["eval_delta_sum"] == line["evalDeltaSum"] and row["eval_delta_count"] == line["evalDeltaCount"]
         assert row["eval_delta_mean"] == pytest.approx(line["evalDeltaSum"] / line["evalDeltaCount"])
+        assert row["losing_plays"] == line.get("losingPlays", 0)
         assert row["flags"] == line["flags"] and row["unswept"] == line["unswept"]
     assert sweep["games"].dtype == "int64" and sweep["eval_delta_mean"].dtype == "float64"
     assert sweep["unswept"].dtype == "bool"
@@ -377,6 +418,30 @@ def test_load_sweep_reads_the_raw_timeouts_beside_the_counted_ones_and_0_for_a_l
     # Raw bans, watches and clears nothing: the flags stay as the lines wrote them.
     assert sweep.loc[("a", "easy"), "flags"] == []
     assert sweep.loc[("a", "hard"), "flags"] == ["timeout"]
+
+
+def test_load_sweep_reads_playable_turns_and_losing_plays_and_0_for_a_line_without_them(tmp_path):
+    path = write_records(
+        tmp_path / "playable.jsonl",
+        [
+            sweep_line("a", "easy", playableTurns=6, losingPlays=2),
+            sweep_line("a", "hard", playableTurns=0, losingPlays=0),
+            # A line from a slice before R2425000 names neither count.
+            sweep_line("b", "easy"),
+        ],
+    )
+    table = load_sweep(path)
+    columns = list(table.columns)
+    assert columns.index("playable_turns") == columns.index("affordable_turns") + 1
+    assert columns.index("losing_plays") == columns.index("eval_delta_mean") + 1
+    assert table["playable_turns"].dtype == "int64" and table["losing_plays"].dtype == "int64"
+    sweep = table.set_index(["card", "tier"])
+    assert sweep.loc[("a", "easy"), "playable_turns"] == 6
+    assert sweep.loc[("a", "easy"), "losing_plays"] == 2
+    assert sweep.loc[("a", "hard"), "playable_turns"] == 0
+    assert sweep.loc[("a", "hard"), "losing_plays"] == 0
+    assert sweep.loc[("b", "easy"), "playable_turns"] == 0
+    assert sweep.loc[("b", "easy"), "losing_plays"] == 0
 
 
 def test_load_sweep_reads_several_files_skips_pass_2_lines_and_ignores_fields_it_does_not_know(tmp_path):
@@ -524,13 +589,14 @@ def test_load_sweep_pass2_sums_a_card_over_every_game_it_was_dealt_in_forced_or_
     assert math.isnan(load_sweep_pass2(write_records(tmp_path / "none.jsonl", no_plays)).loc[0, "eval_delta_mean"])
     assert list(table.columns) == [
         "card", "tier", "face", "forced", "games", "drawn_games", "affordable_turns", "playable_turns", "plays",
-        "errors", "timeouts", "raw_timeouts", "eval_delta_sum", "eval_delta_count", "eval_delta_mean",
-        "losing_plays", "flags", "half_flags", "status",
+        "errors", "timeouts", "raw_timeouts", "capped_games", "eval_delta_sum", "eval_delta_count",
+        "eval_delta_mean", "losing_plays", "winning_plays", "flags", "half_flags", "status",
         "first_failure_seed", "first_failure_seat", "first_failure_message",
     ]  # fmt: skip
     for name in ("games", "drawn_games", "affordable_turns", "playable_turns", "plays", "errors", "timeouts"):
         assert table[name].dtype == "int64"
-    assert table["raw_timeouts"].dtype == "int64"
+    for name in ("raw_timeouts", "capped_games", "losing_plays", "winning_plays"):
+        assert table[name].dtype == "int64"
     assert table["eval_delta_sum"].dtype == "float64" and table["eval_delta_mean"].dtype == "float64"
     assert table["forced"].dtype == "bool"
 
@@ -592,6 +658,11 @@ def test_load_sweep_pass2_flags_at_the_sweeps_thresholds_and_names_the_status(tm
         "kill-short": (dict(losingPlays=ban_losing - 1), [], ["selfKill"], "watched"),
         "error": (dict(errors=1), ["error"], [], "banned"),
         "timeout": (dict(timeouts=1), ["timeout"], [], "banned"),
+        # A capped game is also a timeout, so it still flags through `timeouts`; capped_games alone reads no flag.
+        "capped": (dict(timeouts=2, cappedGames=2), ["timeout"], [], "banned"),
+        "capped-only": (dict(cappedGames=2), [], [], "cleared"),
+        # Winning plays raise nothing at any strength.
+        "winning": (dict(winningPlays=12), [], [], "cleared"),
         # Raw timeouts the re-timer cleared raise nothing at any strength.
         "raw-only": (dict(rawTimeouts=12), [], [], "cleared"),
         "fine": ({}, [], [], "cleared"),
@@ -611,9 +682,45 @@ def test_load_sweep_pass2_flags_at_the_sweeps_thresholds_and_names_the_status(tm
 def test_load_sweep_pass2_reads_older_slices(tmp_path):
     entry = pass2_entry("a")
     del entry["playableTurns"], entry["losingPlays"]
+    assert "cappedGames" not in entry and "winningPlays" not in entry
     path = write_records(tmp_path / "old.jsonl", [pass2_line("a", "easy", entry)])
     row = load_sweep_pass2(path).iloc[0]
     assert (row["playable_turns"], row["losing_plays"], row["raw_timeouts"], row["face"]) == (0, 0, 0, "base")
+    assert (row["capped_games"], row["winning_plays"]) == (0, 0)
+
+
+def test_load_sweep_pass2_reads_capped_games_and_winning_plays_from_the_fixture():
+    fixture = FIXTURES / "sweep-small.jsonl"
+    lines = [json.loads(line) for line in fixture.read_text(encoding="utf-8").splitlines()]
+    entries = [card for line in lines if "forced" in line for card in line["cards"]]
+    table = load_sweep_pass2(fixture)
+    # The fixture predates cappedGames, so every row reads 0 for it.
+    assert not any("cappedGames" in card for card in entries)
+    assert table["capped_games"].dtype == "int64" and set(table["capped_games"]) == {0}
+    assert table["winning_plays"].dtype == "int64"
+    assert table["winning_plays"].sum() == sum(card.get("winningPlays", 0) for card in entries)
+
+
+def test_load_sweep_pass2_sums_capped_games_over_forced_games_and_winning_plays_over_every_game(tmp_path):
+    path = write_records(
+        tmp_path / "capped.jsonl",
+        [
+            # a forced: 3 of its timeouts are capped games, and its 5 winning plays count with the filler's.
+            pass2_line("a", "easy", pass2_entry("a", timeouts=4, cappedGames=3, winningPlays=5), pass2_entry("b", winningPlays=2)),
+            # b forced; a is filler, whose sweep line carries 0 for the forced-only numbers but its own winning plays.
+            pass2_line("b", "easy", pass2_entry("b", timeouts=1, cappedGames=1, winningPlays=4), pass2_entry("a", winningPlays=1)),
+            pass2_line("c", "hard", pass2_entry("c")),
+        ],
+    )
+    table = load_sweep_pass2(path)
+    by_card = table.set_index("card")
+    assert dict(by_card["capped_games"]) == {"a": 3, "b": 1, "c": 0}
+    assert dict(by_card["winning_plays"]) == {"a": 6, "b": 6, "c": 0}
+    # A capped game stays inside timeouts, so the verdict's slow decisions are the difference.
+    assert dict(by_card["timeouts"]) == {"a": 4, "b": 1, "c": 0}
+    assert dict(by_card["timeouts"] - by_card["capped_games"]) == {"a": 1, "b": 0, "c": 0}
+    assert by_card.loc["a", "flags"] == ["timeout"] and by_card.loc["b", "flags"] == ["timeout"]
+    assert by_card.loc["c", "flags"] == []
 
 
 def test_load_sweep_pass2_shows_the_fixtures_raw_timeouts_beside_the_counted_ones():

@@ -105,6 +105,22 @@ mod tests {
         });
     }
 
+    #[test]
+    fn r62_the_opponents_end_of_turn_never_restores_a_spent_shield() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = standing(radiant, "s66-p2-end");
+            s.end_turn();
+            assert!(shielded(&s, ID), "radiant {radiant}: its own end shielded it");
+            let attacker = s.unit_at(P2, 1).id;
+            s.attack(attacker.as_str(), ID);
+            assert!(!shielded(&s, ID), "radiant {radiant}: the hit spent the shield");
+            s.end_turn();
+            assert_eq!(s.state().active, P1);
+            assert!(!shielded(&s, ID), "radiant {radiant}: p2's end leaves the shield spent");
+        }
+    }
+
     mod base {
         use super::*;
 

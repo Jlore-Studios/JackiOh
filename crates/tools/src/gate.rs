@@ -1361,9 +1361,8 @@ pub fn run(args: Args) -> Result<()> {
 mod tests {
     //! The gates' smoke run: every check that reads no game, and each matchup's games held to
     //! `gateNeeded(matchup, games)` and B31. ai-vs-random plays `SMOKE_GAMES`; the greedy and hard-vs-easy
-    //! smokes play the CLI smoke's `AI_GATE.smoke_seeds` (§9.9, R2977000), since 4 games against greedy
-    //! failed by chance 3.4% of the times they re-rolled (#5984). The greedy and hard-vs-easy smokes play
-    //! the frozen fixture pool (#1113); ai-vs-random keeps the live table.
+    //! smokes play the CLI smoke's `AI_GATE.smoke_seeds` (§9.9, R2977000) on the frozen fixture pool
+    //! (#1113); ai-vs-random keeps the live table.
 
     use super::*;
     use jackioh_ai::{MatchRecord, SimPanic};

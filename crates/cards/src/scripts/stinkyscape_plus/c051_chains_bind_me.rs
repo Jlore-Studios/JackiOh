@@ -140,6 +140,18 @@ mod tests {
     }
 
     #[test]
+    fn the_radiant_face_buffs_an_own_unit_five_times_and_nerfs_it_never() {
+        crate::register_all();
+        let mut s = board(true);
+        let own = s.unit_at(P1, 1).id;
+        s.play(ID, pick::targets(pick::id(&own)));
+        s.end_turn().end_turn().end_turn().end_turn();
+        assert_eq!(slumber(&s, &own), None);
+        assert_eq!(changes(s.last_events(), &own, "upgraded"), 5);
+        assert_eq!(changes(s.last_events(), &own, "degraded"), 0);
+    }
+
+    #[test]
     fn r174_a_unit_that_left_the_field_is_forgotten() {
         crate::register_all();
         let mut s = board(false);

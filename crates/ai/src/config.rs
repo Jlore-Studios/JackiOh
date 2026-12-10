@@ -181,12 +181,15 @@ pub struct AiSearch {
     /// sweep found the beam cutting, and R5224002's FvH #34 Half-True Craft a Card, whose fused card
     /// reaches the hand at (0) and which its sweep of record found cut too. No other shipped card is
     /// listed, so shipped decks search as before (#4595).
+    /// Test-pinned: Spells.
     pub discount_def_ids: &'static [&'static str],
     /// R5679001: cards worth their Activate's use the turn they land (S++ #13, #14, #16 Miners): a line
     /// that played one is kept as a `discount_def_ids` card's is, its own prompts' answers too.
+    /// Test-pinned: an Activate on each face.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
+    /// Test-pinned: a When launched on each face.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
@@ -198,6 +201,7 @@ pub struct AiSearch {
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
     pub clear_lines: i32,
     /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
+    /// Test-pinned: Spells.
     pub clear_def_ids: &'static [&'static str],
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
@@ -285,11 +289,13 @@ pub struct AiSearch {
     /// resolving one ranks every shipped card for the state (the §10.7 scorer, R29's Zephyrs faces), about
     /// a hundred ordinary reduces. A fused card holding one is charged the same (`stands_for_any`, #1240),
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
+    /// Test-pinned: Spells.
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
+    /// Test-pinned: a Start of turn on each face.
     pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
@@ -299,6 +305,7 @@ pub struct AiSearch {
     /// its projection calls lethal (`subsystems::is_lethal`, R4809001), so a poke or an attack on a Defense
     /// Position Unit is not priced like losing the turn. A fused card holding one is charged the same
     /// (`stands_for_any`, #1240).
+    /// Test-pinned: Traps.
     pub ai_turn_trap_ids: &'static [&'static str],
     /// Nodes an Attack an armed `ai_turn_trap_ids` card would answer pays beyond the one every
     /// `simulate` takes — the playout's rough share of the nodes it burns.
@@ -1099,6 +1106,7 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
+/// Test-pinned: a start of the opponent's turn on each face.
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
@@ -1107,10 +1115,12 @@ pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
 /// cost (a fatigue draw counts nothing, `AI_EVAL.fatigue_draw`; a countdown to a win, a share of the win,
 /// R3696000), so one is a candidate only while the seat's times are dire or it has no other play
 /// (`candidates::hold_last_resorts`).
+/// Test-pinned: Spells.
 pub const AI_LAST_RESORT: &[&str] = &["classic-037", "stinkyscapeplus-079"];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
 /// its deck (`candidates::refills_own_deck`): A Glimpse into the Endless Sea, which empties it.
+/// Test-pinned: each also in `AI_LAST_RESORT`.
 pub const AI_LAST_RESORT_REFILLED: &[&str] = &["stinkyscapeplus-079"];
 
 /// R4783040: the life at or under which the seat's times are dire and it may play a last-resort card, a
@@ -1122,22 +1132,26 @@ pub const AI_LAST_RESORT_DIRE_LIFE: i32 = HERO_HEALTH / 3;
 /// Gullible Treatler, Tributed at its controller's start of turn unless they control a Field Spell or Trap,
 /// on its Radiant face unless any player does. A play of one is a candidate only while that glow, read as if
 /// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one.
+/// Test-pinned: a field glow on each face.
 pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
 
 /// R5691021: the cards the AI holds back unless a card of its hand would give a Unit Taunt or more stats
 /// (`candidates::supports_in_hand`) or it has no other card to play (issue #5691): Felinors vs Humans #37
 /// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
 /// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
+/// Test-pinned: Units.
 pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
 
 /// R5888008: the Tradable cards the AI counts dead in hand until something frees them
 /// (`candidates::frees_held`): Felinors vs Humans #37 Old Grum.
+/// Test-pinned: Tradable on each face.
 pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
 
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
 /// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
 /// element generating a card of its hand bridges to it (`candidates::Auspice::Bridge`).
+/// Test-pinned: a Spell.
 pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
@@ -1198,10 +1212,12 @@ pub const AI_TRIGGER_PROBE_NODES: usize = 24;
 
 /// R5247000: the Unit the trigger probes summon, play and destroy, Core #8 Mr. Vanilla, a (1) 4/4 with no
 /// text, so nothing but the unit priced answers its arrival or its death.
+/// Test-pinned: a Unit with no text or keyword on either face.
 pub const AI_TRIGGER_PROBE_UNIT: &str = "core-008";
 
 /// R5247000: the Spell the trigger probes cast for the unit's opponent, Core #10 Rapid Replenish, cast
 /// Vanilla, so its own text runs nothing.
+/// Test-pinned: a Spell.
 pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
@@ -1471,6 +1487,7 @@ pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 pub struct AiDeterminize {
     /// Catalog ids never sampled into a hidden slot: #98 keeps its rolled power in memory (R43). Ids,
     /// not indexes, since an index repeats across sets (B2.2, R387).
+    /// Test-pinned: in the catalog.
     pub exclude_def_ids: &'static [&'static str],
 }
 
@@ -1528,6 +1545,7 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_engine::{CardDef, CardType, GameEventType, Script, find_def, registered_entry};
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
     /// the table's serde form, and `None` for a kind with no entry; made-up values, each its own, show a
@@ -1555,5 +1573,111 @@ mod tests {
             .filter(|kind| weights.of(**kind).is_some())
             .count();
         assert_eq!(named, made_up.len(), "every entry is some kind's");
+    }
+
+    fn listed(list: &str, id: &str) -> &'static CardDef {
+        jackioh_cards::register_all();
+        find_def(None, id).unwrap_or_else(|| panic!("{list} names {id}, which the catalog does not hold"))
+    }
+
+    fn of_type(list: &str, ids: &[&str], type_: CardType) {
+        for id in ids {
+            assert_eq!(listed(list, id).type_, type_, "{list} names {id}");
+        }
+    }
+
+    fn on_both_faces(list: &str, ids: &[&str], shape: &str, holds: fn(&Script) -> bool) {
+        for id in ids {
+            listed(list, id);
+            let scripts = registered_entry(id)
+                .unwrap_or_else(|| panic!("{list} names {id}, which no script registers"));
+            assert!(
+                holds(&scripts.base) && holds(&scripts.radiant),
+                "{list} names {id}, without {shape}"
+            );
+        }
+    }
+
+    /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
+    /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
+    #[test]
+    fn ai_card_lists_name_catalog_cards_of_their_shape() {
+        of_type("discount_def_ids", AI_SEARCH.discount_def_ids, CardType::Spell);
+        on_both_faces(
+            "activation_line_def_ids",
+            AI_SEARCH.activation_line_def_ids,
+            "an Activate",
+            |script| !script.activations.is_empty(),
+        );
+        on_both_faces(
+            "launch_death_def_ids",
+            AI_SEARCH.launch_death_def_ids,
+            "a When launched",
+            |script| {
+                script
+                    .triggers
+                    .iter()
+                    .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+            },
+        );
+        of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
+        of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
+        on_both_faces(
+            "turn_scorer_def_ids",
+            AI_SEARCH.turn_scorer_def_ids,
+            "a Start of turn",
+            |script| script.start_of_turn.is_some(),
+        );
+        of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
+        on_both_faces(
+            "AI_PLAGUE_BOMBS",
+            AI_PLAGUE_BOMBS,
+            "a start of the opponent's turn",
+            |script| script.start_of_opponent_turn.is_some(),
+        );
+        of_type("AI_LAST_RESORT", AI_LAST_RESORT, CardType::Spell);
+        for id in AI_LAST_RESORT_REFILLED {
+            assert!(
+                AI_LAST_RESORT.contains(id),
+                "AI_LAST_RESORT_REFILLED names {id}, not in AI_LAST_RESORT"
+            );
+        }
+        on_both_faces(
+            "AI_HELD_WHILE_DOOMED",
+            AI_HELD_WHILE_DOOMED,
+            "a field glow",
+            |script| script.condition_met.is_some(),
+        );
+        of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
+        for id in AI_TRADED_UNFREED {
+            let def = listed("AI_TRADED_UNFREED", id);
+            for face in [&def.base, &def.radiant] {
+                let tradable = face
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Tradable);
+                assert!(
+                    tradable,
+                    "AI_TRADED_UNFREED names {id}, not Tradable on each face"
+                );
+            }
+        }
+        of_type("AI_FENG_SHUI_ROCK", &[AI_FENG_SHUI_ROCK], CardType::Spell);
+        of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
+        let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
+        for face in [&probe.base, &probe.radiant] {
+            assert!(
+                face.text.is_empty() && face.keywords.is_empty(),
+                "{AI_TRIGGER_PROBE_UNIT} has text"
+            );
+        }
+        of_type(
+            "AI_TRIGGER_PROBE_SPELL",
+            &[AI_TRIGGER_PROBE_SPELL],
+            CardType::Spell,
+        );
+        for id in AI_DETERMINIZE.exclude_def_ids {
+            listed("exclude_def_ids", id);
+        }
     }
 }

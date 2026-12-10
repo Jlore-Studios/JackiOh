@@ -82,6 +82,65 @@ mod tests {
         }
     }
 
+    /// Every card plain, so each card in the scope takes the change: two sides' hands and fields
+    /// against their libraries and graveyards.
+    fn scope_board(seed: &str, radiant: bool) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [VANILLA, VANILLA],
+                "field": [VANILLA, VANILLA],
+                "graveyard": [VANILLA],
+                "library": [{ "def": ID, "radiant": radiant }, VANILLA, VANILLA],
+            },
+            "p2": {
+                "hand": [VANILLA, VANILLA],
+                "field": [VANILLA],
+                "graveyard": [VANILLA],
+                "library": [VANILLA, VANILLA, VANILLA],
+            },
+        }))
+    }
+
+    #[test]
+    fn r3557000_it_changes_every_field_and_hand_card_of_both_sides_and_no_library_or_graveyard_card() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for buff in [true, false] {
+                let seed = seed_where(&format!("r3557000-scope-{radiant}-{buff}"), |seed| {
+                    let mut s = scope_board(seed, radiant);
+                    s.start_turn();
+                    (count(s.events(), "upgraded") > 0) == buff
+                });
+                let mut s = scope_board(&seed, radiant);
+                let mut inside = Vec::new();
+                let mut outside = Vec::new();
+                for player in [P1, P2] {
+                    inside.extend(s.hand(player).into_iter().map(|card| card.id));
+                    for lane in 1..=5 {
+                        inside.extend(s.unit(player, lane).map(|card| card.id));
+                        inside.extend(s.backrow(player, lane).map(|card| card.id));
+                    }
+                    for zone in ["library", "graveyard"] {
+                        outside.extend(
+                            s.pile(player, zone).into_iter().filter(|card| card.def_id != ID).map(|card| card.id),
+                        );
+                    }
+                }
+                s.start_turn();
+                let up = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
+                let down = collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone());
+                let (mut changed, other) = if buff { (up, down) } else { (down, up) };
+                let case = format!("{seed}: radiant {radiant}, buff {buff}");
+                assert!(other.is_empty(), "{case}: no card got the other change ({other:?})");
+                assert!(outside.iter().all(|id| !changed.contains(id)), "{case}: no library or graveyard card");
+                changed.sort();
+                inside.sort();
+                assert_eq!(changed, inside, "{case}: every field and hand card of both sides, once each");
+            }
+        }
+    }
+
     #[test]
     fn r3557000_a_card_that_cannot_be_nerfed_is_skipped() {
         crate::register_all();

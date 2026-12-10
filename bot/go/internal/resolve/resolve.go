@@ -23,8 +23,10 @@
 //
 // Every other file stays as git left it. The run's checks then judge the merged head as they judge
 // a builder's work, and its reviewer reviews it (`work.Worker._resolve`). Before any of these, a
-// syntax-aware merge driver (Mergiraf, `mergiraf.go`) may already have merged the TypeScript,
-// JavaScript, JSON and YAML files the root `.gitattributes` gives it.
+// syntax-aware merge driver (Mergiraf, `mergiraf.go`) may already have merged the Rust, Markdown,
+// TypeScript, JavaScript, JSON and YAML files the root `.gitattributes` gives it (Rust then formatted,
+// `Format`). `bot/conflicted_paths.py` counts, from the journals, which files still conflict most
+// (#6050).
 package resolve
 
 import (

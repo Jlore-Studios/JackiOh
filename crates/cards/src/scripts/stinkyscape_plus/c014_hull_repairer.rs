@@ -1,8 +1,10 @@
 //! SPEC §8.12 S+ #14 Hull Repairer mk1 (R1420, R3535000, R4334000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
-//! it fuses into it (R1086), which then takes the End-of-turn trigger and heals itself (R1852000).
-//! `heal` restores the declared number, read through `param` on the face the piece fused on (R4334000)
-//! so a Radiant piece heals its 8 wherever it stands, never past full health (§6.3).
+//! it fuses into it (R1086), which then takes the End-of-turn trigger and heals itself, the host a Starship
+//! Piece only if it was one (R1852001). `heal` restores the declared number, read through `param` on the
+//! face the piece fused on (R4334000), so a Radiant piece's copy in a Starship heals 8, while an Equipped
+//! piece goes in on no mark (R469) and reads its host's face: 8 on a Radiant host, 4 on a base one; never
+//! past full health (§6.3).
 
 use jackioh_engine::prelude::*;
 
@@ -49,15 +51,32 @@ mod tests {
     }
 
     fn equipped(radiant: bool) -> (Scenario, String) {
+        equipped_onto(radiant, radiant)
+    }
+
+    fn equipped_onto(piece: bool, host: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s014-equip",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [{ "def": HOST, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [{ "def": ID, "radiant": piece }], "field": [{ "def": HOST, "radiant": host }], "mana": 10 }),
             json!({ "field": [ENEMY] }),
         );
         let host = s.unit_at(P1, 1).id;
         crate::give_equip(&mut s, ID);
         s.play(ID, json!({ "zone": 1, "equip": true }));
         (s, host)
+    }
+
+    /// R469, R4334000: the Equip fuse passes no Radiant mark, so the piece reads its host's face, whichever
+    /// face the piece itself was: a Radiant piece on a base host heals 4, a base piece on a Radiant host 8.
+    #[test]
+    fn r4334000_an_equipped_piece_heals_by_its_hosts_face() {
+        crate::register_all();
+        for (piece, host_face, healed) in [(true, false, HEAL), (false, true, RADIANT_HEAL)] {
+            let (mut s, host) = equipped_onto(piece, host_face);
+            s.card_mut(host.as_str()).damage = 20;
+            s.end_turn();
+            assert_eq!(s.card(host.as_str()).damage, 20 - healed, "piece {piece}, host {host_face}");
+        }
     }
 
     mod base {

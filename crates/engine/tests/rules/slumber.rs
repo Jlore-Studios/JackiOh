@@ -999,3 +999,45 @@ mod r3556000_a_dormant_field_spell {
         assert_eq!(attack_of(&s, P2, 1), 3, "its aura is off");
     }
 }
+
+mod r6202000_a_dormant_cards_freeze_waits_for_it_to_wake {
+    use super::*;
+
+    fn thaws_of(s: &Scenario, id: &str) -> usize {
+        s.events()
+            .iter()
+            .filter(|event| {
+                matches!(event, GameEvent::Marked { instance_id, mark, added: false, .. }
+                    if instance_id == id && mark == FROZEN_MARK.mark)
+            })
+            .count()
+    }
+
+    /// Handicapped seed 2701 (#6202): a Unit frozen before it fell Dormant, buried under a Stack pile.
+    #[test]
+    fn r6202000_no_cleanup_thaws_a_dormant_card_beneath_a_stack_pile_or_on_top() {
+        let mut s = board(
+            "p1",
+            json!([stacker.id, plain.id]),
+            json!([
+                { "def": imprisoned.id, "lane": 1, "slumber": { "turns": 2 } },
+                { "def": imprisoned.id, "lane": 2, "slumber": { "turns": 2 } },
+            ]),
+            json!([plain.id]),
+            json!([]),
+        );
+        let buried = id_at(&s, P1, 1);
+        let top = id_at(&s, P1, 2);
+        let due = s.state().turn;
+        s.card_mut(buried.as_str()).frozen = Some(due);
+        s.card_mut(top.as_str()).frozen = Some(due);
+        s.play(stacker.id.as_str(), json!({ "zone": 1 }));
+        assert_eq!(s.card(id_at(&s, P1, 1)).def_id, stacker.id);
+        s.end_turn();
+        for id in [&buried, &top] {
+            assert_eq!(slumber_of(&s, id), dormant_for(2), "{id} sleeps on");
+            assert_eq!(s.card(id.as_str()).frozen, Some(due), "{id}: its freeze waits");
+            assert_eq!(thaws_of(&s, id), 0, "{id}: no thaw names it");
+        }
+    }
+}

@@ -159,7 +159,7 @@ impl CiRuns {
         match &self.source {
             Source::Off => Ok(json!({ "jobs": [] })),
             Source::GitHub { http, token, repo } => {
-                // maxi-tail: one page, GitHub's largest; super.yml runs well under 100 jobs. Past that, later
+                // One page, GitHub's largest, is read; super.yml runs well under 100 jobs. Past that, later
                 // pages' failed jobs go unlisted until this follows `Link: next`.
                 let path = format!(
                     "/repos/{repo}/actions/runs/{id}/attempts/{attempt}/jobs?per_page={CI_RUNS_JOBS_PAGE}"

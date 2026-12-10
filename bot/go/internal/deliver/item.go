@@ -39,7 +39,7 @@ func (x *Deliverer) lateStop(number int, status string) string {
 		return "stopped"
 	}
 	switch status {
-	case "approved", "built", "not_approved", "blocked", "part", "sent_back":
+	case "approved", "built", "not_approved", "blocked":
 		if state.Truthy("halted") || x.Ctx.RepoHalted() {
 			x.Result.Set("status", "interrupted")
 			x.Result.Set("interrupt", "halt")
@@ -57,6 +57,13 @@ func (x *Deliverer) hasResultPlan() bool {
 	return ok
 }
 
+// ratedOnly is whether the run's planner rated the item above its own seat and stopped there (#6087,
+// `work.Worker.ratedOnly`): its result carries a rating and no plan, so nothing is recorded as planned.
+func (x *Deliverer) ratedOnly() bool { return x.resultPlan().Truthy("rated_only") }
+
+// readFirst is whether a person asked to read this plan before it is built (`config.LabelPlanFirst`, #6046).
+func (x *Deliverer) readFirst(number int) bool { return x.Labels(number)[config.LabelPlanFirst] }
+
 // Item is Deliverer._item.
 func (x *Deliverer) Item() {
 	number := py.MustInt(x.Plan.Get("number"))
@@ -71,7 +78,7 @@ func (x *Deliverer) Item() {
 			return nil
 		}, fmt.Sprintf("paused #%d delivered", number))
 	}
-	if action == "build" && x.hasResultPlan() {
+	if action == "build" && x.hasResultPlan() && !x.ratedOnly() {
 		who, tier := x.planner()
 		x.remember(number, pyjson.New("planned_at", clock.ISO(x.Ctx.Now()), "planned_by", who,
 			"planned_by_id", x.Provider.ID, "planned_tier", tier))
@@ -140,22 +147,9 @@ func (x *Deliverer) deliverItem(number int) {
 		return
 	}
 	mode := py.OrStr(x.Plan.Get("mode"), "")
-	if status == "split" && (strings.HasPrefix(mode, "split") || mode == "fullsend") {
+	if status == "split" && strings.HasPrefix(mode, "split") {
 		x.SplitOut(number)
 		x.settle(number)
-		return
-	}
-	if status == "sent_back" && mode == "fullsend" {
-		x.SendBack(number) // the reconcile sent parts back to their builders (#2748)
-		return
-	}
-	if status == "part" {
-		if x.Plan.Truthy("onto") {
-			x.LandPart(number)
-		} else {
-			x.Result.Set("reason", "a fullsend part whose tree's branch is not on record")
-			x.Fail(number, "build")
-		}
 		return
 	}
 	if kind == "revise" {
@@ -216,17 +210,35 @@ func (x *Deliverer) planned(number int, status string) {
 		return
 	}
 	who, tier := x.planner()
-	x.remember(number, pyjson.New("planned_at", clock.ISO(x.Ctx.Now()), "planned_by", who,
-		"planned_by_id", x.Provider.ID, "planned_tier", tier))
-	x.notePlanModel(number, true) // its subscription builds it on this model (#2903)
-	x.requeueLabel(number, "build")
 	rated := x.RatingNote
 	if rated != "" {
 		rated += " "
 	}
 	difficulty := x.Difficulty(number)
+	if x.ratedOnly() {
+		// It stopped at its rating, which is above its seat (#6087): no plan was written, so none is recorded,
+		// and the item waits for a model that may plan it.
+		x.requeueLabel(number, "build")
+		x.try(func() {
+			if !x.Labels(number)[config.LabelNeedsPlan] {
+				x.GH.AddLabels(number, []string{config.LabelNeedsPlan})
+			}
+		})
+		x.GH.CreateComment(number, fmt.Sprintf("%sRated on %s (%s), which stopped at the rating and wrote no "+
+			"plan: a %s model plans `difficulty:%s` work, so one plans it next; it is queued for that.",
+			rated, who, x.link(), config.PlanFloor[difficulty], difficulty))
+		return
+	}
+	x.remember(number, pyjson.New("planned_at", clock.ISO(x.Ctx.Now()), "planned_by", who,
+		"planned_by_id", x.Provider.ID, "planned_tier", tier))
+	x.notePlanModel(number, true) // its subscription builds it on this model (#2903)
+	x.requeueLabel(number, "build")
 	var next, kept string
-	if tier != "" && !providers.TierAtLeast(tier, config.PlanFloor[difficulty]) {
+	if x.readFirst(number) && (tier == "" || providers.TierAtLeast(tier, config.PlanFloor[difficulty])) {
+		// A person reads this plan before it is built (#6046): no lane is kept for a build that waits on them.
+		next = fmt.Sprintf("It is not built yet: it carries `%s`, so a person reads the plan first. Take the "+
+			"label off to have it built.", config.LabelPlanFirst)
+	} else if tier != "" && !providers.TierAtLeast(tier, config.PlanFloor[difficulty]) {
 		next = fmt.Sprintf("A %s model plans `difficulty:%s` work, so one plans it next; it is queued for that.",
 			config.PlanFloor[difficulty], difficulty)
 	} else if kept = x.keepLane(number, difficulty); kept != "" {
@@ -404,7 +416,7 @@ func (x *Deliverer) closeAsks(number int) {
 
 	x.Ctx.Store.Update(change, fmt.Sprintf("asks #%d", number))
 	answered := !blocked && (status == "approved" || status == "built" || status == "reviewed" ||
-		status == "split" || status == "part")
+		status == "split")
 	content := asks.NoAnswer
 	if answered {
 		content = asks.Done
@@ -419,8 +431,7 @@ func (x *Deliverer) closeAsks(number int) {
 func (x *Deliverer) keepHandoff(number int) {
 	status := py.Str(x.Result.Get("status"))
 	handoff, isDict := x.Result.Get("handoff").(*pyjson.Object)
-	finished := status == "approved" || status == "reviewed" || status == "split" || status == "part" ||
-		status == "sent_back"
+	finished := status == "approved" || status == "reviewed" || status == "split"
 	if !finished && !isDict {
 		return
 	}
@@ -428,14 +439,15 @@ func (x *Deliverer) keepHandoff(number int) {
 	if !finished && isDict {
 		notes := redact.Redact(py.OrStr(handoff.Get("notes"), ""), nil)
 		draft := strings.TrimSpace(redact.Redact(py.OrStr(handoff.Get("draft"), ""), nil))
+		planned := status == "planned" && !x.ratedOnly() // a run that stopped at its rating left no plan (#6087)
 		kind := "work"
-		if status == "planned" {
+		if planned {
 			kind = "plan"
 		} else if draft != "" || handoff.Truthy("planning") {
 			kind = "draft"
 		}
 		var keptNotes string
-		if status == "planned" {
+		if planned {
 			keptNotes = cut(notes, HandoffNotes, true)
 		} else {
 			keptNotes = journalmod.Compact(notes, HandoffNotes)
@@ -1111,11 +1123,6 @@ func (x *Deliverer) build(number int, status string) {
 	pr := py.MustInt(py.Or(pull.Get("number"), 0))
 	if pr != 0 {
 		difficulty := x.Difficulty(number)
-		if x.Plan.Get("mode") == "fullsend" {
-			// A fullsend tree's reconcile is a strong model's (#505), and so are its final audit and its revisions
-			// (#2748): its pull request carries hard, whatever the issue's label says.
-			difficulty = "hard"
-		}
 		x.GH.AddLabels(pr, append([]string{config.LabelPR}, x.Carried(number)...))
 		x.remember(pr, pyjson.New("issue", number, "feedback_since", started, "failures", 0, "kind", "revise",
 			"difficulty", difficulty))

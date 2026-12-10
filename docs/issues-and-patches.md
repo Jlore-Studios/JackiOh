@@ -2,16 +2,16 @@
 
 How an issue is titled and labeled, how a patch is numbered, and how a patch that takes several
 pull requests is split up. It binds people and agents alike. The night bot's own `bot:*` labels are
-in [`bot/README.md`](../bot/README.md#labels), its fullsend mode `bot:fullsend` and a fullsend
-parent, `bot:tree`, among them ([Fullsend](../bot/README.md#fullsend)), and the live labels a run
-puts on the item it holds, one at a time by the kind of run (`bot:planning`, `bot:splitting`,
-`bot:building`, `bot:revising`, `bot:fixing-ci`, `bot:resolving` for a merge conflict's resolution
-(#2948), `bot:reviewing`, `bot:reconciling`; they replaced the retired working label in #2748),
+in [`bot/README.md`](../bot/README.md#labels), the live labels a run puts on the item it holds
+among them, one at a time by the kind of run (`bot:planning`, `bot:splitting`, `bot:building`,
+`bot:revising`, `bot:fixing-ci`, `bot:resolving` for a merge conflict's resolution (#2948),
+`bot:reviewing`; they replaced the retired working label in #2748),
 `bot:merging` on a bot pull request whose auto-merge is on, `bot:waiting` on an item held for the
-subscription that owns it, and `bot:waiting-turn` on an approved draft waiting for an overlapping
-pull request ahead of it to merge (#2948), and Squishy's `squishy:*`
-ones (the same, plus its modes `squishy:oneshot`, `squishy:split`, `squishy:split-bot` and
-`squishy:fullsend`, and a split's parent, `squishy:tree`) in [its section](../bot/README.md#squishy).
+subscription that owns it, `bot:waiting-turn` on an approved draft waiting for an overlapping
+pull request ahead of it to merge (#2948), and `bot:main-red` on a bot pull request red only where
+`main` is red too, which gets no CI fix until `main` is green (#6048), and Squishy's `squishy:*`
+ones (the same, plus its modes `squishy:split` and `squishy:split-bot`, and a split's parent,
+`squishy:tree`) in [its section](../bot/README.md#squishy).
 
 Open an issue through one of the forms **New issue** lists (`.github/ISSUE_TEMPLATE/`: Patch, Bug,
 Architecture or CI, Night bot): each starts the title (`Patch: `), puts on the type labels and asks
@@ -32,8 +32,8 @@ Every issue carries at least one type label:
 | `major version` | A `vX.Y.0` release that changes the game or the codebase broadly enough to bump the minor or major version (v0.2.0, v0.3.0, v1.0.0), and each of its parts |
 | `architecture` | The repository, tooling, CI, deploys and agent setup |
 | `night bot` | The night bot and Squishy themselves: `bot/`, `.harness/`, `.squishy/` and their workflows |
-| `tracking` | A tracker, the production issue (beside `production merge`) and the status issues (the night bot's status issue, #148, and its usage issue, #2749): the bots may comment on one and rewrite their own, but never queue, plan, build or split it, nor adopt it as a fullsend tree, whatever else it is labelled. The night bot puts it on its status issue and on the open production issue itself (#2748) |
-| `production merge` | The production issue `promote-production.yml` keeps open (`Production: …`, with the queue of what is not live yet; a fresh one takes over each week, and the closed ones are its history) and the pull requests that promote main into production, which the super run tests. The workflow retitles the issue and comments on it, opens and merges the pull requests, and finds the open issue by this label, so leave it on, and leave its titles to the workflow. It also labels them `human` and assigns both people. Production moves once a day by itself, from the daily super run on the `_staging` branch, and sooner on a comment: `/promote [sha]`, `/skip-super <reason>` (the emergency way, past the super run) and `/cancel` (`docs/deploy-cloudflare.md`, section 2.1); `_staging` moves by itself every two hours to main's newest green commit (`promote-staging.yml`, #3275), and holds still while the super run on it is red, until the night bot's fix closes its issue |
+| `tracking` | A tracker, the production issue (beside `production merge`) and the status issues (the night bot's status issue, #148, and its usage issue, #2749): the bots may comment on one and rewrite their own, but never queue, plan, build or split it, whatever else it is labelled. The night bot puts it on its status issue and on the open production issue itself (#2748) |
+| `production merge` | The production issue `promote-production.yml` keeps open (`Production: …`, with the queue of what is not live yet; a fresh one takes over each week, and the closed ones are its history) and the pull requests that promote main into production, which the super run tests. The workflow retitles the issue and comments on it, opens and merges the pull requests, and finds the open issue by this label, so leave it on, and leave its titles to the workflow. It also labels them `human` and assigns both people. Production moves by itself on each super run on the `_staging` branch that passes every gating job (each move of `_staging` starts one), at most every six hours and at least once a day (#6016), and sooner on a comment: `/promote [sha]`, `/skip-super <reason>` (the emergency way, past the super run) and `/cancel` (`docs/deploy-cloudflare.md`, section 2.1); `_staging` moves by itself every two hours to main's newest green commit (`promote-staging.yml`, #3275), and holds still while the super run on it is red, until the night bot's fix closes its issue |
 
 A pull request also gets its **kind** and, for a card change, its **tier** from the classifier
 (`cargo jackioh classify`, R1365000), which CI's `rust (classify)` puts on and keeps up to date with
@@ -114,7 +114,7 @@ A pull request has no type.
 | Any change | `Patch: <what it does>` |
 | A shipped card change | `Patch v<version>: <what it does>`, which `patches-ship.yml` gives its issue and its pull request once the version ships |
 | Part of a change split over several issues | `Patch (part n of m): <what it does>`, a sub-issue of its tracker |
-| A tool's own pull request | `patches ship: v0.3.18`, `patches cut: v0.6.3` (the day's patch, alone or after a ship's versions as `patches ship: v0.6.2c; patches cut: v0.6.3`), `Promote main to production: …`, `AI gen N (lane): …`, `Revert "…"` |
+| A tool's own pull request | `patches ship: v0.3.18`, `patches cut: v0.6.3` (the day's patch, alone or after a ship's versions as `patches ship: v0.6.2c; patches cut: v0.6.3`), `Promote main to production: …`, `Revert "…"` |
 
 "What it does" is a short phrase, such as `Patch: aimed random casts and the Deft keyword`. No title
 names a version before it ships: a card change ships as the next micro, or the next major when it ships
@@ -127,7 +127,7 @@ classifier's label on its pull request, never its title's.
 
 A pull request takes the same titles ([Pull requests](#pull-requests)). The older prefixes
 (`Patch v0.3.X: …`, `Patch v0.3.Y: …`, `vX.Y.0: …`, `Night bot: …`, `CI: …`, `Architecture: …`) no
-longer pass the title check: the title retcon (#1372) retitled every thread to `Patch: `. `ci-duration.yml` finds its open issue by its exact title, so leave that title alone, and
+longer pass the title check: the title retcon (#1372) retitled every thread to `Patch: `. `ci-duration.yml` finds its open issues by their exact titles (`Patch: CI's <job> job takes over 10 minutes`, one per job, and `Patch: CI's full merge-queue build is over its job or runner-minute ceiling`, #6033), so leave those titles alone, and
 leave the `production merge` threads' titles to their workflow. Night bot suggestions
 (`bot:suggestion`) are asked for conventional titles; retitle one that arrives without.
 
@@ -443,7 +443,7 @@ put that noise at five points. Play the card into one seat's deck in every game 
 commit (`scripts/worktree.sh`), `cargo jackioh stats --force <id> --games N --out before.jsonl`, and the same
 with `--out after.jsonl` on the branch; then `cargo jackioh stats compare --before before.jsonl --after
 after.jsonl --card <id>`. Quote both rates and the paired difference with their intervals, and the line about
-`SHADOW_BAN` or `SHADOW_WATCH` if it prints one. A forced run's file is never `stats-import`ed: it is not a
+`SHADOW_BAN` or `SHADOW_WATCH` if it prints one. Quote the decided count with them, and never quote an inconclusive comparison as a win. A forced run's file is never `stats-import`ed: it is not a
 sample of All Random. The base build needs the flag, so the first such comparison is the one after #1284 lands.
 
 ## Pull requests
@@ -453,8 +453,8 @@ sample of All Random. The base build needs the flag, so the first such compariso
   (`.github/workflows/pr-title.yml`) fails one that doesn't and runs again when it is edited. Its
   pattern is triage's (`bot/go/internal/triage`, `Convention`), plus the titles tools give their own
   pull requests (`AutomatedPull`): `patches ship: v0.3.1` (`patches-ship.yml`),
-  `Promote main to production: N commit(s) up to abc1234` (`scripts/promote-production.sh`), a
-  training lane's `AI gen N (improve): …`, `AI gen N (unban): …` or `AI gen N (learn): …`, and GitHub's `Revert "…"` of
+  `Promote main to production: N commit(s) up to abc1234` (`scripts/promote-production.sh`) and
+  `patches log: abc1234..def5678` (`promote-production.yml`), and GitHub's `Revert "…"` of
   a title that passes. The bots title theirs from the builder's answer when it follows the
   convention, else from the issue, else as `Patch: <what it does>` with the old prefix dropped,
   as the fix of a workflow's `CI: …` alert is (`triage.PullTitle`), and merge by squash, so
@@ -470,7 +470,7 @@ sample of All Random. The base build needs the flag, so the first such compariso
 
 A ruling the spec does not make yet takes the lowest number free in its issue's block (CLAUDE.md
 rule 3, R690000): issue N owns the thousand numbers R(N×1000) to R(N×1000+999), so issue #690 owns
-R690000–R690999 and issue #900 owns R900000–R900999. A sub-issue (a fullsend part, a tracker's
+R690000–R690999 and issue #900 owns R900000–R900999. A sub-issue (a split's, or a tracker's
 part) uses its own number's block, not its parent's, and a pull request with no issue uses its own
 number's; GitHub numbers issues and pull requests in one sequence, so no two blocks overlap. The
 note is `spec/rulings/R<n>.md`, zero-padded to four digits at least (`R690000.md`). Branches on

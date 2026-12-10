@@ -12,9 +12,6 @@
 // request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A run whose subscription has no seat of at least medium to review in the run ends with
 // the change built, for a review run to judge.
 //
-// A fullsend part (#505, `plan["onto"]`) is one builder pass from its tree's branch and nothing more
-// (`_part`): its tree's reconcile runs the checks and the review for every part at once.
-//
 // This job holds no GitHub write credential. It writes `result.json` and a git bundle of the branch to the
 // output directory; the deliver job checks the bundle itself and pushes it. Prompts are read into memory when
 // the job starts, so nothing the model writes to disk can change what a later call is asked.
@@ -129,11 +126,7 @@ var DraftAsk = "\n\n## Keep a draft as you go\n\nKeep your plan as it stands in 
 	"have got. Write it once you know the shape of the change,\nand update it after each step " +
 	"that takes a while, not only at the end. Your session can be cut\noff at any moment (a " +
 	"usage limit, the clock, a cancelled job): the next planner, possibly another\nmodel, starts " +
-	"from that file and this run's journal. Your final message is still the whole plan."
-
-// FullsendDir: a one-shot's scratch (#60): fullsend's spec, notes and damage report, and each agent's
-// worktree. Git ignores it in every worktree, and the path guard refuses it.
-var FullsendDir = ".fullsend/"
+	"from that file and this run's journal. That file is the plan: the harness reads it when you stop."
 
 // JournalRunsShown: how many earlier runs a first prompt lists from the journal; the file in the worktree has
 // them all.
@@ -349,9 +342,11 @@ type Worker struct {
 	ApprovedSHA   string
 	BaseWt        *git.Git
 	BaseGateCache *pyjson.Object
-	PutBack       []string
-	WipUsed       string
-	Resolved      []*resolve.Resolution
+	// ScopedGates are the gates as the last check ran them (`gates.ForChange`), which the base runs too.
+	ScopedGates []*config.Gate
+	PutBack     []string
+	WipUsed     string
+	Resolved    []*resolve.Resolution
 	// CarryBuild and CarryReview: for a conflict revision of a cleared change: what its builder and its reviewer
 	// are told (`_cleared_notes`).
 	CarryBuild  string
@@ -369,9 +364,15 @@ type Worker struct {
 	// subscription kept (`session.go`, #2748); nil keeps and resumes none.
 	Sessions *Sessions
 	session  sessionState
-	GH       gh.Client
-	ciRead   string
-	final    finalState
+
+	// EarlierPlan: this run plans an item again, and the plan it had is its planner's draft (`earlierPlan`).
+	EarlierPlan bool
+	// lastLimit: the limit the last model call ran under (`Call`, #6086).
+	lastLimit callLimit
+
+	GH     gh.Client
+	ciRead string
+	final  finalState
 	// readings is every usage reading this run took, for the usage history (#2749, `usage.Note`); readingsMu
 	// guards it, since a call's watch adds to it from its own goroutine. None is kept without `usage_history`.
 	readings   []any
@@ -771,7 +772,10 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 	x.callHeadroom() // never start a call the cap will kill halfway (#695)
 	x.Calls++
 	x.clearSettings(cwd)
-	timeout := int(math.Min(float64(x.Cfg.CallTimeoutMinutes*60), x.SecondsLeft()-300))
+	// Each kind of call has its own limit (#6086): a plan is done or lost long before a build is.
+	limit := x.Cfg.CallTimeout(limitKey(role, drafting))
+	timeout := int(math.Min(float64(limit*60), x.SecondsLeft()-300))
+	x.lastLimit = callLimit{minutes: limit, budget: float64(limit*60) > x.SecondsLeft()-300}
 	where := x.WorkDir
 	if x.Cfg.UploadTranscripts {
 		where = x.OutDir

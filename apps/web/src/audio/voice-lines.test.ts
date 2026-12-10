@@ -25,6 +25,7 @@ import {
   VOICE_NEW_LINE_MAX_WORDS,
 } from "./constants.ts";
 import { SFX_IDS } from "./sfx.ts";
+import { readCensusSets } from "./test/censusSets.ts";
 import { VERB_BANK_EFFECTS } from "./test/verbBank.ts";
 import { withVoiceText } from "./soundTables.ts";
 import type { CardHook } from "./types.ts";
@@ -157,22 +158,15 @@ function catalogKind(id: string): EntryKind | undefined {
 }
 
 /**
- * R2783000: a hook's marker comes as the hook starts to resolve, even when its effects then do nothing,
- * and each of these cards checks its condition inside the hook, after the marker. A sound on such a hook
- * would play on runs where the card does nothing, so these hooks get none (#5600's review).
- * - Ravager's `whenever` runs on every Unit's death while it is on the field. It gains only when it was
- *   the killer (`c009_ravager.rs`).
- * - Level Up!'s `allyAttack` runs on every attack by one of its controller's Units (`combat.rs` marks each
- *   one). It makes a Unit Radiant only when that Unit survived, and on the base face only when it destroyed
- *   an enemy Unit (`c031_level_up.rs`).
- * - Corpse Eater's in-hand `whenever` runs on every `destroyed`, a token's or a Field Spell's included. It
- *   feeds only on a non-token Unit, and not at all once at its cap (`c056_corpse_eater.rs`).
+ * R2783000: a hook's marker comes as the hook starts to resolve, even when its effects then do nothing. A
+ * card that checks its condition inside the hook, after the marker, would sound on runs where it does
+ * nothing, so such a hook gets no sound (#5600's review). Each set's file in `census/` lists its own, with
+ * why (#6050).
  */
-const SILENT_HOOKS: Readonly<Record<string, readonly Hook[]>> = {
-  "traininggrounds-009": ["whenever"],
-  "traininggrounds-031": ["allyAttack"],
-  "traininggrounds-056": ["whenever"],
-};
+const SILENT_HOOKS: Readonly<Record<string, readonly Hook[]>> = Object.assign(
+  {},
+  ...readCensusSets().map(({ silentHooks }) => silentHooks),
+);
 
 /** Every hook assignment in the file, whatever its shape, so a malformed one is still checked. */
 type Assignment = { defId: string; key: string; hook: string; value: unknown };

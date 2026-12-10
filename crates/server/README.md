@@ -129,6 +129,9 @@ reseeds the database itself. Both steps are idempotent.
   store holds (B53), oldest first, each with when and why it was made, the reporter's and the
   sender's profile ids and the message as stored. A report goes with its message after
   `CHAT_RETENTION_DAYS`, so `docs/compliance.md` §6 reads them weekly.
+- **A reported match.** `match-export <match id> [--out=<file>]` writes one stored match as the file
+  `cargo jackioh replay` folds, as the server folds it, the win-rate snapshot and an All Random deal
+  included ([A match its log does not reproduce](#a-match-its-log-does-not-reproduce)).
 - **Seasons.** `season-start --dry-run` walks R609's season open and soft reset and rolls it back,
   printing the report; without the flag it commits. Re-running is safe.
 
@@ -144,6 +147,8 @@ placeholders (`app::load_server_env`).
 | `SUPABASE_SECRET_KEY` | yes | `sb_secret_…`; bypasses every RLS policy, server only |
 | `DATABASE_URL` | yes | the Postgres connection string for the transactions of §9.4 and §9.5 |
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
+| `ENGINE_SECRET_KEY` | yes, unless `E2E=1` | 32 random bytes in base64 (`openssl rand -base64 32`): the AES-256-GCM key every game's seed and checkpoint is sealed under in the database (`seal.rs`, #5717, R5717000), so the database, its link and its backups hold no live game's hidden state. `migrate` (so `release`) also refuses while a stored value names a key it does not hold. A Worker secret, different per Worker, with an offline copy: lost, no game in progress resumes and no replay opens (`docs/deploy-cloudflare.md` section 4) |
+| `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list |
 | `CATALOG_VERSION` | no | the server always serves the version compiled into the binary (`cargo jackioh catalog-version`); a different value only logs a warning, so a stale host value never stops a deploy (R105, R388, #488) |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` |
 | `SUPABASE_JWT_SECRET` | no | ≥ 32 characters; the HS256 secret the project signs sign-in tokens with, preferred over the key set's public keys because HMAC holds if every elliptic curve and RSA is broken (#5714, #5724). Whoever holds it can sign in as anyone: a Worker secret only |
@@ -164,9 +169,11 @@ placeholders (`app::load_server_env`).
 | `VAPID_PUBLIC_KEY` | no | its public half, the raw uncompressed point (65 bytes) in base64url, which `GET /api/daily/settings` gives the browser to subscribe with; a Worker secret beside the private half, so the two always match |
 | `DEV_STRICT` | no | the dev dashboard's strict mode (§14.10, R3074000): `on` (the default when unset) makes every `/api/admin/*` route need the two-step code (`aal2`) and keeps a hand-set rating off the public ladder until it is reset (R3074001); `off` skips both. wrangler.jsonc sets `on` for production and `off` for staging, and end-to-end mode defaults it to `off`. Any other value refuses the boot |
 
-`mint-code`, `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
+`migrate` reads `DATABASE_URL`, `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`: it seals the rows migration 0110
+finds in the clear (R5717002), needing the key only when there are some, and checks and rotates the keys of the
+sealed ones. `mint-code`, `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
 `SEED_ACCOUNTS_PROJECT` and `SEED_ACCOUNTS_PASSWORD`); `stats-cards`, `stats-import`, `stats-fold`,
-`stats-export`, `balance-watch` (without `--file`), `timing-backfill`, `timing-fit` and `cosmetics-fit` read `DATABASE_URL`. The client's half is `VITE_*` (`apps/web/.env.example`); `env.rs`'s
+`stats-export`, `match-export`, `balance-watch` (without `--file`), `timing-backfill`, `timing-fit` and `cosmetics-fit` read `DATABASE_URL`. The client's half is `VITE_*` (`apps/web/.env.example`); `env.rs`'s
 `PUBLIC_ENV_VARS` and `SERVER_ONLY_ENV_VARS` are disjoint by design.
 
 ## HTTP surface
@@ -696,7 +703,16 @@ it is cut from, answers the row kept under its catalog version at once (`Tx::sta
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
 again. With no row it waits for a load, as before. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
-(`Tx::stats_answers_clear`). The bot pool's refresh at boot (R3049002) still loads the snapshot once.
+(`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
+`win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
+(`api::stats::kept_win_rates`) and never loads the snapshot, so a boot reads no card total for it. With no row
+for the catalog it deals leaning on nothing, looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals
+those bots again once a load has kept one (R6004000). A match start reads the same row
+(`api::stats::match_win_rates`): the queue's sweep, a room join, a series game and `registry::prepare_match`
+take the game's snapshot (R3049000) from it and never from the snapshot of the statistics, so no match start
+loads a card total or waits on a load; with no row for the catalog the game starts on the empty table
+(R6004001). So nothing but a statistics read (`/stats`, a deploy's `check-stats`) and Fetch live loads the
+snapshot.
 
 `stats-cards` takes `--source=live|dev|all` (live unless told otherwise), `--mode=bo1|bo3|random`,
 `--patch=<version>`, `--pilot=human|ai|unified`, `--card=<id>` and `--json`. With no `--pilot` it
@@ -779,7 +795,7 @@ fold refuses an action the log holds, the match goes on as before (a rebuild kee
 folded to, a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
 alert `bug.found` and, with `CREATE_ISSUES_TOKEN` set, files one GitHub issue for the night bot
 per failure signature (`bug_reports::Signature`: where it was found, the build, the catalog and
-the first refused action's type), titled `Patch v0.3.Y: match <first id> … (<signature>)` and
+the first refused action's type), titled `Patch: match <first id> … (<signature>)` and
 labeled `BUG_REPORT_LABELS` (`patch`, `bot:build`, `difficulty:hard`, `priority:high`). A later
 match with the signature is added to that issue's body, once per match per process, up to
 `BUG_REPORT_LISTED_MATCHES`; a process opens at most `BUG_REPORTS_PER_WINDOW` issues in
@@ -803,40 +819,31 @@ may not, so nothing is filed. A success is logged as `bug.reports.ready` and a r
 `bug.reports.unreachable`. Nothing else reports the token's health: `GET /api/catalog` sends only
 `x-deployed-commit`, so a public answer never says whether the token works.
 
-To read a reported match, export it (Supabase's SQL editor; the log holds both hands, so it stays
-out of the issue):
+To read a reported match, export it (the file holds both hands and the whole log, so it stays out of the
+issue and goes to your terminal or a file; it reads `DATABASE_URL` as `stats-export` does):
 
-```sql
-select jsonb_build_object(
-  'seed', m.seed,
-  'decks', jsonb_build_array(m.p1_deck, m.p2_deck),
-  'lastBoards', jsonb_build_array(m.p1_last_board, m.p2_last_board),
-  'glitchBoards', jsonb_build_array(m.p1_glitch_board, m.p2_glitch_board),
-  'log', (select jsonb_agg(a.action order by a.seq) from public.match_actions a where a.match_id = m.id),
-  'catalogVersion', m.catalog_version,
-  'finalHash', m.final_hash)::text
-from public.matches m where m.id = '<match id>';
+```
+target/release/jackioh-server match-export <match id> --out=match.json
+target/release/jackioh-server match-export <match id> | cargo jackioh replay
 ```
 
-add `"dealt": ["p1", "p2"]` for an All Random match (its `mode`, its room's or its tickets'
-`random`), and fold it: `cargo jackioh replay < match.json` prints the hash and every refused action
-with its reason, and `cargo jackioh think --file match.json --at K` shows the position after K
-actions. A live actor that folded a log out of order rewinds its match, as the text-ordered read of
+`match-export` writes the match as the server folds it (`actor::registry::stored_fold_args`, the one
+function the rebuild, a replay, the reaper and a daily game build their fold from): the seed, the decks,
+the boards, the log, the All Random deal its mode names (R258, R433) and the win-rate snapshot its row
+kept (R3049000), plus its `catalogVersion` and its `finalHash`. A setup field added later reaches the
+export with the fold, so nothing is typed by hand. `cargo jackioh replay < match.json` prints the hash
+(equal to `finalHash` for a finished match) and every refused action with its reason, and `cargo jackioh
+think --file match.json --at K` shows the position after K actions. An id found in neither
+`matches` nor `duos_matches`, and a finished match whose log the retention purge took (R1285000), exit 1
+and name the id. A live actor that folded a log out of order rewinds its match, as the text-ordered read of
 `match_actions` did before `store::contract`'s `reads_a_log_of_ten_or_more_actions_back_in_seq_order`.
 
 The file keeps the catalog version the match was played on (`catalogVersion`), and `replay` and `think`
 fold it under that version's catalog (R767000); a version this build neither is nor carries exits 1 as
 `earlier_patch`, so fold it with a build of that version. Without the key, the match folds under this
-build's catalog, not the one it was played on. A co-op match (`(co-op)` in the title) exports from
-`duos_matches`, its catalog version inside `options`, and `cargo jackioh replay < match.json` prints its
-`duos_hash` and `refusedAt`, the index of the log action its fold refused:
-
-```sql
-select jsonb_build_object(
-  'options', m.options || jsonb_build_object('seed', m.seed),
-  'log', (select jsonb_agg(a.action order by a.seq) from public.duos_match_actions a where a.match_id = m.id))::text
-from public.duos_matches m where m.id = '<match id>';
-```
+build's catalog, not the one it was played on. A co-op match (`(co-op)` in the title) is exported by the
+same command from `duos_matches` as `{options, log}`, its catalog version inside `options`, and
+`cargo jackioh replay` prints its `duos_hash` and `refusedAt`, the index of the log action its fold refused.
 
 ## Alerts
 
@@ -1555,7 +1562,7 @@ levels and ledger rows over one account, the Legacy card and the re-apply.
 
 Migration 0085 adds `win_rates` to `matches` (R3049000) and rewrites no row: the win-rate snapshot a match
 started with, as the game kept it (`{ patch, source, cards: [{ id, wins, games }] }`), which `registry::start`
-takes off the cached card stats (`api::stats::win_rate_snapshot`) and every fold of the match is handed (a
+takes off the row the card statistics' last load kept (`api::stats::match_win_rates`, R6004001) and every fold of the match is handed (a
 rebuild, the reaper, a replay, telemetry, a game record's summary). NULL on a match handed none and on every
 match from before it, which folds against its version's frozen table (R1266000). `matches_win_rates_check`
 holds it to a jsonb object. `tests/sql/50_match_win_rates.sql` checks the column, the shapes refused and the
@@ -1685,7 +1692,7 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
-`rust (test server …)` groups split the suite by test name (.github/ci/rust-test.toml says how), so only
+server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with
 `tower`'s `oneshot`;

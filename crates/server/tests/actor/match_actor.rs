@@ -3823,7 +3823,7 @@ mod a_fresh_results_caps_come_off_its_payout {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the actor tests run on the fake store"),
+            Db::Pg(..) => panic!("the actor tests run on the fake store"),
         }
 
         send(&h, &h.p1, "resign", json!({ "type": "concede" })).await;

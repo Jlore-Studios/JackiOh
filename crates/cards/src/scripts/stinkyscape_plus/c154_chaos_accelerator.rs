@@ -63,6 +63,29 @@ mod tests {
             .collect()
     }
 
+    /// The launch's first cast is p1's, the Starship's controller, on both faces.
+    #[test]
+    fn r3552000_the_launch_casts_its_card_as_p1() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for i in 0..3 {
+                let (mut s, ship) = built_starship(
+                    &format!("r3552000-player-{radiant}-{i}"),
+                    json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+                    json!({}),
+                    json!({}),
+                );
+                let from = s.events().len();
+                launch_starship(&mut s, &ship);
+                let players = collect_events!(
+                    &s.events()[from..],
+                    GameEvent::CardPlayed { player, .. } => *player
+                );
+                assert_eq!(players.first(), Some(&P1), "radiant {radiant}, seed {i}");
+            }
+        }
+    }
+
     mod base {
         use super::*;
 

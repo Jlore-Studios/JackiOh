@@ -7,8 +7,8 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-/// The probe's shared flags: every test run whatever fails, offline, uncoloured. Every probe at
-/// `cards lib`'s opt-levels passes the same flags, so those three share one `target/pool-probe` build.
+/// The probe's shared flags: every test run whatever fails, offline, uncoloured; the four probes at
+/// `CARDS_LIB_OPT_LEVELS` share one `target/pool-probe` build.
 const PROBE_FLAGS: &[&str] = &[
     "--features",
     "jackioh-engine/pool-probe",
@@ -24,15 +24,12 @@ const CARDS_LIB_OPT_LEVELS: &[&str] = &[
     "--config",
     "profile.test.package.jackioh-cards.opt-level=0",
 ];
-/// The packages whose probe builds at Cargo.toml's test profile instead: the tools' suite plays whole
-/// games and sims, which ran about 20 times slower at `cards lib`'s opt-levels and took the leg past its
-/// 90 minutes (#5984). Each leg has its own runner (super.yml, #4984), so the build costs no other leg.
+/// Built at the test profile instead: the tools' sims ran about 20 times slower at `cards lib`'s levels,
+/// past the leg's 90 minutes (#5984).
 const TEST_PROFILE_PACKAGES: &[&str] = &["jackioh-tools"];
 const TARGET_DIR: &str = "target/pool-probe";
 const STDERR_TAIL_LINES: usize = 80;
 
-/// What `cargo test -p {package}` is given under the probe: `PROBE_FLAGS`, and `CARDS_LIB_OPT_LEVELS`
-/// unless the package is one of `TEST_PROFILE_PACKAGES`.
 fn probe_args(package: &str) -> Vec<&'static str> {
     let mut args = PROBE_FLAGS.to_vec();
     if !TEST_PROFILE_PACKAGES.contains(&package) {
@@ -108,7 +105,7 @@ fn run_probe(package: &str, suite: &str) {
 fn the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels() {
     let tools = probe_args("jackioh-tools");
     assert!(tools.iter().all(|arg| !arg.contains("opt-level")), "{tools:?}");
-    for package in ["jackioh-cards", "jackioh-ai", "jackioh-server"] {
+    for package in ["jackioh-cards", "jackioh-ai", "jackioh-server", "jackioh-shared"] {
         let args = probe_args(package);
         for level in CARDS_LIB_OPT_LEVELS
             .iter()
@@ -117,7 +114,13 @@ fn the_tools_probe_builds_at_the_test_profile_and_the_rest_at_cards_lib_s_levels
             assert!(args.contains(level), "{package}: {args:?}");
         }
     }
-    for package in ["jackioh-tools", "jackioh-cards", "jackioh-ai", "jackioh-server"] {
+    for package in [
+        "jackioh-tools",
+        "jackioh-cards",
+        "jackioh-ai",
+        "jackioh-server",
+        "jackioh-shared",
+    ] {
         let args = probe_args(package);
         for flag in ["jackioh-engine/pool-probe", "--offline"] {
             assert!(args.contains(&flag), "{package}: {args:?}");
@@ -173,6 +176,12 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
         ai.contains("cargo test -p jackioh-ai --features jackioh-engine/pool-probe"),
         "{ai}"
     );
+    let shared = report(stdout, "", "shared's", "jackioh-shared");
+    assert!(shared.contains("failed 2 of the shared's tests"), "{shared}");
+    assert!(
+        shared.contains("cargo test -p jackioh-shared --features jackioh-engine/pool-probe"),
+        "{shared}"
+    );
     let broken = report(
         "",
         "error: could not compile `jackioh-cards` (lib test) due to 1 previous error",
@@ -204,4 +213,10 @@ fn every_server_test_passes_with_every_random_pool_rotated() {
 #[ignore = "daily: rebuilds the tools' tests under the pool-probe feature and runs them; the engine's pool_probe canary keeps the rotation itself per pull request"]
 fn every_tools_test_passes_with_every_random_pool_rotated() {
     run_probe("jackioh-tools", "tools'");
+}
+
+#[test]
+#[ignore = "daily: rebuilds the shared logic's tests under the pool-probe feature and runs them; the engine's pool_probe canary keeps the rotation itself per pull request"]
+fn every_shared_test_passes_with_every_random_pool_rotated() {
+    run_probe("jackioh-shared", "shared's");
 }

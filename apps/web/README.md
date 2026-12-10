@@ -59,7 +59,7 @@ The logo is `public/brand`: the mark (two fanned cards, a gold J), the wordmark 
 the stacked logo and the mark alone each on the tavern's wood, and opaque app icons, as SVGs, which a screen shows (smaller, and sharp at any size). Their PNGs are in
 the repository's `photos/logo`, which no build reads. `scripts/brand-logo.py` draws them all, outlining
 the wordmark from the self-hosted Alegreya, so no SVG needs a font; run it by hand and commit what it
-writes. The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
+writes. The share image `public/og.png` is rebuilt by the repository's `scripts/og-image.mjs` (`node scripts/og-image.mjs`), by hand, and needs Chrome (`google-chrome` on `PATH`). The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
 at 1x, so an `feDropShadow` blurred the whole mark on a phone (the wood variants' grain and glow, which
 no screen shows, still use filters).
 
@@ -255,7 +255,7 @@ writes it from the built `index.html` (entry script, `noindex`, the 404 title, n
 starts and draws that `NotFound` with the real path. Its body, which shows with no script and until the client
 replaces `#root`, is a fallback in the app's look (`shellTestid.notFoundStatic`: the tavern board, the stacked logo,
 the button home) whose hand is three placeholder `CardFace` Spells, Error 4, Not 0 and Found 4, that deal in, fan out,
-turn over from the brand's card back and float in CSS alone (`notfound/notfound.css` `.nf-hand`, still under Reduce
+turn over from the brand's card back and float in CSS alone (`notfound/hand.css` `.nf-hand`, which `main.tsx` imports so the entry stylesheet carries it, #6256; still under Reduce
 motion). `handCardHtml` writes their markup from the art builders `CardArt` calls, and `static-pages.test.ts` holds it
 to `CardFace`'s own render. No `public/404.html` ships beside it.
 

@@ -98,4 +98,26 @@ mod tests {
         assert!(made.len() >= DRAWN, "{made:?}");
         assert!(made.iter().all(|card| card.radiant), "{made:?}");
     }
+
+    #[test]
+    fn r3566007_it_shuffles_them_into_its_own_library() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let s = drawn(&format!("r3566007-own-{radiant}"), radiant);
+            // The first `DRAWN` are the Spaceberry's; a card it shuffled may cast on draw in its turn.
+            let first: Vec<(PlayerId, String)> = collect_events!(
+                s.events(),
+                GameEvent::ShuffledIn { player, instance_id, .. } => (*player, instance_id.clone())
+            )
+            .into_iter()
+            .take(DRAWN)
+            .collect();
+            assert_eq!(first.len(), DRAWN, "radiant {radiant}: {first:?}");
+            for (player, id) in &first {
+                assert_eq!(*player, P1, "radiant {radiant}: {id} went into p1's library");
+                let card = find_instance(s.state(), id).expect("the shuffled card");
+                assert_eq!((card.owner, card.controller), (P1, P1), "radiant {radiant}: {id} is p1's");
+            }
+        }
+    }
 }

@@ -62,25 +62,26 @@ struct Offers {
 }
 
 /// What an offer does next, decided under the offers' lock (`DuosAgainOffers::claim`).
-enum Claim<'a> {
+enum Claim {
     Done(Option<String>),
     /// This offer makes the game, holding the claim while it does.
     Make {
-        creating: Creating<'a>,
+        creating: Creating,
         leans: (Option<LeanPick>, Option<LeanPick>),
     },
     Wait(Pin<Box<OwnedNotified>>),
 }
 
 /// Holds the right to make the game both seats offered. Dropping it (publish, refusal, cancel) frees the
-/// claim and wakes waiters.
-struct Creating<'a> {
-    offers: &'a DuosAgainOffers,
+/// claim and wakes waiters. It holds the offers behind `Arc`, not a borrow, so the create that publishes it
+/// runs on its own task (`app::spawn_start`, [[R6244000]]), as 1v1 rematch's claim does (R5296000).
+struct Creating {
+    offers: Arc<DuosAgainOffers>,
     finished: String,
     number: u32,
 }
 
-impl Drop for Creating<'_> {
+impl Drop for Creating {
     fn drop(&mut self) {
         let mut offers = self.offers.lock();
         offers.book.release(&self.finished, self.number);
@@ -95,7 +96,7 @@ impl Drop for Creating<'_> {
     }
 }
 
-impl Creating<'_> {
+impl Creating {
     fn made(self, id: &str, now: i64) {
         self.offers.lock().book.made(&self.finished, self.number, id, now);
     }
@@ -107,7 +108,8 @@ impl DuosAgainOffers {
     }
 
     /// Records `seat`'s offer and decides the next action; check and claim run under one lock.
-    fn claim(&self, finished: &str, seat: DuosSeat, lean: Option<LeanPick>, now: i64) -> Claim<'_> {
+    /// Takes `Arc` so the returned claim owns the offers and moves onto the create's task.
+    fn claim(self: &Arc<Self>, finished: &str, seat: DuosSeat, lean: Option<LeanPick>, now: i64) -> Claim {
         let mut offers = self.lock();
         match offers.book.claim(finished, seat, lean, now) {
             AgainClaim::Done { answered } => Claim::Done(answered),
@@ -117,7 +119,7 @@ impl DuosAgainOffers {
                     .insert(finished.to_string(), (creating, Arc::new(Notify::new())));
                 Claim::Make {
                     creating: Creating {
-                        offers: self,
+                        offers: Arc::clone(self),
                         finished: finished.to_string(),
                         number: creating,
                     },
@@ -193,13 +195,34 @@ async fn offer_as(
             Claim::Wait(wait) => wait.await,
             Claim::Make { creating, leans } => {
                 let id = new_uuid();
+                // [[R6244000]]: the create and its publish outlive this request on their own task, so a
+                // cut-off create still ends with the new game made, or undone with its claim given back.
                 // A refusal returns here, and the dropped claim lets the seats re-offer.
-                create_again(app, match_row, leans, &id).await?;
-                creating.made(&id, now_ms());
+                crate::app::spawn_start(
+                    app,
+                    make_game(Arc::clone(app), match_row.clone(), leans, id.clone(), creating),
+                )
+                .await
+                .map_err(|error| ApiError::internal(format!("the play again create stopped: {error}")))??;
                 return Ok(Some(id));
             }
         }
     }
+}
+
+/// [[R6244000]]: the Play again create `claim` holds, on its own task (`app::spawn_start`), so a cut-off
+/// request still ends made, or undone with its claim given back. The id is published once the match starts,
+/// as 1v1 rematch's `make_game` publishes its (R5296000).
+async fn make_game(
+    app: Arc<App>,
+    finished: DuosMatch,
+    leans: (Option<LeanPick>, Option<LeanPick>),
+    new_id: String,
+    claim: Creating,
+) -> Result<(), ApiError> {
+    create_again(&app, &finished, leans, &new_id).await?;
+    claim.made(&new_id, now_ms());
+    Ok(())
 }
 
 async fn create_again(
@@ -387,7 +410,7 @@ mod tests {
     const FINISHED: &str = "finished-match";
 
     /// `a2`'s offer completes the pair and claims the create; `a1`'s re-offer meanwhile waits on it.
-    fn claimed(offers: &DuosAgainOffers) -> (Creating<'_>, Pin<Box<OwnedNotified>>) {
+    fn claimed(offers: &Arc<DuosAgainOffers>) -> (Creating, Pin<Box<OwnedNotified>>) {
         assert!(matches!(
             offers.claim(FINISHED, DuosSeat::A1, None, 0),
             Claim::Done(None)
@@ -403,7 +426,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_create_whose_request_is_dropped_lets_its_claim_go_and_wakes_its_waiters() {
-        let offers = DuosAgainOffers::default();
+        let offers = Arc::new(DuosAgainOffers::default());
         let (creating, wait) = claimed(&offers);
         // The request making the game is dropped mid-create (client hung up): so is its claim.
         drop(creating);
@@ -418,7 +441,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_waiting_offer_reads_the_game_the_create_made() {
-        let offers = DuosAgainOffers::default();
+        let offers = Arc::new(DuosAgainOffers::default());
         let (creating, wait) = claimed(&offers);
         creating.made("new-match", 0);
         tokio::time::timeout(Duration::from_secs(1), wait)

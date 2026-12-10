@@ -208,9 +208,6 @@ func Need(c *queue.Candidate) (string, string, string) {
 		return "plan", queue.PlanFloor(c), why
 	}
 	tier, why := config.MinTier[difficulty], ""
-	if c.Kind == "build" && c.Part && queue.PlanMeets(c) && rank(tier) > rank(config.PartFloor) {
-		tier, why = config.PartFloor, "a fullsend part, built from its plan"
-	}
 	if c.Kind == "revise" {
 		// A revision that answers a final audit is the auditor's own fix (#2748, section 4): it goes at the
 		// audit's tier, but handed off at the item's.
@@ -396,8 +393,12 @@ func Explain(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object, issues []
 		}
 		if row.Starts == nil {
 			row.Waiting = halted
+			record := s.Obj("items").Obj(strconv.Itoa(c.Number))
 			if held := holds[c.Number]; held != nil {
 				row.Waiting = "⏸️ " + plan.HoldLine(ctx, held)
+			} else if c.Kind == "build" && !c.Forced && queue.FileWaiting(record, ctx.Now()) {
+				// Work ahead of it edits the same files, so it is not built yet (#6085, `plan.WaitBehind`).
+				row.Waiting = "⏸️ " + plan.BehindLine(ctx, queue.FileWaitOf(record))
 			} else if halted == "" {
 				row.Waiting = WaitsFor(ctx, s, c, step, tier, after, now)
 			}

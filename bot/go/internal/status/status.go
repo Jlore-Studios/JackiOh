@@ -32,7 +32,7 @@ var Doing = map[string]string{"plan": "planning", "build": "building", "revise":
 // LiveDoing is what a run is doing to an item, by its kind of run (`config.LiveRuns`).
 var LiveDoing = map[string]string{"planning": "planning", "splitting": "splitting", "building": "building",
 	"revising": "revising", "fixing-ci": "fixing CI on", "resolving": "resolving the conflicts of",
-	"reviewing": "reviewing", "reconciling": "reconciling"}
+	"reviewing": "reviewing"}
 
 // DoingOf is what the run holding an item does to it: its live run's verb, else its kind's, else
 // "working on".
@@ -547,6 +547,34 @@ func Report(ctx *hctx.Context) string {
 		lines = append(lines, fmt.Sprintf("- Waiting their turn (`%s`): %s.", config.LabelWaitingTurn,
 			strings.Join(turns, "; ")))
 	}
+	var behind []string // planned, not built yet: work ahead of them edits the same files (#6085)
+	for _, number := range queue.FileWaits(state) {
+		record := state.Obj("items").Obj(strconv.Itoa(number))
+		if !queue.FileWaiting(record, ctx.Now()) {
+			continue // its wait has run out: the next plan builds it
+		}
+		behind = append(behind, fmt.Sprintf("#%d %s", number, plan.BehindWhat(ctx, queue.FileWaitOf(record))))
+	}
+	if len(behind) > 0 {
+		lines = append(lines, fmt.Sprintf("- %d %s behind a pull request that edits the same files (not built "+
+			"yet, holding no lane): %s.", len(behind),
+			map[bool]string{true: "item waits", false: "items wait"}[len(behind) == 1], strings.Join(behind, "; ")))
+	}
+	var mainRed []string // held because `main` is red on the jobs they are red on (#6048)
+	for _, number := range queue.MainRedHolds(state) {
+		held := queue.MainRedOf(state.Obj("items").Obj(strconv.Itoa(number)))
+		line := fmt.Sprintf("#%d on `%s`", number, strings.Join(pyjson.Strings(held.Get("jobs")), "`, `"))
+		if held.Truthy("main_run_url") {
+			line += fmt.Sprintf(" ([run on `%s`](%s))", cfg.DefaultBranch, py.Str(held.Get("main_run_url")))
+		}
+		mainRed = append(mainRed, line)
+	}
+	if len(mainRed) > 0 {
+		lines = append(lines, fmt.Sprintf("- **`%s` is red: %d %s** (`%s`; no CI fix and no "+
+			"model run until those jobs go green on `%s`): %s.", cfg.DefaultBranch, len(mainRed),
+			map[bool]string{true: "pull request waits", false: "pull requests wait"}[len(mainRed) == 1], config.LabelMainRed, cfg.DefaultBranch,
+			strings.Join(mainRed, "; ")))
+	}
 	var owners []string // held for their owners (#2748), as the planner or the sweep last found them
 	for _, issue := range labelled(config.LabelWaiting, nil) {
 		line := "#" + py.Str(issue.Get("number"))
@@ -579,10 +607,12 @@ func Report(ctx *hctx.Context) string {
 	if cfg.SuggestionsIdleMinutes > 0 {
 		stood = fmt.Sprintf("for %d minutes", cfg.SuggestionsIdleMinutes)
 	}
-	lines = append(lines, fmt.Sprintf("- Suggestions open: %d of %d"+
+	lines = append(lines, fmt.Sprintf("- Suggestions awaiting a verdict: %d (surveys pause at %d)"+
 		"%s; a survey once %d or more lanes are spare (the excess compute: free on a subscription "+
-		"that may start a build or a plan, with nothing queued it can start), still spare %s",
-		len(suggestions), cfg.SuggestionsMaxOpen, asked, cfg.SuggestionsSpareLanes, stood)+idleText+"; "+
+		"that may start a build or a plan, with nothing queued it can start), still spare %s, of as many "+
+		"suggestions as its window's excess holds, up to %d",
+		len(suggestions), cfg.SuggestionsMaxOpen, asked, cfg.SuggestionsSpareLanes, stood,
+		cfg.SuggestionsPerSurvey)+idleText+"; "+
 		fmt.Sprintf("%d that came to nothing are never offered again.", len(declined.Entries(state))))
 	last := state.Obj("last_run")
 	if last.Truthy("url") {

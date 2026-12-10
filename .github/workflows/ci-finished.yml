@@ -1,0 +1,77 @@
+# The one workflow a finished CI run starts for the bots' ears and CI's budget (#6083), as comments.yml
+# is for a comment (#6031) and issues.yml for an issue's event. Every CI run that ended started a run
+# of each workflow that listens for one, and three of them wake for few: bot-commands and
+# squishy-commands only for a red run on their own branches or the merge queue's, ci-duration only
+# for the merge queue's builds. In the week of 2026-12-01 to 12-07 a finished CI run started 578 runs
+# of bot-commands, of which 516 skipped every job, and 579 of squishy-commands, of which 550 did.
+#
+# Each job calls one of the three as a reusable workflow (`workflow_call`) and carries that workflow's
+# own filter for a finished run, so a CI run none of them answers is one run here whose three jobs are
+# all skipped, which takes no runner. A called workflow keeps the caller's event, payload and actor
+# (#6031's proof, run 48140090143, with a `push`: `workflow_run` starts a workflow only from the
+# default branch, so it cannot be tried from a branch), and `workflow_run` still runs this file and
+# what it calls from the default branch, never the build's code.
+#
+# The others that listen for a finished CI run stay as they are, by the same week's count:
+# patches-ship.yml (578 runs, none skipped: its watch reads every one), and promote-staging.yml (102,
+# 30 skipped) and promote-production.yml (108, 36 skipped), whose own `branches:` filters keep them
+# quiet. bot-broke.yml listens for bot-night's runs, not CI's.
+#
+# The filters here are copies, which `bot selftest` holds to the called jobs' own
+# (bot/go/tests/workflows_test.go, TestWorkflows_CIFinishedCalls*), and each job grants what the jobs
+# of its workflow ask for, and no more.
+name: ci finished
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  # The night bot's ears (bot-commands.yml): a red CI run on one of its branches, or of the merge
+  # queue's build.
+  bot-commands:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false'
+      && (contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
+      && (startsWith(github.event.workflow_run.head_branch, 'bot/')
+        || startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/')))
+    name: bot-commands
+    uses: ./.github/workflows/bot-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # Squishy's ears (squishy-commands.yml): a red CI run on one of its branches, or of the merge queue's.
+  squishy-commands:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false'
+      && (contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
+      && (startsWith(github.event.workflow_run.head_branch, 'squishy/')
+        || startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/')))
+    name: squishy-commands
+    uses: ./.github/workflows/squishy-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # CI's budget (ci-duration.yml): the merge queue's builds only.
+  ci-duration:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event.workflow_run.event == 'merge_group')
+    name: ci-duration
+    uses: ./.github/workflows/ci-duration.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write

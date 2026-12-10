@@ -101,6 +101,39 @@ mod tests {
             .count()
     }
 
+    #[test]
+    fn r3536001_another_units_switch_to_attack_position_evolves_nothing() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut library = vec![json!(VANILLA)];
+            library.extend((0..5).map(|_| json!(SWARM)));
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [VANILLA],
+                    "field": [
+                        { "def": ID, "radiant": radiant, "position": "DEF" },
+                        { "def": VANILLA, "position": "DEF" },
+                    ],
+                    "library": library,
+                },
+                "p2": { "field": [{ "def": VANILLA, "position": "DEF" }], "library": crate::filler(4) },
+            }));
+            let watcher = s.unit_at(P1, 1);
+            let own = s.unit_at(P1, 2);
+            s.switch_position(&own);
+            let enemy = s.unit_at(P2, 1);
+            s.end_turn();
+            s.switch_position(&enemy);
+            for risen in [&own, &enemy] {
+                assert_eq!(s.card(risen).position, Some(Position::Atk), "radiant {radiant}: the premise");
+            }
+            assert_ne!(s.card(&watcher).evolved, Some(true), "radiant {radiant}");
+            assert_eq!(evolved_events(&s), 0, "radiant {radiant}");
+            assert_eq!(recruited(&s), 0, "radiant {radiant}");
+            assert_eq!(library_swarm(&s), 5, "radiant {radiant}");
+        }
+    }
+
     mod base {
         use super::*;
 

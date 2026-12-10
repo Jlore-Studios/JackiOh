@@ -1,9 +1,9 @@
 // e2e/scripts/shard-specs.mjs: pull request e2e smoke spec selection (#5099).
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -11,9 +11,10 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const E2E = join(HERE, "../../../../e2e");
 const SCRIPT = join(E2E, "scripts/shard-specs.mjs");
+const ROOT = join(E2E, "..");
 
 interface ReachedInfo {
-  how: "names" | "deals" | "edited";
+  how: "names" | "deals" | "edited" | "mapped";
   cards: string[];
   decks?: string[];
 }
@@ -36,15 +37,76 @@ interface World {
 
 interface Script {
   SMOKE: string[];
+  newSpecs: (added: string[], dir: string, suffix: string) => string[];
   SMOKE_EXTRA_BUDGET_S: number;
   specWeight: (spec: string) => number;
   shardSpecs: (specs: string[], k: number, count: number, weight?: (spec: string) => number) => string[];
   smokeSpecs: (specs: string[]) => string[];
-  smokeSelection: (every: string[], ids: string[], edited: string[], count: number, world: World, fixtures?: string[]) => Selection;
+  smokeSelection: (
+    every: string[],
+    ids: string[],
+    edited: string[],
+    count: number,
+    world: World,
+    fixtures?: string[],
+    mapped?: Map<string, string[]>,
+  ) => Selection;
   fixtureSpecs: (fixtures: string[], specs: string[], world: World) => Map<string, string[]>;
+  COMPONENT_CHANGED_BUDGET_S: number;
+  componentWeight: (spec: string) => number;
+  mappedSpecs: (map: Record<string, string[]>, paths: string[]) => Map<string, string[]>;
+  readSpecMap: (root: string) => SpecMap;
+  componentSelection: (
+    every: string[],
+    paths: string[],
+    mapped: Map<string, string[]>,
+  ) => { specs: string[]; edited: string[]; left: string[]; load: number; budget: number };
   reachedSpecs: (ids: string[], specs: string[], world: World) => Map<string, ReachedInfo>;
   readWorld: (root: string, ids: string[]) => World;
 }
+
+interface SpecMap {
+  e2e: Record<string, string[]>;
+  component: Record<string, string[]>;
+}
+
+/** The paths a spec's imports name, as SPEC_MAP must list at least: an apps/web/src file's folder, an e2e/support file itself, that file's own imports followed. */
+function importedPaths(file: string, seen = new Set<string>()): Set<string> {
+  const out = new Set<string>();
+  for (const [, spec] of readFileSync(file, "utf8").matchAll(/(?:from|import)\s*(?:\(\s*)?["']([^"']+)["']/g)) {
+    if (spec === undefined || !spec.startsWith(".")) continue;
+    const base = resolve(dirname(file), spec);
+    const target = [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")].find((c) => existsSync(c) && statSync(c).isFile());
+    if (target === undefined) continue;
+    const path = relative(ROOT, target).split("\\").join("/");
+    if (path.startsWith("apps/web/src/")) out.add(`${dirname(path)}/`);
+    else if (path.startsWith("e2e/support/")) {
+      out.add(path);
+      if (!seen.has(path)) {
+        seen.add(path);
+        for (const more of importedPaths(target, seen)) out.add(more);
+      }
+    }
+  }
+  return out;
+}
+
+// #6013 replays: what #5624 (the sfx chunk, the pack opening's stamp) and #4158 (the sound tables) changed.
+const P5624 = [
+  "apps/web/src/audio/sfx.test.ts",
+  "apps/web/src/audio/sfx.ts",
+  "apps/web/src/audio/types.ts",
+  "apps/web/src/i18n/zh-CN.json",
+  "apps/web/src/packs/PackOpening.test.tsx",
+  "apps/web/src/packs/PackOpening.tsx",
+  "apps/web/src/packs/packs.css",
+  "apps/web/src/packs/packs.ts",
+  "apps/web/src/routes/shop.test.tsx",
+  "e2e/cypress/component/audio-recipes.cy.tsx",
+  "e2e/cypress/component/pack-opening.cy.tsx",
+  "spec/pending/5571.md",
+  "spec/rulings/R5571000.md",
+];
 
 describe("e2e-smoke-selection", () => {
   let script: Script;
@@ -74,6 +136,180 @@ describe("e2e-smoke-selection", () => {
   function select(ids: string[], edited: string[] = [], count = 4, fixtures: string[] = []): Selection {
     return script.smokeSelection(every, ids, edited, count, script.readWorld(E2E, ids), fixtures);
   }
+
+  it("#6013 the spec map holds every e2e and component spec once, and nothing else", () => {
+    const raw = readFileSync(join(E2E, "scripts/spec-map.json"), "utf8");
+    const map = script.readSpecMap(E2E);
+    expect(Object.keys(map).sort()).toEqual(["component", "e2e"]);
+    const component = readdirSync(join(E2E, "cypress/component")).filter((name) => name.endsWith(".cy.tsx"));
+    expect(Object.keys(map.e2e).sort(), "add the new e2e spec to e2e/scripts/spec-map.json").toEqual([...every].sort());
+    expect(Object.keys(map.component).sort(), "add the new component spec to e2e/scripts/spec-map.json").toEqual([...component].sort());
+    for (const spec of [...every, ...component]) {
+      expect(raw.split(`"${spec}"`).length - 1, `${spec} appears once`).toBe(1);
+    }
+  });
+
+  it("#6013 every path the map lists exists, a folder ending in / and a file not", () => {
+    const map = script.readSpecMap(E2E);
+    for (const [spec, entries] of [...Object.entries(map.e2e), ...Object.entries(map.component)]) {
+      for (const entry of entries) {
+        expect(existsSync(join(ROOT, entry)), `${spec}: ${entry}`).toBe(true);
+        expect(statSync(join(ROOT, entry)).isDirectory(), `${spec}: ${entry}`).toBe(entry.endsWith("/"));
+      }
+    }
+  });
+
+  it("#6013 each spec's list holds the folders and support files its imports name", () => {
+    const map = script.readSpecMap(E2E);
+    for (const [kind, dir] of [["e2e", "cypress/e2e"], ["component", "cypress/component"]] as const) {
+      for (const [spec, entries] of Object.entries(map[kind])) {
+        const missing = [...importedPaths(join(E2E, dir, spec))].filter((path) => !entries.includes(path));
+        expect(missing, `add these to ${spec}'s list in e2e/scripts/spec-map.json`).toEqual([]);
+      }
+    }
+  });
+
+  it("#6013 a folder covers the files directly in it, not its subfolders; a file covers itself", () => {
+    const map = { "a.cy.ts": ["apps/web/src/cards/"], "b.cy.ts": ["e2e/support/play.ts"], "c.cy.ts": ["apps/web/src/packs/"] };
+    expect([...script.mappedSpecs(map, ["apps/web/src/cards/CardFace.tsx"]).keys()]).toEqual(["a.cy.ts"]);
+    expect([...script.mappedSpecs(map, ["apps/web/src/cards/art/manifest.ts"]).keys()]).toEqual([]);
+    expect([...script.mappedSpecs(map, ["e2e/support/play.ts", "e2e/support/hotseat.ts"]).entries()]).toEqual([["b.cy.ts", ["e2e/support/play.ts"]]]);
+    expect([...script.mappedSpecs(map, ["crates/engine/src/reduce.rs"]).keys()]).toEqual([]);
+  });
+
+  it("#6013 replaying #5624 plays 45-economy-loop in the smoke run, mapped after edited and before names", () => {
+    const mapped = script.mappedSpecs(script.readSpecMap(E2E).e2e, P5624);
+    expect(mapped.get("45-economy-loop.cy.ts")).toEqual(["apps/web/src/packs/"]);
+    const res = script.smokeSelection(every, [], [], 4, script.readWorld(E2E, []), [], mapped);
+    expect(res.added).toContain("45-economy-loop.cy.ts");
+    expect(res.reached.get("45-economy-loop.cy.ts")?.how).toBe("mapped");
+    expect(script.smokeSelection(every, [], [], 4, script.readWorld(E2E, [])).added).toEqual([]);
+
+    const ranked = script.smokeSelection(every, ["core-025"], ["27-account-tutorial-and-email-link.cy.ts"], 4, script.readWorld(E2E, ["core-025"]), [], mapped);
+    const rank = { edited: 0, mapped: 1, names: 2, deals: 3 } as const;
+    const order = ranked.added.map((spec) => rank[ranked.reached.get(spec)?.how ?? "deals"]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(ranked.reached.get("27-account-tutorial-and-email-link.cy.ts")?.how).toBe("edited");
+  });
+
+  it("#6013 replaying #5624 plays pack-opening and audio-recipes among the component specs, within the budget", () => {
+    const component = readdirSync(join(E2E, "cypress/component")).filter((name) => name.endsWith(".cy.tsx"));
+    const res = script.componentSelection(component, P5624, script.mappedSpecs(script.readSpecMap(E2E).component, P5624));
+    expect(res.edited.sort()).toEqual(["audio-recipes.cy.tsx", "pack-opening.cy.tsx"]);
+    expect(res.specs.slice(0, 2)).toEqual(res.edited.sort((a, b) => script.componentWeight(a) - script.componentWeight(b) || (a < b ? -1 : 1)));
+    expect(res.load).toBeLessThanOrEqual(script.COMPONENT_CHANGED_BUDGET_S);
+    expect(res.load).toBe(res.specs.reduce((sum, spec) => sum + script.componentWeight(spec), 0));
+    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(script.componentSelection(component, ["crates/engine/src/reduce.rs"], new Map()).specs).toEqual([]);
+  });
+
+  it("#6013 CLI --component-changed prints the selection from JACKIOH_CHANGED_PATHS, and nothing without it", () => {
+    const run = (env: Record<string, string>) =>
+      spawnSync(process.execPath, [SCRIPT, "--component-changed"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_CHANGED_PATHS: "", JACKIOH_SMOKE_DIFF: "", ...env },
+        encoding: "utf8",
+      });
+    const res = run({ JACKIOH_CHANGED_PATHS: P5624.join("\n") });
+    expect(res.status, res.stderr).toBe(0);
+    const printed = res.stdout.split(",");
+    expect(printed).toContain("cypress/component/pack-opening.cy.tsx");
+    expect(printed).toContain("cypress/component/audio-recipes.cy.tsx");
+    expect(run({}).stdout).toBe("");
+  });
+
+  const ADDED = [
+    "e2e/cypress/e2e/99-b.cy.ts",
+    "e2e/cypress/e2e/98-a.cy.ts",
+    "e2e/cypress/e2e/sub/x.cy.ts",
+    "e2e/cypress/e2e/notes.md",
+    "e2e/cypress/component/new-panel.cy.tsx",
+    "e2e/cypress/component/helper.tsx",
+    "apps/web/src/a.cy.ts",
+  ];
+
+  it("#6014 the specs a pull request adds are the spec files directly in the two spec folders, by name", () => {
+    expect(script.newSpecs(ADDED, "cypress/e2e", ".cy.ts")).toEqual(["98-a.cy.ts", "99-b.cy.ts"]);
+    expect(script.newSpecs(ADDED, "cypress/component", ".cy.tsx")).toEqual(["new-panel.cy.tsx"]);
+    expect(script.newSpecs(["apps/web/src/game/board.ts"], "cypress/e2e", ".cy.ts")).toEqual([]);
+  });
+
+  it("#6014 CLI --new and --component-new print the added specs from JACKIOH_ADDED_PATHS, and nothing for none", () => {
+    const run = (mode: string, added: string, ...more: string[]) =>
+      spawnSync(process.execPath, [SCRIPT, mode, ...more], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_SMOKE_DIFF: "", JACKIOH_ADDED_PATHS: added },
+        encoding: "utf8",
+      });
+    const e2e = run("--new", ADDED.join("\n"));
+    expect(e2e.status, e2e.stderr).toBe(0);
+    expect(e2e.stdout).toBe("cypress/e2e/98-a.cy.ts,cypress/e2e/99-b.cy.ts");
+    expect(run("--component-new", ADDED.join("\n")).stdout).toBe("cypress/component/new-panel.cy.tsx");
+    // A changed path that is not added is not new: JACKIOH_CHANGED_PATHS is not read.
+    const none = spawnSync(process.execPath, [SCRIPT, "--new"], {
+      cwd: E2E,
+      env: { ...process.env, JACKIOH_SMOKE_DIFF: "", JACKIOH_ADDED_PATHS: "", JACKIOH_CHANGED_PATHS: ADDED.join("\n") },
+      encoding: "utf8",
+    });
+    expect([none.status, none.stdout]).toEqual([0, ""]);
+    // No shard and count: every run plays all of them.
+    expect(run("--new", "", "1", "3").status).toBe(2);
+  });
+
+  it("#6344 an unread pull request diff fails --component-changed, --new and --component-new, and --smoke reads it as no mapped specs", () => {
+    const empty = mkdtempSync(join(tmpdir(), "jackioh-no-git-"));
+    try {
+      const { JACKIOH_CHANGED_PATHS: _paths, JACKIOH_ADDED_PATHS: _added, ...rest } = process.env;
+      const run = (args: string[], env: Record<string, string>) =>
+        spawnSync(process.execPath, [SCRIPT, ...args], { cwd: E2E, env: { ...rest, JACKIOH_SMOKE_DIFF: "1", ...env }, encoding: "utf8" });
+      const unreadable = { GIT_DIR: empty };
+      const changed = run(["--component-changed"], unreadable);
+      expect([changed.status, changed.stdout]).toEqual([1, ""]);
+      expect(changed.stderr).toContain("could not read which paths the pull request changes");
+      for (const mode of ["--new", "--component-new"]) {
+        const res = run([mode], unreadable);
+        expect([mode, res.status, res.stdout]).toEqual([mode, 1, ""]);
+        expect(res.stderr).toContain("could not read which specs the pull request adds");
+      }
+      const smoke = run(["--smoke", "1", "4"], { ...unreadable, JACKIOH_BIN: join(tmpdir(), "nonexistent-jackioh-bin") });
+      expect(smoke.status, smoke.stderr).toBe(0);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
+  it("#6344 a push, whose HEAD has one parent, still selects nothing and exits 0 with --component-changed", () => {
+    const repo = mkdtempSync(join(tmpdir(), "jackioh-push-"));
+    try {
+      const git = (...args: string[]) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
+      expect(git("init", "-q").status).toBe(0);
+      expect(git("commit", "-q", "--allow-empty", "-m", "one").status).toBe(0);
+      const { JACKIOH_CHANGED_PATHS: _paths, ...rest } = process.env;
+      const res = spawnSync(process.execPath, [SCRIPT, "--component-changed"], {
+        cwd: E2E,
+        env: { ...rest, JACKIOH_SMOKE_DIFF: "1", GIT_DIR: join(repo, ".git") },
+        encoding: "utf8",
+      });
+      expect([res.status, res.stdout]).toEqual([0, ""]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("#6013 CLI --smoke adds the mapped spec on exactly one shard with JACKIOH_CHANGED_PATHS", () => {
+    const missingBin = join(tmpdir(), "nonexistent-jackioh-bin");
+    const all = [1, 2, 3, 4].flatMap((k) => {
+      const res = spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_BIN: missingBin, JACKIOH_CHANGED_PATHS: "apps/web/src/packs/packs.ts" },
+        encoding: "utf8",
+      });
+      expect(res.status, res.stderr).toBe(0);
+      return res.stdout.trim().split(",");
+    });
+    const smokeFiles = script.smokeSpecs(every).map((s) => `cypress/e2e/${s}`);
+    expect(all.sort()).toEqual([...smokeFiles, "cypress/e2e/45-economy-loop.cy.ts"].sort());
+  });
 
   it("#5099 with core-077 changed, selection includes 29 and 03 alongside SMOKE specs", () => {
     const res = select(["core-077"]);

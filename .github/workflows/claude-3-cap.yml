@@ -48,6 +48,8 @@ env:
 
 jobs:
   end:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: end claude-3's cap
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -135,6 +137,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           CONFLICT: ${{ steps.revert.outputs.conflict }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -152,4 +156,10 @@ jobs:
             "$why ([the run]($RUN_URL))" \
             "" \
             "To end it by hand: set claude-3's \`limits\` back to \`{ \"mode\": \"none\" }\` in \`.harness/providers.json\` and undo the rest of that commit (bot/README.md, docs/repository-secrets.md, the harness tests), and delete \`$SELF\` in the same pull request, which stops this workflow. Until then it tries again every hour.")
-          gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body" --label human --label priority:high
+          url=$(gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body" --label human --label priority:high)
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"

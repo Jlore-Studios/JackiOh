@@ -596,4 +596,41 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
         assert_eq!(top.id, unit.id);
         assert_ne!(top.giga, Some(true));
     }
+
+    fn announced_and_summoned(seed: &str, giga: bool) -> (Value, Value) {
+        let (mut state, _unit) = drawing_with(seed, &[], false);
+        put_at(&mut state, &log_card().id, slot(P1, Row::Backrow, 1));
+        if giga {
+            hold_lasting_giga(&mut state);
+        }
+        let mut bench = Bench::new(&state);
+        assert_eq!(
+            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
+            DrawOutcome::Cast
+        );
+        let one = |kind| {
+            let mut found = events_json(&bench.events, kind);
+            assert_eq!(found.len(), 1, "{kind:?}");
+            found.remove(0)
+        };
+        (one(GameEventType::CardAnnounced), one(GameEventType::Summoned))
+    }
+
+    #[test]
+    fn r5966000_a_cast_giga_is_announced_in_the_zone_it_lands_in() {
+        let (announced, summoned) = announced_and_summoned("announce-giga", true);
+        assert_eq!(summoned["row"], json!("units"));
+        assert_eq!(summoned["lane"], json!(2));
+        assert_eq!(announced["row"], summoned["row"]);
+        assert_eq!(announced["lane"], summoned["lane"]);
+    }
+
+    #[test]
+    fn r5966000_a_cast_unit_without_giga_is_announced_in_the_first_free_lane() {
+        let (announced, summoned) = announced_and_summoned("announce-plain", false);
+        assert_eq!(announced["row"], json!("units"));
+        assert_eq!(announced["lane"], json!(1));
+        assert_eq!(announced["row"], summoned["row"]);
+        assert_eq!(announced["lane"], summoned["lane"]);
+    }
 }

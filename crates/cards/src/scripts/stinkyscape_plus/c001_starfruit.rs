@@ -120,6 +120,61 @@ mod tests {
         s.expect_stats(&third, json!({ "health": 4 }));
     }
 
+    /// p1's three Vanillas face p2's three armoured Units, lane for lane.
+    fn both_sides(radiant: bool) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [VANILLA, VANILLA, VANILLA],
+                "health": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED] },
+        }))
+    }
+
+    #[test]
+    fn r3566000_its_targets_are_the_units_of_both_sides_and_never_a_hero() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let s = both_sides(radiant);
+            let targets = s.play_targets(ID);
+            let mut offered = pick::instance_ids(&targets);
+            offered.sort();
+            offered.dedup();
+            let mut want: Vec<String> = [P1, P2]
+                .into_iter()
+                .flat_map(|player| (1..=3).map(move |lane| (player, lane)))
+                .map(|(player, lane)| s.unit_at(player, lane).id)
+                .collect();
+            want.sort();
+            assert_eq!(offered, want, "radiant {radiant}: every Unit of either side");
+            assert!(
+                !targets.iter().any(|selection| matches!(selection, Selection::Hero { .. })),
+                "radiant {radiant}: no hero is offered"
+            );
+        }
+    }
+
+    #[test]
+    fn r2198003_on_an_own_unit_the_cleave_stays_on_its_controllers_side() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides(radiant);
+            let damage = if radiant { 2 } else { 1 };
+            let own: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P1, lane)).collect();
+            let enemy: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
+
+            s.play(ID, json!({ "targets": pick::instance(&own[1]) }));
+
+            for hit in &own {
+                s.expect_stats(hit, json!({ "health": 4 - damage }));
+            }
+            for spared in &enemy {
+                s.expect_stats(spared, json!({ "health": 4 }));
+            }
+        }
+    }
+
     /// R399: Echo copies the last Spell played, here a Starfruit with its keywords; p1 plays it at lane 1,
     /// then Echo at lane 4 of p2's four armoured Units.
     fn echoed(radiant: bool) -> Scenario {

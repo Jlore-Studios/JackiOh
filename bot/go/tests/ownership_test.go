@@ -534,11 +534,11 @@ func TestOwnership_TheHandoffCommandIsReadAndListed(t *testing.T) {
 func TestOwnership_ARevisionAnsweringAnAuditIsItsAuditorsAndAHandoffIsAtTheItemsTier(t *testing.T) {
 	pool := testsupport.MakeConfig().Pool
 	claude1, claude3, muse := pool.Get("claude-1"), pool.Get("claude-3"), pool.Get("muse")
-	seat, note := plan.BuilderSeat(pool, []*providers.Provider{muse, claude3, claude1}, "medium", false,
+	seat, note := plan.BuilderSeat(pool, []*providers.Provider{muse, claude3, claude1}, "medium",
 		"claude-1", "strong", nil)
 	assertEqual(t, lanesSeatID(t, seat), []any{"claude-1", "strong"})
 	assertIn(t, "its owner `claude-1` keeps it: one lane, one owner", note)
-	seat, _ = plan.BuilderSeat(pool, []*providers.Provider{muse, claude3}, "medium", false, "muse", "strong", nil)
+	seat, _ = plan.BuilderSeat(pool, []*providers.Provider{muse, claude3}, "medium", "muse", "strong", nil)
 	assertEqual(t, lanesSeatID(t, seat), []any{"claude-3", "medium"})
 }
 

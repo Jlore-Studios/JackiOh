@@ -717,6 +717,26 @@ mod tests {
         }
     }
 
+    /// "All enemies": its own side, itself and its hero included, takes no Toxic.
+    #[test]
+    fn end_of_turn_gives_no_toxic_to_its_own_side_or_hero() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s121-toxic-own",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, TOUGH] }),
+                json!({ "field": ["stand-in (1) 10/10 R20/20"], "library": filler(4) }),
+            );
+            let ally = s.unit_at(P1, 2).id;
+            let enemy = s.unit_at(P2, 1).id;
+            s.end_turn();
+            assert!(toxic_on(s.card(&enemy)) > 0, "radiant {radiant}: the enemy took it");
+            assert_eq!(toxic_on(s.card(ID)), 0, "radiant {radiant}: not itself");
+            assert_eq!(toxic_on(s.card(&ally)), 0, "radiant {radiant}: not its ally");
+            assert_eq!(hero_toxic_of(s.state(), P1), 0, "radiant {radiant}: not its hero");
+        }
+    }
+
     #[test]
     fn r5117000_a_spell_running_its_cry_crushes_no_unit_immune_to_spells_and_lands_no_leg_there() {
         const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";

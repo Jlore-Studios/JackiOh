@@ -122,6 +122,47 @@ mod tests {
     }
 
     #[test]
+    fn r3570006_a_unit_pick_lands_in_p1_s_lane_2_and_any_other_in_p1_s_backrow() {
+        crate::register_all();
+        // The Golem holds p1's lane 1, so R64's leftmost open zone on its side is lane 2 for a Unit and
+        // backrow lane 1 for the rest; a GIGA Field Spell's leftmost fit is backrow lane 2, lane 1's Unit
+        // zone being the Golem's (R3546000).
+        let (mut units, mut others) = (0, 0);
+        for radiant in [false, true] {
+            for n in 0..16 {
+                let mut s = crate::scenario(json!({
+                    "seed": format!("{SEED}-zone-{n}"),
+                    "p1": {
+                        "hand": [FILLER],
+                        "field": [{ "def": ID, "radiant": radiant }],
+                        "library": crate::filler(4),
+                    },
+                    "p2": { "hand": [FILLER], "field": [WALL], "library": crate::filler(4) },
+                }));
+                swing(&mut s);
+                let made = summoned(&s);
+                assert_eq!(made.len(), 1, "radiant {radiant}, seed {n}: one summon per attack");
+                let def = crate::card_def(&made[0].def_id);
+                let (row, lane) = if def.type_ == CardType::Unit {
+                    units += 1;
+                    (Row::Units, 2)
+                } else {
+                    others += 1;
+                    let giga = jackioh_engine::giga::is_giga(&made[0]);
+                    (Row::Backrow, if giga { 2 } else { 1 })
+                };
+                let want = Zone::Field {
+                    player: P1,
+                    row,
+                    lane,
+                };
+                assert_eq!(made[0].zone, want, "radiant {radiant}: {}", def.id);
+            }
+        }
+        assert!(units > 0 && others > 0, "{units} Units and {others} other picks");
+    }
+
+    #[test]
     fn r3570006_a_golem_killed_attacking_summons_nothing() {
         let mut s = board(false, KILLER);
         swing(&mut s);

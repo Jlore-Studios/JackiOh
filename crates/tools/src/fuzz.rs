@@ -129,17 +129,12 @@
 //! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, through the Duos
 //! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
 //! `reproduce:` line names `--duos --cards …`.
-//! # The daily top-up (#3113)
 //!
-//! The daily 1v1 run plays a fixed `FUZZ_SEEDS` (super.yml's, read by `workflow_seeds`). The tests'
-//! `fuzz_daily_top_up` keeps each pool card's deck slots over the day at `DAILY_DEALS_PER_CARD`
-//! (`daily_seeds(pool)`): its daily test plays the seeds past super.yml's `FUZZ_SEEDS`
-//! (`extra_daily_seeds`, none while those are enough) in both waves, up to `DAILY_TOP_UP_MAX`. Past that
-//! super.yml's own `FUZZ_SEEDS` must grow, which a person edits;
-//! `the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds` fails every pull request that
-//! outgrows it (#5265), before any game is played, and the daily test fails with the same message. Each
-//! wave's summary reports the fewest and most games any pool card was dealt in (`Coverage::deals_line`), so
-//! the daily log shows what each card got.
+//! # The daily run's size (#3113, R6079000)
+//!
+//! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
+//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds; time is the one limit
+//! (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
 //!
 //! # Pool coverage (#2426)
 //!
@@ -224,6 +219,14 @@ pub struct Args {
     /// instead of text (#1254): its failures, each measure's heaviest actions and the growth bounds.
     #[arg(long, conflicts_with_all = ["regress"])]
     pub json: bool,
+    /// Print shard k of K ("k/K") of the daily run's seeds as `name=value` lines and play nothing
+    /// (R6079000); fails when it would pass `--minutes`.
+    #[arg(long, value_name = "k/K", requires = "minutes",
+          conflicts_with_all = ["from", "seeds", "handicap", "duos", "cards", "regress", "json"])]
+    pub daily: Option<String>,
+    /// The `--daily` shard's job's time limit, in minutes.
+    #[arg(long, requires = "daily")]
+    pub minutes: Option<u32>,
 }
 
 /// Runs the gate, or with `--handicap` the handicapped wave, `--duos` the Duos wave or `--regress` the
@@ -232,6 +235,12 @@ pub struct Args {
 pub fn run(args: Args) -> anyhow::Result<()> {
     if args.regress {
         return run_regress();
+    }
+    if let (Some(shard), Some(minutes)) = (&args.daily, args.minutes) {
+        let (shard, shards) = daily_shard(shard)?;
+        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes).map_err(anyhow::Error::msg)?;
+        print!("{}", plan.lines());
+        return Ok(());
     }
     let from = first_seed(args.from);
     if args.duos {
@@ -463,6 +472,111 @@ pub fn first_seed(raw: Option<u32>) -> u32 {
         Some(parsed) if parsed >= 1 => parsed,
         _ => 1,
     }
+}
+
+// The daily run's size (#3113, R6079000)
+
+/// The fewest seeds the daily 1v1 run plays: its size at 633 cards.
+pub const DAILY_FUZZ_SEEDS_FLOOR: u32 = 10_000;
+
+/// Each pool card's deck slots over the daily run: 790 at 633 cards, rounded down.
+pub const DAILY_DEALS_PER_CARD: u64 = 780;
+
+/// The daily Duos wave's seeds (§13, #936 B25), ten times `fuzz --duos`'s 200.
+pub const DAILY_DUOS_SEEDS: u32 = 2_000;
+
+/// One seed's plain and handicapped games on a four-core runner, in ms: the slowest quarter of 5,000
+/// seeds in runs 47846944190 and 48093893129. An estimate; no game is held to it.
+pub const DAILY_PAIR_MS_A_SEED: u64 = 760;
+
+/// One Duos seed there, the same way.
+pub const DAILY_DUOS_MS_A_SEED: u64 = 930;
+
+/// A shard's job's time before its first seed.
+pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
+
+/// The seeds that deal each of `pool` cards `DAILY_DEALS_PER_CARD` slots, at least the floor.
+pub fn daily_seeds(pool: usize) -> u32 {
+    let slots_a_seed = 2 * u64::try_from(DECK_SIZE).unwrap_or(1);
+    let pool = u64::try_from(pool).unwrap_or(u64::MAX);
+    let needed = DAILY_DEALS_PER_CARD.saturating_mul(pool).div_ceil(slots_a_seed);
+    u32::try_from(needed)
+        .unwrap_or(u32::MAX)
+        .max(DAILY_FUZZ_SEEDS_FLOOR)
+}
+
+/// One shard of the daily run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DailyPlan {
+    pub from: u32,
+    pub seeds: u32,
+    pub duos_from: u32,
+    pub duos_seeds: u32,
+}
+
+impl DailyPlan {
+    /// The plan as super.yml reads it.
+    pub fn lines(&self) -> String {
+        format!(
+            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\n",
+            self.from, self.seeds, self.duos_from, self.duos_seeds
+        )
+    }
+}
+
+/// One of `shards` shards' minutes, by the estimates above.
+fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
+    let ms = u64::from(seeds.div_ceil(shards)) * DAILY_PAIR_MS_A_SEED
+        + u64::from(DAILY_DUOS_SEEDS.div_ceil(shards)) * DAILY_DUOS_MS_A_SEED
+        + DAILY_SHARD_SETUP_MS;
+    ms.div_ceil(MS_PER_MINUTE)
+}
+
+/// A minute in milliseconds.
+const MS_PER_MINUTE: u64 = 60_000;
+
+/// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000), each the same count
+/// rounded up. Err, asking for shards, when one would pass `minutes`: the size is not for trimming.
+pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<DailyPlan, String> {
+    if shards == 0 || shard == 0 || shard > shards {
+        return Err(format!(
+            "--daily must be \"k/K\" with 1 ≤ k ≤ K, not {shard}/{shards}"
+        ));
+    }
+    let seeds = daily_seeds(pool);
+    let needs = daily_shard_minutes(seeds, shards);
+    if needs > u64::from(minutes) {
+        let fit = (shards + 1..=DAILY_SHARDS_SEARCHED)
+            .find(|&more| daily_shard_minutes(seeds, more) <= u64::from(minutes));
+        let ask = fit.map_or_else(
+            || format!("no count up to {DAILY_SHARDS_SEARCHED} fits: raise its `minutes` too"),
+            |more| format!("{more} shards fit"),
+        );
+        return Err(format!(
+            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped and {} Duos seeds, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
+            seeds.div_ceil(shards),
+            DAILY_DUOS_SEEDS.div_ceil(shards),
+        ));
+    }
+    let per = seeds.div_ceil(shards);
+    let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
+    Ok(DailyPlan {
+        from: (shard - 1) * per + 1,
+        seeds: per,
+        duos_from: (shard - 1) * duos_per + 1,
+        duos_seeds: duos_per,
+    })
+}
+
+/// The most shards `daily_plan`'s message tries.
+const DAILY_SHARDS_SEARCHED: u32 = 64;
+
+/// `--daily`'s "k/K" as (k, K).
+fn daily_shard(raw: &str) -> anyhow::Result<(u32, u32)> {
+    let parsed = raw
+        .split_once('/')
+        .and_then(|(shard, shards)| Some((shard.trim().parse().ok()?, shards.trim().parse().ok()?)));
+    parsed.with_context(|| format!("--daily must be \"k/K\" with 1 ≤ k ≤ K, not {raw}"))
 }
 
 /// Actions one game may take before it is declared non-terminating: TURN_CAP_PLAYER_TURNS times
@@ -5496,9 +5610,7 @@ pub(crate) mod tests {
             result
         }
 
-        /// The seeds the planted-work test looks through: whether a game reaches an I14 branch that
-        /// lists `endTurn` with no prompt open depends on the deal (R380), so it takes the first seed
-        /// that fails rather than pinning one (issue #5984).
+        /// The seeds searched for one whose I14 branch lists `endTurn` with no prompt open (R380).
         const PLANTED_WORK_SEEDS: u32 = 20;
 
         #[test]
@@ -8117,6 +8229,8 @@ pub(crate) mod tests {
                 radiant: false,
                 regress: false,
                 json: false,
+                daily: None,
+                minutes: None,
             }
         }
 
@@ -8530,132 +8644,145 @@ pub(crate) mod tests {
         }
     }
 
-    /// The daily run's seeds grow with the pool, so a card's deals do not fall as cards join it.
-    mod fuzz_daily_top_up {
+    /// #3113, R6079000: the daily run's seeds grow with the pool.
+    mod fuzz_daily_size {
         use super::*;
 
-        /// The floor super.yml's `FUZZ_SEEDS` (the daily 1v1 run's seeds) never drops under, sized for the
-        /// 633-card pool.
-        const DAILY_FUZZ_SEEDS: u32 = 10_000;
-
-        /// The deck slots each pool card gets over the daily seeds: `DAILY_FUZZ_SEEDS` seeds deal two decks
-        /// of `DECK_SIZE` each from `FUZZ_POOL`, at 633 cards 790 a card, rounded down.
-        const DAILY_DEALS_PER_CARD: u64 = 780;
-
-        /// The most seeds past super.yml's `FUZZ_SEEDS` the daily test plays (about 15 minutes of both waves
-        /// on four cores; 4,000 overran the 60-minute daily-tests timeout, #4035). A pool needing more has
-        /// outgrown super.yml's `FUZZ_SEEDS`, which a person edits (the bot may not change `.github/`).
-        const DAILY_TOP_UP_MAX: u32 = 300;
-
-        /// The seeds that deal each pool card `DAILY_DEALS_PER_CARD` slots when the pool holds `pool` cards.
-        fn daily_seeds(pool: usize) -> u32 {
-            let slots_a_seed = 2 * u64::try_from(DECK_SIZE).unwrap_or(1);
-            let needed = (DAILY_DEALS_PER_CARD * pool as u64).div_ceil(slots_a_seed);
-            u32::try_from(needed).unwrap_or(u32::MAX)
+        /// scripts/super-limits.toml's whole number `key` under `[table]`.
+        fn limit(table: &str, key: &str) -> u32 {
+            let path = crate::patches::repo_root().join("scripts/super-limits.toml");
+            let text =
+                fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+            let mut inside = false;
+            for line in text.lines() {
+                let line = line.trim();
+                if line.starts_with('[') {
+                    inside = line == format!("[{table}]");
+                } else if inside
+                    && let Some((name, value)) = line.split_once('=')
+                    && name.trim() == key
+                {
+                    return value.trim().parse().unwrap_or_else(|_| {
+                        panic!("{}: [{table}] {key} is no whole number", path.display())
+                    });
+                }
+            }
+            panic!("{}: no `{key}` under [{table}]", path.display());
         }
 
-        /// The seeds `pool` cards need past the `played` seeds super.yml plays: 0 while those are enough.
-        fn extra_daily_seeds(pool: usize, played: u32) -> u32 {
-            daily_seeds(pool).saturating_sub(played)
+        #[test]
+        fn daily_seeds_grow_with_the_pool_from_the_floor() {
+            // The pool the floor was sized for needs no more, and the first card past it does.
+            assert_eq!(daily_seeds(0), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(633), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(641), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(642), DAILY_FUZZ_SEEDS_FLOOR + 16);
+            assert_eq!(daily_seeds(1_096), 17_098);
+            assert_eq!(daily_seeds(1_097), 17_114);
+            assert_eq!(daily_seeds(1_279), 19_953);
+            assert!(
+                daily_seeds(2 * 1_279).abs_diff(2 * daily_seeds(1_279)) <= 1,
+                "twice the pool, twice the seeds"
+            );
         }
 
-        /// super.yml's `FUZZ_SEEDS`, the 1v1 daily run's seeds.
-        fn workflow_seeds() -> u32 {
+        #[test]
+        fn the_shards_of_a_plan_play_every_seed_once_and_in_order() {
+            for shards in 1..=9 {
+                let mut next = 1;
+                let mut duos_next = 1;
+                for shard in 1..=shards {
+                    let plan = daily_plan(1_279, shard, shards, u32::MAX).expect("no time limit");
+                    assert_eq!((plan.from, plan.duos_from), (next, duos_next), "{shard}/{shards}");
+                    next += plan.seeds;
+                    duos_next += plan.duos_seeds;
+                }
+                assert!(
+                    (19_953..19_953 + shards).contains(&(next - 1)),
+                    "{shards}: {next}"
+                );
+                assert!(
+                    (DAILY_DUOS_SEEDS..DAILY_DUOS_SEEDS + shards).contains(&(duos_next - 1)),
+                    "{shards}: {duos_next}"
+                );
+            }
+            assert_eq!(
+                daily_plan(1_279, 2, 4, 90).expect("four shards fit").lines(),
+                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
+            );
+            assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
+            for bad in ["", "2", "a/4", "2/"] {
+                assert!(daily_shard(bad).is_err(), "{bad}");
+            }
+            for (shard, shards) in [(0, 4), (5, 4), (1, 0)] {
+                assert!(daily_plan(1_279, shard, shards, 90).is_err(), "{shard}/{shards}");
+            }
+        }
+
+        /// R6079000, #5265: a change that outgrows the daily shards fails its own pull request.
+        #[test]
+        fn r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool() {
+            let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
+            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes) {
+                panic!("{message}");
+            }
+        }
+
+        /// R6079000: fifty more cards grow the size and fail nothing.
+        #[test]
+        fn r6079000_fifty_more_cards_change_the_size_the_tool_reports_and_fail_nothing() {
+            let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
+            let pool = FUZZ_POOL.len();
+            let today = daily_plan(pool, shards, shards, minutes).expect("today's pool fits");
+            let grown = daily_plan(pool + 50, shards, shards, minutes).expect("fifty more cards fit");
+            assert_eq!(daily_seeds(pool + 50) - daily_seeds(pool), 780);
+            assert!(
+                grown.seeds > today.seeds,
+                "each shard plays more: {today:?} {grown:?}"
+            );
+            assert!(
+                grown.from > today.from,
+                "the last shard starts later: {today:?} {grown:?}"
+            );
+            assert_eq!(grown.duos_seeds, today.duos_seeds, "the Duos wave does not grow");
+        }
+
+        /// R6079000: no file states the day's size.
+        #[test]
+        fn r6079000_super_yml_asks_the_tool_for_the_days_seeds_and_states_no_size() {
             let path = crate::patches::repo_root().join(".github/workflows/super.yml");
             let text =
                 fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-            text.lines()
-                .find_map(|line| {
-                    line.trim_start()
-                        .strip_prefix("FUZZ_SEEDS: \"")?
-                        .strip_suffix('"')?
-                        .parse()
-                        .ok()
-                })
-                .expect("super.yml sets FUZZ_SEEDS: \"<seeds>\"")
-        }
-
-        /// The message naming what a person must do when `pool` cards need more than `DAILY_TOP_UP_MAX` seeds
-        /// past the `played` super.yml plays, or None; the per-PR and daily tests fail with it (#5265).
-        fn top_up_overrun(pool: usize, played: u32) -> Option<String> {
-            let extra = extra_daily_seeds(pool, played);
-            (extra > DAILY_TOP_UP_MAX).then(|| {
-                format!(
-                    "the pool of {pool} cards needs {extra} seeds past super.yml's {played}, over the {DAILY_TOP_UP_MAX} the daily test plays: a person must widen FUZZ_SEEDS in .github/workflows/super.yml to at least {} (and check its fuzz job's shards and timeout)",
-                    daily_seeds(pool)
-                )
-            })
-        }
-
-        #[test]
-        fn daily_seeds_grow_with_the_pool_and_super_yml_plays_the_baseline() {
+            assert!(!text.contains("FUZZ_SEEDS"), "super.yml states a fuzz size");
             assert!(
-                workflow_seeds() >= DAILY_FUZZ_SEEDS,
-                "super.yml's FUZZ_SEEDS fell under the baseline"
+                text.contains(r#"target/release/jackioh fuzz --daily "$SHARD" --minutes "$MINUTES""#),
+                "super.yml's fuzz job asks `jackioh fuzz --daily` for its seeds"
             );
-            // The pool super.yml's count was sized for needs no top-up; the first card past it does.
-            assert_eq!(extra_daily_seeds(633, DAILY_FUZZ_SEEDS), 0);
-            assert_eq!(extra_daily_seeds(641, DAILY_FUZZ_SEEDS), 0);
-            assert_eq!(extra_daily_seeds(642, DAILY_FUZZ_SEEDS), 16);
-            assert_eq!(
-                extra_daily_seeds(799, 12_500),
-                0,
-                "a wider FUZZ_SEEDS covers a bigger pool"
-            );
-            let today = daily_seeds(633);
-            assert!(today <= DAILY_FUZZ_SEEDS, "{today}");
-            assert!(
-                daily_seeds(2 * 633).abs_diff(2 * today) <= 1,
-                "twice the pool, twice the seeds"
-            );
-            assert!(daily_seeds(0) == 0 && daily_seeds(1) >= 1);
         }
 
-        /// #5265: free arithmetic, so a change that outgrows the daily seeds fails its own pull request.
+        /// R6079000: passing the time limit asks for a shard.
         #[test]
-        fn the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds() {
-            if let Some(message) = top_up_overrun(FUZZ_POOL.len(), workflow_seeds()) {
-                panic!("{message}");
-            }
-        }
-
-        #[test]
-        fn the_top_up_overrun_starts_one_card_past_what_16_800_seeds_cover() {
-            assert_eq!(daily_seeds(1_096), 17_098);
-            assert_eq!(extra_daily_seeds(1_096, 16_800), 298);
-            assert_eq!(top_up_overrun(1_096, 16_800), None);
-            assert_eq!(daily_seeds(1_097), 17_114);
-            assert_eq!(extra_daily_seeds(1_097, 16_800), 314);
-            let message = top_up_overrun(1_097, 16_800).expect("1,097 cards outgrow 16,800 seeds");
-            for part in ["1097 cards", "314 seeds", "super.yml's 16800", "at least 17114"] {
+        fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
+            // 4,989 seeds at 760 ms, 500 Duos seeds at 930 ms and the setup: 73 minutes.
+            assert_eq!(daily_shard_minutes(19_953, 4), 73);
+            assert!(daily_plan(1_279, 1, 4, 73).is_ok());
+            let message = daily_plan(1_279, 1, 4, 72).expect_err("72 minutes are one short");
+            for part in [
+                "1279 cards",
+                "19953 seeds",
+                "one of 4 shards",
+                "4989 of them",
+                "500 Duos seeds",
+                "about 73 minutes of its job's 72",
+                "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
+            ] {
                 assert!(message.contains(part), "{part}: {message}");
             }
-        }
-
-        /// The seeds past super.yml's, in both waves: a card the pool gained is dealt as often as before.
-        #[test]
-        #[ignore = "daily: the seeds the pool needs past super.yml's FUZZ_SEEDS, in both waves; the per-pull-request test the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds holds the rule that the top-up stays within DAILY_TOP_UP_MAX"]
-        fn the_days_extra_seeds_keep_every_pool_card_s_deals_as_the_pool_grows() {
-            let played = workflow_seeds();
-            if let Some(message) = top_up_overrun(FUZZ_POOL.len(), played) {
-                panic!("{message}");
-            }
-            let extra = extra_daily_seeds(FUZZ_POOL.len(), played);
-            if extra == 0 {
-                return;
-            }
-            let from = played + 1;
-            for wave in [
-                play_wave(from, extra, &Forcing::default()),
-                play_handicap_wave(from, extra, &Forcing::default()),
-            ] {
-                println!("{}", wave.summary());
-                assert!(
-                    wave.failures.is_empty(),
-                    "{}",
-                    report(&wave.failures, extra, wave.elapsed_ms)
-                );
-            }
+            let message = daily_plan(1_279, 1, 4, 2).expect_err("two minutes fit no count");
+            assert!(
+                message.contains("no count up to 64 fits: raise its `minutes` too"),
+                "{message}"
+            );
         }
     }
 

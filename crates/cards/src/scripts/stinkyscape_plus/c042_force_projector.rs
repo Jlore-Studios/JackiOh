@@ -101,6 +101,19 @@ mod tests {
         damage_pool_left(s.state(), s.card(ID))
     }
 
+    /// R3550004: the pool soaks only its own side's damage; a hit on the opponent's hero takes none of it.
+    #[test]
+    fn r3550004_the_opponents_side_is_not_soaked() {
+        crate::register_all();
+        for (radiant, pool) in [(false, POOL), (true, RADIANT_POOL)] {
+            let mut s = projected(radiant, &format!("s42-other-side-{radiant}"));
+            let body = s.unit_at(P1, 1).id;
+            s.attack(body.as_str(), "hero");
+            s.expect_health(P2, HERO_HEALTH - 4);
+            assert_eq!(pool_left(&s), Some(pool), "radiant {radiant}: the pool is untouched");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -154,7 +167,8 @@ mod tests {
                     _ => None,
                 })
                 .expect("the projector shows a preview");
-            assert!(!shown.is_empty(), "a preview while 2 of 5 are left");
+            // The ranger's 3 soaked: 2 of 5 are left.
+            assert_eq!(shown, vec![count_preview(&format!("up to {POOL} each turn"), POOL - 3)]);
         }
     }
 

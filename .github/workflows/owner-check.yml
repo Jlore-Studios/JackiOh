@@ -1,0 +1,62 @@
+# The two owners' daily check (#6036; infra/README.md, The two owners). Every job of a workflow that
+# deploys, promotes, writes the release line, drives a bot or files an alert opens with an `if:` on
+# PIPELINE_OWNER or RELEASE_LINE_OWNER, so where a variable is not `true` its runs end as skipped: no
+# runner, no failure, no issue. That is right in a copy of this repository, and silent here if a
+# variable is ever lost. So once a day .github/ci/owner_check.py reads each guarded workflow's newest
+# scheduled run, and when one was skipped that ran here before, it opens one issue for a person
+# (`human`, `priority:high`), one open at a time; its header has the rule.
+#
+# It only reads the Actions API and the workflow files, and it carries no guard: guarded, it would skip
+# with what it watches (bot/go/tests/pipeline_owner_test.go keeps it the one scheduled workflow without
+# one). In a copy that never set the variables no guarded workflow ever ran, so it files nothing there.
+# At 08:43 UTC, after the night's schedules, and on demand: `gh workflow run owner-check.yml`, which
+# files nothing unless `-f post=true`.
+name: owner check
+
+on:
+  schedule:
+    - cron: "43 8 * * *"
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "File what it finds as an issue, as the daily run does"
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: owner-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: name the guarded workflows whose scheduled run was skipped
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            .github/workflows
+      - name: read each guarded workflow's newest scheduled run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # What each variable reads here, for the issue's text; no `if:` reads them.
+          PIPELINE_OWNER: ${{ vars.PIPELINE_OWNER }}
+          RELEASE_LINE_OWNER: ${{ vars.RELEASE_LINE_OWNER }}
+          POST: ${{ github.event_name == 'schedule' || inputs.post }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [ "$POST" = true ]; then flags+=(--post); fi
+          python3 .github/ci/owner_check.py --repo "$REPO" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

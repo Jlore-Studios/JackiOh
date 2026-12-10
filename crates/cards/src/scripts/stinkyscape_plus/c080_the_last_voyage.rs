@@ -2,15 +2,15 @@
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch.
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
-//! reaches; the ten Terminus Starships are summoned holding fixed loadouts (`summon_starships`, R3539001),
-//! sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
+//! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
+//! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
 //! `launch_random_starship` (kept by `for_rest_of_game`, R3539002, R1861002, R4440053) repeats: the base
 //! face at the start of each of its caster's turns from the next on (R5482002), the Radiant face at the end
 //! of each, this turn's included. Both faces exile their caster's graveyard last (R5691003). Kept scripts
 //! (R767000): `script_before_5691`, `script_before_5482` (base face's end-of-turn
 //! launches from the next turn, R4783030), `script_v0_6_13h` (none at once, end of the cast turn too),
-//! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (no launch at once), `script_v0_6_4c` (older loadouts,
-//! 5 to 12 mana).
+//! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (one at once on both faces), `script_v0_6_4c` (older
+//! loadouts, 5 to 12 mana).
 
 use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
@@ -605,6 +605,26 @@ mod tests {
             .sum()
     }
 
+    /// R3539001: every hull's printed text names the loadout it is summoned holding, on both faces.
+    #[test]
+    fn r3539001_each_hulls_text_names_its_loadout_on_both_faces() {
+        crate::register_all();
+        let listed = |names: Vec<String>| match names.split_last() {
+            Some((last, [])) => last.clone(),
+            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+            None => String::new(),
+        };
+        for (id, pieces) in TERMINUS_STARSHIPS {
+            let names: Vec<String> = pieces.iter().map(|piece| crate::card_def(piece).name).collect();
+            let radiant: Vec<String> = names.iter().map(|name| format!("Radiant {name}")).collect();
+            let def = crate::card_def(id);
+            for (text, list) in [(&def.base.text, listed(names)), (&def.radiant.text, listed(radiant))] {
+                let wanted = format!("It comes holding {list}, and can't be launched by hand");
+                assert!(text.contains(&wanted), "{id}: {text:?} names {wanted:?}");
+            }
+        }
+    }
+
     /// R3539001, R6216004: the twenty loadouts are five each of (4), (5), (6) and (7) mana, weakest first, of
     /// shipped Stinkyscape and Stinkyscape++ Starship Pieces, and the ten new ones hold some of Stinkyscape++'s.
     #[test]
@@ -745,7 +765,7 @@ mod tests {
     /// R4783030: the base face launches one at once again.
     #[test]
     fn r3539002_r4783030_exiles_hand_deck_and_board_dormant_included_summons_ten_and_launches_one_now() {
-        let (mut s, voyage_id, filler_id, library_ids, ship, vanilla_id, _) = voyaging(false);
+        let (mut s, voyage_id, filler_id, library_ids, ship, vanilla_id, dormant_id) = voyaging(false);
         s.play(VOYAGE, json!({}));
         assert!(s.hand(P1).is_empty(), "the hand is exiled");
         assert!(s.pile(P1, "library").is_empty(), "the deck is exiled");
@@ -772,6 +792,36 @@ mod tests {
             Some(vanilla_id),
             "p2's board is untouched"
         );
+        assert_eq!(
+            s.unit(P2, 2).map(|unit| unit.id),
+            Some(dormant_id),
+            "p2's Dormant card is untouched too"
+        );
+    }
+
+    /// The exile of hand and deck is its caster's alone, on both faces: the opponent's stay as they were.
+    #[test]
+    fn neither_face_touches_the_opponents_hand_or_library() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER, VANILLA], "library": crate::filler(4) },
+            }));
+            s.state_mut().players.p1.auto_end_turn = Some(false);
+            let ids = |s: &Scenario, zone: &str| -> Vec<String> {
+                s.pile(P2, zone).into_iter().map(|card| card.id).collect()
+            };
+            let (hand, library) = (ids(&s, "hand"), ids(&s, "library"));
+            assert_eq!((hand.len(), library.len()), (2, 4));
+            s.play(VOYAGE, json!({}));
+            assert_eq!(ids(&s, "hand"), hand, "radiant {radiant}: p2's hand");
+            assert_eq!(ids(&s, "library"), library, "radiant {radiant}: p2's library");
+        }
     }
 
     fn graves_after_a_cast(radiant: bool) -> (Vec<String>, Vec<String>, String, String) {

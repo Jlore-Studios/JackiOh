@@ -43,41 +43,51 @@ status line (`role="status"`). Every number shown is one the server sent. Rule 9
 no server number; its timeouts and renewal margins are the server's, from the generated
 `apps/web/src/wire/serverConfig.ts`, and the set tracks it offers are `SHIPPED_SETS`
 (`apps/web/src/wire/catalog.ts`), the list the web's Dev tools read. Those two modules, both data with no
-imports, are all it takes from `apps/web` (`src/wire.ts`). Its own numbers are named constants.
+imports, are all it takes from `apps/web` (`src/wire.ts`), plus the hidden and idle waits from the web's
+import-free `apps/web/src/together/quiet.ts` (R3576000 R4691001). Its own numbers are named constants.
 
 Titles, summaries, usernames and audit entries are React text, never markup: no source uses
 `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or a document write (`src/no-raw-html.test.ts`).
 
 ## What it does
 
-One page, in sections (`src/Dashboard.tsx`), one request at a time; each answered request reads every
-section again.
+Tabs (`src/Dashboard.tsx`, the registry in `src/tabs.ts`), one request at a time; only the open tab is
+mounted, so only its reads issue, and each request the server answers, success or refusal, reads the open
+tab again (an unreachable one reads nothing). The tab lives in the URL hash (`#/<id>`), so a reload keeps
+it. One file per tab under `src/tabs/` exporting `tab`, found by an eager glob and sorted by `order`, so a
+later part adds its own file and nothing else. A view that refreshes by itself polls only through `usePoll`
+(`src/poll.tsx`), which runs while the tab is shown and used, pauses hidden (R3576000) or idle (R4691001)
+with "Paused. Click to refresh", never overlaps two reads, and stops when its view says so.
 
-- **Account**: the username and profile id, whether the server is strict, whether two-step sign-in is
-  on, and Sign out (which forgets the tab's session and revokes it, `scope=local`).
-- **Server** (`src/Awake.tsx`, #6022): Awake since its last start, or Asleep since its last stop, its last
-  request, when it sleeps, what is in flight, the deployed commit, and the last starts and stops, newest
-  first (`GET /api/admin/awake`, above). The page's other reads wake the server, so it reads awake here
-  until #6021's Overview polls it alone; the e2e server has no such route (the Worker answers it), so
+- **Overview**: a tile per tab, and the **Server** (`src/Awake.tsx`, #6022): Awake since its last start,
+  or Asleep since its last stop, its last request, when it sleeps, what is in flight, the deployed commit,
+  and the last starts and stops, newest first (`GET /api/admin/awake`, above). The other tabs' reads wake
+  the server, so Overview reads awake alone; the e2e server has no such route (the Worker answers it), so
   there it shows the 404's message.
-- **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore (`GET /api/wallet`) and held
-  quests (`GET /api/quests`), then the Dev tools with exactly `apps/web/src/net/api.ts`'s bodies: XP to a
-  shipped set's track, Jlore, Add all cosmetics and cards, Unlock all cosmetics (R3156001), each clear,
-  both token bars, give a quest, complete a held quest.
-- **Rating** (`src/Rating.tsx`): both ladders' rating, deviation, volatility, the hand-set flag and the
+- **Account** (`src/tabs/account.tsx`, order 50): the username and profile id, whether the server is
+  strict, whether two-step sign-in is on, and Sign out (which forgets the tab's session and revokes it,
+  `scope=local`); then **Holdings and Dev tools** (`src/Holdings.tsx`): the account's Jlore
+  (`GET /api/wallet`) and held quests (`GET /api/quests`), then the Dev tools with exactly
+  `apps/web/src/net/api.ts`'s bodies: XP to a shipped set's track, Jlore, Add all cosmetics and cards,
+  Unlock all cosmetics (R3156001), each clear, both token bars, give a quest, complete a held quest; then
+  **Rating** (`src/Rating.tsx`): both ladders' rating, deviation, volatility, the hand-set flag and the
   rating the games had earned; Set (`PUT /api/admin/rating`) and, when hand-set, Reset to earned
   (`POST /api/admin/rating/reset`). On a strict server a hand-set rating is off the public ladder until
   reset.
-- **Leaderboard** (`src/Leaderboard.tsx`): every row of either ladder, people and bots marked, a bot's
-  strength and persona beside its row (read-only), hand-set ratings marked.
-- **News posts** (`src/News.tsx`): post (`POST /api/admin/news`), every post newest first, Take down
-  (`DELETE /api/admin/news/{id}`). A post pays no reward; a reward goes in `crates/server/news.json` by
-  pull request.
-- **Audit** (`src/Audit.tsx`): every admin action, newest first, its request and the state before and
-  after as `JSON.stringify` text. A filter row narrows the list to one acting account or one route
-  (`?profile_id=`, `?route=`), and Older appends the next page past the shown list's `nextBeforeId`
+- **Leaderboard** (`src/tabs/leaderboard.tsx`, order 60; `src/Leaderboard.tsx`): every row of either
+  ladder, people and bots marked, a bot's strength and persona beside its row (read-only), hand-set ratings
+  marked.
+- **News posts** (`src/tabs/news.tsx`, order 70; `src/News.tsx`): post (`POST /api/admin/news`), the
+  newest `NEWS_POSTS_PAGE` posts newest first, Take down (`DELETE /api/admin/news/{id}`). A post pays no
+  reward; a reward goes in `crates/server/news.json` by pull request.
+- **Audit** (`src/tabs/audit.tsx`, order 80; `src/Audit.tsx`): every admin action, newest first, its
+  request and the state before and after as `JSON.stringify` text. A filter row narrows the list to one
+  acting account or one route, optionally within a Since/Until window (`?profile_id=`, `?route=`,
+  `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
   newer first page is dropped.
+- **Chart** (`src/Chart.tsx`): one small bar-plus-line chart in plain SVG (no package) with the value
+  under the pointer and a table of the same rows, for the tabs that need one.
 
 ## Sign-in and the session
 
@@ -183,13 +193,15 @@ must already exist: the service binding names it.
 Every control and read value has a `data-testid` from `src/testids.ts`'s `testids`, which the e2e suite
 drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `method-code`, `send-code`,
 `code`, `verify-code`, `totp`, `totp-submit`, `cancel`, `notice`, `error`), `admin-forbidden`,
-`admin-sign-out`, `admin-status` (with `data-state`), and per section `admin-account-*`, `admin-awake-*`
+`admin-sign-out`, `admin-status` (with `data-state`), the tab bar `admin-tabs` with one `admin-tab-<id>`
+per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per tab, the poll's `admin-paused`
+("Paused. Click to refresh"), the chart's `admin-chart` with `admin-chart-value`, and per section `admin-account-*`, `admin-awake-*`
 (`state` with `data-running`, `last-request`, `sleeps-at`, `in-flight`, `commit`, `wake` with `data-kind`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
-`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-apply`, `admin-audit-clear`
+`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
 and `admin-audit-older`.
 
 ## Left to a person

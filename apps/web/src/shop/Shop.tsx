@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   getPacks,
   getWallet,
@@ -156,7 +156,7 @@ export default function Shop({
       ) : (
         <>
           <p className="shop-wallet" data-testid={shopTestid.wallet}>
-            {t("{jlore} Jlore", { jlore: wallet.jlore })}
+            {t("{jlore} Jlore", { jlore: formatNumber(wallet.jlore) })}
           </p>
           <div className="shop-grid" data-testid={shopTestid.grid}>
             {shopPacks().map((pack) => {
@@ -179,7 +179,7 @@ export default function Shop({
                   />
                   <span className="shop-tile__name">{packName(pack)}</span>
                   <span className="shop-tile__price" data-testid={shopTestid.price(pack)}>
-                    {t("{price} Jlore", { price: info.price })}
+                    {t("{price} Jlore", { price: formatNumber(info.price) })}
                   </span>
                   {held === 0 ? null : (
                     <span className="shop-tile__badge" data-testid={shopTestid.held(pack)}>

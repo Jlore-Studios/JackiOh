@@ -70,7 +70,7 @@ mod tests {
     use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
-    /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 6 would kill a 4/4).
+    /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 4 would kill a 4/4).
     const SOLID: &str = "stand-in (1) 10/10 R20/20";
 
     fn on_field(radiant: bool, p1_extra: Value, p2_extra: Value) -> Scenario {
@@ -94,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_2_is_paid() {
+    fn tribute_1_is_paid() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, TRIBUTE as usize);
             assert_eq!(
@@ -120,9 +120,10 @@ mod tests {
             let mut s = on_field(
                 radiant,
                 json!({ "health": 20, "field": [{ "def": ID, "radiant": radiant }, { "def": SOLID, "lane": 2, "damage": 4 }] }),
-                json!({ "health": 30, "field": [{ "def": SOLID, "lane": 1, "damage": 0 }] }),
+                json!({ "health": 30, "field": [{ "def": SOLID, "lane": 1, "damage": 3 }] }),
             );
-            // Quad is in lane 1 with damage 0; the ally in lane 2 has damage 4.
+            // Quad is in lane 1 with damage 0; the ally in lane 2 has damage 4, the enemy in lane 1 damage 3,
+            // which the heal passes by: it heals only its own side.
             s.end_turn();
             let enemy = s.unit_at(P2, 1).id;
             let ally = s.unit_at(P1, 2).id;
@@ -137,8 +138,8 @@ mod tests {
                 find_instance(s.state(), &enemy)
                     .map(|card| card.damage)
                     .unwrap_or(-1),
-                damage,
-                "radiant {radiant}"
+                3 + damage,
+                "radiant {radiant}: the enemy is not healed"
             );
             s.expect_health(P1, 20 + heal);
             s.expect_health(P2, 30 - damage);

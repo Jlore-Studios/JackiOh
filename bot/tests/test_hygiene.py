@@ -1,10 +1,12 @@
-"""The weekly hygiene run's branch rule (.github/hygiene/branches.py, #839, #888): what it offers a
-person to tick, what it never touches, and how a `/delete-branches` comment deletes only the ticked
-branches a fresh survey still lets go."""
+"""The weekly hygiene run's branch rule (.github/hygiene/branches.py, #839, #888, #6056): what the run
+deletes by itself, what it offers a person to tick, what it never touches, and how a `/delete-branches`
+comment deletes only the ticked branches a fresh survey still lets go."""
 
 from __future__ import annotations
 
 import importlib.util
+import json
+import subprocess
 import unittest
 from unittest import mock
 from datetime import datetime, timedelta, timezone
@@ -66,9 +68,127 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(branches.named("claude/issue-12"))
 
 
+class PruneTests(unittest.TestCase):
+    """`prune` (#6056): the run deletes by itself only what the rule calls a candidate."""
+
+    def data(self):
+        return {"at": NOW.isoformat(), "branches": [
+            dict(branch("bot/issue-5", prs=[(9, "MERGED")]), bucket="candidate", why="restorable"),
+            dict(branch("claude/merged"), bucket="candidate", why="main holds every commit"),
+            dict(branch("claude/lost"), bucket="list", why="unique commits"),
+            dict(branch("_staging"), bucket="keep", why="infrastructure"),
+            dict(branch("claude/live", prs=[(3, "OPEN")]), bucket="keep", why="an open pull request")]}
+
+    def prune(self, data, *, dry_run=False, moved=(), refused=()):
+        self.calls = []
+
+        def gh(*args):
+            self.calls.append(args)
+            name = args[-1].split("/heads/", 1)[-1] if "-X" in args else args[1].split("/heads/", 1)[-1]
+            if "-X" in args and name in refused:
+                raise subprocess.CalledProcessError(1, "gh", stderr="HTTP 422: Reference is protected")
+            return ("b" * 40 if name in moved else "a" * 40) + "\n"
+        return branches.prune("o/r", data, dry_run=dry_run, run=gh)
+
+    def deleted(self):
+        return [call[-1].split("/heads/", 1)[1] for call in self.calls if "-X" in call]
+
+    def test_r6056_only_a_candidate_is_deleted_without_a_tick(self):
+        data = self.data()
+        out = self.prune(data)
+        self.assertEqual(self.deleted(), ["bot/issue-5", "claude/merged"])
+        self.assertIn("Deleted 2 of the 2 branches", out)
+        self.assertIn(f"| `bot/issue-5` | `git push origin {'a' * 40}:refs/heads/bot/issue-5` |", out)
+        self.assertEqual({b["name"]: b["bucket"] for b in data["branches"]},
+                         {"bot/issue-5": "deleted", "claude/merged": "deleted", "claude/lost": "list",
+                          "_staging": "keep", "claude/live": "keep"})
+
+    def test_r6056_a_stale_branch_with_no_pull_request_and_commits_main_lacks_keeps_its_tick(self):
+        # It cannot come back once deleted, so it is never a candidate, whatever its age.
+        ancient = branch("claude/lost", date=(NOW - timedelta(days=4000)).isoformat())
+        self.assertEqual(bucket(ancient, ahead=1), "list")
+        self.assertEqual(bucket(ancient, ahead=None), "list", "unknown is not zero")
+        data = {"at": NOW.isoformat(), "branches": [dict(ancient, bucket="list", why="unique commits")]}
+        self.prune(data)
+        self.assertEqual(self.calls, [])
+        self.assertIn("- [ ] `claude/lost` · ", branches.report(data))
+
+    def test_r6056_a_bot_old_branch_is_a_candidate_only_when_its_issue_is_closed(self):
+        # `rebuild` keeps bot/old/issue-<n>-<date> on purpose (bot/README.md), until issue n closes.
+        kept = branch("bot/old/issue-7-20261001-0102", prs=[(9, "CLOSED")], named_state="open")
+        self.assertEqual(bucket(kept, ahead=0), "keep")
+        self.assertEqual(bucket(dict(kept, named_state=None), ahead=0), "keep", "unread is not closed")
+        self.assertEqual(bucket(dict(kept, named_state="closed"), ahead=0), "candidate")
+        self.assertEqual(bucket(branch("bot/old/issue-7-20261001-0102", named_state="closed"), ahead=2), "list")
+
+    def test_r6056_a_dry_run_deletes_nothing(self):
+        data = self.data()
+        out = self.prune(data, dry_run=True)
+        self.assertEqual(self.calls, [])
+        self.assertIn("none was deleted", out)
+        self.assertEqual([b["bucket"] for b in data["branches"]].count("deleted"), 0)
+
+    def test_infrastructure_and_protected_branches_are_never_candidates(self):
+        for name in sorted(branches.KEEP) + ["release", "main"]:
+            self.assertEqual(bucket(branch(name, prs=[(9, "MERGED")]), ahead=0), "keep", name)
+
+    def test_a_branch_that_moved_since_the_survey_or_that_the_api_refuses_stays(self):
+        data = self.data()
+        self.prune(data, moved=("bot/issue-5",), refused=("claude/merged",))
+        self.assertEqual(self.deleted(), ["claude/merged"], "the moved one is never asked for")
+        found = {b["name"]: b for b in data["branches"]}
+        self.assertEqual(found["bot/issue-5"]["bucket"], "candidate")
+        self.assertEqual(found["bot/issue-5"]["kept_because"], "it moved since the survey")
+        self.assertEqual(found["claude/merged"]["bucket"], "candidate")
+        self.assertIn("protected", found["claude/merged"]["kept_because"])
+        self.assertIn("- [ ] `bot/issue-5` · ", branches.report(data))
+
+    def test_one_run_deletes_no_more_than_its_limit(self):
+        data = {"at": NOW.isoformat(), "branches": [
+            dict(branch(f"claude/b{i}"), bucket="candidate", why="x") for i in range(branches.PRUNE_LIMIT + 2)]}
+        self.prune(data)
+        self.assertEqual(len(self.deleted()), branches.PRUNE_LIMIT)
+        self.assertEqual(sum(1 for b in data["branches"] if b["bucket"] == "candidate"), 2)
+
+    def test_the_weekly_run_prunes_before_it_reports_and_honours_the_dry_run(self):
+        workflow = (REPO_ROOT / ".github" / "workflows" / "hygiene.yml").read_text(encoding="utf-8")
+        survey, prune, report = (workflow.index(f"branches.py {command}") for command in
+                                 ("survey > survey.json", "prune survey.json", "report survey.json > report.md"))
+        self.assertLess(survey, prune)
+        self.assertLess(prune, report)
+        step = workflow[workflow.rindex("      - name:", 0, prune):report]
+        self.assertIn("DRY_RUN: ${{ inputs.dry_run || false }}", step)
+        self.assertIn("      contents: write\n", workflow)
+
+
+class SurveyTests(unittest.TestCase):
+    def test_a_branch_carries_the_workflow_files_at_its_tip(self):
+        # #6056: a workflow registered with no file on main may have its file on a branch.
+        commit = {"oid": "a", "file": {"object": {"entries": [{"name": "tmp-probe.yml"}, {"name": "ci.yml"}]}}}
+        self.assertEqual(branches.workflow_files(commit), ["ci.yml", "tmp-probe.yml"])
+        self.assertEqual(branches.workflow_files({"oid": "a", "file": None}), [])
+        self.assertEqual(branches.workflow_files({}), [])
+        self.assertIn(f'file(path: "{branches.WORKFLOWS_DIR}")', branches.QUERY)
+
+
 class ReportTests(unittest.TestCase):
     def survey(self, *found):
         return {"at": NOW.isoformat(), "branches": list(found)}
+
+    def test_the_summary_counts_every_branch_that_remains_and_why(self):
+        # #6056's acceptance: each branch left is kept for a reason, or listed for a person to decide.
+        text = branches.report(self.survey(
+            dict(branch("bot/issue-5", prs=[(9, "MERGED")]), bucket="deleted", why="restorable"),
+            dict(branch("claude/lost"), bucket="list", why="unique commits"),
+            dict(branch("main"), bucket="keep", why="infrastructure"),
+            dict(branch("_staging"), bucket="keep", why="infrastructure"),
+            dict(branch("claude/live"), bucket="keep", why="an open pull request")))
+        self.assertIn("5 branches surveyed on 2026-10-19: 2 kept for infrastructure; 1 kept for an open pull "
+                      "request; 1 deleted by this run; 0 safe to delete and still here; 1 for a person to decide.",
+                      text)
+        self.assertIn(f"| `bot/issue-5` | 2026-09-19 `aaaaaaa` x | #9 (merged) | `git push origin {'a' * 40}:"
+                      "refs/heads/bot/issue-5` |", text)
+        self.assertNotIn("- [ ] `bot/issue-5`", text, "a deleted branch offers no box")
 
     def test_each_stale_branch_is_a_box_to_tick(self):
         text = branches.report(self.survey(
@@ -130,14 +250,44 @@ class IssueTests(unittest.TestCase):
         self.assertNotIn("squishy:", out)
 
     def test_the_dead_files_go_to_the_night_bot_and_the_instructions_to_squishy(self):
-        # #3676: Squishy takes only what a person hands it, but for the agent instructions, since it
-        # alone may change .claude/skills/.
+        # #3676: Squishy takes only what a person hands it, but for the agent instructions.
         out = self.open("files", [])
         self.assertIn("bot:build", out)
         self.assertNotIn("squishy:", out)
         out = self.open("instructions", [])
         self.assertIn("squishy:build", out)
         self.assertNotIn("bot:build", out)
+
+    def test_the_skills_go_to_a_person_and_no_bot_plans_them(self):
+        # #6044: the skills issue is labelled human from the start, so no bot plans it.
+        out = self.open("skills", [])
+        self.assertIn("would open 'Architecture: weekly hygiene, skills, 2026-10-28'", out)
+        self.assertIn("human", out)
+        self.assertNotIn("bot:build", out)
+        self.assertNotIn("squishy:", out)
+
+    def test_no_bot_issue_asks_for_a_skills_change(self):
+        # #6044: the week's skills findings are a person's issue, so the bots' weekly issues never ask
+        # for a change under .claude/skills/. Whether Squishy keeps its exception there is the owner's
+        # call; bot/go/tests/basics_test.go holds the configs as they are.
+        for kind in ("files", "instructions"):
+            text = (REPO_ROOT / ".github" / "hygiene" / f"{kind}.md").read_text(encoding="utf-8")
+            self.assertNotIn(".claude/skills/*", text, kind)
+            self.assertNotIn("may change `.claude/skills/`", text, kind)
+
+    def test_the_skills_template_takes_the_table_and_the_workflow_feeds_it(self):
+        text = (REPO_ROOT / ".github" / "hygiene" / "skills.md").read_text(encoding="utf-8")
+        for slot in ("<!-- run -->", "<!-- skills -->", "<!-- guidance -->"):
+            self.assertIn(slot, text)
+        workflow = (REPO_ROOT / ".github" / "workflows" / "hygiene.yml").read_text(encoding="utf-8")
+        self.assertIn("branches.py skills > skills-report.md", workflow)
+        self.assertIn("branches.py issue skills .github/hygiene/skills.md skills-report.md", workflow)
+        self.assertIn("fetch-depth: 0", workflow)
+        with mock.patch.object(branches, "gh_json", return_value=[]):
+            out = branches.open_issue("o/r", "skills", text, "| table |", "", "https://run", "2026-10-28",
+                                      dry_run=True)
+        self.assertIn("| table |", out)
+        self.assertNotIn("<!-- skills -->", out)
 
     def test_none_while_the_last_of_its_kind_is_open(self):
         open_audit = [{"number": 7, "title": branches.KINDS["code"] + ", 2026-10-25"},
@@ -152,6 +302,61 @@ class IssueTests(unittest.TestCase):
         self.assertIn("CLAUDE.md rule 13", text)
         workflow = (REPO_ROOT / ".github" / "workflows" / "code-audit.yml").read_text(encoding="utf-8")
         self.assertIn("branches.py issue code .github/hygiene/code.md", workflow)
+
+    def test_the_code_audit_keeps_its_own_schedule_and_the_weekly_run_its_two_task_issues(self):
+        # #6035: all three stay as they were; no schedule goes without a person's word (rule 13).
+        audit = (REPO_ROOT / ".github" / "workflows" / "code-audit.yml").read_text(encoding="utf-8")
+        self.assertIn('  schedule:\n    - cron: "17 22 */3 * *"\n', audit)
+        weekly = (REPO_ROOT / ".github" / "workflows" / "hygiene.yml").read_text(encoding="utf-8")
+        self.assertIn('  schedule:\n    - cron: "7 22 * * 2"\n', weekly)
+        self.assertIn("branches.py issue files .github/hygiene/files.md report.md /dev/null", weekly)
+        self.assertIn("branches.py issue instructions .github/hygiene/instructions.md /dev/null guidance.md", weekly)
+        self.assertNotIn("branches.py issue code", weekly, "the code audit is code-audit.yml's")
+        files = (REPO_ROOT / ".github" / "hygiene" / "files.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- branches -->", files)
+
+
+class SkillsTests(unittest.TestCase):
+    """`measure_skills` and `skills_report`: what a person needs to judge each skill (#6044)."""
+
+    SKILL = "---\nname: tidy\ndescription: >\n  Tidy the code.\n  Use when asked | to.\nlicense: MIT\n---\n\n# Tidy\n"
+
+    def fake_git(self, *args):
+        now = int(NOW.timestamp())
+        old, new = now - 61 * 86400, now - 59 * 86400
+        if args[0] == "ls-tree":
+            return ".claude/skills/tidy/SKILL.md\n.claude/skills/tidy/agents/a.md\n.claude/skills/loose/README.md\n"
+        if args[0] == "show":
+            return self.SKILL if args[1].endswith("SKILL.md") else "one\ntwo\n"
+        if args[0] == "blame":
+            times = [old, new] if args[-1].endswith("a.md") else [old] * 9
+            return "".join(f"{'a' * 40} 1 1 1\ncommitter-time {t}\n\tline\n" for t in times)
+        if args[0] == "grep":
+            return "HEAD:CLAUDE.md\nHEAD:.claude/skills/tidy/agents/a.md\nHEAD:bot/README.md\n"
+        raise AssertionError(args)
+
+    def test_each_skill_is_measured_from_git(self):
+        [tidy] = branches.measure_skills(NOW, self.fake_git)
+        self.assertEqual(tidy["name"], "tidy")
+        self.assertEqual(tidy["files"], 2)
+        self.assertEqual(tidy["lines"], len(self.SKILL.splitlines()) + 2)
+        self.assertEqual(tidy["bytes"], len(self.SKILL) + len("one\ntwo\n"))
+        self.assertEqual(tidy["settled"], 10, "a line settles only once SETTLED_DAYS have passed")
+        self.assertEqual(tidy["citers"], ["CLAUDE.md", "bot/README.md"], "the skill's own files cite nothing")
+        self.assertEqual(tidy["description"], "Tidy the code. Use when asked | to.")
+
+    def test_the_table_escapes_pipes_and_cuts_long_citer_lists(self):
+        citers = [f"f{i}.md" for i in range(branches.CITERS_SHOWN + 2)]
+        table = branches.skills_report([{"name": "tidy", "files": 1, "bytes": 1234, "lines": 10, "settled": 4,
+                                         "description": "a | b", "citers": citers},
+                                        {"name": "lone", "files": 1, "bytes": 1, "lines": 1, "settled": 0,
+                                         "description": "", "citers": []}])
+        self.assertIn(f"Unchanged {branches.SETTLED_DAYS} days", table)
+        self.assertIn("| `tidy` | 1 | 1,234 | 10 | 4 of 10 |", table)
+        self.assertIn("and 2 more", table)
+        self.assertIn("a \\| b", table)
+        self.assertIn("| nothing | _no description_ |", table)
+        self.assertEqual(branches.skills_report([]), "No skill is under `.claude/skills/`.")
 
 
 if __name__ == "__main__":

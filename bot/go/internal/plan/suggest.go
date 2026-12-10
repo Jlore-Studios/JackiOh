@@ -29,13 +29,14 @@ func OpenSuggestionCount(ctx *hctx.Context) int {
 	return count
 }
 
-// SuggestionsDue is how many suggestions a survey may open now: 0 when none is due or the cap is full. One is
-// due when asked for, or while the excess compute stands at `suggestions.spare_lanes` or more (`SpareTotal`,
-// #3659) and has for `suggestions.idle_minutes` (#797: `suggest.idle_since`, kept by `note_idle`).
+// SuggestionsDue is the most suggestions a survey may ask for now (`suggestions.per_survey`): 0 when none is
+// due. One is due when asked for, or while the excess compute stands at `suggestions.spare_lanes` or more
+// (`SpareTotal`, #3659) and has for `suggestions.idle_minutes` (#797: `suggest.idle_since`, kept by
+// `note_idle`), and fewer than `suggestions.max_open` suggestions await a verdict.
 //
-// Several run at once (#4026), one an area of `suggestions.areas`: one more starts while an area is free, and
-// the room under `suggestions.max_open` that the running surveys have not claimed is shared out among the
-// surveys that may start now, so the first does not take it all.
+// Several run at once (#4026), one an area of `suggestions.areas`: one more starts while an area is free. How
+// many a survey asks for is then what its subscription's excess compute holds (`SurveyCount`, #6293): the
+// bot makes suggestions for as long as lanes stand idle, with no cap on how many in all.
 func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = False */, spare int) int {
 	cfg := ctx.Cfg
 	if !cfg.SuggestionsEnabled {
@@ -46,6 +47,9 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 	if len(surveys) >= MaxSurveys(cfg) && !force {
 		return 0 // every area has its survey (a dead one's claim is cleared by `housekeeping`)
 	}
+	if len(surveys) > 0 && surveys[0].Lane == 0 && !force {
+		return 0 // a survey claimed before #4026 holds every area while it runs
+	}
 	idle := clock.ParseISOValue(suggest.Get("idle_since"))
 	due := force || suggest.Truthy("requested") ||
 		(spare >= cfg.SuggestionsSpareLanes && !idle.IsZero() &&
@@ -53,17 +57,10 @@ func SuggestionsDue(ctx *hctx.Context, state *pyjson.Object, force bool /* = Fal
 	if !due {
 		return 0
 	}
-	room := cfg.SuggestionsMaxOpen - OpenSuggestionCount(ctx)
-	if !force {
-		// A forced one passes over the running surveys' shares: each delivery still opens no more
-		// than `suggestions.max_open` allows when it ends.
-		room -= reservedSuggestions(cfg, surveys)
+	if !force && cfg.SuggestionsMaxOpen > 0 && OpenSuggestionCount(ctx) >= cfg.SuggestionsMaxOpen {
+		return 0 // the judge has fallen behind: what is open waits for a verdict first
 	}
-	if room <= 0 {
-		return 0
-	}
-	starting := max(1, min(spare, MaxSurveys(cfg)-len(surveys)))
-	return (room + starting - 1) / starting
+	return cfg.SuggestionsPerSurvey
 }
 
 // NoteIdle keeps the clock a survey waits on (#797): `suggest.idle_since` is when the excess compute last
@@ -89,8 +86,9 @@ func NoteIdle(ctx *hctx.Context, idle bool) {
 }
 
 // SuggestionPlan is plan.suggestion_plan: claim a survey, on a spare lane (#4026) and the next free area, for
-// its share of the room (`SuggestionsDue`).
-func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */) *pyjson.Object {
+// as many suggestions as its subscription's excess compute holds (`SurveyCount`, #6293). `queued` is whether
+// the queue holds work the planner may start (`Queued`).
+func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string /* = "" */, queued bool) *pyjson.Object {
 	cfg := ctx.Cfg
 	state := ctx.Store.Load()
 	spare := Spare(ctx, state, lanes, force)
@@ -98,9 +96,14 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 	if count <= 0 {
 		return nil
 	}
-	provider := SurveyProvider(ctx, state, lanes, force, quietOK, spare)
+	provider := SurveyProvider(ctx, state, lanes, force, quietOK, spare, queued)
 	if provider == nil {
 		return nil
+	}
+	if !force {
+		if count = SurveyCount(ctx, state, provider, queued, count); count <= 0 {
+			return nil
+		}
 	}
 	var lines []string
 	for _, issue := range ctx.GH.ListIssues("", "all", 150, "") {

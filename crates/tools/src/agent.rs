@@ -1,7 +1,7 @@
 //! `cargo jackioh agent`: this build's AI as an arena agent, on JSON lines (SURFACE §14.1;
-//! docs/v0.3.0/README.md §8). The arena's referee (`arena.rs`) spawns `<path> agent` for a `bin:<path>`
-//! seat, so a promotion run plays the AI on `main` against the lane's candidate. One request per stdin
-//! line, one answer per stdout line:
+//! training/README.md). The arena's referee (`arena.rs`) spawns `<path> agent` for a `bin:<path>` seat,
+//! so a promotion run plays the AI on `main` against the lane's candidate. One request per stdin line,
+//! one answer per stdout line:
 //!
 //! ```text
 //! → {"op":"info"}

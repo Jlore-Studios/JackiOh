@@ -1,7 +1,8 @@
 // #6002: a fake `Container` that keeps @cloudflare/containers 0.3.7's idle timer and in-flight count as the
 // library does (`renewActivityTimeout`, `decrementInflight`, `containerFetch`'s body and socket relays, and the
 // alarm's `isActivityExpired`), so a test can say when the container stops. `FakeSocket` stands in for
-// Cloudflare's `WebSocket`, `WebSocketPair` for its pair. Stryker leaves it out.
+// Cloudflare's `WebSocket`, `WebSocketPair` for its pair. #6076: `watched` is an answer whose body says how it
+// ended. Stryker leaves it out.
 
 import type { SocketRuntime } from "./activity.ts";
 
@@ -60,6 +61,36 @@ export const FAKE_SOCKETS: SocketRuntime = {
   pair: () => fakePair() as unknown as [WebSocket, WebSocket],
   answer: (_status, webSocket) => socketAnswer(webSocket as unknown as FakeSocket),
 };
+
+/** #6076: how a `watched` answer's body ended: read to its end, cancelled, or still open (unread, the library's count kept). */
+export type BodyEnd = "read" | "cancelled" | "open";
+
+/**
+ * #6076: an answer whose body says how it ended. It gives a chunk only to a reader that asks (no read-ahead),
+ * so it reads as "read" only once somebody took the whole body through every pipe in between.
+ */
+export function watched(text: string, init?: ResponseInit): { answer: Response; ended: () => BodyEnd } {
+  let ended: BodyEnd = "open";
+  let sent = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (sent) {
+          ended = "read";
+          controller.close();
+          return;
+        }
+        sent = true;
+        controller.enqueue(new TextEncoder().encode(text));
+      },
+      cancel() {
+        ended = "cancelled";
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { answer: new Response(body, init), ended: () => ended };
+}
 
 interface FakeCtx {
   container: { running: boolean };

@@ -2,34 +2,26 @@ package deliver
 
 import (
 	"fmt"
-	"slices"
-	"sort"
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/failures"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/git"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/issueplan"
-	planmod "github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 	splitmod "github.com/Jlore-Studios/JackiOh/bot/go/internal/split"
-	statemod "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
 
 // SplitOut is Deliverer._split_out: a split's end: open its sub-issues, or close a tree whose close-out found
 // it done. The sub-issues are opened in build order, each with its plan as the **Plan** section of its
 // description (which both bots build from without planning again), its type labels as far as the repository
 // has them, the parent's priority, its difficulty, and the queue label of whoever builds it: this bot's for
-// `split` and `fullsend`, the other bot's for `split-bot`. Then they become GitHub sub-issues of the parent,
-// linked by "blocked by", and the parent becomes a tree (`squishy:tree`) with a checklist. A fullsend split
-// (#505) first makes the parent's own branch from `main`'s head, the branch its parts land on (`_land_part`),
-// and each part's record says so (`onto`, `part_of`).
+// `split`, the other bot's for `split-bot`. Then they become GitHub sub-issues of the parent, linked by
+// "blocked by", and the parent becomes a tree (`squishy:tree`) with a checklist.
 func (x *Deliverer) SplitOut(number int) {
 	tree := splitmod.FromDict(x.Result.Get("tree"), splitmod.Difficulties)
 	mode := py.OrStr(x.Plan.Get("mode"), "split")
@@ -38,16 +30,6 @@ func (x *Deliverer) SplitOut(number int) {
 		x.Result.Set("reason", "the split could not be used: "+strings.Join(tree.Problems, "; "))
 		x.Fail(number, "build")
 		return
-	}
-	onto := ""
-	if mode == "fullsend" && !tree.Done {
-		var problem string
-		onto, problem = x.integrationBranch(number)
-		if problem != "" {
-			x.Result.Set("reason", problem)
-			x.Fail(number, "build")
-			return
-		}
 	}
 	queue.SetStateLabel(x.Ctx, number, names, "")
 	queue.SetMode(x.Ctx, number, names, "")
@@ -97,7 +79,7 @@ func (x *Deliverer) SplitOut(number int) {
 			}
 		}
 		waits = append(waits, issue.BlockedByIssues...)
-		text := splitmod.Body(issue, number, who, waits, onto)
+		text := splitmod.Body(issue, number, who, waits)
 		if issue.Plan != "" {
 			text = issueplan.WithPlan(text, redact.Redact(issue.Plan, nil), who, "")
 		}
@@ -122,9 +104,6 @@ func (x *Deliverer) SplitOut(number int) {
 		numbers[issue.Key] = py.MustInt(py.Or(created.Get("number"), 0))
 		ids[issue.Key] = py.MustInt(py.Or(created.Get("id"), 0))
 		made = append(made, madeIssue{issue, numbers[issue.Key]})
-		if onto != "" {
-			x.remember(numbers[issue.Key], pyjson.New("onto", onto, "part_of", number))
-		}
 	}
 	for _, m := range made {
 		issue, child := m.issue, m.child
@@ -153,297 +132,14 @@ func (x *Deliverer) SplitOut(number int) {
 		pairs[i] = splitmod.Made{Issue: m.issue, Number: m.child}
 		children[i] = m.child
 	}
-	x.GH.CreateComment(number, splitmod.Checklist(number, pairs, builder, tree.Summary, x.link(), onto))
+	x.GH.CreateComment(number, splitmod.Checklist(number, pairs, builder, tree.Summary, x.link()))
 	treeRecord := pyjson.New("mode", mode, "children", pyjson.ListOf(children), "at", clock.ISO(x.Ctx.Now()))
-	if onto != "" {
-		treeRecord.Set("onto", onto)
-	}
 	x.remember(number, pyjson.New("tree", treeRecord, "closeout", false))
 	shown := make([]string, len(children))
 	for i, c := range children {
 		shown[i] = fmt.Sprintf("#%d", c)
 	}
 	x.log(fmt.Sprintf("#%d: split into %s", number, strings.Join(shown, ", ")))
-}
-
-// The branch a fullsend tree's parts land on (#505): the parent's own, made from `main`'s head when GitHub
-// does not have it yet. `(branch, problem)`.
-func (x *Deliverer) integrationBranch(number int) (string, string) {
-	onto := queue.BranchForIssue(number)
-	defaultBranch := x.Cfg.DefaultBranch
-	x.fetch(defaultBranch, true)
-	x.fetch(onto, false)
-	if x.Repo.Rev("origin/"+onto) != "" {
-		return onto, "" // a later stage of the same tree lands on what is there
-	}
-	sha := x.Repo.Rev("origin/" + defaultBranch)
-	if x.Cfg.DryRun {
-		x.log(fmt.Sprintf("dry run: would make %s at %s", onto, sha))
-		return onto, ""
-	}
-	url := x.remoteURL()
-	if exc, ok := herr.Catch[*herr.GitError](func() {
-		x.Repo.Push(url, sha+":refs/heads/"+onto, x.Cfg.WriteToken(), "")
-	}); ok {
-		return "", fmt.Sprintf("the branch its parts land on, `%s`, could not be made: %s", onto, exc.Error())
-	}
-	x.log(fmt.Sprintf("made %s at %s for #%d's parts", onto, py.SliceTo(sha, 12), number))
-	return onto, ""
-}
-
-// LandPart is Deliverer._land_part: a fullsend part's end (#505): its change lands on its tree's branch
-// (`onto`), never on `main`, with no pull request. It fast-forwards the branch, or joins the parts that landed
-// while it was built in a merge commit; the branch is never pushed with force. A part that conflicts with
-// them, or loses the race to push twice, is kept on its own branch instead (`parked` on the parent's record),
-// for the reconcile to merge. The bundle is refused as `_publish` refuses one: the head the result names,
-// descending from where the work started, no forbidden path, no conflict marker.
-func (x *Deliverer) LandPart(number int) {
-	onto, parent := py.Str(x.Plan.Get("onto")), py.MustInt(x.Plan.Get("part_of"))
-	sha, problem := x.land(onto, number)
-	own := queue.BranchForIssue(number)
-	parked := ""
-	if problem == "" && sha == "" {
-		parked = own
-		problem = x.park(own)
-	}
-	if problem != "" {
-		x.Result.Set("reason", problem)
-		x.Fail(number, "build")
-		return
-	}
-	if parked != "" {
-		change := func(state *pyjson.Object) any {
-			entry := statemod.Item(state, parent)
-			set := map[string]bool{parked: true}
-			for _, b := range py.Each(entry.Get("parked")) {
-				set[py.Str(b)] = true
-			}
-			kept := make([]string, 0, len(set))
-			for b := range set {
-				kept = append(kept, b)
-			}
-			sort.Strings(kept)
-			entry.Set("parked", pyjson.ListOf(kept))
-			return nil
-		}
-		x.Ctx.Store.Update(change, fmt.Sprintf("#%d parked for #%d", number, parent))
-	} else {
-		if x.Repo.Rev("origin/"+own) != "" {
-			x.try(func() { x.GH.DeleteBranch(own) })
-		}
-		if slices.Contains(py.Each(x.Record(parent).Get("parked")), any(own)) {
-			// Parked before and sent back (#2748): it landed this time, so the reconcile has no branch of it to merge.
-			x.Ctx.Store.Update(func(state *pyjson.Object) any {
-				entry := statemod.Item(state, parent)
-				kept := []any{}
-				for _, b := range py.Each(entry.Get("parked")) {
-					if py.Str(b) != own {
-						kept = append(kept, b)
-					}
-				}
-				entry.Set("parked", kept)
-				return nil
-			}, fmt.Sprintf("#%d no longer parked for #%d", number, parent))
-		}
-	}
-	queue.SetStateLabel(x.Ctx, number, x.Labels(number), "")
-	var said string
-	if parked != "" {
-		said = fmt.Sprintf("It conflicts with the parts already on `%s`, so it is kept on "+
-			"`%s` instead, for #%d's reconcile to merge.", onto, parked, parent)
-		x.log(fmt.Sprintf("#%d: parked on %s for #%d", number, parked, parent))
-	} else {
-		said = fmt.Sprintf("It landed on `%s` at `%s`.", onto, py.SliceTo(sha, 12))
-		x.log(fmt.Sprintf("#%d: landed on %s at %s", number, onto, py.SliceTo(sha, 12)))
-	}
-	x.GH.CreateComment(number, fmt.Sprintf("Built on %s (%s), as a "+
-		"fullsend part of #%d, with no checks or review of its own. "+
-		"%s Once every part of #%d has closed, one run "+
-		"reconciles them, makes every check green and opens one pull "+
-		"request into `main`. Closing this.", x.builtOn(), x.link(), parent, said, parent))
-	x.try(func() {
-		x.GH.UpdateIssue(number, pyjson.New("state", "closed", "state_reason", "completed"))
-	})
-	// Who built it (`built_by`), whom its tree's reconcile may send it back to (#2748); the findings of a
-	// send-back it answered are answered.
-	x.remember(number, pyjson.New("landed", sha, "parked_on", parked, "last_findings", []any{}, "question", "",
-		"failures", 0, "forced", false, "interruptions", 0, "died", 0, "pending_request", false,
-		"built_by", x.Provider.ID))
-	x.Ctx.Store.Update(func(state *pyjson.Object) any {
-		statemod.Item(state, number).Pop("sent_back")
-		return nil
-	}, fmt.Sprintf("#%d landed", number))
-}
-
-// SendBack is a fullsend reconcile's end when it sent parts back (#2748, section 2): it found them largely
-// wrong. Each part it named that may still go back (`plan.SendBackable`, read again here from the state, never
-// from the model job) is reopened, made the owner's of the subscription that built it (`owner_why`), and
-// queued as a part build onto the tree's branch again, with the findings on its record (`sent_back`) for its
-// prompt, and its count (`send_backs`) one higher. The parent goes back to waiting for its parts (`bot:tree`),
-// and the sweep queues its reconcile again once they have closed (`sweep.Trees`).
-func (x *Deliverer) SendBack(parent int) {
-	allowed := map[int]*pyjson.Object{}
-	for _, entry := range pyjson.Objs(planmod.SendBackable(x.Ctx, parent)) {
-		allowed[py.MustInt(entry.Get("part"))] = entry
-	}
-	onto := queue.BranchForIssue(parent)
-	limit := x.Cfg.FullsendSendBacks
-	var sent []string
-	for _, raw := range objList(x.Result.Get("send_back")) {
-		part, _ := py.Int(raw.Get("part"))
-		entry := allowed[part]
-		if entry == nil {
-			x.log(fmt.Sprintf("#%d: the reconcile may not send #%d back", parent, part))
-			continue
-		}
-		delete(allowed, part) // once each
-		thread := x.GH.GetIssue(part)
-		if names := queue.LabelNames(thread); queue.IsHuman(names) || queue.Owner(thread) != nil {
-			x.log(fmt.Sprintf("#%d: #%d is no longer the bot's to build", parent, part))
-			continue
-		}
-		builder := entry.Str("built_by")
-		findings := py.SliceTo(redact.Redact(py.OrStr(raw.Get("findings"), ""), nil), verdicts.SendBackChars)
-		count := py.MustInt(py.Or(entry.Get("sent_backs"), 0)) + 1
-		if exc, ok := herr.Catch[*herr.GitHubError](func() {
-			x.GH.UpdateIssue(part, pyjson.New("state", "open", "state_reason", "reopened"))
-		}); ok {
-			x.log(fmt.Sprintf("#%d: could not reopen #%d: %s", parent, part, exc.Error()))
-			continue
-		}
-		now := x.Ctx.Now()
-		why := fmt.Sprintf("sent back by #%d's reconcile (run %s) to the subscription that built it", parent,
-			x.Cfg.RunID)
-		x.Ctx.Store.Update(func(state *pyjson.Object) any {
-			statemod.Item(state, part).Set("send_backs", count).Set("sent_back", pyjson.New(
-				"by", parent, "at", clock.ISO(now), "run", x.Cfg.RunURL(), "reconciler", x.Provider.ID,
-				"built_by", builder, "findings", findings))
-			planmod.Own(state, part, builder, why, now)
-			return nil
-		}, fmt.Sprintf("#%d sent back by #%d", part, parent))
-		queued := queue.QueueBuild(x.Ctx, part, x.Cfg.BotLogin, false, false, nil, nil)
-		x.GH.CreateComment(part, fmt.Sprintf("#%d's reconcile (%s) read every part of the tree and "+
-			"sent this one back to `%s`, the subscription that built it (send-back %d of %d): it found "+
-			"it largely wrong.\n\n**What it found:**\n\n%s\n\n%s It lands on `%s` again, on top of what "+
-			"it landed before, and #%d's reconcile runs again once every part has closed.",
-			parent, x.link(), builder, count, limit, findings, queued, onto, parent))
-		sent = append(sent, fmt.Sprintf("#%d to `%s`", part, builder))
-		x.log(fmt.Sprintf("#%d: sent #%d back to %s", parent, part, builder))
-	}
-	if len(sent) == 0 {
-		x.Result.Set("reason", "the reconcile sent back no part that may go back now")
-		x.Fail(parent, "build")
-		return
-	}
-	queue.SetStateLabel(x.Ctx, parent, x.Labels(parent), "")
-	names := queue.SetMode(x.Ctx, parent, x.Labels(parent), "")
-	if !names[config.LabelTree] {
-		x.GH.AddLabels(parent, []string{config.LabelTree})
-	}
-	x.remember(parent, pyjson.New("closeout", false, "forced", false, "interruptions", 0, "died", 0,
-		"pending_request", false))
-	report := py.SliceTo(py.OrStr(x.Result.Get("report"), ""), ReportChars)
-	if report != "" {
-		report = "\n\n<details><summary>The reconcile's report</summary>\n\n" + report + "\n\n</details>"
-	}
-	x.GH.CreateComment(parent, fmt.Sprintf("The reconcile (%s, on %s) found parts largely wrong and "+
-		"sent them back to the subscriptions that built them, with its findings: %s. Each is queued to "+
-		"build again onto `%s`, and nothing of this run was pushed. Once they have closed I queue the "+
-		"reconcile again; a part goes back at most %d time(s), and past that the reconcile fixes it "+
-		"itself.%s", x.link(), x.builtOn(), strings.Join(sent, ", "), onto, limit, report))
-}
-
-func (x *Deliverer) land(onto string, number int) (string, string) {
-	name := x.Result.Get("bundle")
-	branch := py.OrStr(x.Plan.Get("branch"), "")
-	if !pyjson.Truthy(name) || !isFile(outPath(x.OutDir, py.Str(name))) {
-		return "", "the run left no bundle to land"
-	}
-	base := "origin/" + onto
-	own := queue.BranchForIssue(number)
-	for _, ref := range []string{onto, own} {
-		x.fetch(ref, false)
-	}
-	if x.Repo.Rev(base) == "" {
-		return "", fmt.Sprintf("the branch its parts land on, `%s`, is gone", onto)
-	}
-	local := "deliver/" + branch
-	var head string
-	if exc, ok := herr.Catch[*herr.GitError](func() {
-		head = x.Repo.FetchBundle(outPath(x.OutDir, py.Str(name)), branch, local)
-	}); ok {
-		return "", "the bundle could not be read: " + exc.Error()
-	}
-	if head != x.Result.Get("head") {
-		return "", "the bundle's head is not the head the result names"
-	}
-	start := py.OrStr(x.Result.Get("start"), "")
-	if start == "" || x.isAncestor(start, head) != 0 {
-		return "", "the bundle does not descend from the commit the work started at"
-	}
-	forbidden := x.Repo.Unsanctioned(local, []string{start, x.Repo.MergeBase(base, local)}, x.Cfg.ForbiddenPaths)
-	if len(forbidden) > 0 {
-		return "", "the change touches paths the bot may not change: " + strings.Join(forbidden, ", ")
-	}
-	markers := x.Repo.Markers(local, x.Repo.ChangedPaths(base, local))
-	if len(markers) > 0 {
-		return "", "conflict markers are still in " + shownPaths(markers) + ", so I landed nothing"
-	}
-	if x.Cfg.DryRun {
-		x.log(fmt.Sprintf("dry run: would land %s on %s", head, onto))
-		return head, ""
-	}
-	url := x.remoteURL()
-	for range 2 {
-		tip := x.Repo.Rev(base)
-		var target string
-		if x.isAncestor(tip, local) == 0 {
-			target = head // nothing landed since it started: a fast-forward
-		} else {
-			target = x.mergeCommit(tip, local, fmt.Sprintf("%s: land #%d on %s", config.CommitPrefix, number, onto))
-			if target == "" {
-				return "", "" // it conflicts with the parts that landed meanwhile
-			}
-		}
-		if _, ok := herr.Catch[*herr.GitError](func() {
-			x.Repo.Push(url, target+":refs/heads/"+onto, x.Cfg.WriteToken(), "")
-		}); !ok {
-			return target, ""
-		}
-		x.fetch(onto, false)
-	}
-	return "", ""
-}
-
-func (x *Deliverer) mergeCommit(tip string, local string, message string) string {
-	probe := x.Repo.Run(false, 600, nil, "merge-tree", "--write-tree", "--no-messages", tip, local)
-	tree := ""
-	if probe.Returncode == 0 && strings.TrimSpace(probe.Stdout) != "" {
-		tree = strings.Fields(probe.Stdout)[0]
-	}
-	if tree == "" {
-		return ""
-	}
-	who := git.IdentityBot(x.Cfg.BotLogin, x.Cfg.BotUserID)
-	env := map[string]string{"GIT_AUTHOR_NAME": who.Name, "GIT_AUTHOR_EMAIL": who.Email,
-		"GIT_COMMITTER_NAME": who.Name, "GIT_COMMITTER_EMAIL": who.Email}
-	return strings.TrimSpace(x.Repo.Run(true, 600, env, "commit-tree", tree, "-p", tip, "-p", local,
-		"-m", message).Stdout)
-}
-
-func (x *Deliverer) park(own string) string {
-	if x.Cfg.DryRun {
-		x.log("dry run: would keep the part on " + own)
-		return ""
-	}
-	url := x.remoteURL()
-	if exc, ok := herr.Catch[*herr.GitError](func() {
-		x.Repo.Push(url, fmt.Sprintf("deliver/%s:refs/heads/%s", py.Str(x.Plan.Get("branch")), own),
-			x.Cfg.WriteToken(), "")
-	}); ok {
-		return fmt.Sprintf("it could not land, and keeping it on `%s` was refused: %s", own, exc.Error())
-	}
-	return ""
 }
 
 // CyclesCap is Deliverer._cycles_cap: in-run review verdict rounds for this item's difficulty (#725).

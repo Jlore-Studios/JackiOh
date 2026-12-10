@@ -18,7 +18,6 @@ use super::support::random_policy_states;
 
 /// S+ #17 Smoothie (crates/cards/src/scripts/stinkyscape_plus/c017_smoothie.rs).
 const SMOOTHIE: &str = "stinkyscapeplus-017";
-/// The prefix of the two-world game's seed, `scene_seed`'s search.
 const SEED_PREFIX: &str = "audit-fuzz:smoothie";
 /// The seat that decides: the Smoothie is the other seat's.
 const SEAT: PlayerId = PlayerId::P2;
@@ -84,16 +83,14 @@ fn dealt(seed: &str) -> (Vec<String>, Vec<String>) {
     )
 }
 
-/// The two-world game's seed: the first of `SEED_PREFIX`'s whose scene holds every premise of `worlds`,
-/// since what the decks are dealt and what a dealt Smoothie holds are the roll's (R380).
+/// The first seed of `SEED_PREFIX`'s whose scene holds every premise of `worlds` (R380).
 fn scene_seed() -> String {
     jackioh_cards::register_all();
     jackioh_engine::testkit::seed_where(SEED_PREFIX, |seed| worlds(seed).is_ok())
 }
 
-/// Two games of `seed` at p2's first main phase. They differ in one card of p1's deck, the one p1 drew
-/// on its first turn and still holds: the deck's own card in the first, a Smoothie in the second. Or
-/// the premise the seed's scene breaks.
+/// Two games of `seed` at p2's first main phase, differing in the card p1 drew on its first turn: the
+/// deck's own in the first, a Smoothie in the second. Or the premise the scene breaks.
 fn worlds(seed: &str) -> Result<(GameState, GameState), &'static str> {
     let decks = dealt(seed);
     if decks.0.iter().chain(decks.1.iter()).any(|id| id == SMOOTHIE) {
@@ -107,8 +104,7 @@ fn worlds(seed: &str) -> Result<(GameState, GameState), &'static str> {
     let created = create_game(&options(decks.clone()));
     let begun = begin_game(&created).state;
     let plain = to_p2s_first_turn(&begun);
-    // The card p1 drew since the deal. Ids and the shuffle are the seed's (R223), so the same deck
-    // slot is drawn at the same moment whatever card it holds.
+    // The card p1 drew since the deal: ids and shuffle are the seed's (R223), so the slot is the same.
     let opening = ids_of(&begun.players.p1.hand);
     let drawn = plain
         .players
@@ -129,8 +125,7 @@ fn worlds(seed: &str) -> Result<(GameState, GameState), &'static str> {
     let mut other = decks;
     other.0[slot] = SMOOTHIE.to_string();
     let smoothie = to_p2s_first_turn(&begin_game(&create_game(&options(other))).state);
-    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one and the same. A card
-    // of p2's that rolls as it is drawn (S+ #18 Large Smoothie) can roll apart in the two.
+    // The premise of both tests: p2's window onto the two games (SPEC §10.8) is one; S+ #18 can part it.
     if view_for(&plain, SEAT) != view_for(&smoothie, SEAT) {
         return Err("the seat's view of the two worlds is the same");
     }

@@ -11,9 +11,10 @@
 name: triage
 
 on:
-  # A label set while the issue is being opened sends `labeled` too.
-  issues:
-    types: [opened, labeled]
+  # A new issue and the label `human` reach this through issues.yml, the one workflow an issue's
+  # event starts (#6083), which calls this with the event, its payload and its actor, under its copy
+  # of the filter below. A label set while the issue is being opened sends `labeled` too.
+  workflow_call: {}
   # `pull_request`, not `_target` (GitHub blocks that in public repositories from 2026-12-02;
   # infra/README.md, "pull_request_target"): the default branch's harness runs, never code from the
   # pull request. A fork's pull request gets a read-only token, so labelling it fails and skips
@@ -30,9 +31,10 @@ permissions: {}
 
 jobs:
   triage:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human')
     name: triage
     # Any label but `human` asks nothing of triage, so its run is skipped at once.
-    if: github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

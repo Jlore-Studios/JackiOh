@@ -314,7 +314,7 @@ fn go_digests(root: &Path, items: &[(String, String)]) -> Result<Vec<Option<Stri
 /* diff */
 
 /// Every file changed since `merge_base`, in the working tree and untracked, sorted.
-fn changed_files(root: &Path, merge_base: &str) -> Result<BTreeSet<String>> {
+pub(crate) fn changed_files(root: &Path, merge_base: &str) -> Result<BTreeSet<String>> {
     let tracked = git(
         root,
         &["diff", "--no-renames", "--name-only", "-z", merge_base],

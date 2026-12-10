@@ -21,10 +21,11 @@ var ArchiveDrops = []string{
 	"kind", "queued_at", "forced", "failures", "source", "requested_by", "pending_request",
 	"stop_requested", "verdict_rounds", "round_tier",
 	"hold", "handoff_requested", "waiting_comment",
-	WaitingTurnKey, TurnKey, BuildNextKey, InLaneKey, OwnReviewKey,
+	WaitingTurnKey, TurnKey, BuildNextKey, InLaneKey, OwnReviewKey, FileWaitKey,
 	DecisionKey,
 	"merge_owner", GaveUpKey,
 	"ci_fixes", "ci_fixed_head", "ci_run_id", "ci_sha", "ci_reruns", "ci_early", "ci_on_head",
+	MainRedKey, MainRedRerunKey,
 	"session",
 	"owner_since", "owner_why",
 }

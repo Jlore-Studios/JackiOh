@@ -143,6 +143,19 @@ mod tests {
         assert!(dealt.contains(&(second, 80)), "the Cleave hit");
     }
 
+    /// R3554005: only the Radiant face Cleaves; the base face's line hits the Unit on it and no neighbour.
+    #[test]
+    fn r3554005_the_base_face_does_not_cleave() {
+        crate::register_all();
+        let mut s = corvus_on(false, 1, json!({ "field": [VANILLA, VANILLA, VANILLA] }));
+        let first = s.unit_at(P2, 1).id;
+        let second = s.unit_at(P2, 2).id;
+        s.activate(ID, json!({ "ability": "line" }));
+        pick_tile(&mut s, 0, 2);
+        assert_eq!(hits(s.last_events()), vec![(first, 80)], "the line's Unit alone");
+        assert_eq!(s.card(&second).damage, 0, "its lane-2 neighbour is untouched");
+    }
+
     #[test]
     fn r3554005_corvus_draws_a_laser() {
         for radiant in [false, true] {

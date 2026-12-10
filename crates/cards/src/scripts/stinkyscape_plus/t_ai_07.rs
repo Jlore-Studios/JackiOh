@@ -113,6 +113,28 @@ mod tests {
         }
     }
 
+    /// From p1's lane 1 to tile (2,3), p2's backrow lane 3, the line crosses p2's Units at lane 2 and hits
+    /// the Unit there; the Unit at lane 3, below the tile but off the diagonal, is passed by.
+    #[test]
+    fn a_unit_between_it_and_tile_2_3_is_hit() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = bot_in(
+                radiant,
+                json!({ "field": [{ "def": PLAIN, "lane": 2 }, { "def": PLAIN, "lane": 3 }] }),
+            );
+            pick_tile(&mut s, 2, 3);
+            let between = s.unit_at(P2, 2).id;
+            let off_the_line = s.unit_at(P2, 3).id;
+            assert_eq!(
+                s.stats(between.as_str()).health,
+                9 - damage(radiant),
+                "radiant {radiant}"
+            );
+            assert_eq!(s.stats(off_the_line.as_str()).health, 9, "radiant {radiant}");
+        }
+    }
+
     #[test]
     fn neither_face_cleaves_to_a_neighbour_off_the_line() {
         for radiant in [false, true] {

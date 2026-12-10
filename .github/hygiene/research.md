@@ -1,7 +1,7 @@
 Collect Anthropic's current guidance on writing instructions for coding agents, for a repository whose
 agents read `CLAUDE.md`, `AGENTS.md` and the skills in `.claude/skills/`. A weekly cleanup builder
 (Claude Code, with no web access of its own) will read your answer and use it to trim and update those
-files, so write for that reader.
+files, and a person the skills, so write for those readers.
 
 Read Anthropic's own pages only. Start from these, and follow their links on the same sites to anything
 newer:

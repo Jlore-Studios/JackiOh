@@ -8,8 +8,8 @@
 //! The repository is public and the match may still be live, so a report names each match, where it was
 //! found, the build, the catalog, and each refused row's seq, seat and action type: never a refusal's
 //! text, a panic's message, a card or an instance id, which could show a hand to the opponent. A
-//! maintainer reads the rest from the database (crates/server/README.md, "A match its log does not
-//! reproduce").
+//! maintainer exports the rest with `jackioh-server match-export` (crates/server/README.md, "A match its
+//! log does not reproduce").
 //!
 //! Findings group by `Signature`: one issue per signature, titled with its first match and the signature,
 //! listing each match once, up to `BUG_REPORT_LISTED_MATCHES`. At most `BUG_REPORTS_PER_WINDOW` issues are
@@ -512,7 +512,7 @@ impl Filing {
 pub fn report_of(signature: &Signature, findings: &[Finding]) -> BugReport {
     let first = findings.first().map_or("?", |finding| finding.match_id.as_str());
     let title = format!(
-        "Patch v0.3.Y: match {first} {} ({})",
+        "Patch: match {first} {} ({})",
         signature.found_in.title(),
         signature.text()
     );
@@ -571,18 +571,17 @@ pub fn report_of(signature: &Signature, findings: &[Finding]) -> BugReport {
     body.push_str(if live {
         "\nThe server answered the action `internal` and keeps that answer for a resend. This report \
          holds no hidden information and not the panic's message, which can name a card; the \
-         server's log line `match.action.panicked` (`duos.action.panicked` for co-op) holds it. Read \
-         the log, the seed, the decks and the catalog version from the database as \
-         crates/server/README.md (\"A match its log does not reproduce\") says, fold them with \
-         `cargo jackioh replay`, keeping the catalog version in the file, and find the loop or cap \
-         the action above reaches from the folded state.\n\n"
+         server's log line `match.action.panicked` (`duos.action.panicked` for co-op) holds it. Export \
+         the match with `jackioh-server match-export <match id>` as crates/server/README.md (\"A match \
+         its log does not reproduce\") says, fold it with `cargo jackioh replay`, and find the loop or \
+         cap the action above reaches from the folded state.\n\n"
     } else {
         "\nA refused action is one the engine accepted live and refuses on the fold: either the log \
          was read or written out of order, or `reduce` is not deterministic. This report holds no \
-         hidden information; read the log, the seed, the decks and the catalog version from the \
-         database as crates/server/README.md (\"A match its log does not reproduce\") says, and fold \
-         them with `cargo jackioh replay`, keeping the catalog version in the file: without it the \
-         match folds under this build's catalog, not the one it was played on.\n\n"
+         hidden information; export the match with \
+         `jackioh-server match-export <match id>` as crates/server/README.md (\"A match its log does not \
+         reproduce\") says, and fold it with `cargo jackioh replay`: the file keeps the catalog version, \
+         the win-rate snapshot and an All Random deal the server folded with.\n\n"
     });
     body.push_str(&format!(
         "Filed by the server (`crates/server/src/bug_reports.rs`), one issue per signature, listing \
@@ -709,7 +708,7 @@ mod tests {
         assert_eq!(recorded.len(), 1, "{recorded:?}");
         assert_eq!(
             recorded[0].title,
-            "Patch v0.3.Y: match m-0 does not rebuild from its log \
+            "Patch: match m-0 does not rebuild from its log \
              (Rebuild/325bb54/v0.3.1/endTurn)"
         );
         for needle in ["### Match `m-0`", "### Match `m-1`", "- Matches: 2"] {
@@ -718,6 +717,31 @@ mod tests {
                 "{needle:?} missing from:\n{}",
                 recorded[0].body
             );
+        }
+    }
+
+    #[test]
+    fn report_titles_use_the_patch_prefix_for_every_found_in() {
+        for found_in in [
+            FoundIn::Rebuild,
+            FoundIn::DuosRebuild,
+            FoundIn::Reaper,
+            FoundIn::FinishedLog,
+            FoundIn::Live,
+            FoundIn::DuosLive,
+        ] {
+            let found = Finding {
+                found_in,
+                ..finding("m-0")
+            };
+            let signature = Signature::of(Some("325bb54"), &found);
+            let title = report_of(&signature, std::slice::from_ref(&found)).title;
+            // Built in parts so the retired-prefix grep stays clean.
+            let retired: String = ["v0.3.", "Y"].concat();
+            assert!(title.starts_with("Patch: "), "{title}");
+            assert!(!title.starts_with("Patch v"), "{title}");
+            assert!(!title.contains(&retired), "{title}");
+            assert!(title.contains(&signature.text()), "{title}");
         }
     }
 
@@ -836,7 +860,7 @@ mod tests {
         let report = report(Some("325bb54"), &found);
         assert_eq!(
             report.title,
-            "Patch v0.3.Y: match 561d159d-a78c-495c-83e2-95357c18b850 does not rebuild from its log \
+            "Patch: match 561d159d-a78c-495c-83e2-95357c18b850 does not rebuild from its log \
              (Rebuild/325bb54/v0.3.1/endTurn)"
         );
         assert!(report.body.contains("| 10 | p1 | `endTurn` |"), "{}", report.body);
@@ -849,11 +873,11 @@ mod tests {
     }
 
     #[test]
-    fn the_report_asks_for_the_catalog_version_in_the_folded_file() {
+    fn the_report_names_the_export_command_and_the_replay() {
         let body = report(None, &finding("m-0")).body;
         for needle in [
-            "the catalog version from the database",
-            "fold them with `cargo jackioh replay`, keeping the catalog version in the file",
+            "`jackioh-server match-export <match id>`",
+            "fold it with `cargo jackioh replay`",
         ] {
             assert!(body.contains(needle), "{needle:?} missing from:\n{body}");
         }
@@ -868,7 +892,7 @@ mod tests {
         let live_report = report(None, &live);
         assert_eq!(
             live_report.title,
-            "Patch v0.3.Y: match m-0 panicked on a live action (Live/unknown/v0.3.1/endTurn)"
+            "Patch: match m-0 panicked on a live action (Live/unknown/v0.3.1/endTurn)"
         );
         for needle in ["The engine panicked on a live action", "| 10 | p1 | `endTurn` |"] {
             assert!(

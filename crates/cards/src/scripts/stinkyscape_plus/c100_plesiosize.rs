@@ -53,6 +53,27 @@ mod tests {
         s.hand(P1).iter().find(|card| card.def_id == def).unwrap().id.clone()
     }
 
+    #[test]
+    fn r3555000_the_enemy_hand_is_never_offered_and_its_unit_is_refused() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s100-enemy-hand",
+                json!({ "hand": [{ "def": ID, "radiant": radiant }, UNIT], "mana": 10 }),
+                json!({ "hand": [UNIT] }),
+            );
+            let own = held_id(&s, UNIT);
+            let enemy = s.hand(P2)[0].id.clone();
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            assert!(offered.contains(&own), "radiant {radiant}: the own Unit is offered");
+            assert!(!offered.contains(&enemy), "radiant {radiant}: p2's Unit is never offered");
+            s.expect_refused(|s| s.play(ID, json!({ "targets": pick::id(&enemy) })));
+            let untouched = s.card(enemy.as_str());
+            assert_eq!((untouched.buffs.attack, untouched.buffs.health), (0, 0), "radiant {radiant}");
+            assert!(untouched.granted_keywords.is_empty(), "radiant {radiant}");
+        }
+    }
+
     mod base {
         use super::*;
 

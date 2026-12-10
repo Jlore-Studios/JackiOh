@@ -161,6 +161,29 @@ mod tests {
         }
     }
 
+    /// R3560008: the Activate aims at an enemy Unit only; its own side, itself included, is refused.
+    #[test]
+    fn r3560008_a_friendly_target_is_refused() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s125-friendly",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, BODY] }),
+                json!({ "field": [BODY] }),
+            );
+            let own = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
+            for friend in &own {
+                s.expect_refused(|s| s.activate(ID, at(friend)));
+                assert_eq!(s.card(friend).damage, 0, "radiant {radiant}");
+            }
+            s.expect_health(P1, 30);
+            // The enemy Unit is still a legal aim: the refusals spent no use and started no cooldown.
+            let enemy = s.unit_at(P2, 1).id;
+            s.activate(ID, at(&enemy));
+            assert_eq!(hits(s.last_events())[0], (enemy, 4), "radiant {radiant}");
+        }
+    }
+
     #[test]
     fn r3560008_no_cooldown_starts_while_nothing_is_there_to_aim_at() {
         let mut s = omura_on(json!({}));

@@ -94,6 +94,12 @@ export default defineConfig(
           message:
             "No real-time wait in a web test: use vi.useFakeTimers and advance past the component's own constant (#1490).",
         },
+        {
+          selector:
+            'CallExpression:matches([callee.object.name="it"][callee.property.name="only"], [callee.object.name="describe"][callee.property.name="only"], [callee.object.name="context"][callee.property.name="only"], [callee.object.name="test"][callee.property.name="only"])',
+          message:
+            "No focused tests in a committed spec: .only silently narrows the shard so the rest of the file never runs while the suite stays green; gate conditionally with .skip/skipIf instead (#6274).",
+        },
       ],
     },
   },
@@ -201,6 +207,12 @@ export default defineConfig(
           selector: "CallExpression[callee.property.name='includes'][arguments.0.value='Token']",
           message:
             "No copied deckable filter in a spec: read the pool's poolFrom (apps/web/src/game/deckbuilder/loadout.ts) instead (#5543).",
+        },
+        {
+          selector:
+            'CallExpression:matches([callee.object.name="it"][callee.property.name="only"], [callee.object.name="describe"][callee.property.name="only"], [callee.object.name="context"][callee.property.name="only"], [callee.object.name="test"][callee.property.name="only"])',
+          message:
+            "No focused tests in a committed spec: .only silently narrows the shard so the rest of the file never runs while the suite stays green; gate conditionally with .skip/skipIf instead (#6274).",
         },
       ],
     },

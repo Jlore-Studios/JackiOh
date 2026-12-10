@@ -1,0 +1,60 @@
+# The daily super run's limits (#6079, R6079000): how many jobs share each of its sharded jobs and how
+# long each job may run. .github/ci/super_limits.py reads it in super.yml's first job, `limits`, from
+# the commit under test, and super.yml states none of these numbers itself.
+#
+# The file sits outside .github/ so that the night bot may change it, as it may scripts/ci-shards.toml:
+# every seed, test and spec lands in exactly one shard for any count, and a time limit decides how
+# long a job may take, never what it runs, so no number here can skip a test. The script holds each
+# to its bounds (a count from 1 to MAX_SHARDS, a time limit from 1 minute to GitHub's own for a job,
+# MAX_MINUTES), which only a person changes; past them, ask a person. A table or a name the script
+# does not know fails `limits`, and with it the run.
+#
+# When a job of the super run is cancelled at its time limit, in this order: make the slow test or
+# spec faster; then raise its count, where it has one; then raise its minutes. A shard is a job of
+# its own on the repository's shared runners, for as long as it runs.
+
+# How many jobs each sharded job runs in.
+[shards]
+# `fuzz (k/K)`: the day's seeds, sized from the pool by `jackioh fuzz --daily k/K --minutes T`
+# (crates/tools/src/fuzz.rs, The daily run's size), which fails when a shard would pass `minutes.fuzz`
+# and names the count that fits; the tools' test
+# r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool fails the pull request whose
+# cards outgrow it. At 1,279 cards a shard of 4 plays 4,989 seeds plain and handicapped and 500 Duos
+# seeds: 51 to 70 minutes measured on 2026-12-07, 73 by the tool's estimate.
+fuzz = 4
+# `ai gates (k/K)`: `jackioh gate --full --shard k/K`, held together by `gate merge`. 3 to 5 minutes
+# a shard (run 48093893129).
+gate-shard = 4
+# `e2e (k/K)`: every e2e spec by e2e/scripts/shard-specs.mjs's WEIGHTS. 5 to 18 minutes a shard (runs
+# 47846944190 and 48093893129).
+e2e = 8
+# `e2e component (k/K)`: the component specs by COMPONENT_WEIGHTS. One job took 45 of its 60 minutes
+# (run 43123557600, #3744); at 3, four of the last ten super runs had a shard past 25 minutes, at 4
+# one, its slowest shard's median 17m58s (#6015, e2e/scripts/refresh-weights.mjs).
+component = 4
+
+# Each job's `timeout-minutes`, by its id in super.yml.
+[minutes]
+rust-build = 30
+wasm = 30
+fuzz = 90
+gate-shard = 90
+gate = 10
+coverage = 90
+e2e = 20
+component = 40
+web-extra = 30
+notebooks = 15
+db = 30
+
+# `daily tests (<leg>)`: each leg's `timeout-minutes`, by its `key` in super.yml's matrix. As one job
+# the legs ran past 60 minutes (#4375); the pool probe's four suites on one runner ran 37 minutes on
+# 2026-11-23 and past 60 on 2026-11-26 (#4984), so each has a leg of its own.
+[daily-tests-minutes]
+crates = 60
+tools = 60
+pool-probe-cards = 90
+pool-probe-ai = 90
+pool-probe-server = 90
+pool-probe-tools = 90
+pool-probe-shared = 90

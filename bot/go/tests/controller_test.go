@@ -660,7 +660,7 @@ func TestController_BotNightGivesARunTheLoopStartedNoDeliverJob(t *testing.T) {
 		t.Fatal("ValueError: substring not found")
 	}
 	job := text[at:]
-	assertIn(t, "if: ${{ always() && !inputs.plan_ref && contains(", job)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (always() && !inputs.plan_ref && contains(", job)
 	assertIn(t, fmt.Sprintf("name: %s\n", controller.WorkArtifact), text[:at])
 }
 

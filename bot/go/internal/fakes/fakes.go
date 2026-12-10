@@ -648,6 +648,11 @@ func (o *Own) ListPulls(state string, head string, limit int) []*pyjson.Object {
 	return found
 }
 
+// PullFiles is the pull request's `files`, which a test sets on its thread (none by default).
+func (o *Own) PullFiles(number int, limit int) []string {
+	return head(pyjson.Strings(o.self().GetPull(number).Get("files")), limit)
+}
+
 func (o *Own) CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object {
 	number := o.self().nextNumber()
 	thread := o.self().addPull(number, head, title, gh.WithMarker(body), nil, "pushed", false, Bot)
@@ -879,6 +884,34 @@ func (o *Own) ListRuns(workflow string, status string, limit int, cached bool) [
 	out := []*pyjson.Object{}
 	for _, run := range runs(o.Runs) {
 		if pyjson.Equal(run.GetOr("workflow", workflow), workflow) {
+			out = append(out, run)
+		}
+	}
+	return head(out, limit)
+}
+
+// ListRunsWhole is the runs with `status` that name `workflow` (their `workflow`, or their `path`'s
+// file), and whether that is all of them: false past `limit`.
+func (o *Own) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	out := []*pyjson.Object{}
+	for _, run := range runs(o.Runs) {
+		named := pyjson.Equal(run.Get("workflow"), workflow) ||
+			strings.HasSuffix(py.OrStr(run.Get("path"), ""), "/"+workflow)
+		if named && pyjson.Equal(run.Get("status"), status) {
+			out = append(out, run.Copy())
+		}
+	}
+	return head(out, limit), len(out) <= limit
+}
+
+// ListBranchRuns is every run narrowed as GitHub does: a run's `head_branch`, `event` and `status`
+// match each filter given (`status` completed is any run that ended).
+func (o *Own) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	out := []*pyjson.Object{}
+	for _, run := range runs(o.Runs) {
+		if (branch == "" || pyjson.Equal(run.Get("head_branch"), branch)) &&
+			(event == "" || pyjson.Equal(run.Get("event"), event)) &&
+			(status == "" || pyjson.Equal(run.Get("status"), status)) {
 			out = append(out, run)
 		}
 	}

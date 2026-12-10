@@ -7,8 +7,8 @@
 // at a time, apart from `bot:pr`, `bot:pr-open` and `bot:merging`.
 //
 // The prefix is the running bot's (`config.LABEL_PREFIX`; Squishy's is `squishy:build`, #60).
-// Beside its queue label, a mode label (`squishy:oneshot`, `squishy:split`, `squishy:split-bot`,
-// and either bot's `fullsend`, #505) says how a queued issue is built (`mode_of`). A thread that
+// Beside its queue label, a mode label (Squishy's `squishy:split` and `squishy:split-bot`) says how
+// a queued issue is built (`mode_of`). A thread that
 // is another bot's (`owner`: its labels on it, or assigned to it) is left alone.
 package queue
 
@@ -205,7 +205,7 @@ func KeptBy(names map[string]bool) string {
 // queue and state labels, pull request, modes and trees; not a stale `planned` or `stuck`.
 var Owning = slices.Concat([]string{"build", "revise", "cross-review"}, config.LiveRuns,
 	[]string{"working", "blocked", "pr-open", "pr", "merging", "waiting", "waiting-turn", "needs-plan",
-		"oneshot", "split", "split-bot", "fullsend", "tree"})
+		"split", "split-bot", "tree"})
 
 // Owner is the other bot whose thread this is (`config.OTHERS`), or nil: one of its owning labels
 // is on it, or it is assigned to that bot's account.
@@ -284,32 +284,9 @@ func SetMode(ctx *hctx.Context, number int, names map[string]bool, mode string) 
 	return after
 }
 
-var ModeWords = map[string]string{"": "build it", "oneshot": "build it in one run with fullsend",
+var ModeWords = map[string]string{"": "build it",
 	"split":     "split it into sub-issues I build",
-	"split-bot": "split it into sub-issues the night bot builds",
-	"fullsend": "split it into parts that land on one branch, then reconcile them into " +
-		"one pull request"}
-
-// IsFullsend: queued in that mode, or its record says its tree was split for fullsend (#505).
-func IsFullsend(mode string, record *pyjson.Object) bool {
-	tree := record.Obj("tree")
-	return mode == "fullsend" || tree.Get("mode") == "fullsend"
-}
-
-// IsPart: a fullsend part (#505): its record says it lands on its tree's branch.
-func IsPart(record *pyjson.Object) bool {
-	parent := py.MustInt(py.Or(record.Get("part_of"), 0))
-	return parent != 0 && record.Get("onto") == BranchForIssue(parent)
-}
-
-// PartBuilder is the subscription whose run built fullsend part `record` (#2748, section 2), which
-// its tree's reconcile may send it back to: `built_by` (`deliver.LandPart`), or its owner then.
-func PartBuilder(record *pyjson.Object) string {
-	if builder := py.OrStr(record.Get("built_by"), ""); builder != "" {
-		return builder
-	}
-	return py.OrStr(record.Get("owner"), "")
-}
+	"split-bot": "split it into sub-issues the night bot builds"}
 
 func refs(numbers []int) string {
 	listed := make([]string, len(numbers))
@@ -317,12 +294,6 @@ func refs(numbers []int) string {
 		listed[i] = fmt.Sprintf("#%d", n)
 	}
 	return strings.Join(listed, ", ")
-}
-
-func PartsReply(number int, parts []int) string {
-	return fmt.Sprintf("#%d's parts are still open (%s), and they land on its branch, "+
-		"`%s`; I queue its reconcile myself when they have all "+
-		"closed.", number, refs(parts), BranchForIssue(number))
 }
 
 func HumanReply(number int, names map[string]bool /* = frozenset() */) string {
@@ -418,8 +389,7 @@ func Rated(names map[string]bool, record *pyjson.Object) bool {
 
 // QueueBuild queues an issue for building and returns the reply line. `ask` is the comment that
 // asked, kept on the queued record (`asks`). `mode` is one of the bot's modes, "" for a plain
-// build (mode labels come off), or nil to leave them. A fullsend issue whose parts are still open
-// is not queued (#505): the sweep queues its reconcile once they close.
+// build (mode labels come off), or nil to leave them.
 func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False */, labelPresent bool /* = False */, ask *asks.Ask /* = None */, mode *string /* = None */) string {
 	issue := ctx.GH.GetIssue(number)
 	if issue.Has("pull_request") {
@@ -460,59 +430,12 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 			" over it: `%s rebuild` closes it and builds again, or comment on the pull "+
 			"request to change it.", number, ModeWords[*mode], config.Slash)
 	}
-	asked := ModeOf(names)
-	if mode != nil {
-		asked = *mode
-	}
-	record := pyjson.New()
-	if asked == "fullsend" || names[config.LabelTree] {
-		record = recordOf(ctx.Store.Load(), number)
-	}
-	if IsFullsend(asked, record) {
-		var children []*pyjson.Object
-		if exc, ok := herr.Catch[*herr.GitHubError](func() {
-			children = ctx.GH.ListSubIssues(number)
-		}); ok {
-			return fmt.Sprintf("#%d's parts could not be read (%s), so I queued nothing.", number,
-				py.SliceTo(exc.Error(), 200))
-		}
-		var parts []int
-		for _, child := range children {
-			if child.Get("state") == "open" {
-				parts = append(parts, numberOf(child))
-			}
-		}
-		if len(parts) > 0 && !IsFullsend("", record) {
-			return Adopt(ctx, number, names, children, by) // someone opened its parts already
-		}
-		if len(parts) > 0 {
-			if labelPresent && names[labelBuild] {
-				ctx.GH.RemoveLabel(number, labelBuild)
-			}
-			return PartsReply(number, parts)
-		}
-	}
-	if asked == "" {
-		if record.Len() == 0 {
-			record = recordOf(ctx.Store.Load(), number)
-		}
-		children, unread := QueuedParent(ctx, issue, record)
-		if unread != "" {
-			return fmt.Sprintf("#%d's sub-issues could not be read (%s), so I queued nothing.", number, unread)
-		}
-		if len(children) > 0 {
-			return AutoAdopt(ctx, number, names, children, by)
-		}
-	}
 	if mode != nil && len(modes) > 0 {
 		names = SetMode(ctx, number, names, *mode)
 	}
 	words, ok := ModeWords[ModeOf(names)]
 	if !ok {
 		words = "build it"
-	}
-	if ModeOf(names) == "fullsend" && IsFullsend("", record) {
-		words = "reconcile its parts into one pull request" // split already (#505)
 	}
 	if labelSuggestion := config.LabelSuggestion; names[labelSuggestion] {
 		// A person queued one of my suggestions, which is their yes (#664). Its record remembers it was
@@ -548,153 +471,6 @@ func QueueBuild(ctx *hctx.Context, number int, by string, force bool /* = False 
 	}
 	return fmt.Sprintf("Queued #%d; I will %s %s.%s%s", number, words, when(ctx, s), haltNote(ctx, s),
 		labelNote(names))
-}
-
-// Adopt is `fullsend` on an issue whose sub-issues someone opened already: they are its parts,
-// with no split (#505). Its branch is made at `main`'s head; each open sub-issue the bot may build
-// gets the record that sends its build there (`is_part`) and is queued if it was not; the issue
-// becomes a tree, whose reconcile the sweep queues once every sub-issue has closed
-// (`sweep._trees`). A `human` or other bot's sub-issue, one a run holds, or one with a pull request
-// of mine open finishes on `main` as it is, and the reconcile waits for it to close too.
-func Adopt(ctx *hctx.Context, number int, names map[string]bool, children []*pyjson.Object, by string) string {
-	onto := BranchForIssue(number)
-	unread := ""
-	if exc, ok := herr.Catch[*herr.GitHubError](func() {
-		if ctx.GH.BranchSHA(onto) == "" {
-			sha := ctx.GH.BranchSHA(ctx.Cfg.DefaultBranch)
-			if sha == "" {
-				unread = fmt.Sprintf("`%s` could not be read, so I adopted nothing.",
-					ctx.Cfg.DefaultBranch)
-				return
-			}
-			ctx.GH.CreateBranch(onto, sha)
-		}
-	}); ok {
-		return fmt.Sprintf("The branch #%d's parts would land on, `%s`, could not be made "+
-			"(%s), so I adopted nothing.", number, onto, py.SliceTo(exc.Error(), 200))
-	}
-	if unread != "" {
-		return unread
-	}
-	labelPROpen := config.LabelPROpen
-	var adopted []*pyjson.Object
-	var kept []string
-	for _, child := range children {
-		if child.Get("state") != "open" {
-			continue
-		}
-		childNames := LabelNames(child)
-		other := Owner(child)
-		why := ""
-		switch {
-		case lowered(childNames)[config.LabelHuman]:
-			why = "labelled `human`"
-		case IsHuman(childNames):
-			why = fmt.Sprintf("labelled `%s`", KeptBy(childNames))
-		case other != nil:
-			why = fmt.Sprintf("%s's", other.Name)
-		case config.IsLive(childNames):
-			why = "a run holds it now"
-		case childNames[labelPROpen]:
-			why = "a pull request of mine is open"
-		}
-		if why != "" {
-			kept = append(kept, fmt.Sprintf("#%s (%s)", py.Str(child.Get("number")), why))
-		} else {
-			adopted = append(adopted, child)
-		}
-	}
-
-	change := func(s *pyjson.Object) any {
-		for _, child := range adopted {
-			stateItem(s, numberOf(child)).Set("onto", onto).Set("part_of", number)
-		}
-		all := []any{}
-		for _, c := range children {
-			all = append(all, numberOf(c))
-		}
-		stateItem(s, number).Set("tree", pyjson.New(
-			"mode", "fullsend", "children", all,
-			"at", clock.ISO(ctx.Now()), "onto", onto, "adopted", true)).Set("closeout", false)
-		return nil
-	}
-	ctx.Store.Update(change, fmt.Sprintf("adopt #%d's sub-issues as its parts", number))
-	for _, child := range adopted {
-		childNames := LabelNames(child)
-		if !slices.ContainsFunc(StateLabels, func(label string) bool { return childNames[label] }) {
-			QueueBuild(ctx, numberOf(child), by, false, false, nil, nil)
-		}
-	}
-	names = SetMode(ctx, number, names, "")
-	SetStateLabel(ctx, number, names, "")
-	if names[config.LabelNeedsPlan] {
-		ctx.GH.RemoveLabel(number, config.LabelNeedsPlan) // a tree's parts are planned, not it
-	}
-	if labelTree := config.LabelTree; !names[labelTree] {
-		ctx.GH.AddLabels(number, []string{labelTree})
-	}
-	var listedParts []string
-	for _, child := range adopted {
-		listedParts = append(listedParts, "#"+py.Str(child.Get("number")))
-	}
-	listed := strings.Join(listedParts, ", ")
-	if listed == "" {
-		listed = "none of them"
-	}
-	branch := ctx.Cfg.DefaultBranch
-	said := fmt.Sprintf("#%d's sub-issues are its fullsend parts now, with no split: %s land on "+
-		"`%s`, made at `%s`'s head, each as soon as it is built, "+
-		"with no checks, review or pull request of its own. A strong model plans each one "+
-		"first, and a medium subscription (Muse first) may build it from that plan, whatever "+
-		"its difficulty. Once every sub-issue has closed I queue the reconcile: a strong model "+
-		"merges the parts on `%s`, makes every check green and opens one pull request "+
-		"into `%s`.", number, listed, onto, branch, onto, branch)
-	if len(kept) > 0 {
-		said += fmt.Sprintf(" These finish on `%s` as they are, and the reconcile "+
-			"waits for them to close too: %s.", branch, strings.Join(kept, ", "))
-	}
-	return said
-}
-
-// QueuedParent is the sub-issues of `issue`, queued for a plain build, when this bot adopts it as
-// a fullsend tree by itself (#2748, section 2; `fullsend_adopt`): one is open, and `issue` is an
-// open issue the bot may build that is no tree, part or sub-issue of another (trees never nest),
-// with no pull request of mine open and no run holding it. nil for any other issue, and `unread`
-// when its sub-issues could not be read. A `human`, `tracking` or other bot's issue is never
-// adopted. `QueueBuild` and `plan.Claim` ask it; `sub_issues_summary` spares the call for an issue
-// with no sub-issue.
-func QueuedParent(ctx *hctx.Context, issue *pyjson.Object, record *pyjson.Object) ([]*pyjson.Object, string) {
-	names := LabelNames(issue)
-	if !ctx.Cfg.FullsendAdopt || !slices.Contains(config.Modes, "fullsend") || issue.Has("pull_request") ||
-		issue.Get("state") != "open" || IsHuman(names) || Owner(issue) != nil || config.IsLive(names) ||
-		names[config.LabelTree] || names[config.LabelPROpen] || IsFullsend("", record) || IsPart(record) ||
-		ParentOf(issue) != 0 {
-		return nil, ""
-	}
-	if summary := issue.Obj("sub_issues_summary"); summary != nil && py.MustInt(py.Or(summary.Get("total"), 0)) == 0 {
-		return nil, ""
-	}
-	var children []*pyjson.Object
-	if exc, ok := herr.Catch[*herr.GitHubError](func() {
-		children = ctx.GH.ListSubIssues(numberOf(issue))
-	}); ok {
-		return nil, py.SliceTo(exc.Error(), 200)
-	}
-	if !slices.ContainsFunc(children, func(child *pyjson.Object) bool { return child.Get("state") == "open" }) {
-		return nil, ""
-	}
-	return children, ""
-}
-
-// AutoAdopt is `Adopt` for a queued parent (`QueuedParent`, #2748): the reply says it was done
-// unasked and how to stop it.
-func AutoAdopt(ctx *hctx.Context, number int, names map[string]bool, children []*pyjson.Object, by string) string {
-	return fmt.Sprintf("#%d was queued with open sub-issues, so I adopted it as a fullsend tree "+
-		"by itself (#2748), as `%s fullsend` would. ", number, config.Slash) +
-		Adopt(ctx, number, names, children, by) +
-		fmt.Sprintf(" To stop it, comment `%s stop` here: it and its parts leave the queue. A "+
-			"queued parent with open sub-issues is always built this way; to have one built as a "+
-			"single issue, remove its sub-issues before you queue it.", config.Slash)
 }
 
 // MergeTitle is the squash commit's title: the pull request's, as GitHub writes it for several
@@ -930,6 +706,7 @@ func Stop(ctx *hctx.Context, number int, by string) string {
 		record.Pop(BuildNextKey)   // nor keeps its planner's lane for a build (#2903)
 		record.Pop(WaitingTurnKey) // nor waits its turn behind another pull request (#2948)
 		record.Pop(TurnKey)
+		record.Pop(FileWaitKey) // nor behind work that edits the same files (#6085)
 		if reserved {
 			record.Pop(OwnReviewKey)
 		}

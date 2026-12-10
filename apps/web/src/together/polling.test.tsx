@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAT_POLL_MS, MATCH_FOUND_NAV_DELAY_MS, PRESENCE_HEARTBEAT_MS } from "@jackioh/server-config";
 
 import { RECONNECT_DELAYS_MS, RECONNECT_JITTER } from "../game/net.ts";
-import { rememberRead } from "../net/readCache.ts";
+import { rememberRead, writeEpoch } from "../net/readCache.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { FRIENDS_PATH, type Challenge, type Friend } from "../net/social.ts";
 import { tokenFromProtocols } from "../net/socketProtocols.ts";
@@ -381,6 +381,31 @@ describe("R3214000 the social socket stands in for the polls", () => {
     socket().deliver({ type: "social", incoming: [], outgoing: [], unread: {} });
     await settle({ advance: 0 });
     expect(screen.queryByTestId(challengeToastTestid.toast), "the pushed read took it away").toBeNull();
+  });
+
+  it("R6015000 every pushed frame but `social` moves the write count, so a read asked after one never joins a read sent before it", async () => {
+    serve();
+    render(<ChallengeToast />);
+    await settle({ advance: 0 });
+    const opened = writeEpoch();
+    await goLive();
+    socket().deliver({ type: "social", incoming: [], outgoing: [], unread: {} });
+    await settle({ advance: 0 });
+    expect(writeEpoch(), "a `social` frame is the answer itself, and one comes as every socket opens").toBe(opened);
+
+    const frames = [
+      { type: "chat", friendId: ANN.profileId },
+      { type: "friends" },
+      { type: "lobby", code: "K7Q2XM" },
+      { type: "lobbyInvite", code: "K7Q2XM", format: "duel", from: { profileId: ANN.profileId, username: ANN.username } },
+      { type: "lobbyInviteGone", code: "K7Q2XM" },
+      { type: "notificationGone", kind: "friendRequest", subject: "rq-1" },
+    ];
+    for (const [sent, frame] of frames.entries()) {
+      socket().deliver(frame);
+      await settle({ advance: 0 });
+      expect(writeEpoch(), `a \`${frame.type}\` frame`).toBe(opened + sent + 1);
+    }
   });
 
   it("R4984001 while a challenge of the tab's own is open the poll reads under a live socket, so a join's one missed read still brings the challenger to the game", async () => {

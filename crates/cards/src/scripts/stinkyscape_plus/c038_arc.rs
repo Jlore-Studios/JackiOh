@@ -91,6 +91,45 @@ mod tests {
         s.card(id).damage
     }
 
+    #[test]
+    fn r3554006_the_chain_stays_on_the_hit_side() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let amount = if radiant { RADIANT_DAMAGE } else { DAMAGE };
+            for seed in 0..SEEDS {
+                for hit_side in [P1, P2] {
+                    // Arc stands in lane 5, cut off from p1's Toughs in lanes 1 to 3 by the empty lane 4.
+                    let mut s = board(
+                        radiant,
+                        &format!("s038-side-{radiant}-{hit_side}-{seed}"),
+                        5,
+                        json!([
+                            { "def": TOUGH, "lane": 1 },
+                            { "def": TOUGH, "lane": 2 },
+                            { "def": TOUGH, "lane": 3 },
+                        ]),
+                        json!([TOUGH, TOUGH, TOUGH]),
+                    );
+                    let other_side = if hit_side == P1 { P2 } else { P1 };
+                    let hit: Vec<String> = (1..=3).map(|lane| s.unit_at(hit_side, lane).id).collect();
+                    let spared: Vec<String> = (1..=3).map(|lane| s.unit_at(other_side, lane).id).collect();
+                    s.activate(ID, at(&hit[1]));
+                    for id in &hit {
+                        assert_eq!(damage(&s, id), amount, "radiant {radiant}, {hit_side}'s row is hit");
+                    }
+                    for id in &spared {
+                        assert_eq!(
+                            damage(&s, id),
+                            0,
+                            "radiant {radiant}: the chain never jumps to {other_side}"
+                        );
+                    }
+                    assert_eq!(damage(&s, ID), 0, "radiant {radiant}: Arc stands apart");
+                }
+            }
+        }
+    }
+
     mod base {
         use super::*;
 

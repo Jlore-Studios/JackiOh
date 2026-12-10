@@ -120,6 +120,42 @@ mod tests {
             assert_eq!(s.card(&target).evolved, Some(true));
             assert_eq!(evolutions_of(s.state(), P1), 1);
             assert_eq!(packs_on_top(&s, 3), 3, "the Evolve text ran three times");
+            assert_eq!(
+                s.pile(P1, "library").iter().filter(|card| card.def_id == PACK).count(),
+                3,
+                "exactly 3 Packs, not 2 + 3"
+            );
+            assert_eq!(s.pile(P2, "library").iter().filter(|card| card.def_id == PACK).count(), 0);
+        }
+    }
+
+    #[test]
+    fn r3542001_an_enemy_explorer_is_refused_on_both_faces() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "s003-enemy-explorer",
+                "p1": {
+                    "mana": 10,
+                    "hand": [{ "def": ID, "radiant": radiant }],
+                    "field": [EXPLORER],
+                    "library": crate::filler(6),
+                },
+                "p2": { "hand": crate::filler(1), "field": [EXPLORER], "library": crate::filler(4) },
+            }));
+            let own = s.unit_at(P1, 1);
+            let enemy = s.unit_at(P2, 1);
+            assert_eq!(enemy.def_id, EXPLORER);
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            assert!(offered.contains(&own.id), "radiant {radiant}: the own Explorer is offered");
+            assert!(!offered.contains(&enemy.id), "radiant {radiant}: p2's Explorer is not offered");
+            s.expect_refused_with(
+                |s| s.play(ID, json!({ "zone": 2, "targets": pick::instance(&enemy) })),
+                "not a legal target",
+            );
+            assert_ne!(s.card(&enemy).evolved, Some(true), "radiant {radiant}");
+            assert_eq!(evolutions_of(s.state(), P2), 0, "radiant {radiant}");
+            assert_eq!(evolutions_of(s.state(), P1), 0, "radiant {radiant}");
         }
     }
 

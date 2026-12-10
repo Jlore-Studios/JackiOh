@@ -4,78 +4,62 @@
 # this file sits outside .github/: the night bot may change it, as it may e2e's WEIGHTS
 # (e2e/scripts/shard-specs.mjs).
 #
-# When ci-duration.yml reports a job over seven minutes, raise its count until each shard should
-# finish under five, with headroom. A count is a whole number from 1 to 8 (matrix.py's MAX_SHARDS),
+# When ci-duration.yml reports a job over ten minutes at its median, a count is the last of its three
+# fixes (#6033): share the build first, then make the slow test faster, and only then split, since
+# each shard is a job of its own on the shared runners. A count is a whole number from 1 to 8 (matrix.py's MAX_SHARDS),
 # and a name the generator does not know fails the `changes` job, and with it every check.
 #
-# A count splits a job's run, not its compile: each shard compiles what the job compiles. A
-# `rust (test <group>)` group slow to compile needs its tests in more binaries instead (a new
-# `rules_<n>` of the engine runs in a job of its own by itself, .github/ci/rust-test.toml's `tests`).
+# Since #6040 a count splits only the run: each group's test binaries compile once, in its build's
+# `rust (build tests <build>)` job, and every `rust (test …)` job downloads them and runs its share.
+# So a count costs a runner's setup (checkout, the toolchain, the download: about a minute) and no
+# compile. A `rust (build tests <build>)` job slow to compile needs its groups spread over more
+# builds instead, in .github/ci/rust-test.toml, which only people change.
 
-# `rust (test <group>)`, by the group's name in .github/ci/rust-test.toml: K jobs, `<group> k/K`,
-# each the tests whose names hash to it. A group not named here runs as one job.
+# `rust (test <group> k/K)`, by the group's name in .github/ci/rust-test.toml: a group of count K
+# above 1 runs each of its parts in K jobs of its own, each the tests whose names hash to it. A group
+# not named here, or of count 1, runs in the job its `job` names, beside the other groups there.
+# Any count other than today's needs bot/tests/test_ci_matrix.py's pin of the jobs changed.
 [rust-test]
 "engine rules" = 1
 "engine" = 1
 "engine golden" = 1
 "cards lib" = 1
 "cards" = 1
-# rust (test server) ran 11m 35s (#6142): 1,538 tests (the server binary's 542 actor, bots and loops
-# tests run about 3 min on four cores; the 839 server_store memory halves in seconds) plus compiling
-# the server tree, which every shard repeats. 4 shards, as server api since #3585, so each shard runs
-# about 385 tests and should finish around six minutes.
-"server" = 4
-# `server api` ran 7m 24s (#3580): about 1,200 tests (every tests/api module but
-# practice, plus the lib's api:: tests). 4 shards of about 300 tests each, so each
-# shard should finish under five minutes with headroom; each shard recompiles the
-# group's binaries again, as above.
-"server api" = 4
-# `server practice` and `server practice rulings` stay at 1 (#3314). Both ran over seven minutes
-# because three tests in each waited about 150 s for the slowest game of `honest_win`'s batch
-# (crates/server/tests/api/practice.rs), which #3305 fixed: each group's tests now run in about
-# 5 s and the rest of the job is compiling, which every shard repeats. A count above 1 on any
-# group also fails bot/tests/test_ci_matrix.py, which pins today's jobs and which the bot may not edit.
+# rust (test server) ran 11m 35s (#6142, #6145): 1,538 tests, most of the time the compile every
+# shard repeated. #6040 took the compile out of every test job, which leaves about 3 minutes of
+# tests (the server binary's 542 actor, bots and loops tests on four cores; the 839 server_store
+# memory halves in seconds), inside the budget in one job. Raise it on a measured run that passes it.
+"server" = 1
+# `server api` ran 7m 24s in one job (#3580): about 1,200 tests (every tests/api module but practice,
+# plus the lib's api:: tests). At 4 shards (#3585) each shard compiled for 4 to 5 minutes and ran its
+# tests in 63 to 132 s (run 48089455152), 414 s in all. #6040 took the compile out of every shard, and
+# its four ran their tests in 59 to 225 s (runs 48431885523, 48443291932): shard k of 2 holds shards
+# k and k + 2 of 4 (matrix.py's hash), at most 311 s, so 2 (#6284, the full build's job ceiling).
+"server api" = 2
+# `server practice` and `server practice rulings` stay at 1 (#3314), in one job, `rust (test server
+# practice)`: their tests ran in 52 and 85 s (run 48089455152).
 "server practice" = 1
 "server practice rulings" = 1
 "ai" = 1
 "ai slow" = 1
 "tools fuzz" = 1
 "tools duos, selfplay" = 1
-# `tools, wasm` ran 14m 8s at 1 (#4441, 18m 24s in #4432) and runs in 8 shards (#4721). One test of the jackioh
-# binary, fork_screen's r4397000 cap test, ran 477 s alone (the group's other 487 tests, 490 s on four
-# threads together), and a count cannot split a test: #4441 cut that test's rollouts instead. #4634's
-# R4607000 save tests then put shards 1/4 and 4/4 past ten minutes again (13m 43s and 14m 33s on
-# bot/issue-4607, #4690), and #4690 daily-moved those two, each with a hand-written keeper that
-# reprints without playing a game. #4721's shards 1/4 and 4/4 still ran 12m 21s and 13m 5s on `main`,
-# with no single test over the threshold: the slowest tests then were fork_screen's three
-# r4607000 save tests that played live deals with fork arms (90, 86 and 68 s on two threads, slower
-# than CI's four); every other test of the jackioh binary ran in 41 s or less, and every other binary
-# of the old shards finished its share in 46 s altogether, so no daily-move was needed and the fix was
-# the count alone. #5171 then made those three tests, and the two identity tests, play no fork's
-# arm: hand-written saves, `echo` deals and one trunk game, about 20 s together on four cores
-# against about 239 s. Which test is now the binary's slowest is whatever the next measurement
-# shows. 8 is the most a count may be (matrix.py's MAX_SHARDS; the web unit
-# job already runs at 8): each shard's tests run in about half the old three minutes at most here,
-# so every shard should finish well under eight. Any count other than 8 needs
-# bot/tests/test_ci_matrix.py's pin changed.
-# #5046 flagged `rust (test tools, wasm 4/4)` at 10m 19s. That run (d9fb4d6) predates #4739
-# (#4721's fix, the count of 8), so its copy of this file still said 4: no change was needed.
-# The three slow tests then landed in shards 5, 8 and 1 of 8 (matrix.py's `shard` hash,
-# zlib.crc32(name) % total + 1); at 4 shards two of them shared shard 1 and the third sat in
-# shard 4, which is why 1/4 and 4/4 were the slow ones. The count is at its cap, so if a
-# `tools, wasm k/8` shard still passes eight minutes on a base that holds #4739, split the
-# group's tests across more binaries or daily-move the slowest, with a cheaper per-pull-request
-# test keeping each rule.
-# #5787 flagged `tools, wasm 4/8` at 10m 34s on b543ab6, the Stinkyscape++ wave-1 branch, with the
-# count at its cap. On main (d76bef19bf, four cores) the group compiles in about 207 s, which every
-# shard repeats, and its shards' tests ran 34 to 107 s, 4/8 the slowest. The six Assault band tests
-# (`assault_sim::`) were 806 of about 1,390 CPU seconds of its heavy tests, and level 20's fights
-# were played twice; one test now plays them once, leaving about 263 CPU seconds in the heaviest
-# shard against 312. The lever left is a group `tools assault` for `assault_sim::`, with
-# `--skip assault_sim::` on `tools, wasm`: it needs .github/ci/rust-test.toml and
-# bot/tests/test_ci_matrix.py, and its count joins this file only in the pull request that adds
-# the group, since a name matrix.py does not know fails the `changes` job and with it every check.
-"tools, wasm" = 8
+# `tools, wasm` ran 14m 8s at 1 (#4441), most of it compiling, and runs in 8 shards (#4721), each of
+# which compiled 4 to 6 minutes and ran its tests in 77 to 270 s (run 48089455152), 1,143 s in all.
+# #6040 took the compile out of every shard and left this count as it was: a count other than 8 deals
+# the tests anew (matrix.py's hash, zlib.crc32(name) % total + 1), so which shard holds the slow ones is
+# only known from a run. A count cannot split a test: one test of the jackioh binary once ran 477 s
+# alone (#4441, fork_screen's r4397000 cap test, since cut), and #5171 made fork_screen's slowest tests
+# play no fork's arm. When ci-duration.yml reports a shard slow, the header's order holds: make the
+# slowest test faster or daily-move it (a cheaper per-pull-request test keeping its rule) before
+# raising the count (8 is the most it may be). #5787's lever is still open: a group `tools assault` for
+# `assault_sim::` (then 806 of about 1,390 CPU seconds of the group's heavy tests), with
+# `--skip assault_sim::` on `tools, wasm` in .github/ci/rust-test.toml.
+# At 8 after #6040 the shards ran their tests in 54 to 240 s (seven queue builds of 12-09 and 12-10),
+# 4/8 and 8/8 the slowest, whose heavy tests (the jackioh binary's, two and four of them) run side by
+# side on the runner's cores. Shard k of 4 holds shards k and k + 4 of 8, so 4 (#6284, the full
+# build's job ceiling), measured on that pull request's run.
+"tools, wasm" = 4
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.
 # 4 shards ran one past seven minutes (web (unit 1/4), 8m 52s, #3258); 8 is the most a count may be (matrix.py's MAX_SHARDS).
@@ -92,13 +76,12 @@ unit = 8
 # (#3765), specs 46 and 47 each sat alone in a shard and ran 7.1-7.7 and 5.6-6.0 minutes, the slowest chain
 # through CI; #4092 moved both to the daily run. Specs 10 and 19 then reseed before each test, and 51 shoots
 # only with --expose shots=1 (#4485). Now shardSpecs deals the six as 1: 01; 2: 51; 3: 10, 13; 4: 06, 19,
-# at most 82 s by WEIGHTS (99 s before). A count of 3 would deal 01, 10 / 06, 51 / 13, 19 (at most 90 s)
-# and save a runner, but it needs bot/tests/test_ci_matrix.py's pin of the live count ([1, 2, 3, 4])
-# changed. The count may not exceed the 6 SMOKE specs (a shard with no specs fails: shard-specs.mjs exits
-# 1), and 8 is the most any count may be (matrix.py's MAX_SHARDS). Any count other than 4 also needs
-# that pin changed.
+# at most 82 s by WEIGHTS (99 s before). At 3 they deal 01, 10 / 06, 51 / 13, 19, at most 90 s, and
+# save a runner (#6284: the four ran 111 to 217 s). The count may not exceed the 6 SMOKE specs (a shard
+# with no specs fails: shard-specs.mjs exits 1), and 8 is the most any count may be (matrix.py's
+# MAX_SHARDS). Any count other than 3 needs bot/tests/test_ci_matrix.py's pin changed.
 [e2e]
-smoke = 4
+smoke = 3
 
 # `rust (fuzz slice k/K)`: the merge queue's slice of the daily fuzz (ci.yml's rust-fuzz-slice,
 # scripts/fuzz-slice.sh): ci.yml's FUZZ_SLICE_SEEDS plain and handicapped seeds and

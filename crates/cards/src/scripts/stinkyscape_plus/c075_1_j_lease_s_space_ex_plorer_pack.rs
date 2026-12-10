@@ -77,6 +77,32 @@ mod tests {
         (0..n).map(|_| json!(MENACE)).collect()
     }
 
+    /// "your hand": the five go to the caster's hand on both faces, and the opponent's is left as it was.
+    #[test]
+    fn its_five_cards_reach_p1_s_hand_and_none_p2_s() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": PACK, "radiant": radiant }, MENACE] },
+                "p2": { "hand": [MENACE] },
+            }));
+            let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            s.play(PACK, json!({}));
+            let added = of_type(generated(&s), GameEventType::AddedToHand);
+            assert_eq!(added.len(), 5, "radiant {radiant}");
+            let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+            for event in &added {
+                assert!(
+                    matches!(event, GameEvent::AddedToHand { player: P1, .. }),
+                    "radiant {radiant}: {event:?}"
+                );
+                assert!(mine.contains(&instance_id_of(event)), "radiant {radiant}: {event:?}");
+            }
+            let now: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            assert_eq!(now, theirs, "radiant {radiant}: p2's hand is untouched");
+        }
+    }
+
     mod base {
         use super::*;
 

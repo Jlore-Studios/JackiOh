@@ -345,7 +345,7 @@ const STATIC_LOGO = { src: "/brand/jackioh-logo-stacked.svg", width: 1536, heigh
 /**
  * #3127, R3127000: what shows with no script, and while the entry script has not started: the shell's tavern board
  * (main.tsx `ShellPanel`, auth/tavern.css) around the 404 panel's words, the hand of three card faces turning over
- * from the brand's card back (notfound.css `.nf-hand`), and the app's own button home. Its styles are the entry
+ * from the brand's card back (notfound/hand.css `.nf-hand`, which main.tsx imports into the entry stylesheet, #6256), and the app's own button home. Its styles are the entry
  * stylesheet's, which the template links. It carries no `static-body` and no `<noscript>`: nothing hides it.
  */
 function notFoundBody(): string {

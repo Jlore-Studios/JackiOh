@@ -202,7 +202,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
               {actions.map((action) => (
                 <tr key={action.id} data-testid={testids.auditRow} data-action-id={String(action.id)}>
                   <td>{when(action.at)}</td>
-                  <td>{action.username === "" ? action.profileId : action.username}</td>
+                  <td>{action.username === "" ? (action.profileId === "" ? "an account that is gone" : action.profileId) : action.username}</td>
                   <td>
                     <code>{action.route}</code>
                   </td>

@@ -98,7 +98,7 @@ func gate(raw any, where string) *Gate {
 			return nil, err
 		}
 		return &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
-			Machine: pyjson.Truthy(o.GetOr("machine", true))}, nil
+			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}, nil
 	}()
 	if err != nil {
 		raiseConfig("%s: needs name, run and timeout_minutes (%s)", where, err)
@@ -416,7 +416,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.Operator = py.Str(raw.Get("operator"))
 	c.Timezone = py.Str(raw.Get("timezone"))
 	c.MaxTurns = turns
-	c.CallTimeoutMinutes = py.MustInt(raw.Get("call_timeout_minutes"))
+	c.CallTimeoutMinutes, c.CallTimeouts = callTimeouts(raw.Get("call_timeout_minutes"))
 	c.JobBudgetMinutes = py.MustInt(raw.Get("job_budget_minutes"))
 	c.MinMinutesForACall = py.MustInt(raw.Get("min_minutes_for_a_call"))
 	c.MaxReviewCycles = reviewCycles(raw.Get("max_review_cycles"))
@@ -428,6 +428,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.CIReruns = py.MustInt(raw.Get("ci_reruns"))
 	c.SuggestionsEnabled = pyjson.Truthy(suggestions.GetOr("enabled", true))
 	c.SuggestionsMaxOpen = py.MustInt(suggestions.GetOr("max_open", 4))
+	c.SuggestionsPerSurvey = max(1, py.MustInt(suggestions.GetOr("per_survey", 4)))
 	c.SuggestionsIdleMinutes = py.MustInt(suggestions.GetOr("idle_minutes", 30))
 	c.SuggestionsSpareLanes = py.MustInt(suggestions.GetOr("spare_lanes", 3))
 	c.SuggestionPriorities = priorities(suggestions.GetOr("priorities", pyjson.New()))
@@ -456,12 +457,8 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if c.SpotCheckEvery < 0 {
 		raiseConfig("spot_check_every: must be 0 (no spot-check) or more")
 	}
-	c.FullsendAdopt = pyjson.Truthy(raw.GetOr("fullsend_adopt", optional.Get("fullsend_adopt")))
-	c.FullsendSendBacks = py.MustInt(raw.GetOr("fullsend_send_backs", optional.Get("fullsend_send_backs")))
-	if c.FullsendSendBacks < 0 {
-		raiseConfig("fullsend_send_backs: must be 0 (none sent back) or more")
-	}
 	c.OwnReviewRun = pyjson.Truthy(raw.GetOr("own_review_run", optional.Get("own_review_run")))
+	c.PlanAndBuild = pyjson.Truthy(raw.GetOr("plan_and_build", optional.Get("plan_and_build")))
 	c.OwnReviewReserveMinutes = py.MustInt(raw.GetOr("own_review_reserve_minutes",
 		optional.Get("own_review_reserve_minutes")))
 	if c.OwnReviewReserveMinutes < 0 {

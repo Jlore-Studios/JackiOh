@@ -1,0 +1,84 @@
+# The one workflow an issue's opening, label or assignment starts (#6083), as comments.yml is for a
+# comment (#6031). GitHub cannot filter `issues` by a label's name or an assignee at the trigger, so
+# every label on every issue started a run of each workflow that listens for one: bot-commands,
+# squishy-commands and triage, and the bots label a great deal, so about 3,300 runs a week skipped
+# every job. Now only this file listens.
+#
+# Each job calls one workflow as a reusable workflow (`workflow_call`) and carries that workflow's own
+# filter for an issue's event, so a label nobody acts on is one run here whose jobs are all skipped,
+# which takes no runner. A called workflow keeps the caller's event, payload and actor (#6031's proof,
+# run 48140090143, with a `push`: `issues` starts a workflow only from the default branch, so it
+# cannot be tried from a branch), so no filter, token or handler inside the four changed: each still
+# holds its whole `if:`, and the job it runs is the same job.
+#
+# The filters here are copies: a filter that changes in one of the four changes here in the same pull
+# request, which `bot selftest` holds (bot/go/tests/workflows_test.go, TestWorkflows_IssuesCall*).
+# A called workflow's token can hold no more than its caller's job grants, so each job grants what
+# the jobs of its workflow ask for, and no more.
+#
+# A label or assignment on a pull request is not an `issues` event: the bots hear it through
+# `pull_request_target` in their own files, and triage and the lock through `pull_request`.
+name: issues
+
+on:
+  issues:
+    types: [opened, labeled, assigned]
+
+permissions: {}
+
+jobs:
+  # The night bot's ears (bot-commands.yml): one of its labels (`bot:…`) or an assignment to it, by
+  # anyone but itself.
+  bot-commands:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
+      && ((github.event.action == 'labeled' && startsWith(github.event.label.name, 'bot:'))
+        || (github.event.action == 'assigned' && github.event.assignee.login == 'jgoetzmann-bot')))
+    name: bot-commands
+    uses: ./.github/workflows/bot-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # Squishy's ears (squishy-commands.yml): one of its labels (`squishy:…`) or an assignment to it.
+  squishy-commands:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
+      && ((github.event.action == 'labeled' && startsWith(github.event.label.name, 'squishy:'))
+        || (github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby')))
+    name: squishy-commands
+    uses: ./.github/workflows/squishy-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # Triage (triage.yml): a new issue, or the label `human`; any other label asks nothing of it.
+  triage:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: >-
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event.action == 'opened'
+      || (github.event.action == 'labeled' && github.event.label.name == 'human'))
+    name: triage
+    uses: ./.github/workflows/triage.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+
+  # The lock (lock-conversations.yml): a new issue, at once.
+  lock-conversations:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event.action == 'opened')
+    name: lock-conversations
+    uses: ./.github/workflows/lock-conversations.yml
+    permissions:
+      issues: write
+      pull-requests: write

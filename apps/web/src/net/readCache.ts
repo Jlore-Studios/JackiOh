@@ -61,7 +61,10 @@ export function writeEpoch(): number {
   return epoch;
 }
 
-/** A spend settled: reads out before it may predate it. */
+/**
+ * A spend settled, or the social socket said the server changed something (R6015000): reads out before it
+ * may predate it.
+ */
 export function noteWrite(): void {
   epoch += 1;
 }

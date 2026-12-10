@@ -256,6 +256,65 @@ mod tests {
         s.expect_in_zone(&spell, "hand");
     }
 
+    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell for the backrow
+
+    /// p1 and p2 each hold a Menace on the field and an Anti-oneshot Armor in the backrow.
+    fn both_sides_board(radiant: bool) -> Scenario {
+        scenario(json!({
+            "seed": SEED,
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(3),
+                "mana": 10,
+            },
+            "p2": {
+                "hand": [FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(4),
+            },
+        }))
+    }
+
+    #[test]
+    fn r3557001_an_enemy_unit_or_backrow_card_is_no_target() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides_board(radiant);
+            let own = [s.unit_at(P1, 1).id, s.backrow(P1, 1).expect("p1's Field Spell").id];
+            let enemy = [s.unit_at(P2, 1).id, s.backrow(P2, 1).expect("p2's Field Spell").id];
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            for id in &own {
+                assert!(offered.contains(id), "radiant {radiant}: p1's {id} is offered");
+            }
+            for id in &enemy {
+                assert!(!offered.contains(id), "radiant {radiant}: p2's {id} is no target");
+                s.expect_refused(|s| s.play(ID, pick::targets(pick::id(id))));
+            }
+            assert_eq!(s.pile(P1, "library").len(), 3, "radiant {radiant}: nothing was copied");
+            assert_eq!(s.pile(P2, "library").len(), 4, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3557001_an_own_backrow_card_is_copied_into_its_controllers_deck() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides_board(radiant);
+            let field_spell = s.backrow(P1, 1).expect("p1's Field Spell").id;
+            s.play(ID, pick::targets(pick::id(&field_spell)));
+            assert_eq!(copies(&s, FIELD_SPELL).len(), 10, "radiant {radiant}: ten copies of the Field Spell");
+            assert_eq!(copies(&s, BODY).len(), 0, "radiant {radiant}");
+            assert!(
+                s.pile(P2, "library").iter().all(|card| card.def_id != FIELD_SPELL),
+                "radiant {radiant}: none reach p2's deck"
+            );
+            s.expect_in_zone(&field_spell, "field");
+        }
+    }
+
     #[test]
     fn r3557001_embiggened_it_shuffles_forty() {
         crate::register_all();

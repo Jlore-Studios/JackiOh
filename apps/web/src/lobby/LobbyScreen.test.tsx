@@ -12,7 +12,7 @@ import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
-import { at, must, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { at, must, refusal, signIn, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
 import { LOBBY_POLL_MS } from "./config.ts";
@@ -64,7 +64,7 @@ function lobby(over: Partial<LobbyView> = {}): LobbyView {
 }
 
 /** A server whose lobby reads answer `reads` in turn (the last one again), and every write 204. */
-function serve(reads: readonly (LobbyRead | Reply)[], special?: (call: Call) => Reply | undefined): StubServer {
+function serve(reads: readonly (LobbyRead | Reply)[], special?: Handler): StubServer {
   let read = 0;
   return stubServer((call) => {
     const answer = special?.(call);
@@ -253,6 +253,61 @@ describe("the lobby screen", () => {
       expect(within(seats[1] ?? document.body).getByText("Bo#2")).toBeInTheDocument();
       await settle({ advance: LOBBY_POLL_MS * 2 });
       expect(reads(), "live, the lobby sends no poll").toBe(2);
+    } finally {
+      setSocialSocketFactory(null);
+    }
+  });
+
+  // #6015: spec 54 failed four staging runs on this. The guest picked and readied over HTTP a few milliseconds
+  // apart; the host's read for the pick was still out when the push for the Ready came, the read it asked for
+  // joined that one (R3206000's sharing), and the host's screen showed "Deck chosen" for good.
+  it("R6015000 a push while a read of the lobby is out reads it again, never joining the read sent before the push", async () => {
+    const fake = fakeSockets();
+    setSocialSocketFactory(fake.factory);
+    try {
+      vi.useFakeTimers();
+      const guest = (state: LobbySeat["state"]): LobbyView =>
+        lobby({ seats: [seat({ state: "ready", random: true }), seat({ role: "guest", player: BO, state, random: state !== "choosing" })] });
+      // The read sent for the guest's pick is answered only when the test says, as a slow one is.
+      let answerPickRead: (reply: Reply) => void = () => undefined;
+      let reads = 0;
+      const server = serve([], (call) => {
+        if (call.method !== "GET" || call.path !== `/api/lobbies/${CODE}`) return undefined;
+        reads += 1;
+        if (reads <= 2) return { status: 200, body: guest("choosing") };
+        if (reads === 3) {
+          return new Promise<Reply>((resolve) => {
+            answerPickRead = resolve;
+          });
+        }
+        return { status: 200, body: guest("ready") };
+      });
+      const guestSeat = (): HTMLElement => must(screen.getAllByTestId(lobbyTestid.seat)[1], "the guest's seat");
+      show();
+      await settle({ advance: 0 });
+      const socket = must(fake.sockets.at(-1), "the tab's social socket");
+      socket.open();
+      socket.deliver({ type: "social", incoming: [], outgoing: [], unread: {} });
+      await settle({ advance: 0 });
+      expect(reads, "the first read, and the one as the socket came up").toBe(2);
+      expect(guestSeat()).toHaveAttribute("data-state", "choosing");
+
+      // The guest picks: the push's read goes out, and the server answers it from before the Ready.
+      socket.deliver({ type: "lobby", code: CODE });
+      await settle({ advance: 0 });
+      expect(reads).toBe(3);
+      // The guest readies while that read is still out.
+      socket.deliver({ type: "lobby", code: CODE });
+      await settle({ advance: 0 });
+      expect(reads, "the Ready's push sends a read of its own").toBe(4);
+      expect(guestSeat()).toHaveAttribute("data-state", "ready");
+      // The read from before the Ready lands late, and changes nothing.
+      answerPickRead({ status: 200, body: guest("chosen") });
+      await settle({ advance: 0 });
+      expect(guestSeat()).toHaveAttribute("data-state", "ready");
+      expect(server.to("GET", `/api/lobbies/${CODE}`)).toHaveLength(4);
+      await settle({ advance: LOBBY_POLL_MS * 2 });
+      expect(reads, "live, the lobby sends no poll").toBe(4);
     } finally {
       setSocialSocketFactory(null);
     }
@@ -623,6 +678,54 @@ describe("R3874000 an invite refused on Play together", () => {
     await screen.findByTestId(lobbyTestid.code, undefined, SLOW);
     expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
     expect(takeInviteRefusal("OTHER2")).toBe(MESSAGE);
+  });
+});
+
+describe("#6254 refusals the server words in English", () => {
+  const FULL = "This lobby is full.";
+  const TAKING_OVER = "a new server is taking over; try again";
+
+  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
+  const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
+
+  function refusedEnter(): void {
+    serve([visitor()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/enter` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+  }
+
+  it("#6254 a full lobby refusing Join lobby reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    refusedEnter();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6254 a full lobby refusing Join lobby reads unchanged in English", async () => {
+    refusedEnter();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+  });
+
+  it("#6254 a held invite refusal as full reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    holdInviteRefusal(CODE, FULL);
+    serve([lobby()]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6254 a lobby action refused while a new server takes over reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    serve([lobby()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/settings`
+        ? refusal(503, "unavailable", TAKING_OVER)
+        : undefined,
+    );
+    show();
+    fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("新的服务器正在接管，请重试。");
   });
 });
 

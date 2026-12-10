@@ -4,7 +4,8 @@
 //! `cost_override` on each created instance, kept in every zone; §5.2: the radiant face sets each one's flag
 //! as it is made. R4: `add_to_hand` owns the hand cap (§2.4). R215: a burnt card reaches the graveyard at its
 //! printed price. `add_random_from_catalog` picks with `ctx.rng`.
-//! `script_v0_4_0f` keeps the older (3) or (4) Cost pool for those versions' replays (R767000).
+//! `script_v0_4_0f` keeps the older (3) or (4) Cost pool for those versions' replays (R767000). An Upgrade or a
+//! Degrade (R386) moves the price it sets.
 
 use jackioh_engine::prelude::*;
 

@@ -61,6 +61,7 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	notes = append(notes, SyncNeedsPlan(ctx, state)...)
 	lanes := ReadLanes(ctx, state)
 	notes = append(notes, SyncHolds(ctx, state, lanes, force, quiet)...)
+	notes = append(notes, SyncBehind(ctx, ctx.Store.Load(), lanes)...)
 	state = ctx.Store.Load()
 	if !lanes.AnyRoom() {
 		return Nothing(fmt.Sprintf("every lane is busy (%s)", lanes.Describe())).
@@ -69,8 +70,15 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 	skipped := []string{}
 	q := queueOf(ctx, state, item, mode, &skipped)
 	if mode != "suggest" {
+		ahead := &aheadWork{}
 		for _, pair := range Pairs(ctx, state, q, lanes, force, quiet, skipped) {
 			candidate, assignment := pair.Candidate, pair.Assignment
+			// A planned item whose files an open pull request or a running build edits too is not built beside
+			// it (#6085): it waits, and the next pair is tried.
+			if note := WaitBehind(ctx, candidate, assignment, lanes, force, ahead); note != "" {
+				notes = append(notes, note)
+				continue
+			}
 			planned := Claim(ctx, candidate, assignment)
 			if planned != nil {
 				planned.Set("housekeeping", pyjson.ListOf(notes))
@@ -86,13 +94,15 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 		why := WhyNone(ctx, state, lanes)
 		if held := Holds(ctx, state, q, lanes, force, quiet)[*item]; held != nil {
 			why = fmt.Sprintf("it is %s; %s", HoldLine(ctx, held), why)
+		} else if record := recordOf(ctx.Store.Load(), strconv.Itoa(*item)); queue.FileWaiting(record, ctx.Now()) {
+			why = fmt.Sprintf("it %s; %s", BehindLine(ctx, queue.FileWaitOf(record)), why)
 		}
 		return Nothing(fmt.Sprintf("#%d is not queued (or has failed %d times), or no subscription "+
 			"can take it now: %s", *item, cfg.MaxFailures, why)).
 			Set("skipped", pyjson.ListOf(skipped))
 	}
 	if mode == "suggest" || mode == "auto" {
-		if planned := SuggestionPlan(ctx, lanes, mode == "suggest", quiet); planned != nil {
+		if planned := SuggestionPlan(ctx, lanes, mode == "suggest", quiet, Queued(q)); planned != nil {
 			planned.Set("skipped", pyjson.ListOf(skipped))
 			return taken(planned)
 		}
@@ -102,6 +112,9 @@ func Make(ctx *hctx.Context, force bool /* = False */, item *int /* = None */, m
 		reason = "no subscription can take the queue now: " + WhyNone(ctx, state, lanes)
 		if held := HeldNote(ctx, Holds(ctx, state, q, lanes, force, quiet)); held != "" {
 			reason += "; waiting for their owners: " + held
+		}
+		if behind := BehindNote(ctx, ctx.Store.Load(), numbersOf(q)); behind != "" {
+			reason += "; not built yet, as work ahead of them edits the same files: " + behind
 		}
 	}
 	return Nothing(reason).Set("housekeeping", pyjson.ListOf(notes)).Set("skipped", pyjson.ListOf(skipped))

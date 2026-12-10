@@ -6,7 +6,7 @@
   "operator": "jgoetzmann",
   "timezone": "America/Chicago",
   "identity": {
-    "modes": ["fullsend"],
+    "modes": [],
     "others": [
       {
         "name": "Squishy",
@@ -20,7 +20,7 @@
     ]
   },
   "max_turns": { "plan": 150, "build": 400, "fix": 300, "revise": 300, "review": 100, "suggest": 120 },
-  "call_timeout_minutes": 150,
+  "call_timeout_minutes": { "default": 150, "plan": 45 },
   "job_budget_minutes": 330,
   "min_minutes_for_a_call": 25,
   "max_review_cycles": { "hard": 10, "medium": 3 },
@@ -40,6 +40,7 @@
   "suggestions": {
     "enabled": true,
     "max_open": 20,
+    "per_survey": 4,
     "spare_lanes": 1,
     "idle_minutes": 0,
     "survey_on": ["muse-1", "muse-2", "muse-3", "muse-4"],
@@ -142,14 +143,12 @@
   "hold_minutes": 120,
   "hold_exempt": ["muse-1", "muse-2", "muse-3", "muse-4"],
   "spot_check_every": 5,
-  "fullsend_adopt": true,
-  "fullsend_send_backs": 1,
   "own_review_run": true,
   "own_review_reserve_minutes": 30,
   "usage_history": true,
   "install": { "run": "rustup toolchain install && pnpm install --frozen-lockfile", "timeout_minutes": 20 },
   "gates": [
-    { "name": "rustfmt", "run": "cargo fmt --check", "timeout_minutes": 5 },
+    { "name": "rustfmt", "run": "cargo fmt --check", "timeout_minutes": 5, "scope": "clippy" },
     { "name": "catalog", "run": "cargo jackioh catalog check", "timeout_minutes": 20 },
     { "name": "patches", "run": "cargo jackioh patches check", "timeout_minutes": 10 },
     { "name": "rulings", "run": "cargo jackioh spec check", "timeout_minutes": 10 },
@@ -157,19 +156,22 @@
       "name": "clippy",
       "run": "cargo clippy --workspace --all-targets -- -D warnings",
       "timeout_minutes": 30,
-      "machine": false
+      "machine": false,
+      "scope": "clippy"
     },
     {
       "name": "cargo tests",
-      "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
-      "timeout_minutes": 30,
-      "machine": false
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "timeout_minutes": 15,
+      "machine": false,
+      "scope": "rust"
     },
     {
       "name": "web tests",
       "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
       "timeout_minutes": 20,
-      "machine": false
+      "machine": false,
+      "scope": "web"
     }
   ],
   "resolvers": [

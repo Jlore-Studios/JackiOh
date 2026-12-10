@@ -2,7 +2,7 @@
 # The merge queue's slice of the daily fuzz (ci.yml's `rust (fuzz slice k/K)`, the owner's call of
 # 2026-11-25). Seeds 1-SEEDS of the plain and the handicapped wave, and 1-DUOS_SEEDS of the Duos wave,
 # split over the job's shards, on the build of the commit the queue would land. The daily super run
-# plays seeds 1-13,200 (super.yml's FUZZ_SEEDS) a day after a change lands; this plays the first of
+# plays the seeds the pool needs (`jackioh fuzz --daily`, R6079000) a day after a change lands; this plays the first of
 # them before it lands, so a change that breaks a fuzz invariant leaves the queue instead of turning
 # the next daily run red. From 2026-11-19 every daily run on `_staging` was red, mostly on fuzz seeds
 # that newer commits broke while the last fix was being built.
@@ -52,8 +52,8 @@ wave_args() {
 }
 
 play() {
-  : "${SEEDS:?SEEDS, the plain and handicapped waves' seeds (ci.yml)}"
-  : "${DUOS_SEEDS:?DUOS_SEEDS, the Duos wave's seeds (ci.yml)}"
+  : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
+  : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos wave (ci.yml)}"
   local k=$1 total=$2 wave n from to count status seeds seed
   if ! [ "$k" -ge 1 ] 2>/dev/null || ! [ "$k" -le "$total" ] 2>/dev/null; then
     echo "::error::fuzz-slice: shard $k of $total: k runs from 1 to its total" >&2

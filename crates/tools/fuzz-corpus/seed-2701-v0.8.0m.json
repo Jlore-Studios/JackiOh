@@ -1,0 +1,216 @@
+{
+  "seed": 2701,
+  "catalogVersion": "v0.8.0m",
+  "decks": [
+    [
+      "infiniteassault-174",
+      "classicplus-040",
+      "stinkyscapeplusplus-021",
+      "meditative-057",
+      "classic-061",
+      "stinkyscapeplusplus-034",
+      "infiniteassault-024",
+      "felinorsvshumans-094",
+      "stinkyscapeplusplus-009",
+      "meditative-055",
+      "classicplus-044",
+      "felinorsvshumans-166",
+      "classic-018",
+      "stinkyscapeplus-112",
+      "infiniteassault-106",
+      "stinkyscape-005",
+      "stinkyscapeplus-011",
+      "stinkyscapeplus-063",
+      "stinkyscape-015",
+      "classicplus-046",
+      "felinorsvshumans-005",
+      "core-036",
+      "felinorsvshumans-177",
+      "infiniteassault-164",
+      "core-013",
+      "classic-086",
+      "stinkyscapeplus-018",
+      "classic-052",
+      "meditative-059",
+      "classicplus-077",
+      "infiniteassault-146",
+      "infiniteassault-038",
+      "traininggrounds-006",
+      "classic-078",
+      "stinkyscape-030",
+      "classicplus-048",
+      "stinkyscapeplusplus-041",
+      "felinorsvshumans-140",
+      "stinkyscape-172",
+      "infiniteassault-167",
+      "infiniteassault-046",
+      "infiniteassault-130",
+      "stinkyscape-120",
+      "stinkyscapeplusplus-012",
+      "felinorsvshumans-013",
+      "stinkyscape-078",
+      "meditative-067",
+      "traininggrounds-020",
+      "felinorsvshumans-088",
+      "meditative-030",
+      "stinkyscapeplus-030",
+      "stinkyscapeplusplus-039"
+    ],
+    [
+      "meditative-012",
+      "felinorsvshumans-099",
+      "meditative-014",
+      "meditative-022",
+      "classicplus-059",
+      "infiniteassault-205",
+      "stinkyscape-088",
+      "stinkyscapeplusplus-042",
+      "stinkyscapeplus-036",
+      "stinkyscapeplus-102",
+      "meditative-007",
+      "classic-007",
+      "classicplus-014",
+      "felinorsvshumans-102",
+      "core-035",
+      "meditative-003",
+      "stinkyscape-155",
+      "infiniteassault-013",
+      "classic-053",
+      "core-014",
+      "classic-004",
+      "stinkyscapeplus-089",
+      "stinkyscape-025",
+      "stinkyscape-037",
+      "stinkyscapeplus-165",
+      "core-016",
+      "stinkyscapeplusplus-019",
+      "felinorsvshumans-184",
+      "stinkyscape-081"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 52,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 3,
+      "heroArmor": 13,
+      "heroHealth": 38,
+      "manaBonus": 2,
+      "manaCap": 8
+    },
+    "p2": {
+      "deckSize": 29,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "heroArmor": 13,
+      "heroHealth": 17,
+      "manaBonus": 3,
+      "manaCap": 7
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 2,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 9,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 15,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 18,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 19,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 20,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 21,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 28,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 36,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 51,
+        "radiant": false,
+        "upgrades": 3
+      }
+    ],
+    "p2": [
+      {
+        "index": 3,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 4,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 11,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 15,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 16,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 17,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 23,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 25,
+        "radiant": false,
+        "upgrades": 2
+      }
+    ]
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "the daily-size fuzz's handicapped seeds, shard 1/4 (rust (fuzz, daily size 1/4), run 48271922045 on Jlore-Studios/JackiOh#6158): I19, a Dormant M #30 Fickle E-Kitten beneath a Stack pile thawed at p1's cleanup on turn 11 (#6202, R6202000)"
+}

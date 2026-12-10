@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #36 Above Sky Hangar (R1852000, R4751000, R4353021, R384, R64, R5687000, R5966000).
+//! SPEC §8.15 S++ #36 Above Sky Hangar (R1852000, R4751000, R4353021, R384, R64, R5687000, R5966000, R767000).
 //! Overload on a play only; Activate summons a Radi and triggers its Cry.
 
 use jackioh_engine::prelude::*;

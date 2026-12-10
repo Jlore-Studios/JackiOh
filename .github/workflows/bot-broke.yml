@@ -13,14 +13,25 @@
 # step outside the harness that fails, a run GitHub could not start. A run cancelled by a person is
 # not a break either.
 #
-# It reads the run's jobs and writes one issue or comment with the workflow's own token, and checks
-# out and runs no code.
+# Every hour it also counts the runs of any workflow that ended as a startup failure in the last
+# hour (#6029): GitHub could not start them, so they open no issue of their own and sit unseen in the
+# Actions list, as the runs GitHub refused for want of a `pull_request_target` policy did from
+# 2026-12-02, 1,392 of them on 12-07 and 12-08 (infra/README.md, "pull_request_target"). Any there are
+# open one issue for a person, labelled
+# `human` and `priority:high`, naming each workflow and event; while it is open, a later hour comments
+# on it only for a workflow and event it does not name yet.
+#
+# It reads the run's jobs and the runs list and writes one issue or comment with the workflow's own
+# token, and checks out and runs no code.
 name: bot broke
 
 on:
   workflow_run:
     workflows: [bot-night]
     types: [completed]
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch: {}
 
 permissions:
   actions: read
@@ -31,14 +42,19 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The one issue it keeps open; found by this exact title.
+  # The one issue each job keeps open; found by its exact title.
   TITLE: "Night bot: a bot-night run broke"
+  STARTUP_TITLE: "Workflows GitHub could not start"
+  # The hour the startup job looks back over, a little past its schedule's so no run falls between.
+  STARTUP_WINDOW_MINUTES: "65"
 
 jobs:
   report:
-    name: open or update the issue for a broken bot-night run
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'workflow_run'
+      && contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion))
+    name: open or update the issue for a broken bot-night run
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,14 +62,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_TITLE: ${{ github.event.workflow_run.display_title }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          # The step of .github/actions/bot-token, which reports a refused BOT_GITHUB_TOKEN itself (#6012).
+          TOKEN_STEP: BOT_GITHUB_TOKEN is accepted
         run: |
           set -euo pipefail
+          # A run that failed at the token's check alone has its issue already, titled for the cause.
+          # shellcheck disable=SC2016 # the single quotes hold a jq program.
+          steps=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '
+            .jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")
+            | .steps[]? | select(.conclusion == "failure") | .name' | sort -u)
+          if [ "$steps" = "$TOKEN_STEP" ]; then
+            echo "the run failed only at \"$TOKEN_STEP\": that check opened the issue for a refused BOT_GITHUB_TOKEN" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # shellcheck disable=SC2016 # the single quotes hold a jq program: \(...) is jq's, not the shell's.
           failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '
             .jobs[]
@@ -80,4 +109,75 @@ jobs:
 
           Read the failed job's log first. Each further red run adds a comment here; close this once the bot is fixed, and the next red run opens a fresh issue."
           url=$(gh issue create -R "$REPO" --title "$TITLE" --label "night bot" --label human --body "$body")
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
+          echo "opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  startup:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    name: open or update the issue for workflows GitHub could not start
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: count the last hour's startup failures by workflow and event, on one issue for a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d "-${STARTUP_WINDOW_MINUTES} minutes" +%Y-%m-%dT%H:%M:%SZ)
+          # One line per workflow and event: its file, the event, how many runs, the newest run.
+          # shellcheck disable=SC2016 # the single quotes hold a jq program and an awk one.
+          rows=$(gh api --paginate "repos/$REPO/actions/runs?status=startup_failure&created=>=${since}&per_page=100" \
+              --jq '.workflow_runs[] | [.path, .event, .html_url] | @tsv' \
+            | awk -F '\t' '{ key = $1 "\t" $2; n[key]++; if (!(key in url)) url[key] = $3 }
+                END { for (k in n) print k "\t" n[k] "\t" url[k] }' | sort)
+          if [ -z "$rows" ]; then
+            echo "no run ended as a startup failure since $since" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          open=$(gh issue list -R "$REPO" --state open --label human --limit 100 \
+            --search "in:title \"$STARTUP_TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == env.STARTUP_TITLE)][0].number // empty")
+          said=""
+          if [ -n "$open" ]; then
+            said=$(gh issue view "$open" -R "$REPO" --comments --json body,comments \
+              --jq '.body, .comments[].body')
+          fi
+          lines=""
+          while IFS=$'\t' read -r path event count url; do
+            key="\`${path}\` on \`${event}\`"
+            case "$said" in *"$key"*) continue ;; esac
+            lines="${lines}- ${key}: ${count} since ${since}, the newest [here](${url})
+          "
+          done <<< "$rows"
+          if [ -z "$lines" ]; then
+            echo "#$open already names every workflow and event that failed to start" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ -n "$open" ]; then
+            gh issue comment "$open" -R "$REPO" --body "More runs GitHub could not start:
+
+          ${lines}"
+            echo "commented on #$open" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body="Runs of these workflows ended as a startup failure in the last hour: GitHub would not start them, so none of their jobs ran and no other issue says so (\`.github/workflows/bot-broke.yml\`, #6029).
+
+          ${lines}
+          Open the newest run: its annotation says why (a workflow file GitHub cannot read, or an event an Actions policy blocks, such as \`pull_request_target\` in infra/README.md). A later hour comments here only for a workflow and event this issue does not name yet; close it once they start again, and the next startup failure opens a fresh issue."
+          url=$(gh issue create -R "$REPO" --title "$STARTUP_TITLE" --label human --label "priority:high" --body "$body")
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "opened $url" | tee -a "$GITHUB_STEP_SUMMARY"

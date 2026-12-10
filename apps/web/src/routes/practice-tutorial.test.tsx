@@ -384,6 +384,9 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     // Concede asks first (ConfirmConcede): the dialog's own Concede concedes.
     fireEvent.click(screen.getByTestId("concede"));
     fireEvent.click(screen.getByTestId("concede-confirm"));
+    // The scripted host answers outside `act`, so the dialog's effect that keeps the loss can run after
+    // `findByTestId` sees the dialog; `settle` flushes it first, as the win's test does.
+    await settle({ ticks: 10 });
     const dialog = await screen.findByTestId(tutorialTestid.result);
     expect(dialog).toHaveAttribute("data-outcome", "loss");
     expect(dialog).toHaveTextContent("You conceded. That counts as a loss.");

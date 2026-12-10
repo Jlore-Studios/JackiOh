@@ -133,6 +133,57 @@ mod tests {
             .collect()
     }
 
+    /// The veteran stands for p1 holding `p1_hand`; p2 holds both Felinors.
+    fn enemy_felinors_board(radiant: bool, seed: &str, p1_hand: Value) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": p1_hand, "library": [FILLER] },
+            "p2": { "hand": [FELINOR_A, FELINOR_B, FILLER], "library": [FILLER] },
+        }))
+    }
+
+    #[test]
+    fn r3553001_felinors_in_the_enemy_hand_offer_no_activate() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = enemy_felinors_board(radiant, "s29-enemy-none", json!([FILLER]));
+            assert_eq!(activates(&s), 0, "radiant {radiant}: p2's Felinors are not p1's");
+            s.expect_refused(activate);
+            assert!(s.state().pending.is_none(), "radiant {radiant}");
+            assert!(warhero_tokens(&s).is_empty(), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3553001_the_prompt_offers_no_felinor_of_the_enemy_hand() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = enemy_felinors_board(radiant, "s29-enemy-offers", json!([FELINOR_A, FILLER]));
+            let own = s
+                .hand(P1)
+                .iter()
+                .find(|card| card.def_id == FELINOR_A)
+                .expect("p1's Felinor")
+                .id
+                .clone();
+            let enemy: Vec<String> = s
+                .hand(P2)
+                .into_iter()
+                .filter(|card| card.def_id == FELINOR_A || card.def_id == FELINOR_B)
+                .map(|card| card.id)
+                .collect();
+            assert_eq!(enemy.len(), 2);
+            activate(&mut s);
+            assert_eq!(offered(&s), vec![own], "radiant {radiant}: p1's Felinor alone");
+            for id in &enemy {
+                s.expect_refused(|s| s.answer(json!(id)));
+            }
+            for id in &enemy {
+                s.expect_in_zone(id, "hand");
+            }
+        }
+    }
+
     mod base {
         use super::*;
 

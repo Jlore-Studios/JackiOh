@@ -1779,6 +1779,15 @@ pub fn fill_board_zones(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
         .collect()
 }
 
+/// R2248000, R6299000: a flier's "fill your board" backrow pass takes every backrow zone a move may, Locked
+/// included, left to right, outside the Black Hole's lane, as `fill_board_zones` does (R3554000, R4985000).
+pub fn fill_backrow_zones(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
+    slots_of(player, Row::Backrow)
+        .into_iter()
+        .filter(|slot| takes_move(state, slot) && !crate::geometry::in_hole(state, *slot))
+        .collect()
+}
+
 pub fn slot_of(_state: &GameState, instance: &CardInstance) -> Option<ZoneSlot> {
     match instance.zone {
         Zone::Field { player, row, lane } => Some(ZoneSlot { player, row, lane }),

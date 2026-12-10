@@ -1,0 +1,20 @@
+// The sounds census (R5188001) for Stinkyscape++: what sound-space.test.ts and voice-lines.test.ts hold for
+// this set. One file per set, read by folder (test/censusSets.ts, #6050), so a set's sound issue edits
+// its own file and no other set's. Every id here is one of this set's.
+{
+  // R5188001: the cards whose added sounds the census counts (CENSUS_RANGES), one range of catalog ids
+  // per line, both ends included. A card part adds its own range as it lands.
+  ranges: [
+    // No range of this set's cards was listed when the lists were split per set (#6050): the census
+    // counts none of them until a card part adds one.
+  ],
+  // R5200000: the ranges' cards that sound on their cast alone (CENSUS_CAST_ONLY), each held to its
+  // cast's effects and its ceiling of lines.
+  castOnly: [],
+  // R5200000: listed cards whose text names a turn's start or end or a Whenever though no hook of theirs
+  // fires on them (CAST_ONLY_DESPITE_WORDS), each with why.
+  castOnlyDespiteWords: {},
+  // R2783000: the hooks that get no sound (SILENT_HOOKS), since their marker comes on runs where the card
+  // does nothing.
+  silentHooks: {},
+}

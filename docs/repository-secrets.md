@@ -25,6 +25,38 @@ row in the same pull request.
 | `BOT_GITHUB_TOKEN` | A classic token of `@jgoetzmann-bot` (`public_repo`, `workflow`). A pull request or push made with it starts CI, which one made with `GITHUB_TOKEN` never does. It also moves `_production`, and pushes and opens the shadow-ban sweep's pull request (R1678000), which a pull request opened with a run's own token would leave without CI; without it, the sweep fails at its push and leaves its record as the run's artifact (`record.patch`). [bot/README.md](../bot/README.md), Setting it up | bot-night, bot-commands, bot-status, patches-ship, spec-fold, winrates-refresh, promote-staging, promote-production, releases, sweep, claude-3-cap (until it reverts itself on 2026-12-11) |
 | `SQUISHY_GITHUB_TOKEN` | A classic token of `@squishy-squooby`, Squishy's account ([bot/README.md](../bot/README.md), Squishy) | squishy-run, squishy-commands, bot-status |
 
+### When `BOT_GITHUB_TOKEN` is refused
+
+Every workflow that reads `BOT_GITHUB_TOKEN` checks it before its first step that uses it
+(`.github/actions/bot-token`, whose `check.sh` says which call proves what; #6012), and spec-fold
+checks it every day as well. A token that is refused (expired, revoked, its scopes cut, or its
+account no longer able to push) opens one issue, titled "`BOT_GITHUB_TOKEN` was refused", labelled
+`human` and `priority:high` and assigned to the logins `HUMAN_ALERT_ASSIGNEES` lists, never the bot; each other workflow that
+meets it comments there once, and the workflow opens no failure issue of its own. Fourteen days
+before a token with an expiry date runs out, spec-fold's daily check opens the same issue. To fix it:
+
+1. Signed in as `@jgoetzmann-bot`, make a new classic token (Settings -> Developer settings ->
+   Personal access tokens -> Tokens (classic)) with the `public_repo` and `workflow` scopes and
+   nothing else ([bot/README.md](../bot/README.md), Setting it up, says why). Give it an expiry
+   date: the daily check warns two weeks ahead.
+2. Replace the secret's value (Settings -> Secrets and variables -> Actions -> `BOT_GITHUB_TOKEN` ->
+   Update). Revoke the old token if it still works.
+3. Run spec-fold by hand (Actions -> spec fold -> Run workflow, or `gh workflow run spec-fold.yml`):
+   its check passes once the new token is in.
+4. Run again what stopped while the token was refused, newest failure first: each one's failed run
+   is named on the issue. These read the token:
+   - `promote-staging.yml` (staging, and production after it, waits on it)
+   - `patches-ship.yml`
+   - `promote-production.yml`
+   - `spec-fold.yml`
+   - `winrates-refresh.yml`
+   - `releases.yml`
+   - `sweep.yml` (re-run the failed run: its record is the run's artifact)
+   - `bot-night.yml`, `bot-commands.yml` and `bot-status.yml`, which the next schedule restarts on its
+     own within the hour
+   - `claude-3-cap.yml`, until it reverts itself on 2026-12-11 (it predates the check)
+5. Close the issue.
+
 ## Model subscriptions
 
 The bots' logins, one secret per subscription ([bot/README.md](../bot/README.md), Subscriptions and
@@ -64,6 +96,7 @@ GitHub's runners have no IPv6.
 | `CF_ACCESS_CLIENT_ID` | The Access service token's id, so a check can reach staging behind Access | deploy-staging, cutover |
 | `CF_ACCESS_CLIENT_SECRET` | That service token's secret | deploy-staging, cutover |
 | `CLOUDFLARE_BILLING_TOKEN` | A custom token with the account's Billing: Read alone | cf-spend |
+| `CLOUDFLARE_ANALYTICS_TOKEN` | A custom token with the account's Account Analytics: Read, for each site's container's awake hours (R6009000), and Containers: Read so each application's name can be read; without the second the alert names an application by its id. Not set as of 2026-12-09: until it is, that half of cf-spend says so and is green | cf-spend |
 | `RESEND_API_KEY` | A Resend Full access key, to add jackioh.com and make the sending keys | cutover (`email`) |
 
 ## Kept here, read by no workflow
@@ -78,3 +111,7 @@ GitHub's runners have no IPv6.
 | --- | --- | --- |
 | `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
+| `HYGIENE_REPORT_ISSUE` | `true` opens the weekly hygiene report as an issue of its own (`human`, assigned to nobody) beside the run's summary; unset, it is the summary alone. The owners' pick (#6035; [bot/README.md](../bot/README.md), The report) | hygiene |
+| `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to as it opens (#6078; `infra/github.tf` holds it, and `bot/go/tests/human_alert_test.go` the workflows to it). Unset, such an issue opens assigned to nobody and its run warns | bot-broke, bot-commands, bot-night, bot-status, cf-spend, claude-3-cap, db-size, deploy-staging, gather, gather-production, patches-ship, promote-production, promote-staging, releases, spec-fold, sweep, winrates-refresh |
+| `PIPELINE_OWNER` | `true` in the one repository that deploys and promotes: every job of the deploys, the promotions, the daily run on staging and the hosts' alerts opens with it ([infra/README.md](../infra/README.md), The two owners). A guard runs unless it reads `false`, which a fork or a mirror sets to do none of it; owner-check only reports what it reads | cf-spend, comments, cutover, db-size, deploy-staging, owner-check, promote-production, promote-staging, super |
+| `RELEASE_LINE_OWNER` | `true` in the one repository that writes the release line (`main`, its issues, the bots): every job of the patch ship, the releases, the spec fold, the gathers, the bots' and the hygiene workflows opens with it ([infra/README.md](../infra/README.md), The two owners). A guard runs unless it reads `false`, which a fork or a mirror sets to run CI alone | bot-broke, bot-cache, bot-commands, bot-night, bot-status, ci-duration, ci-finished, claude-3-cap, claude-wake, code-audit, comments, gather-production, gather, hygiene-delete, hygiene, issues, lock-conversations, mutants, owner-check, patches-ship, releases, spec-fold, squishy-commands, squishy-run, sweep, triage, winrates-refresh |

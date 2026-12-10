@@ -148,6 +148,27 @@ pub(crate) fn dealt_for(mode: Option<QueueMode>) -> Option<Vec<PlayerId>> {
     }
 }
 
+/// What a stored 1v1 match folds with, as the server folds it (the rebuild, a replay, the reaper, a daily
+/// game and `match-export`): its seed, decks, `log`, boards, the All Random deal its `mode` names
+/// (R258, R433) and the win-rate snapshot its row kept (R3049000). One place, so a setup field added later
+/// reaches every fold and the export together.
+pub fn stored_fold_args(
+    match_row: &MatchRow,
+    log: Vec<jackioh_engine::Action>,
+    mode: Option<QueueMode>,
+) -> engine::FoldArgs {
+    let (last_boards, glitch_boards) = last_boards_of(match_row);
+    engine::fold_args(
+        &match_row.seed,
+        &match_row.decks,
+        log,
+        last_boards,
+        glitch_boards,
+        dealt_for(mode),
+        match_row.win_rates.clone(),
+    )
+}
+
 pub(crate) fn pinned_for(match_row: &MatchRow) -> engine::Pinned {
     engine::Pinned::of(&match_row.catalog_version).unwrap_or_else(|reason| {
         tracing::error!(
@@ -204,10 +225,10 @@ pub(crate) async fn prepare_match(
     let profile_ids = vec![first.profile_id.clone(), second.profile_id.clone()];
     let players = (first.profile_id.clone(), second.profile_id.clone());
     // R3049000: the win-rate snapshot the game is handed, always one, so no new game reads a version's
-    // frozen table.
+    // frozen table. R6004001: the kept row, never a load.
     let snapshot = match input.win_rates.clone() {
         Some(table) => table,
-        None => crate::api::stats::win_rate_snapshot(app).await,
+        None => crate::api::stats::match_win_rates(app).await,
     };
     let (boards, sampled, derived_mode, bots, picks) = one_tx!(app.db, |t| {
         // R417: each seat's last server-match board, frozen at start.
@@ -423,15 +444,10 @@ impl Registry {
         let pinned = pinned_for(&match_row);
 
         let dealt = dealt_for(mode);
-        let (last_boards, glitch_boards) = last_boards_of(&match_row);
-        let args = engine::fold_args(
-            &match_row.seed,
-            &match_row.decks,
+        let args = stored_fold_args(
+            &match_row,
             log.iter().map(|row| row.action.clone()).collect(),
-            last_boards,
-            glitch_boards,
-            dealt.clone(),
-            match_row.win_rates.clone(),
+            mode,
         );
         // R1834003: the cards each deck dealt, when a loadout names a card (a match from before 0061 names
         // none).
@@ -439,18 +455,7 @@ impl Registry {
             .loadouts
             .as_ref()
             .is_some_and(|(first, second)| !first.cards.is_empty() || !second.cards.is_empty())
-            .then(|| {
-                let (last_boards, glitch_boards) = last_boards_of(&match_row);
-                engine::fold_args(
-                    &match_row.seed,
-                    &match_row.decks,
-                    Vec::new(),
-                    last_boards,
-                    glitch_boards,
-                    dealt.clone(),
-                    match_row.win_rates.clone(),
-                )
-            });
+            .then(|| stored_fold_args(&match_row, Vec::new(), mode));
         let live = match_row.status == MatchStatus::Live;
         let has_bot = bots.p1.is_some() || bots.p2.is_some();
         let saved_seq = saved.as_ref().map(|saved| saved.seq);

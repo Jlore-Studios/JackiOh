@@ -1516,18 +1516,18 @@ pub struct StartMatchInput {
     /// As `MatchRow.stakes`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
-    /// R3049000: a win-rate snapshot instead of the cached stats' (`api::stats::win_rate_snapshot`); tests
-    /// only.
+    /// R3049000: a win-rate snapshot instead of the kept one (`api::stats::match_win_rates`); tests only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }
 
 // The store: Db and Tx
 
-/// Postgres behind a pool, or the fake's tables behind one lock. Clones share them.
+/// Postgres behind a pool with the keys a game's seed and checkpoints are sealed under (#5717, R5717000), or
+/// the fake's tables behind one lock, which hold them in memory only. Clones share them.
 #[derive(Clone)]
 pub enum Db {
-    Pg(sqlx::PgPool),
+    Pg(sqlx::PgPool, Arc<crate::seal::EngineKeys>),
     Fake(Arc<tokio::sync::Mutex<fake::FakeData>>),
 }
 
@@ -1547,14 +1547,14 @@ impl Db {
     /// trip for a uuid subject or none (else bound after `BEGIN`). The fake: its lock and an undo snapshot.
     pub async fn begin(&self, claim_sub: Option<&str>) -> Result<Tx<'_>, StoreError> {
         match self {
-            Db::Pg(pool) => Ok(Tx::Pg(pg::begin(pool, claim_sub).await?)),
+            Db::Pg(pool, keys) => Ok(Tx::Pg(pg::begin(pool, keys, claim_sub).await?)),
             Db::Fake(data) => Ok(Tx::Fake(fake::begin(data).await)),
         }
     }
 
     /// Drops the pool's connections (an exiting CLI, `app::serve_until`'s drain).
     pub async fn close(&self) {
-        if let Db::Pg(pool) = self {
+        if let Db::Pg(pool, _) = self {
             pg::close(pool).await;
         }
     }
@@ -1563,7 +1563,7 @@ impl Db {
     /// answers once its lock is free.
     pub async fn ping(&self) -> Result<(), StoreError> {
         match self {
-            Db::Pg(pool) => {
+            Db::Pg(pool, _) => {
                 sqlx::query("select 1").execute(pool).await?;
                 Ok(())
             }

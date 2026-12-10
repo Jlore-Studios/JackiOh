@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #17 Ice Miner mk4 (R1852000, R1751000, R5680002, R987, R5683000).
+//! SPEC §8.15 S++ #17 Ice Miner mk4 (R1852000, R1751000, R5680002, R987, R5683000, R5680001).
 //! Activate 2, gain a Water or a Heavy Water.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};

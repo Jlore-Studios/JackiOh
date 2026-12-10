@@ -78,13 +78,59 @@ that quotes the deck's id, names it as `decks/<id>.json` or imports a `support/`
 the file names as `fixtures` (its text gains a `changed fixtures:` line), any content change
 counting, and `--smoke` ranks those specs with the edited ones, under the same budget and
 overweight rule, so spec 08, heavier than one shard's budget, stays daily-only.
+`scripts/spec-map.json` lists, for every e2e and component spec once, the paths whose change plays it on
+a pull request (#6013): a path ending in `/` is a folder and covers the files directly in it, any other
+path one file. A spec's list holds at least the folders of the `apps/web/src` files it imports and the
+`support/` files it imports (theirs followed), and may name more by hand; a new spec, or a new import,
+fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
+specs the map lists for a changed path ahead of the card-reached ones (edits and fixture decks, then
+mapped, then names, then deals) under the same budget, and `--component-changed` prints the component
+specs the change edits and then those the map lists, lightest first within `COMPONENT_CHANGED_BUDGET_S`
+(180 s), for `ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS`
+(one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
+against its first parent; with neither, as locally, the map adds nothing.
+A spec a pull request adds, e2e or component, also runs three times in `ci.yml`'s `e2e smoke (new
+specs, run k/3)`, each run on a fresh server, and must pass all three before it merges (#6014): `--new` and
+`--component-new` print the specs the diff adds (`JACKIOH_ADDED_PATHS`, or the same diff).
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.
 `node scripts/shard-specs.mjs --component <k> <K>` splits the component specs the same way, by measured
 time, for the super run's component jobs. When #3744 measured them, all 78 component specs then in the tree took 45 of one job's 60 minutes in the daily super run, so
-super.yml runs them in three shards.
+super.yml runs them in shards, four since #6015 measured the last ten runs (`shards.component` in
+`scripts/super-limits.toml`).
 Electron is no longer run.
+
+Two commands keep the suite honest about time and chance (#6015), both run from `e2e/`:
+
+```
+node scripts/flake-hunt.mjs 54 --runs 50          # one spec fifty times, one Cypress process a run, and its pass rate
+node scripts/flake-hunt.mjs deckbuilder-layout.cy.tsx --stop-at-first   # a component spec, until its first failure
+node scripts/flake-hunt.mjs 54 --before-each 'sh scripts/restart-server.sh'   # a networked spec, on a fresh server each run
+node scripts/refresh-weights.mjs                  # WEIGHTS and COMPONENT_WEIGHTS from the last ten super runs on _staging
+node scripts/refresh-weights.mjs --write          # the same, written into scripts/shard-specs.mjs
+```
+
+`flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
+server for a networked spec, as above. A run passes only when Cypress exits 0 and no test needed its second attempt
+(the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
+Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
+`cypress.log` beside its screenshots, and the command exits 1 when any run failed. A spec that failed a daily run
+by chance is fixed when fifty of fifty pass, and a new spec goes through it before it joins the suite. `--browser`
+takes a name or a binary's path (Chrome for Testing 154 is what CI pins). `--before-each` takes a shell command
+to run before every run, which a networked spec needs: CI boots a server per job, and a server kept through a
+hunt refuses a fixture account its eleventh lobby code of the hour (`CODE_TRIES_PER_ACCOUNT_PER_HOUR`, which no
+reseed clears), so spec 54 fails from then on with a 429. `scripts/restart-server.sh` is that command: it stops
+the release server it started last, starts it again with `E2E=1` and waits for `/healthz`, and fails when a
+server it did not start holds the port.
+
+`refresh-weights.mjs` reads the job logs of the last `--runs` (10) completed super runs on `--branch` (`_staging`)
+through `gh api`, takes each spec's Cypress "Duration" (the median of the runs it passed in) and prints both
+tables as `shard-specs.mjs` writes them, then what the component job's shards would take with those times, for
+super.yml's shard count and one more, against 25 minutes a shard, and each run's slowest shard on its own times.
+That is how a pull request says whether the component job needs another shard; the shard count itself is in
+`.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
+up to date with the runs it read.
 
 Chrome 155 kills its own network service now and then under Cypress 16, whose Chrome runs pause
 every request over the DevTools protocol (crbug.com/559770861, fixed in 156): every fetch in

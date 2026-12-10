@@ -225,6 +225,15 @@ type Run struct {
 	Session    string `csv:"session"`
 	HandedOff  string `csv:"handed_off"`
 	ModelCalls Num    `csv:"model_calls"`
+	// Added for surveys (#6051): of a `suggest` run, how many suggestions it opened and how many of its
+	// suggestions its judge would approve, so the usage issue sets a survey's yield beside its cost; blank on
+	// every other run.
+	Opened   Num `csv:"opened"`
+	Approved Num `csv:"approved"`
+	// Added for survey prices (#6294): of a `suggest` run, how many suggestions its plan asked for (the plan's
+	// `count`), so the usage issue can split a survey's cost into `run_costs.suggest.any` and `.each`
+	// (`SuggestRunCosts`); blank on every other run, and on a survey delivered before it.
+	Asked Num `csv:"asked"`
 }
 
 // Key is its run id; one with none is its end, its subscription and its item.

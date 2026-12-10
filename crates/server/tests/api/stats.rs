@@ -1259,7 +1259,7 @@ mod r2491000_kept_card_history {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -1457,7 +1457,7 @@ mod r2491000_kept_card_history {
             let (status, _, _) = get_public(&app, path).await;
             assert_eq!(status, 200, "{path}");
         }
-        let _table = jackioh_server::api::stats::win_rate_snapshot(&app).await;
+        let _table = jackioh_server::api::stats::match_win_rates(&app).await;
         assert_eq!(
             loads.whole.swap(0, Ordering::SeqCst),
             0,
@@ -1724,7 +1724,7 @@ mod r1044000_condensed_card_stats {
                     row.recorded_at -= (GAME_RECORD_RAW_RETENTION_DAYS + 1) * DAY_MS;
                 }
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         let purged = purge_expired(&app).await.expect("purgeExpired");
         assert_eq!(purged.game_records, 24);
@@ -3561,11 +3561,23 @@ mod r2089000_created_card_stats {
     }
 }
 
-// R3049000: the win-rate snapshot a match starts with is the cached report `/api/stats/cards` shows.
+// R3049000, R6004001: the win-rate snapshot a match starts with is the table the last load of the report
+// `/api/stats/cards` shows kept, read with no load.
 mod r3049000_the_win_rate_snapshot {
     use super::*;
-    use jackioh_engine::WinRateSource;
-    use jackioh_server::api::stats::win_rate_snapshot;
+    use jackioh_engine::{WinRateSource, WinRateTable};
+    use jackioh_server::api::stats::match_win_rates;
+
+    use crate::support::store::record_calls;
+
+    /// The store reads a load of the card statistics makes, its start and its reads of the card totals
+    /// (`card_tallies`, `card_totals`), as the fake counts them.
+    const CARD_TOTAL_LOADS: [&str; 4] = [
+        "statsTotals.loadRecords",
+        "statsTotals.load",
+        "statsTotals.loadAllPatches",
+        "statsTotals.loadWholeTable",
+    ];
 
     /// `count` records of `source`, p1 deck core-001/002, p1 winning even ones; ids `prefix` plus a number.
     fn records(prefix: &str, source: &'static str, count: usize) -> Vec<Value> {
@@ -3584,24 +3596,30 @@ mod r3049000_the_win_rate_snapshot {
             .collect()
     }
 
+    /// The first `/api/stats/cards` read: the load that keeps the table.
+    async fn load(app: &Arc<App>) -> Value {
+        let (status, _, data) = get_public(app, "/api/stats/cards").await;
+        assert_eq!(status, 200);
+        data
+    }
+
     #[tokio::test]
-    async fn r3049000_the_snapshot_is_the_cached_reports_in_deck_figures() {
+    async fn r3049000_r6004001_the_snapshot_is_the_kept_reports_in_deck_figures() {
         let app = test_app().await;
         insert_records(&app, records("live", "live", 30)).await;
-        let snapshot = win_rate_snapshot(&app).await;
+        let data = load(&app).await;
+        let snapshot = match_win_rates(&app).await;
         assert_eq!(snapshot.patch, current_patch());
         let row = snapshot.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
         assert_eq!((row.wins, row.games), (15, 30));
         assert!(snapshot.cards.windows(2).all(|pair| pair[0].id < pair[1].id), "sorted by id");
         assert!(snapshot.cards.iter().all(|row| row.games > 0));
-        let (status, _, data) = get_public(&app, "/api/stats/cards").await;
-        assert_eq!(status, 200);
         let card = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card["games"], json!(row.games));
         assert_eq!(card["winRate"], json!(0.5));
-        // The kept report stays until the cache lets it go (`CARD_STATS_CACHE_TTL_SECONDS`).
+        // The kept table stays until a load writes it again.
         insert_records(&app, records("late", "live", 10)).await;
-        assert_eq!(win_rate_snapshot(&app).await, snapshot);
+        assert_eq!(match_win_rates(&app).await, snapshot);
     }
 
     #[tokio::test]
@@ -3610,14 +3628,37 @@ mod r3049000_the_win_rate_snapshot {
         let mut both = records("live", "live", 30);
         both.extend(records("dev", "dev", 20));
         insert_records(&app, both).await;
-        let snapshot = win_rate_snapshot(&app).await;
+        let data = load(&app).await;
+        let snapshot = match_win_rates(&app).await;
         let row = snapshot.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
         assert_eq!(row.games, 50, "the live games and the development games that pad them");
         assert_eq!(snapshot.source, WinRateSource::Provisional);
-        let (_, _, data) = get_public(&app, "/api/stats/cards").await;
         assert_eq!(data["source"], "provisional");
         let card = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card["games"], json!(row.games));
+    }
+
+    /// Before any load has kept a table, a start reads the empty one and loads nothing; after one, it reads
+    /// the kept table, still loading nothing.
+    #[tokio::test]
+    async fn r6004001_a_match_start_reads_the_kept_table_and_never_loads_card_totals() {
+        let app = test_app().await;
+        insert_records(&app, records("live", "live", 30)).await;
+        let calls = record_calls(&app).await;
+        let loads = |calls: &std::sync::Mutex<Vec<String>>| {
+            let calls = calls.lock().expect("the call log");
+            calls.iter().filter(|call| CARD_TOTAL_LOADS.contains(&call.as_str())).count()
+        };
+
+        assert_eq!(match_win_rates(&app).await, WinRateTable::default(), "no table kept: the empty one");
+        assert_eq!(loads(&calls), 0, "a start with no kept table loaded card totals");
+
+        load(&app).await;
+        let loaded = loads(&calls);
+        assert!(loaded > 0, "PREMISE: the statistics read loaded card totals");
+        let kept = match_win_rates(&app).await;
+        assert!(kept.cards.iter().any(|row| row.id == "core-001"), "the kept table holds the figures");
+        assert_eq!(loads(&calls), loaded, "a start with a kept table loaded card totals");
     }
 }
 
@@ -4284,7 +4325,7 @@ mod r4681001_hall_of_fame {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -5244,7 +5285,7 @@ mod r5186000_load_progress {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
 
         let reader = Arc::clone(&app);
@@ -5304,7 +5345,7 @@ mod r5186000_load_progress {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         Held { entered, release, whole_loads }
     }
@@ -5422,7 +5463,7 @@ mod r5245000_kept_while_they_refresh {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -5457,7 +5498,7 @@ mod r5245000_kept_while_they_refresh {
 
         let fresh = refreshed(&app, PATH).await;
         assert_eq!(fresh["totalGames"], json!(2));
-        let table = jackioh_server::api::stats::win_rate_snapshot(&app).await;
+        let table = jackioh_server::api::stats::match_win_rates(&app).await;
         let row = table.cards.iter().find(|row| row.id == "core-001").expect("core-001's row");
         assert_eq!(row.games, 2);
         assert_eq!(loads.load(Ordering::SeqCst), 1);
@@ -5487,7 +5528,7 @@ mod r5245000_kept_while_they_refresh {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
 
         insert_records(&app, vec![live_game("failed-2")]).await;
@@ -5526,7 +5567,7 @@ mod r5245000_kept_while_they_refresh {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),

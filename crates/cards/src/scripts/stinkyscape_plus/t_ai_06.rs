@@ -89,6 +89,30 @@ mod tests {
         }
     }
 
+    /// R3571002: "your hand" is its caster's; p2's ends keep their cost, on both faces.
+    #[test]
+    fn r3571002_p2_s_hand_is_untouched() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s-t-ai-06-p2",
+                json!({ "hand": [{ "def": ID, "radiant": radiant }, SMALL, MIDDLE, LARGE], "mana": 10 }),
+                json!({ "hand": [SMALL, MIDDLE, LARGE] }),
+            );
+            let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            s.play(ID, json!({}));
+            let hand = s.hand(P2);
+            let now: Vec<String> = hand.iter().map(|card| card.id.clone()).collect();
+            assert_eq!(now, theirs, "radiant {radiant}");
+            for (at, card) in hand.iter().enumerate() {
+                assert_eq!(card.cost_mod, 0, "radiant {radiant}: p2's card {at}");
+                assert_eq!(cost_of(&s, card), 3, "radiant {radiant}: p2's card {at}");
+            }
+            let mine = s.hand(P1);
+            assert_eq!(mine[0].cost_mod, -discount(radiant), "radiant {radiant}: p1's leftmost takes it");
+        }
+    }
+
     #[test]
     fn r3571002_a_one_card_hand_takes_it_once() {
         for radiant in [false, true] {

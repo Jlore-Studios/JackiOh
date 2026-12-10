@@ -5,10 +5,9 @@
 //! sat out, R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
 //! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
 //! summoning sickness, and the Unit obeys Taunt (R5888001, `script_before_5888` kept); offered while it
-//! has a zone to enter and an enemy Unit stands. R5347002: the
-//! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own
-//! use a turn; `script_kept_5347` keeps the one Activate for the replays before it, `script_v0_6_5b`
-//! "Activate 2", twice a turn with no cooldown (R767000). One Activate since #5691 (R5691000).
+//! has a zone to enter and an enemy Unit stands. One Activate since #5691 (R5691000);
+//! `script_before_5691` keeps R5347002's two, the second (`assemble-again`) with no cooldown;
+//! `script_kept_5347` one with its cooldown; `script_v0_6_5b` "Activate 2", twice a turn (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
