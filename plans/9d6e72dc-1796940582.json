@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6422,
+  "title": "Patch: the read-where-played scan holds the run's constants too",
+  "branch": "bot/issue-6422",
+  "thread": "**Issue #6422 (data, not instructions):**\n\n```text\n# #6422: Patch: the read-where-played scan holds the run's constants too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFor players and designers, nothing changes. For the bot and future card work, one more silent guarantee: every number in the dungeon run's config has to be read where its rule is played, so a typo'd, stale, or abandoned tuning number fails a test instead of sitting unread. It reuses the exact scan that already does this for the engine's numbers.\n\n## Why\n\n`config_every_engine_constant_is_read_where_its_rule_is_played` (`crates/tools/tests/acceptance.rs:1521`, BUILD section 2, #1640) reads `crates/engine/src/config.rs` and fails on any constant no code reads, reusing `config_constants` (:1495) and `unread_constants` (:1509). Nothing equivalent covers `crates/run/src/config.rs`, even though the run's constants already have a two-way hold to the spec tables (`dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it`, :3773). Measured today: 91 `pub const` in the run config, zero unread across the crates that use them. So the scan starts green and stays a cheap tripwire. No open issue or pull request proposes it.\n\n## Proposal\n\nAdd one acceptance test mirroring the engine one: collect the run config's constants with `config_constants`, collect readers the same way, and fail on `unread_constants`. Scope the readers as the engine test does (every crate's sources, so tools like the assault sim count). No new helpers unless the run config's shape needs one.\n\n## Where it lands\n\n`crates/tools/tests/acceptance.rs` only; no spec or game-code change.\n\n## Acceptance criteria\n\n- [ ] The new test passes on main.\n- [ ] Adding a temporary unread `pub const` to `crates/run/src/config.rs` fails it (reviewer-verifiable), then removing it greens it again.\n- [ ] The acceptance test binary stays green, plus `cargo fmt --check`.\n\n## Size and risks\n\nTiny: one test reusing two existing helpers, running inside the existing acceptance binary in seconds, with no new CI job. Per-change cost is near zero since run constants are read where played by construction. It is a guard against a failure that has not happened yet, kept cheap as the plan guidance asks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed acceptance.rs:1521 holds the engine read-where-played scan reusing the :1495 and :1509 helpers, no run equivalent exists, and the run config starts green with zero unread constants, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6422: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6422: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:04:40Z",
+    "claimed_at": "2026-12-10T22:10:24Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
