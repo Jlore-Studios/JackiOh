@@ -5,7 +5,7 @@
 # where a roll lands: it searches for the roll with `seed_where`/`cursor_where` (#848) or builds the
 # position directly, and a test of a pool's content or order reads it under `with_pool_shift(0, …)`.
 #
-# By hand, not per pull request: it builds four crates' tests with a feature no per-PR group enables and
+# By hand, not per pull request: it builds five crates' tests with a feature no per-PR group enables and
 # runs the AI's and the server's games, which does not fit the eight-minute job budget (`ci.yml`'s header).
 # Each share runs daily: `crates/tools/tests/pool_probe.rs` builds and runs each package's tests under the
 # feature in an `#[ignore = "daily: …"]` test super.yml's daily tests job runs (#4181); a by-hand run
@@ -14,5 +14,5 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-exec cargo test -p jackioh-cards -p jackioh-ai -p jackioh-server -p jackioh-tools \
+exec cargo test -p jackioh-cards -p jackioh-ai -p jackioh-server -p jackioh-tools -p jackioh-shared \
   --features jackioh-engine/pool-probe --no-fail-fast "$@"
