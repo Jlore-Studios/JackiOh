@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 6340,
+  "title": "Patch: the Hard AI plays Mineral Launcher instead of never playing it",
+  "branch": "bot/issue-6340",
+  "thread": "**Issue #6340 (data, not instructions):**\n\n```text\n# #6340: Patch: the Hard AI plays Mineral Launcher instead of never playing it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the Hard AI is dealt Stinkyscape++ #5 Mineral Launcher and never plays it: across the December sweep's 24 pass-2 games it could be played on 29 turns and was played on none, so it sits dead in hand all game. After this change Hard fires its Mineral at a normal rate, and a pinned test plus the next sweep prove it.\n\n## Why\n\nThe December sweep of record (`training/history/sweep-2026-12-08.md`, pass 2) flags the card `neverPlayed` at Hard on its base face: played 0 times with 29 playable turns over 24 games and no errors. The card is a play whose whole worth is its 1-use Activate casting a random Mineral onto a friendly Unit (`crates/cards/src/scripts/stinkyscape_plus_plus/c005_mineral_launcher.rs`). The owner deliberately lifted the resulting ban rather than removing the card (`SHADOW_UNBANNED` in `crates/ai/src/shadow_ban.rs`, held by the R5679005 test), so the AI keeps being dealt a card it never touches \u2014 a play-quality gap, not a ban-list one. No open issue or pull request touches this card; the rejected AI-pricing suggestions (#5786 Craft a Card, #5738 Field Spells, #5898 Exponent, #5859 Kethspiracy) are different cards and mechanics.\n\n## Proposal\n\nFollow the standing loop in `training/improve.md`: trace a swept seed (`cargo jackioh trace`) to find where the Play line dies, price the missing gain, and let the fork screen (or a `stats --force` + `stats compare` pair) decide keep or revert. Candidate mechanisms to check first, not asserted causes: the hand price has no Activate term, while the field price does; and the hand-Activate probe runs within its own small node budget. Pin the fixed behavior with a scene test in the style of the R5678001 death-price tests. Re-banning is explicitly out: it would undo the owner's R5679005 lift.\n\n## Where it lands\n\n`crates/ai/src` (evaluate/decide/candidates \u2014 whichever the trace names), a scene test in `crates/ai/tests/ai`, and a ruling note only if the fix sets a new rule; SPEC \u00a79.9 (AI screens) and \u00a78.15 (the card).\n\n## Acceptance criteria\n\n- [ ] A pinned position test shows Hard playing the card (base face at minimum).\n- [ ] The screen keeps the change under the usual rule (fork edge above zero with enough decided deals, or the forced-card comparison equivalent); an inconclusive screen is reported as inconclusive, not banked.\n- [ ] No new error, timeout, self-harm or self-kill flags for the card.\n\n## Size and risks\n\nMedium: the code change is small but proving it costs screen compute. Main risk is an inconclusive screen, in which case the scene test still documents the misplay for the next attempt. Sibling miner cards (#16, #18) show the same symptom and are follow-ups, not part of this change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Hard base neverPlayed with 0 plays on 29 turns over 24 games (sweep-2026-12-08.md:737) for the 1-use Activate casting a random Mineral on a friendly unit (c005_mineral_launcher.rs:17-40) which the owner lifted rather than banned (R5679005), so let the fork or forced screen measure the fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-8` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48506091670)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/decide/candidates), so a strong model plans and builds it.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/decide/candidates), so a strong model plans and builds it.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#6340: its owner `claude-8` keeps it: one lane, one owner. its planner builds it on `claude-8` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-10T08:37:31Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/decide/candidates), so a strong model plans and builds it.\"} -->",
+    "provider": "claude-8",
+    "reason": "planned on sonnet",
+    "trail": "- said: Rating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/\u2026"
+  },
+  "journal": "# Journal of #6340\n\nEvery night-bot run on #6340, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 08:44 UTC \u00b7 plan #6340 \u00b7 `claude-8` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48506091670) on `claude-8` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 149 out / 21941 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #6340 goes on from it.\nIts work ended at `ec020e12c77b` on `bot/issue-6340`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:37 | start | from `origin/main` |  | at `ec020e12c77b` |\n| 2 | 08:37 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 151 tok, $0.06 | ended, 1 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRating: the issue changes the Hard AI's decisions and search in `crates/ai/src/`, which is rule 2, so it is hard. I'm stopping without a plan, as the prompt says for hard items.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the fix changes the AI's decisions or search in crates/ai/src (evaluate/decide/candidates), so a strong model plans and builds it.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:25:57Z",
+    "claimed_at": "2026-12-10T09:00:14Z",
+    "previous_provider": "claude-8",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
