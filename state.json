@@ -17328,6 +17328,9 @@
         "sha": "18ebd7b472bd8967e887109771986846fabc317f",
         "tiers": {}
       }
+    },
+    "6413": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -41857,13 +41860,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T17:42:12Z",
-        "number": 5432,
-        "title": "Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-29T18:23:14Z",
         "number": 5453,
         "title": "Patch: the fuzz monitor's forecast check (I18) learns from the engine which attack hooks and replacements ran, instead of skipping every attack while a card that could run one is on the board",
@@ -43296,6 +43292,13 @@
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-10T20:58:42Z",
+        "number": 6413,
+        "title": "Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
