@@ -15289,6 +15289,13 @@
     "6383": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T15:30:23Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 1 holds: the change is to the engine's step-4 placement in crates/engine/src/play_steps.rs, which is part of the resolution loop."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
