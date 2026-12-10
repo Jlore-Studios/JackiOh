@@ -43354,6 +43354,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-10T23:10:30Z,claude-1,ping,before,48669625250,18,2026-12-11T02:40:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-10T23:13:49Z,48669625250,claude-1,sonnet+opus,review,6433,medium,approved,,3.2,10,3368,171672,0.3417,18,18,,,2.7,,none,,1,,,"
     ]
   },
   "version": 1
