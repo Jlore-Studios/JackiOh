@@ -6338,10 +6338,12 @@
       "file_wait": {
         "behind": [
           6306,
-          6028
+          6028,
+          6335
         ],
         "building": [
-          6028
+          6028,
+          6335
         ],
         "ends": "2026-12-10T09:38:19Z",
         "paths": [
@@ -6353,7 +6355,8 @@
           "apps/admin/src/testids.ts",
           "apps/admin/src/tabs.test.ts",
           "apps/admin/src/Dashboard.test.tsx",
-          "apps/admin/README.md"
+          "apps/admin/README.md",
+          "docs/v0.3.0/SURFACE.md"
         ],
         "since": "2026-12-10T07:38:19Z"
       },
