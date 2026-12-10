@@ -13757,10 +13757,10 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-10T12:33:19Z",
+        "at": "2026-12-10T17:26:14Z",
         "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "cf438ee442c9080a86787f6e173c29f792023164"
+        "sha": "877709f0d8d98f3117fd3d8deca6f16001d08bb4"
       },
       "died": 0,
       "difficulty": "medium",
@@ -13772,6 +13772,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-1",
       "merge_owner_gave_up": {
         "at": "2026-12-10T13:13:57Z",
         "provider": "claude-1",
