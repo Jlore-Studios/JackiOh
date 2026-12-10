@@ -14544,9 +14544,11 @@
         "by": "`claude` (strong)",
         "sha": "05114a17dcc7dc5b47c73c9231b74ed8479a07a7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T09:34:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T10:00:32Z",
         "family": "claude",
@@ -14556,6 +14558,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 320,445p e2e/scripts/shard-specs.mjs\"}\n- Bash: {\"command\": \"cd e2e/scripts && python3 - <<'EOF'\\np='shard-specs.mjs'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nr(\\\"(fetched alone when the clone is shall\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6344 && sed -n 258,300p apps/web/src/net/e2e-smoke-selection.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/net/e2e-smoke-selection.test.ts'\\ns=open(p).read()\\nanchor=' it(\\\"#6013 CLI --smoke adds the mapped spec on exactly one shard'\\nnew=''' it(\\\"#6344 an u\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/net/e2e-smoke-selection.test.ts e2e/scripts 2>&1 | tail -20\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6344/b3e5f540-7e07-4f38-8b25-d0885cbb58b9/tasks/bw1dhn1js.output | tail -30\", \"timeout\": 150000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6344/b3e5f540-7e07-4f38-8b25-d0885cbb58b9/tasks/bw1dhn1js.output tail -30. To wait for a conditi\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-6344/b3e5f540-7e07-4f38-8b25-d0885cbb58b9/tasks/bw1dhn1js.output\"}\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6344/b3e5f540-7e07-4f38-8b25-d0885cbb58b9/tasks/bw1dhn1js.output ]; do sleep 5; done; tail -30 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6344/b3e5f540-7e07-4f38-8b25-d0885cbb58b9/tasks/bw1dhn1js.output; for i in $(seq 1 55); do [ -s $f ] && break; sleep 10; done; tail -\u2026\n- Bash: {\"command\": \"git status --short; git diff e2e | head -60\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the changed component specs' job fails when it cannot read the pull request's diff, as the new specs' job does\"} --> `--component-changed` now exits 1 when it cannot read the pull request's diff, as `--new` and `--component-new` already did. Before, it \u2026"
       },
+      "interruptions": 0,
       "issue": 6344,
       "kind": "review",
       "live": "reviewing",
