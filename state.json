@@ -37769,6 +37769,10 @@
       "6341": {
         "at": "2026-12-10T08:51:52Z",
         "why": "Confirmed: accepts_stack_card (zones.rs:342-363) refuses Locked, reserved, GIGA-covered and voided zones but never in_hole, unlike is_open (:446), and the listing (play_choices.rs:576-585) and refusal (:2741-2747) both use it, so a Stack card is offered and accepted into the hole, against R3554000."
+      },
+      "6342": {
+        "at": "2026-12-10T08:51:55Z",
+        "why": "Confirmed: Duos wave_json failures carry only seed, message, options and forced (duos_fuzz.rs:1152-1157), so the slice judge's empty-signature fallback (fuzz-slice.sh:116-123) excuses every Duos seed failing on both builds; keep the blanking shared with signature_of (fuzz.rs:3030)."
       }
     },
     "auto_approved": [
