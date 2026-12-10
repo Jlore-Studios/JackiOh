@@ -16366,6 +16366,9 @@
           "claude": "strong"
         }
       }
+    },
+    "6399": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -40860,13 +40863,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T13:19:43Z",
-        "number": 5436,
-        "title": "Patch: the AI counts the End of turn ability Post Human Aesthetist grants a Human, on either side, so it removes the player's stealing Human first",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T13:20:47Z",
         "number": 5437,
         "title": "Patch: the component specs' support file installs every lazily loaded table before a spec loads, as the unit tests' setup does",
@@ -42296,6 +42292,13 @@
         "at": "2026-12-10T15:37:41Z",
         "number": 6388,
         "title": "Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T19:06:34Z",
+        "number": 6399,
+        "title": "Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
