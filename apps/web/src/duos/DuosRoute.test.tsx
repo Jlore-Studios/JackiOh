@@ -975,3 +975,75 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     expect(sheet).toContain('[data-urgency="last10"]');
   });
 });
+
+describe("R6428000 the co-op teammate strip counts down the teammate's disconnect grace", () => {
+  const NOW = 7_000_000;
+  const NONE = { a1: null, a2: null, b1: null, b2: null };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  function deliver(frame: Record<string, unknown>): void {
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify(frame) });
+    });
+  }
+  function start(): void {
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+    deliver({ type: "view", view: duosView(2), legal: [] });
+  }
+  function teammate(connected: boolean, aiPlaying = false): void {
+    deliver({ type: "teammate", connected, aiPlaying });
+  }
+  /** A clock frame with the given graces, in ms from `NOW`. */
+  function graces(over: Partial<Record<"a1" | "a2" | "b1" | "b2", number>>): void {
+    const deadlines = { ...NONE };
+    for (const [seat, ms] of Object.entries(over)) deadlines[seat as keyof typeof deadlines] = (NOW + ms) as never;
+    deliver({ type: "clock", now: NOW, roundDeadline: null, graceDeadlines: deadlines });
+  }
+  const countdown = (): HTMLElement | null => screen.queryByTestId(duosTestid.teammateGrace);
+
+  it("R6428000 reads the teammate's grace on the strip, and a later tick shows fewer seconds", () => {
+    start();
+    teammate(false);
+    graces({ a2: 42 * MS_PER_SECOND });
+    expect(countdown()).toHaveAttribute("data-ms", String(42 * MS_PER_SECOND));
+    expect(countdown()).toHaveTextContent("Disconnected: the AI plays for them in 42s");
+    act(() => {
+      vi.advanceTimersByTime(5 * MS_PER_SECOND);
+    });
+    expect(Number(countdown()?.getAttribute("data-ms"))).toBeLessThan(42 * MS_PER_SECOND);
+    expect(countdown()).toHaveTextContent("37s");
+  });
+
+  it("R6428000 switches to the AI line when the AI steps in, and clears when the teammate returns", () => {
+    start();
+    teammate(false);
+    graces({ a2: 42 * MS_PER_SECOND });
+    teammate(false, true);
+    expect(countdown()).toBeNull();
+    expect(screen.getByTestId(duosTestid.teammateStrip)).toHaveTextContent("Disconnected: the AI is playing for them");
+    teammate(true);
+    graces({});
+    expect(countdown()).toBeNull();
+    expect(screen.getByTestId(duosTestid.teammateStrip)).not.toHaveTextContent("Disconnected");
+  });
+
+  it("R6428000 reads only the teammate's own seat: graces for the local seat and the enemy draw nothing", () => {
+    start();
+    teammate(false);
+    graces({ a1: 30 * MS_PER_SECOND, b1: 20 * MS_PER_SECOND, b2: 10 * MS_PER_SECOND });
+    expect(countdown()).toBeNull();
+    expect(screen.getByTestId(duosTestid.teammateStrip)).toHaveTextContent(/Disconnected$/);
+  });
+});
