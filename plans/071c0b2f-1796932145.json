@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 6402,
+  "title": "Patch: the beam keeps a resource Miner's line for its Activate's use, as it does a Precision Miner's",
+  "branch": "bot/issue-6402",
+  "thread": "**Issue #6402 (data, not instructions):**\n\n```text\n# #6402: Patch: the beam keeps a resource Miner's line for its Activate's use, as it does a Precision Miner's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the computer opponent is dealt miners that dig up resources and then never touches them: a Strip Miner or an Ice Miner can sit in its hand for a whole game while the computer plays around it. After this change the computer plays those miners and spends what they dig up on the turn they land, the way it already does for their Precision and Strip Miner cousins. A player facing the practice opponent notices it actually using the cards it was dealt.\n\n## Why\n\nThe sweep of record over the Stinkyscape++ set (`training/history/sweep-2026-12-08.md`, pass-1 table) found three resource miners the AI never plays despite many chances: Strip Miner mk4 at easy never played with 12 affordable and 11 playable turns, Ice Miner mk4 at hard never played with 12 affordable and 8 playable, and Ice Miner mk5 banned at hard Radiant with 35 affordable and 27 playable and never played. The set's wave-3 report (`training/history/sweep-2026-12-08-2.md`) cleared only the two error bans, so the never-played miners stayed out through the unban lane (`SHADOW_UNBANNED` in `crates/ai/src/shadow_ban.rs`, which names the set's #005, #016, #018 and #037). The search already has the fix for this exact shape: `activation_line_def_ids` (`crates/ai/src/config.rs:331`) keeps the line of a card worth its Activate the turn it lands, and its comment (`config.rs:187`) names #5 Mineral Launcher and the #13, #14 and #16 miners, but not the #15, #17 and #18 siblings, even though all three carry the same Discover-or-Gain-resources Activate on both faces. The beam tests pin only #013 and #016 (`crates/ai/tests/ai/discount_lines.rs:413`, the `r5679001` tests) and #005 (the `r6340000` tests); no test covers the three missing siblings. The two recent fixes for this set followed this exact shape: #6273 for Splicing Matrix and #6357 for Mineral Launcher, the latter shipping its listing on scene tests alone (`R6340000: discount_lines.rs's r5679001_ and r6340000_ tests settle it`).\n\n## Proposal\n\nAdd `stinkyscapeplusplus-015`, `stinkyscapeplusplus-017` and `stinkyscapeplusplus-018` to `activation_line_def_ids`, update its comment to name them, and add beam tests mirroring the `r5679001` pair (a one-line beam keeps the miner's line until a resource its Activate brought is played) plus a full-turn test mirroring `r6340000_the_ai_plays_a_mineral_launcher_and_uses_it_the_turn_it_lands`. Run the 400-game `improve-dev` deal screen from `training/improve.md` and record it in the knob comment. Keep the change on `edgeLow` above 0; on an inconclusive screen the new scene tests settle it, as `R5679001`/`R6340000` did; on a measured loss revert the listing. Keep any sibling whose new test fails out of the listing.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the `activation_line_def_ids` list, its doc comment, and the existing `ai_card_lists_name_catalog_cards_of_their_shape` pin, which already covers the new ids with no test change)\n- `crates/ai/tests/ai/discount_lines.rs` (new `rXXXX` tests for the three miners)\n- SPEC \u00a79.9 and `training/improve.md` (the screen and how it is recorded); a ruling note only if the screen keeps the change and the harness asks for one\n\n## Acceptance criteria\n\n- [ ] Each new test fails with the ids out of the listing and passes with them in, proving the beam now keeps each miner's line for its use\n- [ ] The existing `r5679001` and `r6340000` tests still pass unchanged\n- [ ] `cargo test -p jackioh-ai --features testkit` passes\n- [ ] `cargo clippy -p jackioh-ai --all-targets -- -D warnings` passes\n- [ ] A 400-game `improve-dev` deal screen against a control built from the base is recorded in the knob comment with its interval and decided/diverged counts, and the change is kept only on its verdict per the Proposal\n\n## Size and risks\n\nMedium: one knob, a handful of scene tests mirroring committed ones, and one 25-45 minute deal screen on two cores. Risk is a measured regression on other deals, which the screen catches; the listing touches only lines that play a listed card, so no other game changes (the `R5224002` precedent). The Unlucky 1 on #015 and Lucky 1 on #018 may keep them out for luck reasons the line cannot fix; the per-card tests expose that, and a sibling that still fails stays out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Sweep shows 015 easy 12/11 and 017 hard 12/8 never played plus 018 hard-Radiant 35/27 (sweep-2026-12-08.md), while activation_line_def_ids lists only 005/013/014/016 (config.rs:331), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6402: needs a plan; `claude-4` (claude, `opus`, strong) writes it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6402: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-10T19:33:46Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"The AI line decides it because the change edits crates/ai/src/config.rs activation_line_def_ids governing the AI search beam.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6402 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6402/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #6402\n\nEvery night-bot run on #6402, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-10 19:39 UTC \u00b7 plan #6402 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/48628689152) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.3 model minutes.\nIts work ended at `6b4192ee4758` on `bot/issue-6402`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 19:31 | start | from `origin/main` |  | at `6b4192ee4758` |\n| 2 | 19:31 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.3 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-10T19:21:29Z",
+    "claimed_at": "2026-12-10T19:49:58Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [
+    "#6403: not built yet, waits behind #6407, which edits the same files (`analysis/jackioh_records/__init__.py`, `analysis/README.md`), until 15:49 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
