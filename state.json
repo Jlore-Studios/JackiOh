@@ -10560,6 +10560,13 @@
     "6287": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T01:38:02Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "No rule line holds: it touches one tools test, one script and a few shared-test conversions, with no engine, AI or migration change and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
