@@ -1048,8 +1048,8 @@ pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
 /// R5691021: lowercase phrases naming a Unit a card gives something to that may be any of its controller's,
 /// tagless Old Grum included (Classic+ #57 Book of Stats, Training Grounds #12 Fortify, Stinkyscape #15,
 /// Core #14's aura), not a tag's ("one of your other Humans") or its own ("Gain +1/+1"). #6380: the ones
-/// Classic+ #50, Meditative #52, Training Grounds #21 and #22, Stinkyscape+ #23 and Infinite Assault #77
-/// word otherwise.
+/// Classic+ #50, Meditative #52, Training Grounds #21 and #22, Stinkyscape+ #23 and #74 (R5691021) and Infinite
+/// Assault #77 word otherwise.
 const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
@@ -1067,6 +1067,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "aura: units have ",
     "adjacent units have ",
     "units can't be in defense position and have ",
+    "the first unit you play each turn gets ",
 ];
 
 /// #6380: the pronouns that give Taunt or stats to what an earlier part of the card named, not to a card
@@ -1079,7 +1080,7 @@ const SUPPORT_PRONOUN_PHRASES: &[&str] = &["give it ", "give them "];
 const SUPPORT_PRONOUN_BARRED: &[&str] = &["summon", "fill", "draw", "add", "taunt", "enemy"];
 
 /// #6380: the verbs that end the text a gift is read in: the next giving.
-const SUPPORT_GIVING_VERBS: &[&str] = &[" give ", " gain ", " gains ", " have "];
+const SUPPORT_GIVING_VERBS: &[&str] = &[" give ", " gain ", " gains ", " gets ", " have "];
 
 /// R5691021: whether a card of `seat`'s own hand (what may still be played around the held card) other
 /// than a held one gives a Unit Taunt or stats.
@@ -2820,7 +2821,7 @@ mod text_hold_pins {
 
     /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand.
     fn reads_as_support(text: &str) -> bool {
-        const VERBS: [&str; 5] = ["give", "gives", "have", "gain", "gains"];
+        const VERBS: [&str; 6] = ["give", "gives", "have", "gain", "gains", "gets"];
         // Not any Unit Old Grum could be: an enemy's, a created one, a Taunt one, one in Defense Position (a
         // condition: "units can't be in Defense Position" is an effect on Units, which Old Grum meets).
         const BARRED: [&str; 3] = ["enemy", "created", "taunt"];
