@@ -41979,7 +41979,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6422": {
+        "at": "2026-12-10T22:04:33Z",
+        "why": "Confirmed acceptance.rs:1521 holds the engine read-where-played scan reusing the :1495 and :1509 helpers, no run equivalent exists, and the run config starts green with zero unread constants."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
