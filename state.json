@@ -39931,6 +39931,10 @@
       "6385": {
         "at": "2026-12-10T15:36:20Z",
         "why": "Confirmed: changed_pairs caps with at_most's every-k-th pick (fused_pairs.rs:156-171) over a body-major list (:134-145) of 617 bodies, so when k and m share a factor some changed texts get no fused pair; carried.rs:156-162 strides the same way. The :68-70 '200-odd pairs' comment is stale."
+      },
+      "6386": {
+        "at": "2026-12-10T15:36:23Z",
+        "why": "Confirmed: all 52 perf-corpus records are v0.6.14c, pinned 2026-11-25 (40b477a91), and none holds a felinorsvshumans- or stinkyscapeplusplus- id. FvH shipped 11-28 and S++ 12-08, so fvh_kept paths (recursion_log.rs:87-94) are never timed. The plan should measure the 62-game smoke test's CI time (#6325)."
       }
     },
     "auto_approved": [
