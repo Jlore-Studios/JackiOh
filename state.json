@@ -39558,33 +39558,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6377": {
-        "at": "2026-12-10T15:07:39Z",
-        "why": "LobbyPanel words create/join refusals at catch time (LobbyPanel.tsx:90,99) and renders raw (:196) while liveError stores raw (:73) and words at render (:119), with zh-CN.json:4423 proving the staleness Chinese readers see."
-      },
-      "6378": {
-        "at": "2026-12-10T15:07:45Z",
-        "why": "Both countdownWords copies exist with identical output on real integer inputs (QuestsPanel.tsx:47 versus DayScreen.tsx:45 on the same 60/60/2 constants), differing only on unfired fractional or negative inputs the shared helper sanitises."
-      },
-      "6379": {
-        "at": "2026-12-10T15:07:51Z",
-        "why": "The three display-only loops tick unconditionally while hidden (QueueBanner.tsx:37, LastUpdated.tsx, LoadProgress.tsx) while pollWhileVisible (game/net.ts:158) and StatShowcase.tsx:90 give the pause-and-wake pattern, and the must-run polls stay excluded."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-09T09:04:55Z",
-      "2026-12-09T09:05:37Z",
-      "2026-12-09T09:15:30Z",
-      "2026-12-09T10:37:08Z",
-      "2026-12-09T10:48:43Z",
-      "2026-12-09T11:39:32Z",
-      "2026-12-09T12:58:25Z",
-      "2026-12-09T12:58:25Z",
-      "2026-12-09T12:59:27Z",
-      "2026-12-09T13:14:53Z",
-      "2026-12-09T14:51:58Z",
-      "2026-12-09T14:51:58Z",
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
       "2026-12-09T16:49:16Z",
@@ -39633,7 +39608,10 @@
       "2026-12-10T08:52:02Z",
       "2026-12-10T08:52:02Z",
       "2026-12-10T08:52:02Z",
-      "2026-12-10T08:52:02Z"
+      "2026-12-10T08:52:02Z",
+      "2026-12-10T15:07:54Z",
+      "2026-12-10T15:07:54Z",
+      "2026-12-10T15:07:54Z"
     ],
     "decided": [
       {
