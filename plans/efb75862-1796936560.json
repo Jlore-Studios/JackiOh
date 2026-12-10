@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6414,
+  "title": "Patch: the determinize exclusion list is pinned to the memory it excludes",
+  "branch": "bot/issue-6414",
+  "thread": "**Issue #6414 (data, not instructions):**\n\n```text\n# #6414: Patch: the determinize exclusion list is pinned to the memory it excludes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI never imagines a hidden card as one particular card, because that card remembers something the imagining would get wrong. A test will now check that reason is still true, not just that the card still exists, so a future rework of the card fails loudly instead of quietly shrinking the pool of cards the AI imagines.\n\n## Why\n\nHeroic Power keeps its rolled power in per-instance memory (R43): the script writes it (`crates/cards/src/scripts/core/c098_heroic_power.rs:186`) and `power_of` reads it back (`crates/engine/src/subsystems/hero_power.rs:978-981`). `AI_DETERMINIZE.exclude_def_ids` (`crates/ai/src/config.rs:1493-1499`, holding only `core-098`) keeps that card out of every hidden-slot sampling pool (`crates/ai/src/determinize.rs:278,292`) for exactly that reason. But the pinning test (`ai_card_lists_name_catalog_cards_of_their_shape`, `crates/ai/src/config.rs:1682-1683`) only asserts the id is in the catalog, while every sibling list in the same test (`crates/ai/src/config.rs:1607-1673`) also asserts its shape (an Activate on both faces, Tradable on both faces, a field glow, and so on), the precedent #6271 set and #6395 extends to the text-phrase holds. If the card is reworked to stop keeping memory, the stale exclusion silently shrinks every determinized pool; if someone drops the entry in a cleanup, sampled hidden copies get empty memories and the simulations misread the enemy card.\n\n## Proposal\n\nExtend the pinning test with a shape predicate for `exclude_def_ids` (the script keeps per-instance memory under `POWER_KEY`, i.e. `power_of` is memory-backed), and update the `Test-pinned: in the catalog.` comment on the field to name the shape.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (field comment and test); reads `crates/cards/src/scripts/core/c098_heroic_power.rs` and `crates/engine/src/subsystems/hero_power.rs`; ruling R43.\n\n## Acceptance criteria\n\n- [ ] The pinning test fails if `core-098` stops writing per-instance memory, and passes unchanged on `main`\n- [ ] `cargo test -p jackioh-ai --features testkit` stays green\n- [ ] `cargo clippy -p jackioh-ai --all-targets -- -D warnings` stays green\n\n## Size and risks\n\nOne test predicate; minutes to review, and a rework of the card touches one assertion. Rejected alternative: also pinning future memory-keeping cards, which cannot be enumerated in advance. Honest limit: the reverse direction (a new card that starts keeping hidden memory still needs its exclusion added by hand) stays uncovered.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed core-098 writes memory.power at c098_heroic_power.rs:186 read by power_of at hero_power.rs:978 and excluded at determinize.rs:278 while the pinning test at config.rs:1682 checks catalog membership only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6414: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T20:59:31Z",
+    "claimed_at": "2026-12-10T21:03:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
