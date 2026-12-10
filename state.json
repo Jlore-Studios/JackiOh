@@ -13818,11 +13818,11 @@
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "48545132081",
+            "run": "48596151712",
             "tier": "strong"
           }
         ],
-        "sha": "cf438ee442c9080a86787f6e173c29f792023164",
+        "sha": "877709f0d8d98f3117fd3d8deca6f16001d08bb4",
         "tiers": {
           "claude": "strong"
         }
