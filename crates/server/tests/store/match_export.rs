@@ -315,6 +315,11 @@ async fn exports_a_co_op_match_as_options_and_log() {
     let keys: Vec<&String> = file.as_object().expect("an object").keys().collect();
     assert_eq!(keys, ["log", "options"], "{{options, log}} and nothing else");
     assert_eq!(file["options"]["seed"], json!(row.seed), "the seed rides in the options");
+    assert_eq!(
+        file["options"]["catalogVersion"],
+        json!(row.options.catalog_version),
+        "`cargo jackioh replay` pins a co-op file by options.catalogVersion"
+    );
     assert_eq!(file["log"].as_array().map(Vec::len), Some(4));
     let input: DuosReplayInput = serde_json::from_value(file).expect("reads as a DuosReplayInput");
     let folded = jackioh_server::duos::engine::fold(duos_engine::Pinned::default(), &input);

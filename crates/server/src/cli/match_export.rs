@@ -150,10 +150,17 @@ pub async fn export(db: &Db, match_id: &str) -> anyhow::Result<Value> {
                     })
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?;
-            Ok(serde_json::to_value(DuosReplayInput {
+            let mut file = serde_json::to_value(DuosReplayInput {
                 options: create_options(&row),
                 log,
-            })?)
+            })?;
+            // `DuosCreateOptions` has no catalog version, but `cargo jackioh replay` pins a co-op file by
+            // `options.catalogVersion` (as the co-op rebuild pins by the row's): without it the file folds
+            // under this build's catalog. `DuosReplayInput` ignores the extra key.
+            if let Some(options) = file.get_mut("options").and_then(Value::as_object_mut) {
+                options.insert("catalogVersion".to_string(), json!(row.options.catalog_version));
+            }
+            Ok(file)
         }
     }
 }
