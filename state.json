@@ -43624,15 +43624,6 @@
         "rejudge": [],
         "run_id": "48622167453",
         "taken_asks": []
-      },
-      "5": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-10T18:58:14Z",
-        "provider": "claude-4",
-        "rejudge": [],
-        "run_id": "48622539175",
-        "taken_asks": []
       }
     },
     "taken_asks": []
