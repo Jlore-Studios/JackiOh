@@ -15275,6 +15275,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T15:20:01Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change lands in crates/ai/src/duos.rs, inside the AI's decision path where the gate decides pass or fail. It is only logging, but it adds a recorded surface to that path and also needs loader and spec changes, so I rate it hard on the 'when in do\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
