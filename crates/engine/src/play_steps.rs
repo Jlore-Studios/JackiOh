@@ -799,9 +799,9 @@ fn tributes_an_enemy(state: &GameState, run: &PlayRun) -> bool {
     })
 }
 
-/// Summoned for the opponent: #52's base face (§8) to their leftmost unit zone (R3837000, R64), else stays
-/// (R3837001); #55's, tributing theirs, their named lane, else leftmost (R360, R15); GIGA needs four zones
-/// (R4990000), Flying the unit row (R1081000).
+/// Summoned for the opponent: #52's base face (§8) to their leftmost unit zone (R3837000, R64), a GIGA one to
+/// their leftmost anchor with four open zones (R6383000), else stays (R3837001); #55's, tributing theirs, their
+/// named lane, else leftmost (R360, R15); GIGA needs four zones (R4990000), Flying the unit row (R1081000).
 fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Option<ZoneSlot> {
     // R4265000: a Cloaked play is set in its own backrow, inert (§6.1 Cloaked), its reveal on its side.
     if card.set_as.is_some() {
@@ -810,7 +810,13 @@ fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Op
     let zone = run.zone?;
     let flags = crate::scripts::flags_of(state, card);
     if flags.summon_for_opponent == Some(true) {
-        return first_free_zone(state, opponent_of(run.player), Row::Units);
+        let opponent = opponent_of(run.player);
+        // R6383000: a GIGA hand-over takes their leftmost four-zone fit, never the named lane first (R3837000);
+        // with none it stays where the play named (R3837001), its step-1 anchor still in `run.zone`.
+        if crate::giga::enters_giga(state, card) {
+            return crate::giga::first_anchor(opponent, Row::Units, |slot| is_open(state, slot));
+        }
+        return first_free_zone(state, opponent, Row::Units);
     }
     if run.enemy_tributed != Some(true) || flags.enemy_tribute_hands_over != Some(true) {
         return None;

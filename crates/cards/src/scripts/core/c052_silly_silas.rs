@@ -4,7 +4,8 @@
 //! `float_reduces_cost` hand trigger, R464); at (6) it is past `MAX_MANA`, so it is played after a Float.
 //! `script_v0_6_8b` keeps the base face summoned for the opponent, no Float, for the replays v0.6.2d through
 //! v0.6.8d (R3837000, the `summonForOpponent` flag; the zone the play named when none was open, R3837001; the
-//! Cry stays the player's, "left" and "right" from their seat, R3837002), `script_v0_6_2c` the scripts through
+//! Cry stays the player's, "left" and "right" from their seat, R3837002; a GIGA one takes their leftmost
+//! four-zone fit, else the zone the play named, R6383000), `script_v0_6_2c` the scripts through
 //! v0.6.2c (R767000). A face-down play by a lent Cloaked (M #45) of the v0.6.8b base face is set on the
 //! player's own side (R4265000).
 //! The direction is a play-time choice, not a prompt: R81 names this card and §10.6 says no Core card opens
@@ -363,6 +364,55 @@ mod tests {
                 assert_eq!(landed(&left), (P2, 1));
                 assert_eq!(slot_of(left.card("core-052")), "p2 units 2");
                 assert_eq!(left.card("core-052").controller, P2);
+            });
+        }
+
+        /// The landing, then the Cry's `Rotated` after it (R3837002); where a GIGA ends after the rotation is
+        /// R3546003's, not this ruling's.
+        fn landed_then_rotated(s: &Scenario) -> (PlayerId, i32) {
+            let kinds: Vec<GameEventType> = s.last_events().iter().map(|event| event.event_type()).collect();
+            let summoned = kinds.iter().position(|kind| *kind == GameEventType::Summoned);
+            let rotated = kinds.iter().position(|kind| *kind == GameEventType::Rotated);
+            assert!(summoned.is_some() && rotated.is_some() && summoned < rotated, "{kinds:?}");
+            assert!(s.pile(P1, "graveyard").iter().all(|card| card.def_id != "core-052"), "never the graveyard");
+            landed(s)
+        }
+
+        /// R6383000: under p1's lasting GIGA p2's leftmost open unit zone, lane 2, has its backrow zone taken,
+        /// so the base face takes lane 3, the first anchor with four open zones.
+        #[test]
+        fn r6383000_a_giga_base_face_lands_on_the_opponents_four_zone_fit_and_its_cry_still_rotates() {
+            through_v0_6_8b(|| {
+                let mut s = scenario(json!({
+                    "p1": { "hand": ["core-052"], "mana": MANA },
+                    "p2": {
+                        "field": [{ "def": "core-t-felinor", "lane": 1 }],
+                        "backrow": [{ "def": "stand-in (2) Field Spell", "faceUp": true, "lane": 2 }],
+                    },
+                }));
+                crate::hold_lasting_giga(&mut s, P1);
+
+                s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
+
+                assert_eq!(landed_then_rotated(&s), (P2, 3));
+            });
+        }
+
+        /// R6383000, R3837001: three open unit zones of p2's, none beside another, fit no GIGA: he lands where
+        /// the play named.
+        #[test]
+        fn r6383000_with_no_fit_on_the_opponents_side_a_giga_base_face_lands_where_the_play_named() {
+            through_v0_6_8b(|| {
+                let field: Vec<Value> = [1, 3, 5]
+                    .into_iter()
+                    .map(|lane| json!({ "def": "stand-in (1) 1/1", "lane": lane }))
+                    .collect();
+                let mut s = scenario(json!({ "p1": { "hand": ["core-052"], "mana": MANA }, "p2": { "field": field } }));
+                crate::hold_lasting_giga(&mut s, P1);
+
+                s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
+
+                assert_eq!(landed_then_rotated(&s), (P1, 1));
             });
         }
 
