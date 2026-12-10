@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6338,
+  "title": "Patch: the shadow watch's ids are held to the catalog, as the ban's are",
+  "branch": "bot/issue-6338",
+  "thread": "**Issue #6338 (data, not instructions):**\n\n```text\n# #6338: Patch: the shadow watch's ids are held to the catalog, as the ban's are\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI's watch list names every card the last full sweep found risky but did not ban: hundreds of rows that every later sweep treats as at-risk from the start. Nothing checks that those ids still name real cards, so a card removed or renamed from the catalog would keep its row forever with no test failing. After this change a test fails the moment a watch id stops naming a real card, the same way the ban list is already held.\n\n## Why\n\nThe B24 test (`r186_b24_every_entry_is_a_real_non_token_card_with_a_reason_that_starts_with_its_sweep_flags` in `crates/ai/tests/ai/shadow_ban.rs`) iterates `SHADOW_BAN` only, and `SHADOW_BAN` has been empty since #2521 (`crates/ai/src/shadow_ban.rs`), so that test passes vacuously. `SHADOW_WATCH` (373 entries, all reasons starting with `at risk: `) appears in tests only as at-risk membership (`shadow_ban.rs` `at_risk_ids` test), never as catalog membership. Same-class precedent: `SHADOW_UNBANNED` ids are held to the catalog through `def_of`, the AI's hand-kept config lists were just held to the catalog (#6271), and the sweep's own `compose` drops ban rows for cards that left the catalog while watch rows get no such check. No open issue or pull request covers the watch list.\n\n## Proposal\n\nAdd a test beside B24 asserting `SHADOW_WATCH` ids are strictly sorted, each names a card in `ai_pool` (the non-token catalog pool the sweep deals from), and each reason starts with `at risk: `. Mirror the existing `matches_reason` style. No production-code change.\n\n## Where it lands\n\n`crates/ai/tests/ai/shadow_ban.rs` (B24 module); SPEC \u00a79.9 (R186, R600, R1675000).\n\n## Acceptance criteria\n\n- [ ] The new test passes on `main`.\n- [ ] The builder shows it fails on a planted bad watch id (e.g. one id with a suffix appended) and passes again when reverted.\n- [ ] `cargo test -p jackioh-ai --features testkit --test ai shadow_ban` is green.\n\n## Size and risks\n\nSmall: about 20 lines of test, no runtime or behavior cost. Risk is near zero; if a set release renames a card, `sweep --write` and this test point at the same row. Rejected alternative: validating watch ids in the sweep writer instead \u2014 that code lives outside this area and the committed table is what needs the guard.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed 373 sorted at-risk watch rows all naming catalog cards (shadow_ban.rs:153) with no catalog test while B24 covers only the empty ban (tests/ai/shadow_ban.rs:72) and compose drops stale ban rows but keeps watch rows (tools/src/sweep.rs:896-914), so keep it one cheap membership check per release, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6338: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#6338: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:25:42Z",
+    "claimed_at": "2026-12-10T08:33:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
