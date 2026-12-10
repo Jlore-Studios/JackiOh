@@ -1,6 +1,6 @@
 // The `data-testid`s the e2e suite drives (README.md, Test ids).
 
-import type { Bar, ClearPart, Ladder } from "./types.ts";
+import type { Bar, ClearPart, Ladder, SocketKind } from "./types.ts";
 
 export const testids = {
   loading: "admin-loading",
@@ -64,6 +64,16 @@ export const testids = {
   awakeCommit: "admin-awake-commit",
   awakeWake: "admin-awake-wake",
 
+  // #6023 Live: each match row carries `data-match-id` and `data-finished`, each queue `data-mode`.
+  live: "admin-live",
+  liveAsleep: "admin-live-asleep",
+  liveNobody: "admin-live-nobody",
+  liveAgain: "admin-live-again",
+  liveMatch: "admin-live-match",
+  liveOnline: "admin-live-online",
+  liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
+  liveQueue: "admin-live-queue",
+
   // Holdings and Dev tools.
   holdings: "admin-holdings",
   walletJlore: "admin-wallet-jlore",
@@ -119,4 +129,13 @@ export const testids = {
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
   auditOlder: "admin-audit-older",
+
+  // Traffic: one chart and table per hostname, under the window's buttons.
+  traffic: "admin-traffic",
+  trafficDays: "admin-traffic-days",
+  trafficDay: (days: number) => `admin-traffic-day-${String(days)}`,
+  trafficNote: "admin-traffic-note",
+  trafficHost: (hostname: string) => `admin-traffic-host-${hostname}`,
+  trafficWorkers: "admin-traffic-workers",
+  trafficContainers: "admin-traffic-containers",
 } as const;

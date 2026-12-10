@@ -1,4 +1,4 @@
-// How `web (unit k/8)` (.github/workflows/ci.yml's `web-unit`, #3666) deals the web's, the Worker's and
+// How `web (unit k/K)` (.github/workflows/ci.yml's `web-unit`, #3666) deals the web's, the Worker's and
 // the dev dashboard's unit-test files over its shards: longest file first, each to the shard with the
 // least load so far, by WEIGHTS, as e2e/scripts/shard-specs.mjs does for the specs. shardSequencer.ts
 // plugs `dealShards` into Vitest, whose own `--shard=k/K` cuts the files, hashed by path, into K slices

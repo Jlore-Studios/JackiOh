@@ -13,9 +13,9 @@ import {
   ALERT_ISSUE_LABELS,
   ALERT_REPO,
   ALERT_TIMEOUT_MS,
+} from "./alertConstants.ts";
+import {
   ALERT_USER_AGENT,
-  ALERT_WINDOW_MS,
-  GITHUB_API_URL,
   UNREACHABLE_EVENT,
   canTell,
   commentOf,
@@ -74,33 +74,19 @@ function answering(route: "search" | "create", body: unknown) {
   };
 }
 
-// The Worker cannot import the server's config (rule 9), so its copies are held to it here.
-describe("the constants copied from crates/server/src/config.rs", () => {
-  const config = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "../../../crates/server/src/config.rs"),
-    "utf8",
-  );
-  const rhs = (name: string): string => {
-    const m = new RegExp(`pub const ${name}: [^=]+= ([^;]+);`).exec(config);
-    if (!m?.[1]) throw new Error(`config.rs has no ${name}`);
-    return m[1];
-  };
-  const str = (name: string): string => JSON.parse(rhs(name)) as string;
-  const num = (name: string): number =>
-    rhs(name)
-      .split("*")
-      .reduce((acc, n) => acc * Number(n.trim().replaceAll("_", "")), 1);
-
-  it("equal the server's", () => {
-    expect(ALERT_REPO).toBe(str("BUG_REPORT_REPO_DEFAULT"));
-    expect(GITHUB_API_URL).toBe(str("BUG_REPORT_API_URL"));
-    expect(ALERT_EMAIL_API_URL).toBe(str("ALERT_EMAIL_API_URL"));
-    expect(ALERT_EMAIL_FROM).toBe(str("ALERT_EMAIL_FROM"));
-    expect(ALERT_ISSUE_LABELS).toEqual(JSON.parse(rhs("ALERT_ISSUE_LABELS").replace(/^&/, "")));
-    expect(ALERT_WINDOW_MS).toBe(num("ALERT_WINDOW_MS"));
-    expect(ALERT_TIMEOUT_MS).toBe(num("ALERT_TIMEOUT_MS"));
-  });
-});
+/**
+ * #6337: both trims strip U+FEFF from the edges and leave U+0085, so a kept edge-FEFF fixture
+ * row comes back trimmed while every other row comes back as written. A `charCodeAt` loop, as
+ * `stripTrailingSlashes` in `./alerts.ts`: a regex `+` quantifier trips
+ * `regexp/no-super-linear-move` (#4009), and a literal U+FEFF trips `no-irregular-whitespace`.
+ */
+function stripEdgeFeff(entry: string): string {
+  let start = 0;
+  let end = entry.length;
+  while (start < end && entry.charCodeAt(start) === 0xfeff) start += 1;
+  while (end > start && entry.charCodeAt(end - 1) === 0xfeff) end -= 1;
+  return entry.slice(start, end);
+}
 
 describe("parseAlertEmails", () => {
   it("keeps the addresses, trimmed, and leaves out what is none, counting without printing", () => {
@@ -118,6 +104,26 @@ describe("parseAlertEmails", () => {
     expect(parseAlertEmails(undefined)).toEqual([]);
     expect(parseAlertEmails(" , ")).toEqual([]);
     expect(logs.warn).not.toHaveBeenCalled();
+  });
+
+  // #6337: the shared table both the server and the Worker read, so they agree
+  // on every entry. (The warning is already held to its wording above.)
+  it("agrees with the server on the shared cases", () => {
+    interface AlertCase {
+      name: string;
+      entry: string;
+      kept: boolean;
+    }
+    const cases = JSON.parse(
+      readFileSync(
+        join(dirname(fileURLToPath(import.meta.url)), "../../../crates/engine/tests/fixtures/alert-emails-cases.json"),
+        "utf8",
+      ),
+    ) as AlertCase[];
+    for (const row of cases) {
+      const expected = row.kept ? [stripEdgeFeff(row.entry)] : [];
+      expect(parseAlertEmails(row.entry), `case ${row.name}`).toEqual(expected);
+    }
   });
 });
 
