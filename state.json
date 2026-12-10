@@ -16669,6 +16669,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6405": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T18:35:20Z",
@@ -16682,8 +16684,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; head -c 3000 .bot-notes.md | head -50; grep -n \\\"PERF_SEED_LAST\\\\|PERF_HANDICAP_SEED_LAST\\\\|SHIPPED_FUZZ_POOL\\\\|fn the_checked_in_corpus_pins_e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -n 50,70p crates/tools/src/perf.rs; sed -n 1452,1500p crates/tools/src/perf.rs; sed -n 1800,1880p crates/tools/src/perf.rs; grep -n \\\"fn pi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -n 376,400p crates/tools/src/perf.rs; sed -n 440,520p crates/tools/src/perf.rs; sed -n 520,566p crates/tools/src/perf.rs; grep -n \\\"struct \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; grep -n \\\"SHIPPED_FUZZ_POOL\\\\|SHIPPED_HANDICAP_POOL\\\" crates/tools/src/fuzz.rs | head; grep -n \\\"pub set\\\\b\\\\|pub set:\\\" crates/engine/src/*.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -n 570,600p crates/engine/src/catalog.rs; grep -n \\\"OneOrMany\\\" -A25 crates/engine/src/catalog.rs | grep -n \\\"fn \\\\|impl\\\" | head; sed -n 6\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; python3 - <<'EOF'\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\nanchor=\\\" fn row_at(measure: Measure, value: f64) -> Row {\\\"\\ntest=''' /// T\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -i 's/^ use super::\\\\*;$/ use indexmap::IndexSet;\\\\n\\\\n use super::*;/' crates/tools/src/perf.rs; sed -n 1452,1460p crates/tools/src/perf.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -n 28,36p crates/tools/perf-corpus/README.md; sed -n 52,64p crates/tools/perf-corpus/README.md; grep -n \\\"perf\\\" crates/tools/README.md | s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -n 41p crates/tools/README.md | cut -c400-1600; sed -n 309,313p docs/ADDING_CARDS.md\"}\n- said: Edit docs now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; python3 - <<'EOF'\\ndef rep(p,a,b):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\nrep('crates/tools/perf-corpus/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sleep 100; ls /tmp/claude-1001/-home-runner-work--temp-work-item-6386/*/tasks/; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6386\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; grep -n \\\"panicked\\\" -A4 /tmp/claude-1001/-home-runner-work--temp-work-item-6386/*/tasks/bbc5n0059.output | head; cat /tmp/claude-1001/-home-ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; mkdir -p /tmp/scratch6386; (cargo run --release -p jackioh-tools -- perf > /tmp/scratch6386/before.txt 2>&1; echo done >> /tmp/scratch6386/befo\u2026\n- said: Meanwhile, write the notes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nstate='''## State\\n\\n- Done: set-coverage test `every_shipped_set_has_a_card_in_a_live_recor\u2026\n- Bash: {\"command\": \"sleep 540; tail -5 /tmp/scratch6386/before.txt\", \"timeout\": 600000}\n- tool error: <tool_use_error>Blocked: sleep 540 followed by: tail -5 /tmp/scratch6386/before.txt. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a co\u2026\n- Bash: {\"command\": \"until grep -q '^done' /tmp/scratch6386/before.txt 2>/dev/null; do sleep 5; done; tail -30 /tmp/scratch6386/before.txt\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sed -i 's/^pub const PERF_SEED_LAST: u32 = 40;/pub const PERF_SEED_LAST: u32 = 48;/; s/^pub const PERF_HANDICAP_SEED_LAST: u32 = 210;/pub const\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; cargo run --release -p jackioh-tools -- perf 2>&1 | tail -16 | tee /tmp/scratch6386/after.txt; echo exit ${PIPESTATUS[0]}\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; git status --short | grep -v '^??' ; cargo fmt --check && echo fmt ok; cargo run --release -p jackioh-tools -- perf --smoke 2>&1 | tail -4; car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; sleep 1; echo\"}\n- said: Now the tests and clippy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6386; (cargo test -p jackioh-tools perf 2>&1 | grep -E \\\"^test |test result|FAILED|panicked\\\" | tail -40); cargo clippy -p jackioh-tools --all-target\u2026\n- Bash: {\"command\": \"until grep -q \\\"Finished\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6386/*/tasks/b96eirigy.output 2>/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it\"} --> The perf corpus now holds ten more recorded games, dealt from today's shipped pools. A new unit test fails when a shipped set h\u2026"
       },
       "issue": 6386,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T19:26:09Z",
         "from_run": "48617975287",
         "gates": [
           {
@@ -16791,7 +16796,11 @@
         "source": "build",
         "until": "2026-12-10T19:52:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-10T19:22:56Z",
+      "run_id": "pending:6e1c8564-1796930726",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16444337108,
@@ -16809,6 +16818,9 @@
         "provider": "claude-4",
         "run": "48617975287"
       },
+      "started_at": "2026-12-10T19:26:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -16822,9 +16834,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T19:25:13Z",
+    "at": "2026-12-10T19:26:09Z",
     "url": "",
-    "what": "review #6389 on claude-8"
+    "what": "review #6405 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-10T19:05:16Z",
