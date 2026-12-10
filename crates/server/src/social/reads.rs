@@ -1,9 +1,7 @@
 //! The social poll's one read (SPEC S7, §9.4, R3210000): `GET /api/social` answers `{incoming, outgoing,
-//! unread}`, what `GET /api/challenges` and `GET /api/chat/unread` answer, by the same reads in one
-//! transaction, for the caller alone, with `dailyWaiting` (#3727, §9.13: daily games
-//! waiting on the caller) and R4039000's `notificationsUnread`. A pending or banned account, or a blocked
-//! pair, gets what the routes give them. The two routes stay for older tabs and other callers
-//! (CLAUDE.md rule 13). `/ws/social` pushes the same body (R3214000).
+//! unread}` in one transaction, for the caller alone, with `dailyWaiting` (#3727, §9.13: daily games
+//! waiting on the caller) and R4039000's `notificationsUnread`. `/ws/social` pushes the same body
+//! (R3214000).
 
 use std::sync::Arc;
 

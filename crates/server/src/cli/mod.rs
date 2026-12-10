@@ -1,5 +1,5 @@
-//! The server's command-line tools (SURFACE §11.1), among them the play telemetry's `timing_backfill` and
-//! `timing_fit` (R1442), §9.8's `invite_clusters` and the ladder bots' `bot_calibrate` (R748000) and
+//! The server's command-line tools (SURFACE §11.1), among them the play telemetry's `timing_fit` (R1442),
+//! §9.8's `invite_clusters` and the ladder bots' `bot_calibrate` (R748000) and
 //! `cosmetics_fit` (R1834006). Each module's `pub async fn run(args: Vec<String>)` is handed the arguments
 //! after the subcommand (`main.rs`). Written once by part 1 (SURFACE §1).
 
@@ -16,8 +16,6 @@ pub mod moderate;
 pub mod season_start;
 pub mod seed_accounts;
 pub mod seed_catalog;
-pub mod stats_fold;
-pub mod timing_backfill;
 pub mod timing_fit;
 
 use anyhow::{anyhow, bail};

@@ -10,7 +10,6 @@ use jackioh_engine::wire::PlayerId;
 use jackioh_engine::{Action, GameEventType, deal_emote_hand};
 use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::app::App;
-use jackioh_server::cli::timing_backfill::{BackfillOutcome, backfill};
 use jackioh_server::config::{MULLIGAN_CLOCK_MS, REMATCH_OFFER_TTL_MS, TURN_CLOCK_MS};
 use jackioh_server::db::store::{MatchStatus, PlayTelemetry};
 
@@ -326,42 +325,10 @@ mod r1442_play_telemetry_through_the_actor {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r1442_the_backfill_folds_the_log_into_the_rows_the_live_path_wrote() {
-        let app = world().await;
-        play(&app, "m-tel-3").await;
-        let live = telemetry_of(&app, "m-tel-3").await;
-        assert_eq!(live.action_timings.len(), 4);
-        fake(&app).lock().await.tables.action_timings.clear();
-
-        let outcome = backfill(&app.db).await.expect("the backfill runs");
-        assert_eq!(outcome, BackfillOutcome { matches: 1, rows: 4, skipped: 0 });
-        let folded = telemetry_of(&app, "m-tel-3").await;
-        let expected: Vec<Value> = live
-            .action_timings
-            .iter()
-            .map(|row| {
-                let mut row = to_json(row);
-                let fields = row.as_object_mut().expect("a row is an object");
-                fields.remove("clockLeftMs");
-                fields.remove("rankBucket");
-                row
-            })
-            .collect();
-        assert_eq!(to_json(&folded.action_timings), json!(expected));
-        // Only the timings fold; the rest stays as the live path wrote it.
-        assert_eq!(folded.emote_events, live.emote_events);
-        assert_eq!(folded.match_signals, live.match_signals);
-
-        // Not folded twice.
-        assert_eq!(backfill(&app.db).await.expect("the backfill runs again"), BackfillOutcome::default());
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn r1442_the_backfill_and_a_rebuild_fold_a_finished_match_after_the_reaper_dropped_its_actor() {
+    async fn r1442_a_rebuild_folds_a_finished_match_after_the_reaper_dropped_its_actor() {
         let app = world().await;
         play(&app, "m-tel-6").await;
         settle().await;
-        let live = telemetry_of(&app, "m-tel-6").await;
         let ended = store!(app, t => t.matches_get("m-tel-6").await.expect("matches.get"))
             .and_then(|row| row.finished_at)
             .expect("the finished match's row has its end");
@@ -371,13 +338,6 @@ mod r1442_play_telemetry_through_the_actor {
             vec!["m-tel-6".to_string()]
         );
         assert!(!app.matches.has("m-tel-6"));
-
-        fake(&app).lock().await.tables.action_timings.clear();
-        assert_eq!(
-            backfill(&app.db).await.expect("the backfill runs"),
-            BackfillOutcome { matches: 1, rows: 4, skipped: 0 }
-        );
-        assert_eq!(telemetry_of(&app, "m-tel-6").await.action_timings.len(), live.action_timings.len());
 
         // A returning socket rebuilds the actor, whose window opens at the rebuild.
         sleep_ms(u64::try_from(REMATCH_OFFER_TTL_MS + 1).expect("a ttl")).await;
@@ -391,32 +351,5 @@ mod r1442_play_telemetry_through_the_actor {
             app.matches.reap_finished(reopened + REMATCH_OFFER_TTL_MS + 1).await,
             vec!["m-tel-6".to_string()]
         );
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn r1442_the_backfill_never_puts_back_the_moves_of_a_deleted_account() {
-        let app = world().await;
-        play(&app, "m-tel-5").await;
-        let live = telemetry_of(&app, "m-tel-5").await;
-        fake(&app).lock().await.tables.action_timings.clear();
-        assert!(store!(app, t => t.profiles_remove(P1).await.expect("profiles.remove")));
-
-        let outcome = backfill(&app.db).await.expect("the backfill runs");
-        let folded = telemetry_of(&app, "m-tel-5").await.action_timings;
-        let theirs: Vec<Value> = live
-            .action_timings
-            .iter()
-            .filter(|row| row.seat == PlayerId::P2)
-            .map(|row| {
-                let mut row = to_json(row);
-                let fields = row.as_object_mut().expect("a row is an object");
-                fields.remove("clockLeftMs");
-                fields.remove("rankBucket");
-                row
-            })
-            .collect();
-        assert_eq!(theirs.len(), 2, "p2's mulligan and one move of the turn");
-        assert_eq!(to_json(&folded), json!(theirs));
-        assert_eq!(outcome, BackfillOutcome { matches: 1, rows: 2, skipped: 0 });
     }
 }

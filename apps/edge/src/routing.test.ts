@@ -366,8 +366,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       "/api/stats/loading?patch=v0.6.9",
       "/api/stats/player",
       "/api/stats/player?x=1",
-      "/api/stats/ci",
-      "/api/stats/ci?x=1",
       "/api/stats/cards/x/y",
       "/api/stats",
     ]) {
