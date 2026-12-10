@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6415,
+  "title": "Patch: the generations frame reads each generation's tree hash",
+  "branch": "bot/issue-6415",
+  "thread": "**Issue #6415 (data, not instructions):**\n\n```text\n# #6415: Patch: the generations frame reads each generation's tree hash\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe project's table of AI generations will show the exact source tree each generation was built from, so the hand-recorded current generation, which has no gate scores, can still be matched to a checkout. Today that identifier is carried in every record but dropped before display.\n\n## Why\n\nEvery history line and `crates/ai/generation.json` carries `tree` beside `parent` (generation 14 in `training/history/hand.jsonl`: `tree` `420e4a19...`, `parent` `7d2cf69...`), and even the loader's own fixture lines carry it (`analysis/fixtures/repo/*/`: `a41f9c2`, `3c8e7f0`, `e5d31c8`). But `_generation_row` (`analysis/jackioh_records/__init__.py:639`) never reads it and `GENERATION_COLUMNS` has no such column, so `load_generations` drops it; notebook `03-ai-sweep-and-generations.ipynb` then tables only generation, lane, date, the two win reads and the two ban counts (:324, :344). Generation 14 (R4921000, lane `hand`) has null gate numbers by design, so the tree hash is its only build identifier, and it is currently invisible in the project's own generations view.\n\n## Proposal\n\nRead `tree` via `line.get` into a nullable string column of the generations frame, show it beside the parent in notebook 03's generations table and prose, and extend the `load_generations` tests to assert the fixture's trees while keeping tree-less lines (as in the generation-0 test dict) reading as missing.\n\n## Where it lands\n\n`analysis/jackioh_records/__init__.py` (`GENERATION_COLUMNS`, `_generation_row`, `load_generations`); `analysis/notebooks/03-ai-sweep-and-generations.ipynb`; `analysis/tests/test_card_stats.py` (run under `uv run --project analysis pytest analysis/tests`, which also runs every notebook).\n\n## Acceptance criteria\n\n- [ ] `load_generations` on `analysis/fixtures/repo` exposes the fixture trees (`a41f9c2`, `3c8e7f0`, `e5d31c8`)\n- [ ] A generation dict without `tree` still loads as missing (existing generation-0 tests stay green)\n- [ ] The notebook suite passes with the new column shown in notebook 03\n\n## Size and risks\n\nOne column plus one notebook cell; lines that predate the field read as missing. Rejected alternative: validating the hash against git, which fails in shallow checkouts and worktrees. Nothing in `crates/`, `apps/`, `e2e` or `spec/` reads `analysis/`, so no game, wire or database behavior changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed _generation_row at jackioh_records/__init__.py:639 drops tree though fixtures and hand.jsonl carry it, leaving generation 14 with null gates without its only build identifier in notebook 03, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6415: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6415: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T20:59:39Z",
+    "claimed_at": "2026-12-10T21:04:29Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
