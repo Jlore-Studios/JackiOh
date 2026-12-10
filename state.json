@@ -13136,6 +13136,7 @@
         "question": "Does the R3407002 test's 'in the render that turns it on or off' timing pin stand? If it stands, the render-time write stays and this issue closes with the suppression kept. If it can be relaxed, say so and edit the test, and the change already in this tree lands with it.",
         "why": "it stays inside the issue's own limits (no test edits, nothing else touched) and the test proves the render-time write is load-bearing, so removing it trades a pinned behavior for lint-cleanliness, which needs a person's explicit call."
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-10T08:48:52Z",
         "difficulty": "medium",
