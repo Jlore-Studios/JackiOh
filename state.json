@@ -6423,6 +6423,13 @@
     "6080": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48494657504",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-10T07:46:07Z",
+        "until": "2026-12-10T08:16:07Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
