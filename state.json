@@ -39539,6 +39539,10 @@
       "6378": {
         "at": "2026-12-10T15:07:45Z",
         "why": "Both countdownWords copies exist with identical output on real integer inputs (QuestsPanel.tsx:47 versus DayScreen.tsx:45 on the same 60/60/2 constants), differing only on unfired fractional or negative inputs the shared helper sanitises."
+      },
+      "6379": {
+        "at": "2026-12-10T15:07:51Z",
+        "why": "The three display-only loops tick unconditionally while hidden (QueueBanner.tsx:37, LastUpdated.tsx, LoadProgress.tsx) while pollWhileVisible (game/net.ts:158) and StatShowcase.tsx:90 give the pause-and-wake pattern, and the must-run polls stay excluded."
       }
     },
     "auto_approved": [
