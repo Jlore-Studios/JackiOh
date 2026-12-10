@@ -4,8 +4,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
+import { formatNumber } from "../i18n/i18n.ts";
+import { clearSession, writeSession } from "../net/session.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { CardStatsBlock } from "./CardStatsBlock.tsx";
+import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "./config.ts";
+import { EMPTY_STATS, NO_COUNTS } from "./model.ts";
+import { dropPlayerStatsCache } from "./store.ts";
 import { statsTestid } from "./testids.ts";
 
 const SLOW = { timeout: 10_000 } as const;
@@ -375,5 +380,26 @@ describe("CardStatsBlock after a load that failed", () => {
 
     await screen.findByText("Statistics unavailable", undefined, SLOW);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});
+
+describe("R711000 CardStatsBlock groups its counts", () => {
+  afterEach(() => {
+    clearSession();
+    localStorage.removeItem(PLAYER_STATS_KEY);
+    dropPlayerStatsCache();
+  });
+
+  it("R711000 CardStatsBlock groups Games and the personal played count", async () => {
+    const stats = { ...EMPTY_STATS, games: 2000, wins: 1000, losses: 1000, cards: { "core-001": { ...NO_COUNTS, played: 1234 } } };
+    localStorage.setItem(PLAYER_STATS_KEY, JSON.stringify({ v: PLAYER_STATS_VERSION, ...stats }));
+    dropPlayerStatsCache();
+    writeSession({ accessToken: "token-711", refreshToken: "refresh-711", expiresAt: Date.now() + 3_600_000 });
+    serve({ ...SPARK_PUP, games: 12_345 });
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    expect(figures()[0]).toEqual(["Games", formatNumber(12_345)]);
+    expect(screen.getByTestId("inspect-stats-personal").textContent).toContain(`played ${formatNumber(1234)}×, overall win rate 50%`);
   });
 });

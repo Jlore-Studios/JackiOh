@@ -10,7 +10,7 @@
 // the card as plain text.
 
 import { useId, type ReactElement, type ReactNode } from "react";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PublicCreatedStat, PublicIterationSortKey, PublicStatsTiers } from "../net/api.ts";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { RangeText, TierFitText } from "./RangeText.tsx";
@@ -268,7 +268,7 @@ export function CreatedPanel({
                     {card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}
                   </dd>
                   <dt>{t("Games")}</dt>
-                  <dd>{card.games}</dd>
+                  <dd>{formatNumber(card.games)}</dd>
                 </dl>
               </li>
             );
@@ -328,7 +328,7 @@ export function CreatedPanel({
                     <td className="stats-td stats-td--name">
                       {plainCard ?? <span className="stats-card-name-link">{nameOf(card.id, card.name)}</span>}
                     </td>
-                    {visibleGames && <td className="stats-td">{card.games}</td>}
+                    {visibleGames && <td className="stats-td">{formatNumber(card.games)}</td>}
                     <td className="stats-td">
                       <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.createdTierCell} />
                       {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}

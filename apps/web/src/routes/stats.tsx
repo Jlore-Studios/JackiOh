@@ -2122,7 +2122,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           )}
                         </dd>
                         <dt>{t("Games")}</dt>
-                        <dd>{card.games}</dd>
+                        <dd>{formatNumber(card.games)}</dd>
                       </dl>
                     </li>
                   );
@@ -2279,7 +2279,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <td className="stats-td stats-td--name">
                             {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
                           </td>
-                          {visibleCols.games && <td className="stats-td">{card.games}</td>}
+                          {visibleCols.games && <td className="stats-td">{formatNumber(card.games)}</td>}
                           <td className="stats-td">
                             <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.tierCell} />
                             {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}
@@ -2485,7 +2485,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             <td className="stats-td">
                               {formatNumber(row.rated)}
                               {row.rated !== row.cards && (
-                                <span className="stats-sample-hint"> {t("of {cards}", { cards: row.cards })}</span>
+                                <span className="stats-sample-hint"> {t("of {cards}", { cards: formatNumber(row.cards) })}</span>
                               )}
                             </td>
                             <td className="stats-td">{formatNumber(row.games)}</td>
@@ -2623,11 +2623,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <td className="stats-td stats-td--player-name">
                             <Username name={p.username} />
                           </td>
-                          <td className="stats-td">{p.games}</td>
+                          <td className="stats-td">{formatNumber(p.games)}</td>
                           <td className="stats-td">{rate}</td>
                           <td className="stats-td">{favCardName}</td>
-                          <td className="stats-td">{p.funStats?.totalDestroyed ?? 0}</td>
-                          <td className="stats-td">{p.funStats?.totalDefeated ?? 0}</td>
+                          <td className="stats-td">{formatNumber(p.funStats?.totalDestroyed ?? 0)}</td>
+                          <td className="stats-td">{formatNumber(p.funStats?.totalDefeated ?? 0)}</td>
                         </tr>
                       );
                     })}
@@ -3050,7 +3050,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 <span className="stats-drilldown-label">{t("Patch {patch}:", { patch: p.patch })}</span>{" "}
                                 <span>
                                   {p.winRate !== null ? `${Math.round(p.winRate * 100)}%` : t("not enough games")}{" "}
-                                  {t("({games} games)", { games: p.games })}
+                                  {t("({games} games)", { games: formatNumber(p.games) })}
                                 </span>
                               </li>
                             ))}
@@ -3070,7 +3070,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: row.turn })}</span>{" "}
                                 <span>
                                   {row.winRate !== null ? `${Math.round(row.winRate * 100)}%` : "—"}{" "}
-                                  {t("({games} games)", { games: row.games })}
+                                  {t("({games} games)", { games: formatNumber(row.games) })}
                                 </span>
                               </li>
                             ))}
@@ -3093,7 +3093,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 </span>{" "}
                                 <span>
                                   {c.winRate !== null ? `${Math.round(c.winRate * 100)}%` : "—"}{" "}
-                                  {t("({games} games)", { games: c.games })}
+                                  {t("({games} games)", { games: formatNumber(c.games) })}
                                 </span>
                               </li>
                             ))}

@@ -366,7 +366,7 @@ export function RunningPanel({
                   <WinRateText row={row} />
                 </dd>
                 <dt>{t("Games")}</dt>
-                <dd>{row.games}</dd>
+                <dd>{formatNumber(row.games)}</dd>
                 <dt>{t("Since")}</dt>
                 <dd>
                   <Since row={row} testid={testids.since} />
@@ -440,7 +440,7 @@ export function RunningPanel({
                 <td className="stats-td stats-td--name">
                   {plainCard ?? <span className="stats-card-name-link">{nameOf(row.card, row.name)}</span>}
                 </td>
-                {visibleGames && <td className="stats-td">{row.games}</td>}
+                {visibleGames && <td className="stats-td">{formatNumber(row.games)}</td>}
                 <td className="stats-td">
                   <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.tierCell} />
                   {showRanges && <TierFitText fit={cardTierFit(row, band)} />}
