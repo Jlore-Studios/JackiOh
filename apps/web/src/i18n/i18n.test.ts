@@ -489,4 +489,59 @@ describe("R711000 internationalisation and reader language", () => {
     expect(walked).toContain(join("i18n", "i18n.ts"));
     expect(walked.filter((path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join("wire", "generated")))).toEqual([]);
   });
+
+  it("R711000 a useMemo that translates lists the locale in its deps", () => {
+    // A memo that reads the reader's language must rebuild on a language switch (#6312): without
+    // the locale in its deps it hands back the old language's words until the screen is left. This
+    // sees direct calls only: a memo that calls a helper which translates inside it (as
+    // `dayDeckChoice` did) passes, so a stored translated name must still go, and `useCallback`
+    // bodies run when they are called and are out of scope.
+    const TRANSLATING = new Set(["t", "readerName", "readerTerms", "chineseName", "drawnInChinese"]);
+    const translatingName = (node: ts.Node): string | null => {
+      if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
+      const name = node.expression.text;
+      return TRANSLATING.has(name) || name.startsWith("format") ? name : null;
+    };
+    const namesLocale = (deps: ts.Expression | undefined): boolean => {
+      if (deps === undefined || !ts.isArrayLiteralExpression(deps)) return false;
+      return deps.elements.some((element) => {
+        let found = false;
+        const visit = (node: ts.Node): void => {
+          if (ts.isIdentifier(node) && node.text === "locale") found = true;
+          ts.forEachChild(node, visit);
+        };
+        visit(element);
+        return found;
+      });
+    };
+    const flagged: string[] = [];
+    for (const path of sources(SRC)) {
+      const text = readFileSync(path, "utf8");
+      if (!text.includes("useMemo")) continue;
+      // The same calls as the literal scan above, parsed in less time.
+      const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+      const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      const visit = (node: ts.Node): void => {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "useMemo") {
+          const [callback, deps] = node.arguments;
+          const calls = new Set<string>();
+          if (callback !== undefined && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+            const inner = (nested: ts.Node): void => {
+              const name = translatingName(nested);
+              if (name !== null) calls.add(name);
+              ts.forEachChild(nested, inner);
+            };
+            inner(callback);
+          }
+          if (calls.size > 0 && !namesLocale(deps)) {
+            const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+            flagged.push(`${relative(SRC, path)}:${String(line)} calls ${[...calls].sort().join(", ")}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+    }
+    expect(flagged).toEqual([]);
+  });
 });

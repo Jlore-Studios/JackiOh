@@ -23,17 +23,19 @@ type BriefingProps = {
 };
 
 export function Briefing({ content, level, onFight, onAbandon }: BriefingProps): ReactElement {
-  useLocale();
+  const locale = useLocale();
   const [asking, setAsking] = useState(false);
   const doctrine = content.doctrines.find((candidate) => candidate.id === level.doctrine);
   const commander = content.commanders.find((candidate) => candidate.id === level.commander);
   const cardNames = useMemo(() => {
+    // `locale`: the names read in the reader's language, so a switch rebuilds them (R711000, #6312).
+    void locale;
     const defs = registeredCatalog();
     return commander?.cards.slice(0, ASSAULT_COMMANDER_CARDS_SHOWN).map((id) => {
       const def = defs[id];
       return def === undefined ? id : readerName(def);
     }) ?? [];
-  }, [commander]);
+  }, [commander, locale]);
   const newUpgrades = new Set(
     level.escalations.flatMap((escalation) => (escalation.kind === "upgrade" ? [escalation.upgrade] : [])),
   );
