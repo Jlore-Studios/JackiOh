@@ -17672,6 +17672,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6426": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -42270,13 +42273,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T02:23:08Z",
-        "number": 5489,
-        "title": "Patch: a match that ends while its player is on the menus, Abandon from the banner included, shows what it paid there: the wallet, quests, rank and card proficiency read again, as a finished board doe",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-30T03:10:23Z",
         "number": 5459,
         "reason": "The bug class is real (six per-handler fixes in three days, and `remove_account` commits the profile's removal at `api/auth.rs:277` before `delete_user` at `:287`), but running every POST to its end in `run_route` would change behaviour that R5440000's proving test `r5440000_a_cut_off_pairing_seek_leaves_the_waiting_seek_listed` (`tests/api/daily.rs:3868`) checks through the real router: today tha",
@@ -43707,6 +43703,13 @@
         "at": "2026-12-10T22:21:49Z",
         "number": 6425,
         "title": "Patch: a test fails when a workspace crate does not take the workspace's lints, so the ban on suppressions without a reason reaches every crate",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T22:21:57Z",
+        "number": 6426,
+        "title": "Patch: the mutation run leaves out the affliction ticks' equivalent mutants where they now live, and drops two entries that match nothing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
