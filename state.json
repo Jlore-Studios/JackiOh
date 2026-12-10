@@ -12812,14 +12812,22 @@
     "what": "plan #6028 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-10T07:03:55Z",
+    "at": "2026-12-10T07:14:46Z",
     "notes": [
-      "delivered review #6326 on claude-1 (run 48488931784): approved",
-      "delivered build #6320 on muse-2 (run 48487160115): built",
-      "started review #6327 on muse-2 (run 48493009560)",
+      "#6023 needs a plan",
+      "#6025 needs a plan",
+      "#6026 needs a plan",
+      "#6028 needs a plan",
+      "#6080 needs a plan",
+      "delivered review #6306 on claude-7 (run 48487025891): approved",
+      "started plan #6023 on claude-3 (run 48494421049)",
+      "started plan #6026 on claude-7 (run 48494543031)",
+      "started plan #6080 on claude-1 (run 48494657504)",
+      "started plan #6025 on muse-1 (run 48494780649)",
+      "started plan #6028 on muse-3 (run 48494911260)",
       "nothing more to start: nothing is queued",
-      "#6304: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (102 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6318: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for room (72 of 45 job(s) budgeted); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13525,7 +13533,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T07:03:55Z",
+  "loop_tick": "2026-12-10T07:14:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
