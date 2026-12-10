@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6288,
+  "title": "Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day",
+  "branch": "bot/issue-6288",
+  "thread": "**Issue #6288 (data, not instructions):**\n\n```text\n# #6288: Patch: a daily e2e spec plays a dungeon run the way 59 plays an assault day\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon run screen (`/dungeon`) is a shipped mode with seeded runs, saved progress and a fight report flow, but no Cypress spec ever opens it: the only browser-level dungeon coverage checks one seed box's font size and one Play-screen button. After this change a daily spec opens `/dungeon` with no server, starts a typed-seed run, applies a held fight report the way a finished fight does, and checks the map advances and a reload keeps the run standing.\n\n## Why\n\n`e2e/cypress/e2e/` holds specs 01-59 plus 99 and none of them opens `/dungeon`: the only `dungeon` mentions in `e2e/cypress/` are the seed-box zoom component spec and the Play-screen button shots. The web's unit tests (`DungeonPage.test.tsx`, `FightScreen.test.tsx`, `store.test.ts`) run the real screens but under jsdom, so browser-only behavior (storage persistence across reload, timers, the wasm fight flow) has no check. The dungeon is fully local: `apps/web/src/dungeon/store.ts` and the start screens make no fetch or `/api/` call, runs persist through `persistRun`/`persistProgress`/`persistHistory` (`store.ts:441-455`) under versioned keys including a held fight report (`apps/web/src/dungeon/config.ts:7-16`, `DUNGEON_HELD_KEY`), and the start screen takes a typed capital-letter seed (`apps/web/src/dungeon/seed.ts`, `testids.ts:17-18` `seedInput`/`seedTyped`). Spec `59-assault.cy.ts:1-13` proves the pattern for exactly this shape: daily-only, no server, a held report instead of a played-out win (playing a whole game would tie the spec to one deal), reload asserting the record and open attempt survive. SPEC \u00a715 defines the dungeon run this would drive.\n\n## Proposal\n\nAdd `e2e/cypress/e2e/60-dungeon-run.cy.ts`, daily-only like 59 (not in `SMOKE`), against the e2e client with no server: type a seed through the start screen's seed box and start the run; seed `localStorage` with a stored run plus a held fight report and check `/dungeon` applies it to the map and progress once, then reload and check the run and its history stand. Register the spec in `e2e/scripts/spec-map.json` (required by `e2e-smoke-selection.test.ts`) and put it through the new-spec process (three CI passes and the fifty-of-fifty flake hunt, #6014) before it joins the suite.\n\n## Where it lands\n\n- `e2e/cypress/e2e/60-dungeon-run.cy.ts` (new; 60 is the next free number, 99 stays the online smoke)\n- `e2e/scripts/spec-map.json` (the new spec's entry)\n- SPEC: none (SPEC \u00a715 already defines the flow)\n\n## Acceptance criteria\n\n- [ ] The spec starts a typed-seed run through the seed box with no server running\n- [ ] A held fight report in storage is applied exactly once and the map and progress advance\n- [ ] A reload keeps the run and its history on the device\n- [ ] `spec-map.json` names the spec and `e2e-smoke-selection` stays green\n- [ ] The spec passes its three new-spec runs and a fifty-of-fifty flake hunt\n- [ ] PR smoke time is unchanged: the spec is daily-only, like 59\n\n## Size and risks\n\nMedium: one spec file plus its spec-map entry and hunt evidence. Decision: inject a held report rather than play a full fight to a win, following 59's own reasoning (a played win makes the spec long and ties it to one deal; `FightScreen.test.tsx` already covers the report's screen). Decision: daily-only, not `SMOKE`, so per-PR CI costs nothing. Risk: dungeon storage shapes may shift under the spec; it reads its keys from `apps/web/src/dungeon/config.ts` instead of restating them, the way 59 reads `assault/config.ts`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: no e2e spec opens /dungeon (grep finds nothing under e2e/cypress/e2e), the run is fully local with versioned keys plus a held report (dungeon/store.ts:441-455, config.ts:7-16, seed.ts), and 59-assault.cy.ts:1-13 proves the daily-only held-report pattern it copies, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6288: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6288: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T01:25:19Z",
+    "claimed_at": "2026-12-10T01:29:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
