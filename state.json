@@ -10417,9 +10417,11 @@
         "by": "`muse` (medium)",
         "sha": "76cfd3797c89cb98f8c25232346da9ab23a2c42c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T23:46:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T00:45:29Z",
         "family": "muse",
@@ -10429,6 +10431,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Work is complete except for the `cargo jackioh spec check` result, which is still running in the background. What is done:\n- - `crates/wasm/tests/export_parity.rs` is the only file changed: the parity test now compares logical inputs, not just name sets.\n- - `cargo test -p jackioh-wasm --test export_parity`: 8/8 pass.\n- - `cargo fmt --check -p jackioh-wasm`: clean.\n- - `cargo clippy -p jackioh-wasm --all-targets -- -D warnings`: clean (two lints found and fixed along the way).\n- - `.bot-notes.md` State and Log updated.\n- I will write the final pull request message once the spec check result arrives.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6276 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6276/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6276,
       "kind": "review",
       "live": "reviewing",
