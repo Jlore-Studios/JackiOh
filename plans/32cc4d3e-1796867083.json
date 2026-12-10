@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6290,
+  "title": "Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand",
+  "branch": "bot/issue-6290",
+  "thread": "**Issue #6290 (data, not instructions):**\n\n```text\n# #6290: Patch: the sweep notebook ranks a card by the turns it could be played, as the sweep's neverPlayed flag does, and stops saying the ban table is filled by hand\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe maintainer's sweep notebook charts how the practice AI handled each card the shadow-ban sweep forced into its decks, and lists the cards the AI played least often when it could. It counts every turn the card's mana cost fit, including turns the game would not let it be played: a Tribute card with no unit to sacrifice, or a spell with no target. The sweep itself stopped counting those turns when it was taught to read playable turns, so the notebook's least-played chart leads with cards the AI never had a chance to play, and its text still explains the flag the old way. After this change the notebook ranks cards by the same turns the sweep judges them on. It also shows the losing-play count behind the sweep's selfKill flag, and it stops saying that the ban table is filled by hand or that the AI had two training lanes. Only the maintainer sees this notebook.\n\n## Why\n\n- R2425000 (`spec/rulings/R2425000.md`) made `neverPlayed` count `playableTurns`, the AI's turn starts on which `legal_actions` lists a play of the card. It says rows and `--json` lines show both counts. The sweep reads it at `crates/ai/src/sweep.rs:369` (the flag) and `:386` (the at-risk half flag).\n- The notebook's pass-1 loader never reads it. `SWEEP_COLUMNS` (`analysis/jackioh_records/__init__.py:253`) and `_sweep_row` (`:272`) take `affordableTurns` but neither `playableTurns` nor `losingPlays` (selfKill's count), although every pass-1 line carries both: `SweepResult` flattens `SweepStats` (`sweep.rs:225-231`). The pass-2 loader already reads both, with older lines read as 0 (`PASS2_OPTIONAL`, `:407`).\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb`: the first code cell under The sweep computes `plays_per_turn` as plays over `affordable_turns`, and the Plays and evaluation cell charts `Plays per affordable turn, lowest first`. The The sweep text says plays per affordable turn is what `neverPlayed` is about. The intro says `neverPlayed` means affordable for enough turns and never played, names no `selfKill`, and says `shadow_ban.rs` is still filled from the CLI's report by hand (R186). That last claim contradicts `crates/ai/src/shadow_ban.rs:6-16` (`--write` writes both tables, neither tuned by hand) and `crates/ai/README.md:644-645`.\n- It matters on real data. In the sweep of record of 2026-11-29, 77 of the pass-2 table's 930 rows show playable turns under 70% of affordable ones. For example, Meditative #53 Prestige at Easy had 122 affordable turns, 28 playable and 3 plays: 2.5% per affordable turn against 10.7% per playable one (`training/history/sweep-2026-11-29.md:597`). Stinkyscape Prototype-X2 at Hard had 450 affordable and 179 playable (`:702`).\n- The generations text is stale too. The notebook's The generations cell, `load_generations`' docstring (`__init__.py:618`) and `training/README.md:239` say generations count across both lanes, but `training/history/` holds the `unban`, `meditative`, `learn` and `hand` lanes. `analysis/README.md:167` says the real histories are empty until the first promotion, but they hold 14 lines.\n- This is polish only the maintainer sees, in an analysis notebook.\n\n## Proposal\n\n1. `load_sweep`: add `playable_turns` and `losing_plays` columns. A line without them reads 0, as `PASS2_OPTIONAL` does for pass 2.\n2. Notebook 03, pass 1: show both columns in the pass-1 table and the flagged list. Compute `plays_per_turn` over `playable_turns` (no value when it is 0), and title the chart Plays per playable turn. Rewrite the intro's and The sweep's flag text to R2425000's rule, and list `selfKill`.\n3. Notebook 03 intro: `shadow_ban.rs` is written by `cargo jackioh sweep --write` from the reports of record. The generations cell and `load_generations`' docstring: generations count across every lane.\n4. `training/README.md:239`: every lane, not both. `analysis/README.md:167`: drop the claim that the real histories are empty.\n5. Remake `analysis/fixtures/sweep-small.jsonl` with the two commands `analysis/README.md` gives (about 70 seconds, then minutes), since the record's shape changed, which is a reason that README lists. Then the default inputs carry `playableTurns`.\n\n## Where it lands\n\n`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`, `analysis/tests/test_card_stats.py`, `analysis/tests/test_notebooks.py`, `analysis/fixtures/sweep-small.jsonl`, `analysis/README.md`, `training/README.md`. SPEC \u00a79.9; R186, R390, R2425000.\n\n## Acceptance criteria\n\n- [ ] `load_sweep` returns `playable_turns` and `losing_plays`, read from the line, and a line without them reads 0 for each (a test of each).\n- [ ] A notebook test feeds two lines: one playable on 6 of 30 affordable turns with 1 play, and one playable on 30 of 30 with 2 plays. The pass-1 frame's `plays_per_turn` is plays over playable turns, so the first line reads above the second.\n- [ ] No cell of notebook 03 says `neverPlayed` reads affordable turns or that `shadow_ban.rs` is filled by hand, and the intro names `selfKill`.\n- [ ] `both lanes` appears in neither notebook 03, `load_generations` nor `training/README.md`, and `analysis/README.md` no longer says the real histories are empty.\n- [ ] `uv run --project analysis pytest analysis/tests` passes, and the committed notebook holds no outputs (the existing test).\n\n## Size and risks\n\nSmall: seven files, about 150 lines, nothing outside `analysis/` and one line of `training/README.md`. No per-pull-request job runs these tests: `scripts/ci-scope.sh:66-72` leaves `analysis/` to super.yml's daily `notebooks` job, which only reports. So the build must run `uv sync --frozen --project analysis` and pytest itself, as #6199's build of this directory did. Without the fixture remade, the default inputs read no playable turns, and the chart prints that no line has a value. The judge may prefer adding test lines to remaking the fixture; either meets the criteria.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SWEEP_COLUMNS and _sweep_row (analysis/jackioh_records/__init__.py:253-296) skip playableTurns and losingPlays, but sweep.rs:369 flags on playable_turns; notebook 03 cell 4 divides by affordable_turns, and its intro says shadow_ban.rs is filled by hand, which shadow_ban.rs:6-9 contradicts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6290: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T01:41:08Z",
+    "claimed_at": "2026-12-10T01:45:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6023 skipped: it waits for #6021 to close first",
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6025 skipped: it waits for #6021 to close first",
+    "#6026 skipped: it waits for #6021 to close first",
+    "#6028 skipped: it waits for #6021 to close first",
+    "#6080 skipped: it waits for #6021 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
