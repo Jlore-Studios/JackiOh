@@ -41039,13 +41039,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T17:21:28Z",
-        "number": 5449,
-        "title": "Patch: the Experimental tab, the card drill-down and a card's Statistics panel ask again while the server still loads the statistics, as the Cards tab does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T17:42:12Z",
         "number": 5432,
         "title": "Patch: the fuzz monitor's Immune to Spells check (I21) learns from the engine which card's effect made each change, instead of guessing it from animation markers",
@@ -42477,6 +42470,14 @@
         "title": "Patch: the analysis pass-1 frame reads capped games and winning plays, as the pass-2 frame does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T19:22:14Z",
+        "number": 6404,
+        "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -43649,6 +43650,13 @@
         "number": 6319,
         "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
         "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-10T19:22:14Z",
+        "number": 6404,
+        "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
+        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
         "why": "rejected by the judge"
       }
     ],
