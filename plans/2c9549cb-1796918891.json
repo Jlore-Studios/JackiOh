@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6386,
+  "title": "Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it",
+  "branch": "bot/issue-6386",
+  "thread": "**Issue #6386 (data, not instructions):**\n\n```text\n# #6386: Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe speed checks time the engine on a fixed set of 52 recorded games. Those games were dealt on 25 November, before the two newest sets shipped, so none of those sets' 277 cards appears in any timed game. A new card that made every play ten times slower would pass the speed checks today. After this, ten more recorded games are dealt from today's cards. A check also fails a future set's release until a recorded game holds one of its cards. The speed budgets then keep timing the cards players actually play. The maintainer notices; players benefit only when a slowdown is caught.\n\n## Why\n\n- `perf` plays only its corpus (`crates/tools/perf-corpus/`, #4924): 40 plain, 10 handicapped, one run-start and one co-op record. All 52 are pinned at v0.6.14c, dated 2026-11-25 in `patches.json`.\n- The corpus README says `A new card joins no pinned game until a record is dealt again` (`perf-corpus/README.md:60-61`), and nothing deals one again.\n- Felinors vs Humans shipped on 2026-11-28 (`de8a8fa84`) and Stinkyscape++ on 2026-12-08 (`44ae8e69e`): 232 and 45 cards. The records' 2,725 deck slots hold no `felinorsvshumans-` or `stinkyscapeplusplus-` id; `grep -rn` over `perf-corpus/` finds 0.\n- Some engine work runs only in such games, so the budgets never time it:\n  - R5237005's hand place, `cardPlayed.fromHand` and `last_float` are kept only while a Felinors vs Humans card is anywhere (`recursion_log::fvh_kept`, `crates/engine/src/recursion_log.rs:87-94`; `play_steps.rs:1369`);\n  - the same goes for Stinkyscape++'s GIGA, Black Hole and Starship paths.\n- The README already gives the method (`:34`): widening a range is the constant's change, with `perf --pin` in the same change.\n\n## Proposal\n\n1. Widen `PERF_SEED_LAST` (`crates/tools/src/perf.rs:59`) from 40 to 48 and `PERF_HANDICAP_SEED_LAST` (`:63`) from 210 to 212. Both stay inside the golden ranges.\n2. Run `cargo jackioh perf --pin`. It deals the ten new games from today's shipped pools and writes their records at today's catalog version. No existing record is edited or deleted.\n3. Add a unit test in `perf.rs`: every set that `SHIPPED_FUZZ_POOL` deals from must have at least one card in some live record's decks. On failure it names the set and says to widen a range and run `perf --pin`.\n4. Run `cargo jackioh perf` locally before and after, and put both tables in the pull request. A budget moves only if one is crossed, measured as `perf.rs:82-87` says.\n5. Update the Scope section of `perf-corpus/README.md` to say the test holds the corpus to the shipped sets.\n\n## Where it lands\n\n- `crates/tools/src/perf.rs`: the two constants and the new test.\n- `crates/tools/perf-corpus/`: ten new records written by `perf --pin`, and its README.\n- `crates/tools/README.md`: the `perf` row's seed ranges.\n\n## Acceptance criteria\n\n- [ ] The set-coverage test fails on main, naming Felinors vs Humans and Stinkyscape++, and passes with the new records.\n- [ ] `cargo test -p jackioh-tools perf` passes. The corpus tests hold the new records to the widened constants, and `perf_smoke_times_the_corpus_once` lists them in `corpus.games`.\n- [ ] No existing file in `perf-corpus/` is edited or deleted.\n- [ ] The pull request body carries the `perf` tables from before and after, and `VIEW_FOR_BYTES_BUDGET` holds.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are clean.\n\n## Size and risks\n\nSmall: two constants, ten generated JSON files, one test and a README paragraph.\n\n- **CI time:** the per-PR smoke test times 62 games instead of 52, about a fifth more for that one test.\n- **Budgets:** if the new sets' states are heavier, a clock median rises toward its budget, which has 5x headroom. That would itself be a finding. Re-measuring a budget follows `perf.rs`'s 12-run recipe on CI runners, and the plan should do that only if the daily run crosses one.\n- **Upkeep:** each later set release runs one `perf --pin` and widens a constant.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: all 52 perf-corpus records are v0.6.14c, pinned 2026-11-25 (40b477a91), and none holds a felinorsvshumans- or stinkyscapeplusplus- id. FvH shipped 11-28 and S++ 12-08, so fvh_kept paths (recursion_log.rs:87-94) are never timed. The plan should measure the 62-game smoke test's CI time (#6325), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6386: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T15:36:39Z",
+    "claimed_at": "2026-12-10T16:09:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6346 is held for `claude-1` until 10:40 (5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
